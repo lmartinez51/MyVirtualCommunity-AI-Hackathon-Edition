@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace MyVirtualCommunity.Client.World
@@ -7,9 +8,8 @@ namespace MyVirtualCommunity.Client.World
     /// (Cabin, Lower Landing, Upper Landing).
     ///
     /// Strictly Bay 1 only: never discovers or controls Bay 2 objects.
-    /// Uses real Physics.OverlapBox threshold obstruction detection (ignoring own door/cabin/static
-    /// architectural colliders) so any CharacterController / player capsule obstructing the closing
-    /// threshold immediately triggers anti-pinch reversal to Open without disabling leaf colliders.
+    /// Implementation 07.31 adds startup validation, pause/resume freeze, disable/destroy cleanup,
+    /// fault-lock enforcement, and authoritative door-motion events for mechanical audio.
     /// </summary>
     public sealed class RemanenciaElevatorDoorController : MonoBehaviour
     {
@@ -19,7 +19,7 @@ namespace MyVirtualCommunity.Client.World
         public RemanenciaElevatorDoorAssembly lowerLandingDoors;
         public RemanenciaElevatorDoorAssembly upperLandingDoors;
 
-        [Header("Operation Policy (07.29: Upper Landing Locked, Cabin Stationary)")]
+        [Header("Operation Policy")]
         public bool allowUpperLandingOperation = false;
         public float moveDurationSeconds = RemanenciaElevatorDoorInterlock.DefaultMoveDurationSeconds;
 
@@ -34,6 +34,14 @@ namespace MyVirtualCommunity.Client.World
         private RemanenciaElevatorDoorInterlock interlock;
         private readonly Collider[] overlapBuffer = new Collider[24];
         private bool isCabinMoving;
+        private bool isApplicationPaused;
+        private bool isExternallyPaused;
+        private bool isFaultLocked;
+        private bool lastReportedMotionActive;
+        private bool lastReportedPaused;
+
+        public event Action<bool> OnDoorMotionChanged;
+        public event Action<bool> OnPauseStateChanged;
 
         public RemanenciaElevatorDoorInterlock Interlock
         {
@@ -50,11 +58,31 @@ namespace MyVirtualCommunity.Client.World
             {
                 EnsureInitialized();
                 SyncColliderStatus();
-                return interlock.CanCabinDepart();
+                return HasValidReferences() && interlock.CanCabinDepart();
             }
         }
 
         public bool IsCabinMoving => isCabinMoving;
+        public bool IsPaused => isApplicationPaused || isExternallyPaused || Time.timeScale <= 0f;
+        public bool IsFaultLocked => isFaultLocked;
+
+        public bool IsDoorMotionActive
+        {
+            get
+            {
+                if (interlock == null) return false;
+                return IsActiveMotionState(interlock.LowerState) ||
+                       IsActiveMotionState(interlock.UpperState) ||
+                       IsActiveMotionState(interlock.CabinState);
+            }
+        }
+
+        private static bool IsActiveMotionState(ElevatorDoorState state)
+        {
+            return state == ElevatorDoorState.Opening ||
+                   state == ElevatorDoorState.Closing ||
+                   state == ElevatorDoorState.Blocked;
+        }
 
         private void Awake()
         {
@@ -62,9 +90,96 @@ namespace MyVirtualCommunity.Client.World
             ApplyAssembliesToScene();
         }
 
+        private void OnDisable()
+        {
+            NotifyDoorMotionIfChanged(false);
+        }
+
+        private void OnDestroy()
+        {
+            NotifyDoorMotionIfChanged(false);
+            OnDoorMotionChanged = null;
+            OnPauseStateChanged = null;
+        }
+
+        private void OnApplicationPause(bool pauseStatus)
+        {
+            isApplicationPaused = pauseStatus;
+            SyncPauseNotification();
+        }
+
         private void Update()
         {
+            SyncPauseNotification();
+            if (IsPaused) return;
             StepController(Time.deltaTime);
+        }
+
+        public void SetPaused(bool paused)
+        {
+            isExternallyPaused = paused;
+            SyncPauseNotification();
+        }
+
+        public bool HasValidReferences()
+        {
+            return cabinRoot != null &&
+                   cabinDoors != null &&
+                   lowerLandingDoors != null &&
+                   upperLandingDoors != null;
+        }
+
+        /// <summary>
+        /// Validates startup reference, physical leaf closure, and collider coherence.
+        /// Never silently snaps transforms or enables missing colliders.
+        /// </summary>
+        public bool ValidateStartupConsistency(out string reason)
+        {
+            EnsureInitialized();
+            if (cabinRoot == null) { reason = "Missing cabinRoot reference on RemanenciaElevatorDoorController."; return false; }
+            if (cabinDoors == null) { reason = "Missing cabinDoors assembly reference."; return false; }
+            if (lowerLandingDoors == null) { reason = "Missing lowerLandingDoors assembly reference."; return false; }
+            if (upperLandingDoors == null) { reason = "Missing upperLandingDoors assembly reference."; return false; }
+
+            if (!cabinDoors.AreCollidersEnabled() || !lowerLandingDoors.AreCollidersEnabled() || !upperLandingDoors.AreCollidersEnabled())
+            {
+                reason = "One or more Bay 1 door assembly colliders are disabled at startup.";
+                return false;
+            }
+
+            if (cabinDoors.OpenFraction > RemanenciaElevatorDoorInterlock.ClosedFractionTolerance ||
+                lowerLandingDoors.OpenFraction > RemanenciaElevatorDoorInterlock.ClosedFractionTolerance ||
+                upperLandingDoors.OpenFraction > RemanenciaElevatorDoorInterlock.ClosedFractionTolerance)
+            {
+                reason = $"Inconsistent door openFraction at startup (Cabin={cabinDoors.OpenFraction:F3}, Lower={lowerLandingDoors.OpenFraction:F3}, Upper={upperLandingDoors.OpenFraction:F3}).";
+                return false;
+            }
+
+            if (!RemanenciaElevatorDoorInterlock.TryDetectAuthorizedStop(cabinRoot.position.y, out _))
+            {
+                reason = $"Cabin root Y={cabinRoot.position.y:F4} is outside +/-2mm endpoint tolerance at startup.";
+                return false;
+            }
+
+            SyncColliderStatus();
+            reason = "Door assemblies and colliders validated cleanly.";
+            return true;
+        }
+
+        public void SetFaultLock(bool locked)
+        {
+            EnsureInitialized();
+            isFaultLocked = locked;
+            if (locked)
+            {
+                // Lock interlock strictly off without opening or snapping transforms
+                interlock.UpdateCabinState(cabinRoot != null ? cabinRoot.position.y : RemanenciaElevatorDoorInterlock.LowerStopCabinRootY, isMoving: true);
+                NotifyDoorMotionIfChanged(false);
+            }
+            else
+            {
+                SyncCabinDatum();
+            }
         }
 
         /// <summary>
@@ -73,6 +188,12 @@ namespace MyVirtualCommunity.Client.World
         public void StepController(float deltaSeconds)
         {
             EnsureInitialized();
+            if (isFaultLocked || IsPaused || deltaSeconds <= 0f)
+            {
+                NotifyDoorMotionIfChanged(false);
+                return;
+            }
+
             float cabinY = cabinRoot != null ? cabinRoot.position.y : RemanenciaElevatorDoorInterlock.LowerStopCabinRootY;
             interlock.UpdateCabinState(cabinY, isCabinMoving);
             SyncColliderStatus();
@@ -90,48 +211,63 @@ namespace MyVirtualCommunity.Client.World
 
             interlock.Step(deltaSeconds, obstructed);
             ApplyAssembliesToScene();
+            NotifyDoorMotionIfChanged(IsDoorMotionActive);
         }
 
         public void SetCabinMovementState(float cabinRootY, bool moving)
         {
             EnsureInitialized();
             isCabinMoving = moving;
+            if (isFaultLocked)
+            {
+                interlock.UpdateCabinState(cabinRootY, isMoving: true);
+                NotifyDoorMotionIfChanged(false);
+                return;
+            }
             interlock.UpdateCabinState(cabinRootY, moving);
             ApplyAssembliesToScene();
+            NotifyDoorMotionIfChanged(IsDoorMotionActive);
         }
 
         public bool RequestToggleLanding(ElevatorLandingId landing)
         {
             EnsureInitialized();
+            if (isFaultLocked || IsPaused || !HasValidReferences()) return false;
             SyncCabinDatum();
             bool obstructed = IsThresholdObstructed(landing);
             bool accepted = interlock.RequestToggle(landing, obstructed);
             ApplyAssembliesToScene();
+            NotifyDoorMotionIfChanged(IsDoorMotionActive);
             return accepted;
         }
 
         public bool RequestOpenLanding(ElevatorLandingId landing)
         {
             EnsureInitialized();
+            if (isFaultLocked || IsPaused || !HasValidReferences()) return false;
             SyncCabinDatum();
             bool accepted = interlock.RequestOpen(landing);
             ApplyAssembliesToScene();
+            NotifyDoorMotionIfChanged(IsDoorMotionActive);
             return accepted;
         }
 
         public bool RequestCloseLanding(ElevatorLandingId landing)
         {
             EnsureInitialized();
+            if (isFaultLocked || IsPaused || !HasValidReferences()) return false;
             SyncCabinDatum();
             bool obstructed = IsThresholdObstructed(landing);
             bool accepted = interlock.RequestClose(landing, obstructed);
             ApplyAssembliesToScene();
+            NotifyDoorMotionIfChanged(IsDoorMotionActive);
             return accepted;
         }
 
         public bool RequestToggleFromInsideCabin()
         {
             EnsureInitialized();
+            if (isFaultLocked || IsPaused || !HasValidReferences()) return false;
             SyncCabinDatum();
             if (isCabinMoving) return false;
             if (!RemanenciaElevatorDoorInterlock.TryDetectAuthorizedStop(interlock.CabinRootY, out ElevatorLandingId stop))
@@ -144,6 +280,7 @@ namespace MyVirtualCommunity.Client.World
         public bool RequestCloseForTravel()
         {
             EnsureInitialized();
+            if (isFaultLocked || IsPaused || !HasValidReferences()) return false;
             SyncCabinDatum();
             if (interlock.CanCabinDepart()) return true;
             if (!RemanenciaElevatorDoorInterlock.TryDetectAuthorizedStop(interlock.CabinRootY, out ElevatorLandingId stop))
@@ -188,14 +325,11 @@ namespace MyVirtualCommunity.Client.World
             if (upperLandingDoors != null && upperLandingDoors.OwnsCollider(c)) return true;
             if (cabinRoot != null && c.transform.IsChildOf(cabinRoot)) return true;
 
-            // Player CharacterController or any dynamic non-static actor MUST trigger obstruction
             if (c is CharacterController) return false;
             if (c.GetComponentInParent<FirstPersonPlayer>() != null) return false;
 
-            // Static world architecture (walls, jambs, piers, floor slabs, sills) must never false-trigger
             if (c.gameObject.isStatic) return true;
 
-            // Lower Hotel_Elevator_Core children are non-static=0 in legacy scene; ignore them as permanent architecture
             Transform t = c.transform;
             while (t != null)
             {
@@ -210,6 +344,34 @@ namespace MyVirtualCommunity.Client.World
             return false;
         }
 
+        private void SyncPauseNotification()
+        {
+            bool nowPaused = IsPaused;
+            if (nowPaused != lastReportedPaused)
+            {
+                lastReportedPaused = nowPaused;
+                OnPauseStateChanged?.Invoke(nowPaused);
+                if (nowPaused)
+                {
+                    NotifyDoorMotionIfChanged(false);
+                }
+                else
+                {
+                    NotifyDoorMotionIfChanged(IsDoorMotionActive);
+                }
+            }
+        }
+
+        private void NotifyDoorMotionIfChanged(bool active)
+        {
+            bool effective = active && !IsPaused && !isFaultLocked && isActiveAndEnabled;
+            if (effective != lastReportedMotionActive)
+            {
+                lastReportedMotionActive = effective;
+                OnDoorMotionChanged?.Invoke(effective);
+            }
+        }
+
         private void EnsureInitialized()
         {
             if (interlock != null) return;
@@ -221,7 +383,7 @@ namespace MyVirtualCommunity.Client.World
         private void SyncCabinDatum()
         {
             float cabinY = cabinRoot != null ? cabinRoot.position.y : RemanenciaElevatorDoorInterlock.LowerStopCabinRootY;
-            interlock.UpdateCabinState(cabinY, isCabinMoving);
+            interlock.UpdateCabinState(cabinY, isCabinMoving || isFaultLocked);
             SyncColliderStatus();
         }
 

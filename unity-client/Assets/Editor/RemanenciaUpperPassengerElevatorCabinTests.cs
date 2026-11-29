@@ -102,7 +102,10 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             Assert.AreEqual(0, cabinRoot.GetComponentsInChildren<Animator>(includeInactive: true).Length);
-            Assert.AreEqual(0, cabinRoot.GetComponentsInChildren<AudioSource>(includeInactive: true).Length);
+            bool has0731Audio = has0729Doors &&
+                shell.Find(UpperPassengerElevatorDoorsBuilder.DoorsRootName)?.GetComponent<RemanenciaElevatorAudioController>() != null;
+            Assert.AreEqual(has0731Audio ? 4 : 0, cabinRoot.GetComponentsInChildren<AudioSource>(includeInactive: true).Length,
+                "Cabin must have 0 AudioSources prior to 07.31 and exactly 4 Bay 1 mechanical AudioSources in 07.31.");
             Assert.AreEqual(0, cabinRoot.GetComponentsInChildren<Light>(includeInactive: true).Length);
             foreach (Collider c in cabinRoot.GetComponentsInChildren<Collider>(includeInactive: true))
             {

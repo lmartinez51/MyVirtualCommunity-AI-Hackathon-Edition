@@ -247,5 +247,57 @@ namespace MyVirtualCommunity.Client.World
             OpenDoorsOnArrival = false;
             FaultReason = reason ?? "Unspecified elevator fault";
         }
+
+        /// <summary>
+        /// Implementation 07.31: Verified endpoint recovery acknowledgment.
+        /// Succeeds ONLY when cabin is stationary within +/-2mm of a recognized endpoint,
+        /// all three door assemblies are closed/locked with enabled colliders, and no
+        /// threshold obstruction is active. Never opens doors or relocates a mid-shaft cabin.
+        /// </summary>
+        public bool TryAcknowledgeRecovery(
+            float actualCabinY,
+            RemanenciaElevatorDoorInterlock interlock,
+            bool anyThresholdObstructed,
+            out ElevatorLandingId recoveredStop,
+            out string reason)
+        {
+            recoveredStop = CurrentStop;
+
+            if (IsMoving)
+            {
+                reason = "Recovery rejected: cabin is currently moving.";
+                return false;
+            }
+            if (interlock == null)
+            {
+                reason = "Recovery rejected: door interlock is null.";
+                return false;
+            }
+            if (!RemanenciaElevatorDoorInterlock.TryDetectAuthorizedStop(actualCabinY, out ElevatorLandingId stop))
+            {
+                reason = $"Recovery rejected: cabin Y={actualCabinY:F4} is between floors or outside +/-2mm endpoint tolerance.";
+                return false;
+            }
+            if (anyThresholdObstructed)
+            {
+                reason = $"Recovery rejected: threshold obstruction active at {stop}.";
+                return false;
+            }
+            if (!interlock.CanCabinDepart())
+            {
+                reason = "Recovery rejected: doors are not all closed/locked with enabled solid colliders.";
+                return false;
+            }
+
+            CurrentStop = stop;
+            CurrentCabinY = GetStopY(stop);
+            PendingDestination = null;
+            OpenDoorsOnArrival = false;
+            FaultReason = string.Empty;
+            State = stop == ElevatorLandingId.Lower ? ElevatorTravelState.IdleAtLower : ElevatorTravelState.IdleAtUpper;
+            recoveredStop = stop;
+            reason = $"Recovered cleanly at verified {stop} stop (Y={CurrentCabinY:F3}).";
+            return true;
+        }
     }
 }

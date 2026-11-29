@@ -145,6 +145,9 @@ namespace MyVirtualCommunity.Editor
             // 1E. Wire Bay 1 Bilingual [E] Interactables (Lower Hall, Upper Hall, Cabin Door, Cabin Destination; zero Bay 2!)
             BuildBay1DoorInteractables(doorsRoot, cabinRoot, controller, elevatorController);
 
+            // 1E-bis. Wire Bay 1 Mechanical Audio Controller & 4 Cabin-Mounted 3D AudioSources (07.31; zero Bay 2 audio!)
+            BuildBay1ElevatorAudio(doorsRoot, cabinRoot, elevatorController, controller);
+
             // 1F. ONLY AFTER replacement Bay 1 doors exist, disable legacy static Bay 1 leaf renderers/colliders
             //     and Upper Bay 1 sealed backing collider (preserving all original GOs and 35 core children!)
             DisableLegacyBay1StaticDoorComponents(elevCoreGo.transform, approachRoot);
@@ -168,6 +171,7 @@ namespace MyVirtualCommunity.Editor
             Transform bay2Open = shaftRoot.Find(Bay2OpenShaftGroupName);
             return doorsRoot.GetComponent<RemanenciaElevatorDoorController>() != null &&
                    doorsRoot.GetComponent<RemanenciaPassengerElevatorController>() != null &&
+                   doorsRoot.GetComponent<RemanenciaElevatorAudioController>() != null &&
                    doorsRoot.Find("Bay1Doors_LowerLanding/LowerDoor_FastLeaf") != null &&
                    doorsRoot.Find("Bay1Doors_LowerLanding/LowerDoor_SlowLeaf") != null &&
                    doorsRoot.Find("Bay1Doors_UpperLanding/UpperDoor_FastLeaf") != null &&
@@ -176,6 +180,10 @@ namespace MyVirtualCommunity.Editor
                    doorsRoot.Find("Bay1Doors_UpperLanding/UpperBay1_CallPanelPlate") != null &&
                    doorsRoot.Find("Bay1Door_Interact_UpperHallPanel") != null &&
                    cabinRoot.Find("Bay1Door_Interact_CabinDestinationPanel") != null &&
+                   cabinRoot.Find("Cabin_Audio_MotorLoop") != null &&
+                   cabinRoot.Find("Cabin_Audio_MotorOneShot") != null &&
+                   cabinRoot.Find("Cabin_Audio_DoorSlide") != null &&
+                   cabinRoot.Find("Cabin_Audio_ArrivalChime") != null &&
                    cabinRoot.Find($"{CabinDoorsGroupName}/CabinDoor_FastLeaf") != null &&
                    cabinRoot.Find($"{CabinDoorsGroupName}/CabinDoor_SlowLeaf") != null &&
                    bay2Open != null &&
@@ -453,6 +461,71 @@ namespace MyVirtualCommunity.Editor
             destInt.zone = ElevatorDoorInteractZone.CabinDestinationPanel;
             destInt.interactionRadius = 2.20f;
             GameObjectUtility.SetStaticEditorFlags(destGo.gameObject, 0);
+        }
+
+        private static void BuildBay1ElevatorAudio(
+            Transform doorsRoot,
+            Transform cabinRoot,
+            RemanenciaPassengerElevatorController elevatorController,
+            RemanenciaElevatorDoorController doorController)
+        {
+            const string AudioFolder = "Assets/Audio/Remanencia/Elevator";
+            AudioClip motorStart = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/remanencia_elevator_motor_start.wav");
+            AudioClip motorLoop = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/remanencia_elevator_motor_loop.wav");
+            AudioClip motorStop = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/remanencia_elevator_motor_stop.wav");
+            AudioClip doorSlide = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/remanencia_elevator_door_slide.wav");
+            AudioClip arrivalChime = AssetDatabase.LoadAssetAtPath<AudioClip>($"{AudioFolder}/remanencia_elevator_arrival_chime.wav");
+
+            AudioSource motorLoopSrc = EnsureCabinAudioSource(cabinRoot, "Cabin_Audio_MotorLoop",
+                new Vector3(2.1725f, -48.600f, 5.590f), motorLoop, volume: 0.24f, loop: true);
+            AudioSource motorOneShotSrc = EnsureCabinAudioSource(cabinRoot, "Cabin_Audio_MotorOneShot",
+                new Vector3(2.1725f, -48.600f, 5.590f), null, volume: 0.34f, loop: false);
+            AudioSource doorSlideSrc = EnsureCabinAudioSource(cabinRoot, "Cabin_Audio_DoorSlide",
+                new Vector3(2.995f, -48.860f, 5.850f), doorSlide, volume: 0.28f, loop: true);
+            AudioSource chimeSrc = EnsureCabinAudioSource(cabinRoot, "Cabin_Audio_ArrivalChime",
+                new Vector3(2.920f, -47.900f, 5.850f), null, volume: 0.32f, loop: false);
+
+            var audioCtrl = doorsRoot.GetComponent<RemanenciaElevatorAudioController>();
+            if (audioCtrl == null) audioCtrl = doorsRoot.gameObject.AddComponent<RemanenciaElevatorAudioController>();
+            audioCtrl.elevatorController = elevatorController;
+            audioCtrl.doorController = doorController;
+            audioCtrl.motorLoopSource = motorLoopSrc;
+            audioCtrl.motorOneShotSource = motorOneShotSrc;
+            audioCtrl.doorLoopSource = doorSlideSrc;
+            audioCtrl.chimeSource = chimeSrc;
+            audioCtrl.motorStartClip = motorStart;
+            audioCtrl.motorLoopClip = motorLoop;
+            audioCtrl.motorStopClip = motorStop;
+            audioCtrl.doorSlideClip = doorSlide;
+            audioCtrl.arrivalChimeClip = arrivalChime;
+            audioCtrl.motorStartVolume = 0.34f;
+            audioCtrl.motorLoopVolume = 0.24f;
+            audioCtrl.motorStopVolume = 0.34f;
+            audioCtrl.doorSlideVolume = 0.28f;
+            audioCtrl.arrivalChimeVolume = 0.32f;
+        }
+
+        private static AudioSource EnsureCabinAudioSource(
+            Transform cabinRoot,
+            string anchorName,
+            Vector3 worldPos,
+            AudioClip clip,
+            float volume,
+            bool loop)
+        {
+            Transform anchor = EnsureSubgroup(cabinRoot, anchorName, isStatic: false, worldPos: worldPos);
+            AudioSource src = anchor.GetComponent<AudioSource>();
+            if (src == null) src = anchor.gameObject.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            src.loop = loop;
+            src.clip = clip;
+            src.volume = volume;
+            src.spatialBlend = 1.0f;
+            src.rolloffMode = AudioRolloffMode.Logarithmic;
+            src.minDistance = 1.2f;
+            src.maxDistance = 14.0f;
+            GameObjectUtility.SetStaticEditorFlags(anchor.gameObject, 0);
+            return src;
         }
 
         private static void DisableLegacyBay1StaticDoorComponents(Transform elevCore, Transform approachRoot)

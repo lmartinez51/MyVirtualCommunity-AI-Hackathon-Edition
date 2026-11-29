@@ -855,8 +855,8 @@ Verified directly against [FirstPersonPlayer.cs](file:///c:/Users/leolm/Desktop/
 
 1. **`07.28` (Complete — Current Audit):** Read-only door engineering reconciliation, cross-sections, swept-volume proofs, interlock architecture, player interaction design, and nomenclature/anchor corrections.
 2. **`07.29` (Next — Synchronized Door Assemblies & Controlled Lower-Floor Access):** Implement all 3 two-speed telescopic door assemblies (`Cabin`, `LowerLanding`, `UpperLanding`), tracks/returns/`UpperDoor_SillExtension`, legacy Bay 1 leaf disablement (preserving all fileIDs and 35 core children), `RemanenciaElevatorDoorAssembly` + `RemanenciaElevatorDoorInterlock` + `RemanenciaElevatorDoorController`, minimal bilingual `[E]` interaction for lower-floor boarding/inspection (cabin stationary at Nivel 0; upper landing locked), plus EditMode + PlayMode door/boarding tests.
-3. **`07.30` (Deterministic Elevator Movement & Synchronized Player Transport):** Implement `RemanenciaPassengerElevatorController`, `FirstPersonPlayer.SetExternalVerticalTransport(bool)` hook, `LateUpdate()` synchronized `CharacterController.Move()` ascent/descent (`ΔY = 3.560 m`), interior destination control & upper call button, and door-interlock handshake.
-4. **`07.31` (Recovery, Lifecycle, Audio Restraint & Final Hardening):** Implement and PlayMode-validate all 4 recovery scenarios under `schemaVersion == 1`, restrained mechanical audio, full regression & standalone build, and final in-game creator walkthrough and visual acceptance.
+3. **`07.30` / `07.30B` (Complete — Deterministic Elevator Movement, Synchronized Player Transport & Bidirectional Drift Closure):** Implemented `RemanenciaElevatorTravelStateMachine`, `RemanenciaPassengerElevatorController`, `FirstPersonPlayer.HandleMovement()` single-call `CharacterController.Move()` integration, upper Bay 1 down-call panel, cabin destination panel, and verified actual `FirstPersonPlayer` bidirectional signed slippage (`<= 0.48 mm` vs `5.0 mm` target).
+4. **`07.31` (Complete — Recovery, Lifecycle & Mechanical Audio Hardening):** Implemented startup consistency validation, verified-endpoint recovery acknowledgment, pause/resume freeze, real additive scene unload cleanup, mid-travel passenger disappearance handling, 5 original offline mechanical hotel elevator WAV clips + `RemanenciaElevatorAudioController` (4 cabin-mounted 3D `AudioSource`s, zero Bay 2 audio), full EditMode (`134/134`), PlayMode (`13/13`), SecretWedge (`11/11`), and fresh Windows x64 standalone build. *(Creator in-game visual and audible walkthrough remains deferred to final acceptance.)*
 
 *(Dependency Note: Placing `UpperDoor_SillExtension` and the locked `Bay1Doors_UpperLanding` assembly in `07.29` keeps all three door assemblies under one idempotent builder and ensures `07.30` only adds vertical motion + controls without reopening scene geometry.)*
 
@@ -1024,3 +1024,65 @@ Verified directly against [FirstPersonPlayer.cs](file:///c:/Users/leolm/Desktop/
 
 - **Runtime corrections made:** **None.** The existing `07.30` closed-loop `RemanenciaPassengerElevatorController` + `FirstPersonPlayer.HandleMovement()` integration met the `5.0 mm` bidirectional target natively (`0.48 mm` worst-case, caused solely by the final deceleration frame's `< 1 mm` smoothstep step falling below `CharacterController.minMoveDistance = 0.001 m` and immediately reseating to `0.04000 m` on downward motion).
 - **Remaining limitation:** During upward travel with gravity suppressed (`Move(+deltaY)` upward before cabin commit), `CharacterController.isGrounded` reports `False` by PhysX design because the frame's displacement vector is strictly upward (not colliding downward); it returns immediately to `True` on resting contact and throughout descent. Creator in-game visual walkthrough remains deferred to final review; `07.31` features (audio, save/recovery, antagonist AI, climbing, fall damage) remain excluded.
+
+
+---
+
+# 07.31 — Recovery, Lifecycle & Audio Hardening Implementation Record
+
+**Status:** Implemented & verified via EditMode (`134/134`), real Unity PlayMode (`13/13`, including `07.30B` actual `FirstPersonPlayer` `<= 0.48 mm` drift regression), `SecretWedgeRoomVerificationSuite` (`11/11`), 2× idempotent migration, and fresh Windows x64 standalone build *(creator visual and audible listening review in Unity remains explicitly deferred to final walkthrough)*.
+
+---
+
+## 1. Startup Validation, Save-Schema Policy & Verified Endpoint Recovery
+
+- **Authored Baseline Preserved:** `BackroomsLevel1Scene.unity` initializes deterministically at `IdleAtLower` (`cabinRoot.Y = -50.000 m`), all 3 door assemblies closed (`openFraction = 0`) with solid colliders enabled, zero passenger latches, zero pending requests, and all 4 Bay 1 `AudioSource`s configured with `playOnAwake = false` (silent at rest).
+- **Startup Consistency Validation (`RemanenciaPassengerElevatorController.EnsureInitialized()` + `RemanenciaElevatorDoorController.ValidateStartupConsistency()`):**
+  - Verifies all required references (`cabinRoot`, `doorController`, `cabinDoors`, `lowerLandingDoors`, `upperLandingDoors`), detects duplicate active `RemanenciaPassengerElevatorController` instances, validates cabin root `Y` within `±0.002 m` of Lower (`-50.000`) or Upper (`-46.440`), and confirms all 3 door assemblies are physically closed with enabled colliders.
+  - Any mismatch (mid-shaft start, out-of-range Y, partially open door, disabled collider, missing reference, duplicate controller) immediately transitions to `Faulted`, locks all doors via `SetFaultLock(true)`, keeps colliders active, and **never silently snaps `cabinRoot`**.
+- **Save-Schema Findings & Policy (`NarrativeProgressionData.cs`, `CurrentSchemaVersion = 1`):**
+  - Direct inspection confirmed `ProgressionSaveData` (`schemaVersion == 1`) persists narrative progression only (`permanent`, `evolving`, `temporal`, `latestCheckpointId`) and does **not** persist player world transform, cabin position, elevator travel state, or door states.
+  - **Policy implemented:** `NarrativeProgressionData.cs` remains **100% untouched** (`schemaVersion == 1`). Mid-trip elevator persistence is intentionally unsupported in `07.31`; fresh scene/session reloads always initialize cleanly from the validated authored Lower baseline with cleared runtime latches.
+- **Verified Endpoint Recovery (`TryAcknowledgeRecovery(out string message)`):**
+  - Succeeds **only** when stationary within `±0.002 m` of a recognized endpoint (`Lower` or `Upper`), all 3 door assemblies are closed/locked with enabled colliders, no threshold obstruction is active, no pending passenger movement remains, and no duplicate controller exists.
+  - Restores `IdleAtLower` or `IdleAtUpper`, keeps the nondestination landing locked, and **never automatically opens any door**.
+  - Mid-shaft recovery is unconditionally rejected (no unrequested automatic relocation or teleportation).
+
+---
+
+## 2. Runtime Lifecycle, Interruption & Fault Hardening
+
+- **Pause & Resume (`Time.timeScale == 0`, `OnApplicationPause`, `SetPaused`):**
+  - Freezes cabin vertical travel, door interpolation, and looping mechanical audio (`Pause()`), never fabricating arrival or door unlocks while paused; resumes cleanly without duplicating motor starts, door animations, or passenger displacement.
+- **Real Additive Scene Unload & `OnDisable` / `OnDestroy` Cleanup:**
+  - Unsubscribes all audio/controller events idempotently (`ActiveSubscriptionCount` stays `0` or `1` across repeated enable/disable), stops all `AudioSource`s, clears passenger latches and pending transport buffers, never runs motion during unload, never marks the scene dirty, never writes save data, and creates zero `DontDestroyOnLoad` elevator audio sources.
+- **Passenger Disablement / Destruction Mid-Travel (`ValidateRegisteredPassengerOrRelease()`):**
+  - Detects destroyed, inactive, or disabled `CharacterController` references mid-travel, safely releases the latch without throwing or faulting, avoids any further `CharacterController.Move()` call on the invalid object, and completes the scheduled trip as an empty dispatch while keeping doors locked until verified endpoint arrival.
+- **Mid-Travel Safety Invariants:** Continuously verifies door closure (`openFraction <= 0.0005`), enabled door colliders, valid assembly references, and cabin trajectory coherence (`|actualY - expectedY| <= 0.15 m`), entering fail-safe `Faulted` with all doors locked on any breach.
+
+---
+
+## 3. Mechanical Elevator Audio Architecture & Original Assets
+
+- **Existing Asset Audit:** Confirmed zero existing `.wav`/`.ogg`/`.mp3`/`.mixer` assets in `unity-client/Assets/` (global audio uses Unity `AudioListener.volume` / `AudioListener.pause` managed by `FirstPersonPlayer`).
+- **5 Original Royalty-Free Offline 44.1 kHz 16-bit Mono WAV Assets (`unity-client/Assets/Audio/Remanencia/Elevator/`):**
+  1. `remanencia_elevator_motor_start.wav` (`0.45 s`) — restrained electromagnetic contactor clunk & gear engagement.
+  2. `remanencia_elevator_motor_loop.wav` (`4.00 s`, phase-continuous loop) — aged hoist motor hum & subtle rail/sheave rumble.
+  3. `remanencia_elevator_motor_stop.wav` (`0.55 s`) — mechanical brake shoe engagement & relay release.
+  4. `remanencia_elevator_door_slide.wav` (`2.00 s`, seamless loop) — aged steel hanger rollers gliding along aluminum track.
+  5. `remanencia_elevator_arrival_chime.wav` (`1.40 s`) — weathered warm brass hotel bell chime.
+- **Component & Scene Wiring ([RemanenciaElevatorAudioController.cs](file:///c:/Users/leolm/Desktop/Proyectos_AI/MyVirtualCommunity-AI-Hackathon-Edition/unity-client/Assets/Scripts/World/RemanenciaElevatorAudioController.cs) + [UpperPassengerElevatorDoorsBuilder.cs](file:///c:/Users/leolm/Desktop/Proyectos_AI/MyVirtualCommunity-AI-Hackathon-Edition/unity-client/Assets/Editor/UpperPassengerElevatorDoorsBuilder.cs)):**
+  - Exactly `1` `RemanenciaElevatorAudioController` on `Hotel_UpperPassengerElevatorDoors` (zero audio logic added to `FirstPersonPlayer.cs`, zero audio attached to Bay 2).
+  - Exactly `4` non-static 3D spatialized (`spatialBlend = 1.0`, logarithmic rolloff `1.2–14.0 m`, `playOnAwake = false`) cabin-mounted `AudioSource` anchors under `Hotel_UpperPassengerElevatorCabin`: `Cabin_Audio_MotorLoop` (`0.24`), `Cabin_Audio_MotorOneShot` (`0.34`), `Cabin_Audio_DoorSlide` (`0.28`), and `Cabin_Audio_ArrivalChime` (`0.32`).
+  - **Authoritative Event Mapping:** `OnDepartureAuthorized` → motor start (once on real departure only; silent on rejected requests/same-floor no-op); `OnMotorRunningChanged` → motor loop start/stop (stops on arrival, fault, pause, unload); `OnArrivalConfirmed` → motor stop + single arrival chime (only after exact `±2 mm` endpoint confirmation); `OnDoorMotionChanged` → door slide loop (handles anti-pinch reversal without duplicate starts). Missing clips log one warning and never disable elevator operation.
+- **Headless Audio Limitation:** Automated PlayMode verification in `-batchmode -nographics` validates exact `AudioSource` configuration, clip assignment, event-transition counts, pause/stop/unload state transitions, and zero Bay 2 audio, but **cannot validate subjective audible mix quality**; final listening approval remains deferred to the creator in Unity.
+
+---
+
+## 4. Verification Summary (`07.31`, `task-3417`)
+
+- **Scene SHA-256 (`BackroomsLevel1Scene.unity`):** Pre-07.31 `85B33E743318B738FB2A5835CE85EFF5B08EECF2926B913E8AC2352B0EA622CC` → Post-07.31 **`2C5CD3D7AC367389F2812B149DCED3225DC9E34736CA673E0ACB80F2440B5AD9`** (`IDEMPOTENT_2X_SHA_MATCH = True`).
+- **EditMode Tests:** **`134 / 134` PASSED (`0` failed, `0` skipped)** (adds `RemanenciaElevatorLifecycleRecoveryAudioEditModeTests`).
+- **Real Unity PlayMode Tests (`-runTests -testPlatform PlayMode`):** **`13 / 13` PASSED (`0` failed, `0` skipped)** — all `3/3` `07.29`, `3/3` `07.30`, `2/2` `07.30B` actual `FirstPersonPlayer` drift tests (`maxAbsSlip = 0.00048 m <= 0.005 m` across 7 phases and all 3 cabin positions), plus `5/5` new `07.31` lifecycle, recovery, pause/resume, additive scene unload, passenger destruction, and mechanical audio tests.
+- **`SecretWedgeRoomVerificationSuite`:** **`11 / 11` PASSED**.
+- **Windows x64 Standalone Build:** `MyVirtualCommunity.exe` (`0.64 MB`, `SHA-256 = 3070e580e019576b9afcdeb4fec18d03cebc119f6ae84d597412905c749ad653`, fingerprint `051c3ce410fe815f607890ed7b97e73df9dbf5f4787dce988ec588fd384576ba`, **`Build Status: FRESH`**).
