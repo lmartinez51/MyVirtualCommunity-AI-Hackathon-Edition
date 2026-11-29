@@ -59,13 +59,13 @@ describe('Contextual Social Awareness API Integration Tests (Increment 5.20.0)',
       assert.strictEqual(initData.awareness.awarenessState, 'unaware');
 
       // Move authoritatively northeast across multiple valid server-clock ticks toward Carlos counter.
-      for (let seq = 1; seq <= 8; seq++) {
-        fakeNowMs += 500; // 4.5 m/s * 0.5s = 2.25m per step toward (10.5, 0) from (0, -15) => ~18.3m total
+      for (let seq = 1; seq <= 19; seq++) {
+        fakeNowMs += 500; // 4.5 m/s * 0.5s = 2.25m per step toward (10.5, 0) from (2.1, -42.5) => ~43.3m total
         const moveRes = await fetch(`${url}/api/world/players/player-1/movement`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            direction: { x: 10.5, z: 15.0 },
+            direction: { x: 8.4, z: 42.5 },
             movementMode: 'walk',
             sequenceNumber: seq,
           }),

@@ -32,9 +32,9 @@ export const DEFAULT_PLAYER_ID = 'player-1';
  * Matches FirstPersonPlayer spawn Transform in BorderCorridorScene.unity & CorridorSceneSetup.cs.
  */
 export const DEFAULT_PLAYER_SPAWN_POSITION: Vector3D = Object.freeze({
-  x: 0.0,
+  x: 2.1,
   y: 1.0,
-  z: -15.0,
+  z: -42.5,
 });
 
 /**

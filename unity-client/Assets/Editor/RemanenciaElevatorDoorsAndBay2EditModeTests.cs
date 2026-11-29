@@ -25,7 +25,7 @@ namespace MyVirtualCommunity.Editor
     public class RemanenciaElevatorDoorsAndBay2EditModeTests
     {
         private const string ExpectedBorderCorridorSceneSha256 =
-            "227231C17DDA65B15B70B17C1000DE9ABD6F09C2C0CB47141E973323B6F5011C";
+            "0DA8A299DD1782694EFB99DCE1F58EA42163BD5B0F40661FABE0A76AEB05D55E";
 
         private static string ComputeFileSha256(string relativeAssetPath)
         {

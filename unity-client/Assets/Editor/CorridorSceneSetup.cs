@@ -17,6 +17,23 @@ namespace MyVirtualCommunity.Editor
         private const string CorridorScenePath = "Assets/Scenes/BorderCorridorScene.unity";
         private const string HandshakeScenePath = "Assets/Scenes/HandshakeScene.unity";
 
+        [MenuItem("MyVirtualCommunity/Update Player Spawn Position (Arch View)")]
+        public static void UpdatePlayerSpawnPosition()
+        {
+            var scene = EditorSceneManager.OpenScene(CorridorScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid()) return;
+            GameObject playerGo = GameObject.Find("FirstPersonPlayer");
+            if (playerGo != null)
+            {
+                playerGo.transform.position = new Vector3(2.10f, 1.0f, -42.50f);
+                playerGo.transform.rotation = Quaternion.identity;
+                EditorUtility.SetDirty(playerGo.transform);
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene, CorridorScenePath);
+            Debug.Log("[CorridorSceneSetup] Updated FirstPersonPlayer spawn to (2.10, 1.00, -42.50).");
+        }
+
         [MenuItem("MyVirtualCommunity/Setup Border Corridor Scene")]
         public static void BuildCorridorScene()
         {
@@ -547,7 +564,7 @@ namespace MyVirtualCommunity.Editor
 
             // 13. First-Person Player Setup
             GameObject playerGo = new GameObject("FirstPersonPlayer");
-            playerGo.transform.position = new Vector3(0f, 1.0f, -15f); // On Avenida Juárez facing North towards bridge
+            playerGo.transform.position = new Vector3(2.10f, 1.0f, -42.50f); // Centered on Av. Juárez Digital Arch facing North
             playerGo.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
 
             var charController = playerGo.AddComponent<CharacterController>();
