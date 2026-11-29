@@ -91,6 +91,7 @@ namespace MyVirtualCommunity.Client.World
         private SecretBackroomsTransitionController cachedBackroomsTransition = null;
         private BackroomsExitDoorTrigger currentNearbyBackroomsExit = null;
         private RemanenciaElevatorDoorInteractable currentNearbyElevatorDoor = null;
+        private RemanenciaPassengerElevatorController activePassengerElevator = null;
         private bool lastKnownInBackrooms = false;
         private string lastRecordedArtifactId = null;
         private bool confirmNewGameReset = false;
@@ -982,6 +983,7 @@ namespace MyVirtualCommunity.Client.World
                         currentAimedArtifact = null;
                         currentNearbyBackroomsExit = null;
                         currentNearbyElevatorDoor = null;
+                        activePassengerElevator = null;
                         if (!inBackroomsNow)
                         {
                             // Clear any transient Remanencia in-world feedback banner when returning to the surface world
@@ -1092,8 +1094,8 @@ namespace MyVirtualCommunity.Client.World
                         }
                         else if (inBackroomsNow && currentNearbyElevatorDoor != null)
                         {
-                            // Implementation 07.29: Bay 1 passenger elevator synchronized doors (lower floor / inside cabin).
-                            currentNearbyElevatorDoor.Interact();
+                            // Implementation 07.29 / 07.30: Bay 1 passenger elevator doors, hall calls & cabin destination.
+                            currentNearbyElevatorDoor.Interact(characterController);
                         }
                         else if (!inBackroomsNow && currentNearbyManhole != null)
                         {
@@ -1134,23 +1136,56 @@ namespace MyVirtualCommunity.Client.World
                 moveDirection.Normalize();
             }
 
-            if (characterController.isGrounded)
+            bool ridingPassengerElevator = false;
+            float elevatorDeltaY = 0f;
+            bool elevatorNeedsCommit = false;
+            if (IsInBackroomsMode() || transform.position.y < -35.0f)
             {
-                verticalVelocity = -1.5f; // Snap to ground and curbs
-                if (transform.position.y >= -10.5f)
+                if (activePassengerElevator == null)
                 {
-                    lastSafeGroundedPosition = transform.position;
-                    hasSafeGroundedPosition = true;
+                    activePassengerElevator = FindFirstObjectByType<RemanenciaPassengerElevatorController>();
+                }
+                if (activePassengerElevator != null &&
+                    activePassengerElevator.TryConsumePassengerTransportForPlayer(
+                        characterController, out elevatorDeltaY, out bool suppressGravity, out elevatorNeedsCommit))
+                {
+                    ridingPassengerElevator = suppressGravity;
+                }
+            }
+
+            Vector3 preMovePos = transform.position;
+            if (ridingPassengerElevator)
+            {
+                // Implementation 07.30: Synchronized passenger vertical transport via the single CharacterController.Move()
+                // call per frame (zero transform teleport, zero reparenting, preserves WASD + cabin collision).
+                verticalVelocity = 0f;
+                float appliedElevatorY = elevatorDeltaY < 0f ? elevatorDeltaY - 0.005f : elevatorDeltaY;
+                Vector3 frameDisplacement = (moveDirection * currentSpeed * Time.deltaTime) + (Vector3.up * appliedElevatorY);
+                characterController.Move(frameDisplacement);
+                if (elevatorNeedsCommit && activePassengerElevator != null)
+                {
+                    activePassengerElevator.CommitAfterPlayerMove();
                 }
             }
             else
             {
-                verticalVelocity -= gravity * Time.deltaTime;
-            }
+                if (characterController.isGrounded)
+                {
+                    verticalVelocity = -1.5f; // Snap to ground and curbs
+                    if (transform.position.y >= -10.5f)
+                    {
+                        lastSafeGroundedPosition = transform.position;
+                        hasSafeGroundedPosition = true;
+                    }
+                }
+                else
+                {
+                    verticalVelocity -= gravity * Time.deltaTime;
+                }
 
-            Vector3 preMovePos = transform.position;
-            Vector3 finalVelocity = (moveDirection * currentSpeed) + (Vector3.up * verticalVelocity);
-            characterController.Move(finalVelocity * Time.deltaTime);
+                Vector3 finalVelocity = (moveDirection * currentSpeed) + (Vector3.up * verticalVelocity);
+                characterController.Move(finalVelocity * Time.deltaTime);
+            }
 
             // Compute actual collision-resolved horizontal displacement so pushing against solid walls
             // never sends phantom forward movement intent to the backend integrator.

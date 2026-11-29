@@ -136,7 +136,10 @@ namespace MyVirtualCommunity.Editor
             Assert.AreEqual(3, assemblies.Length, "Exactly 3 Bay 1 door assemblies (Cabin, Lower, Upper) must exist — zero on Bay 2.");
 
             RemanenciaElevatorDoorController ctrl = controllers[0];
-            Assert.IsFalse(ctrl.allowUpperLandingOperation, "Upper Bay 1 landing must stay locked throughout 07.29.");
+            // In 07.30 upper landing operation is enabled on the controller, yet MUST remain Locked while cabin is at Lower (-50.000)!
+            Assert.IsTrue(ctrl.allowUpperLandingOperation, "Upper Bay 1 landing operation must be enabled in 07.30.");
+            Assert.AreEqual(ElevatorDoorState.Locked, ctrl.Interlock.UpperState,
+                "Upper Bay 1 landing MUST remain Locked while cabin is parked at Lower (-50.000).");
             Assert.IsNotNull(ctrl.cabinDoors);
             Assert.IsNotNull(ctrl.lowerLandingDoors);
             Assert.IsNotNull(ctrl.upperLandingDoors);

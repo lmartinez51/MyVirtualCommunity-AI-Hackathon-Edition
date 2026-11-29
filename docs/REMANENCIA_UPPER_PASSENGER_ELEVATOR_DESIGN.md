@@ -916,3 +916,111 @@ Verified directly against [FirstPersonPlayer.cs](file:///c:/Users/leolm/Desktop/
 - **Real Unity PlayMode Tests (`-runTests -testPlatform PlayMode`):** **`3 / 3` PASSED (`0` failed)** using real `CharacterController` in `BackroomsLevel1Scene` (Bay 1 full open/board/close/reopen/exit + lower threshold traversal both ways + upper locked; Bay 1 anti-pinch in all 4 doorway positions; Bay 2 lower entry, divider containment, upper entry, uninterrupted free-fall to `-50.000`, and exit).
 - **`SecretWedgeRoomVerificationSuite`:** **`11 / 11` PASSED**.
 - **Windows x64 Standalone Build:** `MyVirtualCommunity.exe` (`0.64 MB`, `SHA-256 = 3070e580e019576b9afcdeb4fec18d03cebc119f6ae84d597412905c749ad653`, fingerprint `fd083fcf838d79ffbed5d012c484f0c865f1ab48af9c594b966f0cd11159ff65`, **`Build Status: FRESH`**).
+
+
+---
+
+# 07.30 — Implementation Completion Record: Bay 1 Vertical Movement & Synchronized Passenger Transport
+
+**Status:** Implemented & verified via EditMode (`131/131`) and real Unity PlayMode (`6/6`) `CharacterController.Move()` integration tests *(creator visual acceptance remains explicitly deferred to final in-game walkthrough)*.
+
+---
+
+## 1. Authoritative Movement & Two-Stop Datum
+
+- **Lower stop (cabin root `Y`):** `-50.000 m` (cabin deck top `-49.960 m`; lower landing floor `-50.000 m`, threshold plate `-49.976 m`).
+- **Upper stop (cabin root `Y`):** `-46.440 m` (cabin deck top `-46.400 m`, flush with `UpperDoor_SillExtension` & `UpperElev_Waiting_FloorSlab` `-46.400 m`).
+- **Total vertical travel:** **`3.560 m`** (strictly two-stop; no additional floors created).
+- **Travel duration & curve:** **`5.0 s`** equal up and down, analytical cubic smoothstep $f(t) = 3t^2 - 2t^3$ with strict monotonicity, zero overshoot, explicit exact endpoint snap (`±0.0001 m`), and zero cumulative drift verified across 10 consecutive EditMode round trips (20 legs).
+
+---
+
+## 2. Runtime Architecture & Synchronized `CharacterController.Move()` Passenger Transport
+
+- **`RemanenciaElevatorTravelStateMachine.cs`** *(Pure C#, zero Unity dependencies)*:
+  - Deterministic 10-state travel machine: `IdleAtLower`, `IdleAtUpper`, `DoorsOpening`, `DoorsOpen`, `DoorsClosing`, `PreparingToMove`, `MovingUp`, `MovingDown`, `Arriving`, `Faulted`.
+  - Rejects duplicate, same-floor, mid-travel, out-of-tolerance (`> ±0.002 m`), obstructed, or door-open departure requests; `TriggerFault` halts the cabin immediately in place without snapping to a floor or unlocking any door.
+- **`RemanenciaPassengerElevatorController.cs`** *(`[DefaultExecutionOrder(-50)]`, attached to `Hotel_UpperPassengerElevatorDoors`)*:
+  - Coordinates exclusively with `RemanenciaElevatorDoorController` and `Hotel_UpperPassengerElevatorCabin` (never references Bay 2).
+  - Enables `allowUpperLandingOperation = true` on `RemanenciaElevatorDoorController` while keeping upper/lower landing doors strictly gated by the `±0.002 m` endpoint interlock (mutually exclusive unlocking; simultaneous lower+upper open is structurally impossible).
+  - **Boarding Validation:** Validates genuine physical presence inside Bay 1 cabin interior (`X ∈ [1.350, 2.980], Z ∈ [4.650, 6.530]`, grounded / foot within `[-0.14, +0.65]` of deck top) and latches the passenger's starting deck clearance (`skinWidth`).
+  - **Closed-Loop Synchronized `CharacterController.Move()` Transport (integrated into `FirstPersonPlayer.HandleMovement()`):**
+    - Executes through `FirstPersonPlayer`'s **single per-frame `characterController.Move(...)` call** (zero `transform.position` teleportation, zero reparenting, zero disabling `CharacterController`, zero trigger hacks; preserves horizontal `WASD` movement, camera look, and solid cabin wall/ceiling/door collision).
+    - **Ascent (`deltaY > 0`):** Player `CharacterController.Move(horizontal + closedLoopDeltaY)` executes **first**, followed immediately by `CommitAfterPlayerMove()` advancing `cabinRoot` + `Physics.SyncTransforms()` — preventing floor penetration.
+    - **Descent (`deltaY < 0`):** `cabinRoot` descends **first** + `Physics.SyncTransforms()`, followed by `CharacterController.Move(horizontal + closedLoopDeltaY - 0.005f)` — maintaining smooth seated contact without freefall bounce.
+    - **Closed-Loop `minMoveDistance` Protection:** Computes per-frame vertical move target `(targetDeckTopY + latchedClearanceY) - currentFootY` so sub-millimeter high-framerate smoothstep deltas are never silently dropped by `CharacterController.minMoveDistance` (`0.001 m`). Verified in real-time PlayMode at `maxRelErrUp = 0.0400 m` and `maxRelErrDown = 0.0400 m` (`0.0000 m` drift beyond `skinWidth = 0.04 m`).
+    - **Pause/Standalone Fallback:** `LateUpdate()` `FlushUnconsumedPassengerTransport()` safely finishes exact-once transport if `FirstPersonPlayer.HandleMovement()` is paused (e.g., Pause Menu / Journal open mid-ride) or in standalone test harnesses.
+    - **Empty Hall Dispatch:** Operates cleanly with `registeredPassenger == null` when summoned from the opposite floor.
+
+---
+
+## 3. Hall Call Controls, Cabin Destination Panel & Bay 1 / Bay 2 Separation
+
+- **Lower Hall Call (`Bay1Door_Interact_LowerHallPanel`):** Wired to existing `Hotel_Elevator_CallPanelPlate` (`(3.440, -48.820, 6.800)`), strictly Bay 1 gated (`Z ∈ [4.40, 6.90]`, `X ≥ 3.30`, facing Bay 1). Toggles lower doors when cabin is at Lower; summons cabin down from Upper when parked at Upper.
+- **Upper Hall Call (`Bay1Door_Interact_UpperHallPanel` + restrained visual down-call panel):** Added `UpperBay1_CallPanelPlate` (`(3.422, -45.220, 6.620)`, `IndustrialMetal`, `COL=none`) and `UpperBay1_CallButtonDown` (`(3.438, -45.220, 6.620)`, `ElevatorDoorMetal`, `COL=none`) mounted flush on `UpperElev_Waiting_CorePierMid` (`X = +3.410`) strictly on Bay 1's South side (`1.180 m` above `-46.400`, matching lower lobby height). Strictly Bay 1 gated (`Z ≤ 6.90`); zero Bay 2 overlap or prompt leakage.
+- **Inside Cabin Controls (non-static children of `Hotel_UpperPassengerElevatorCabin`):**
+  - `Bay1Door_Interact_CabinDestinationPanel` (`(2.900, -48.770, 4.990)` at South-East control reserve): dispatches to the opposite floor (closing & locking open doors first).
+  - `Bay1Door_Interact_CabinInterior` (`(2.800, -48.800, 5.850)` doorway-facing): manual door open/close toggle at current stop.
+  - Facing dot-product cleanly separates doorway vs. SE destination panel; all prompts and `[E]` presses revalidate authoritative elevator & door state live (displaying restrained bilingual transit/fault status without modal UI).
+- **Bay 2 Permanently Open Shaft Invariant (UNCHANGED):** Bay 2 remains a permanently open, abandoned unfinished shaft (`Y ∈ [-50.000, -43.550]`) with zero cabin, zero doors, zero controller, zero prompts, and uninterrupted PlayMode-verified vertical fall from Upper (`-46.400`) to Nivel 0 (`-50.000`).
+
+---
+
+## 4. Verification Summary (`07.30`)
+
+- **Scene SHA-256 (`BackroomsLevel1Scene.unity`):** Pre-07.30 `22BD42F8BC11E364BC2B890570335D89F9BD6299810D0C4B1A155E69E754620C` → Post-07.30 **`85B33E743318B738FB2A5835CE85EFF5B08EECF2926B913E8AC2352B0EA622CC`** (`IDEMPOTENT_2X_SHA_MATCH = True`).
+- **EditMode Tests:** **`131 / 131` PASSED (`0` failed, `0` skipped)** (adds `RemanenciaPassengerElevatorMovementEditModeTests`: exact datums, 10-round-trip zero-drift smoothstep proof, unsafe-departure & fault interlock gating, full scene wiring & spatial gating).
+- **Real Unity PlayMode Tests (`-runTests -testPlatform PlayMode`):** **`6 / 6` PASSED (`0` failed, `0` skipped)**:
+  - All `3/3` `07.29` PlayMode tests pass unchanged.
+  - `Section10_1_And_10_2_FullRoundTripPassengerRide_CenterRearSidePositions_WithLateralMovement` (`23.17 s`): Full Lower→Upper & Upper→Lower real-time `CharacterController.Move()` passenger rides with simultaneous lateral walking across center/rear/side positions (`maxRelErrUp = 0.0400 m`, `maxRelErrDown = 0.0400 m`, exact endpoint snaps `-46.440` / `-50.000`, exclusive floor unlocking, clean egress onto Upper Waiting Area and Nivel 0 lobby).
+  - `Section10_3_EmptyHallDispatch_BothDirections_AndSameFloorNoOp` (`15.41 s`): Empty Lower→Upper & Upper→Lower hall summons (waiting player undisturbed, `RegisteredPassenger == null`) plus same-floor no-op check.
+  - `Section10_4_Safety_Obstruction_MidTravelReject_FaultHalt_And_Bay2OpenFall` (`7.49 s`): Threshold anti-pinch departure abort, mid-travel input/door rejection, simulated mid-travel fault halting between floors with all doors locked, Bay 2 non-leakage, and Bay 2 uninterrupted vertical fall to `-50.000`.
+- **`SecretWedgeRoomVerificationSuite`:** **`11 / 11` PASSED**.
+- **Windows x64 Standalone Build:** `MyVirtualCommunity.exe` (`0.64 MB`, `SHA-256 = 3070e580e019576b9afcdeb4fec18d03cebc119f6ae84d597412905c749ad653`, fingerprint `43a5903797814e853aa864309dc3a06aca21c7d0f67ef769116db830d2f4b38c`, **`Build Status: FRESH`**).
+- **Scope Exclusions Preserved (Deferred to `07.31`):** Elevator audio, save/recovery persistence (`schemaVersion == 1` untouched), creature/antagonist AI, climbing, fall damage, death/respawn, and additional floors were intentionally excluded from `07.30`.
+
+
+---
+
+# 07.30B — Passenger Transport Verification Closure
+
+**Status:** Verified via actual `FirstPersonPlayer` PlayMode integration tests (`8/8` PlayMode, `131/131` EditMode) against the unmodified `07.30` runtime implementation.
+
+## 1. Resolution of the Original `40 mm` Metric Defect (Supersedes 07.30 Overstated Drift Claim)
+
+- **Original defect identified in `07.30A`:** The initial `07.30` PlayMode test measured `Mathf.Abs(GetFootY() - GetDeckTopY())` against an `0.080 m` threshold and logged `maxRelErrUp = 0.0400 m` / `maxRelErrDown = 0.0400 m`. Because Unity PhysX rests the inner `CharacterController` bottom at `deckTopY + skinWidth` (`+0.0400 m`), the previous `"0.0000 m drift beyond skinWidth"` summary statement was overstated: `Mathf.Abs(contactOffset)` masked negative/downward compression into the `40 mm` skin and did not capture per-phase telemetry or run the full `FirstPersonPlayer` MonoBehaviour.
+- **Corrected measurement implemented in `07.30B`:** [RemanenciaPassengerElevatorPlayModeTests.cs](file:///c:/Users/leolm/Desktop/Proyectos_AI/MyVirtualCommunity-AI-Hackathon-Edition/unity-client/Assets/Tests/PlayMode/RemanenciaPassengerElevatorPlayModeTests.cs) now measures the actual stationary resting contact offset `initialContactOffset = GetFootY() - GetDeckTopY()` immediately before departure (never hardcoded to `skinWidth`) and computes signed bidirectional slippage every frame:
+  `signedSlippage = (GetFootY() - GetDeckTopY()) - initialContactOffset`
+  tracking independent `min`, `max`, and `maxAbs` signed slippage against a strict **`±0.005 m` (`5.0 mm`)** acceptance target.
+
+## 2. Actual `FirstPersonPlayer` Integration Method
+
+- **`Section0730B_ActualFirstPersonPlayer_SevenPhaseTelemetry_BidirectionalSignedSlippageWithin5mm`** and **`Section0730B_ActualFirstPersonPlayer_ThreeCabinPositions_CenterRearSide_BothDirections`** instantiate the real `FirstPersonPlayer` component + canonical `CharacterController` (`height=1.8, radius=0.28, center=(0,0.9,0), skinWidth=0.04, stepOffset=0.3, minMoveDistance=0.001`) + child `Main Camera` + `SecretBackroomsTransitionController.SetWorldTransitionStateForTest(true, false)`, enter `PrimaryUIState.Exploration` via `ShowControlsOverlay = false`, and dispatch rides strictly through `CabinDestinationPanel.Interact(realPlayerCC)` with **zero synthetic `StepPlayerFrame()` calls, zero manual `CharacterController.Move()` during travel, zero Transform writes, zero reparenting, and zero CC disablement**.
+- Confirmed **`151 / 151` ascent frames (`100%`)** were consumed and committed by `FirstPersonPlayer.HandleMovement()` strictly before `LateUpdate()` (exact single per-frame `CharacterController.Move()` call; zero duplicate displacement).
+
+## 3. Captured Seven-Phase Telemetry (`task-3348`, Unmodified `07.30` Runtime)
+
+| Phase | Dir | `t` (s) | CabinRoot Y | DeckTop Y | Player Y | Foot Y | InitOffset (m) | CurOffset (m) | SignedSlip (m) | Grounded | CC | State | RelPos `(x, y, z)` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :---: |
+| **1. Before upward departure** | Up | `0.000` | `-50.0000` | `-49.9600` | `-49.9200` | `-49.9200` | `0.04000` | `0.04000` | `0.00000` | `True` | `True` | `IdleAtLower` | `(-0.023, 0.0800, 0.010)` |
+| **2. Upward acceleration** | Up | `1.000` | `-49.6297` | `-49.5897` | `-49.5497` | `-49.5497` | `0.04000` | `0.04000` | `0.00000` | `False` | `True` | `MovingUp` | `(-0.023, 0.0800, 0.010)` |
+| **3. Ascent midpoint** | Up | `2.533` | `-48.1844` | `-48.1444` | `-48.1044` | `-48.1044` | `0.04000` | `0.04000` | `0.00000` | `False` | `True` | `MovingUp` | `(-0.023, 0.0800, 0.010)` |
+| **4. Upper arrival** | Up | `5.033` | `-46.4400` | `-46.4000` | `-46.3605` | `-46.3605` | `0.04000` | `0.03952` | `-0.00048` | `False` | `True` | `IdleAtUpper` | `(-0.023, 0.0795, 0.010)` |
+| **5. Downward acceleration** | Down | `1.033` | `-46.8333` | `-46.7933` | `-46.7533` | `-46.7533` | `0.03952` | `0.04000` | `+0.00048` | `True` | `True` | `MovingDown` | `(-0.023, 0.0800, 0.010)` |
+| **6. Descent midpoint** | Down | `2.533` | `-48.2556` | `-48.2156` | `-48.1756` | `-48.1756` | `0.03952` | `0.04000` | `+0.00048` | `True` | `True` | `MovingDown` | `(-0.023, 0.0800, 0.010)` |
+| **7. Lower arrival** | Down | `5.033` | `-50.0000` | `-49.9600` | `-49.9200` | `-49.9200` | `0.03952` | `0.04000` | `+0.00048` | `True` | `True` | `IdleAtLower` | `(-0.023, 0.0800, 0.010)` |
+
+### Independent Signed Slippage Bounds (Target: `|signedSlippage| <= 0.00500 m`)
+
+- **Ascent (7-phase run, `151` frames):** `min = -0.00048 m`, `max = 0.00000 m`, **`maxAbs = 0.00048 m` (`0.48 mm`)** — **PASS** (`10.4×` inside `5.0 mm` target).
+- **Descent (7-phase run, `151` frames):** `min = 0.00000 m`, `max = +0.00048 m`, **`maxAbs = 0.00048 m` (`0.48 mm`)** — **PASS** (`10.4×` inside `5.0 mm` target).
+- **Three Cabin Positions (Actual `FirstPersonPlayer`, Both Directions):**
+  - **Center:** Up `[-0.00048, 0.00000] m` (`0.48 mm`) | Down `[0.00000, +0.00048] m` (`0.48 mm`) — **PASS**
+  - **NearRearWall:** Up `[-0.00047, 0.00000] m` (`0.47 mm`) | Down `[0.00000, +0.00047] m` (`0.47 mm`) — **PASS**
+  - **NearSideWall:** Up `[-0.00048, 0.00000] m` (`0.48 mm`) | Down `[0.00000, +0.00048] m` (`0.48 mm`) — **PASS**
+- **Simultaneous Lateral Walking Round Trip (`Section10_1_And_10_2`):** `maxAbsSlipUp = 0.00048 m`, `maxAbsSlipDown = 0.00000 m` — **PASS**.
+
+## 4. Runtime Corrections & Limitations
+
+- **Runtime corrections made:** **None.** The existing `07.30` closed-loop `RemanenciaPassengerElevatorController` + `FirstPersonPlayer.HandleMovement()` integration met the `5.0 mm` bidirectional target natively (`0.48 mm` worst-case, caused solely by the final deceleration frame's `< 1 mm` smoothstep step falling below `CharacterController.minMoveDistance = 0.001 m` and immediately reseating to `0.04000 m` on downward motion).
+- **Remaining limitation:** During upward travel with gravity suppressed (`Move(+deltaY)` upward before cabin commit), `CharacterController.isGrounded` reports `False` by PhysX design because the frame's displacement vector is strictly upward (not colliding downward); it returns immediately to `True` on resting contact and throughout descent. Creator in-game visual walkthrough remains deferred to final review; `07.31` features (audio, save/recovery, antagonist AI, climbing, fall damage) remain excluded.

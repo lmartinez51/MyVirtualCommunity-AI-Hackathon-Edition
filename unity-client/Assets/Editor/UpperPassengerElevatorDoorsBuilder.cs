@@ -131,11 +131,19 @@ namespace MyVirtualCommunity.Editor
             controller.cabinDoors = cabinAsm;
             controller.lowerLandingDoors = lowerAsm;
             controller.upperLandingDoors = upperAsm;
-            controller.allowUpperLandingOperation = false; // Upper landing locked throughout 07.29
+            // Implementation 07.30: Upper landing operation enabled, strictly gated by +/-0.002m endpoint interlock!
+            controller.allowUpperLandingOperation = true;
             controller.moveDurationSeconds = RemanenciaElevatorDoorInterlock.DefaultMoveDurationSeconds;
 
-            // 1E. Wire Bay 1 Bilingual [E] Interactables (Lower Hall Panel & Inside Cabin ONLY; zero Bay 2 interactable!)
-            BuildBay1DoorInteractables(doorsRoot, cabinRoot, controller);
+            // 1D-bis. Wire Bay 1 Vertical Movement & Synchronized Passenger Transport Controller (07.30)
+            RemanenciaPassengerElevatorController elevatorController = doorsRoot.GetComponent<RemanenciaPassengerElevatorController>();
+            if (elevatorController == null) elevatorController = doorsRoot.gameObject.AddComponent<RemanenciaPassengerElevatorController>();
+            elevatorController.cabinRoot = cabinRoot;
+            elevatorController.doorController = controller;
+            elevatorController.travelDurationSeconds = RemanenciaElevatorTravelStateMachine.DefaultTravelDurationSeconds;
+
+            // 1E. Wire Bay 1 Bilingual [E] Interactables (Lower Hall, Upper Hall, Cabin Door, Cabin Destination; zero Bay 2!)
+            BuildBay1DoorInteractables(doorsRoot, cabinRoot, controller, elevatorController);
 
             // 1F. ONLY AFTER replacement Bay 1 doors exist, disable legacy static Bay 1 leaf renderers/colliders
             //     and Upper Bay 1 sealed backing collider (preserving all original GOs and 35 core children!)
@@ -159,11 +167,15 @@ namespace MyVirtualCommunity.Editor
 
             Transform bay2Open = shaftRoot.Find(Bay2OpenShaftGroupName);
             return doorsRoot.GetComponent<RemanenciaElevatorDoorController>() != null &&
+                   doorsRoot.GetComponent<RemanenciaPassengerElevatorController>() != null &&
                    doorsRoot.Find("Bay1Doors_LowerLanding/LowerDoor_FastLeaf") != null &&
                    doorsRoot.Find("Bay1Doors_LowerLanding/LowerDoor_SlowLeaf") != null &&
                    doorsRoot.Find("Bay1Doors_UpperLanding/UpperDoor_FastLeaf") != null &&
                    doorsRoot.Find("Bay1Doors_UpperLanding/UpperDoor_SlowLeaf") != null &&
                    doorsRoot.Find("Bay1Doors_UpperLanding/UpperDoor_SillExtension") != null &&
+                   doorsRoot.Find("Bay1Doors_UpperLanding/UpperBay1_CallPanelPlate") != null &&
+                   doorsRoot.Find("Bay1Door_Interact_UpperHallPanel") != null &&
+                   cabinRoot.Find("Bay1Door_Interact_CabinDestinationPanel") != null &&
                    cabinRoot.Find($"{CabinDoorsGroupName}/CabinDoor_FastLeaf") != null &&
                    cabinRoot.Find($"{CabinDoorsGroupName}/CabinDoor_SlowLeaf") != null &&
                    bay2Open != null &&
@@ -376,6 +388,17 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(0.095f, 0.080f, Bay1OpeningMaxZ - Bay1OpeningMinZ),
                 mats.IndustrialMetal, keepCollider: true, isStatic: true);
 
+            // Restrained Upper Bay 1 Down-Call Panel (07.30): mounted flush on UpperElev_Waiting_CorePierMid East face
+            // (X=+3.410) strictly on Bay 1's South side (Z=+6.620, 1.180m above upper floor -46.400; zero Bay 2 overlap!)
+            EnsureBox(grp, "UpperBay1_CallPanelPlate",
+                new Vector3(3.422f, -45.220f, 6.620f),
+                new Vector3(0.024f, 0.240f, 0.120f),
+                mats.IndustrialMetal, keepCollider: false, isStatic: true);
+            EnsureBox(grp, "UpperBay1_CallButtonDown",
+                new Vector3(3.438f, -45.220f, 6.620f),
+                new Vector3(0.008f, 0.040f, 0.040f),
+                mats.ElevatorDoorMetal, keepCollider: false, isStatic: true);
+
             RemanenciaElevatorDoorAssembly asm = grp.GetComponent<RemanenciaElevatorDoorAssembly>();
             if (asm == null) asm = grp.gameObject.AddComponent<RemanenciaElevatorDoorAssembly>();
             asm.ConfigureGeometry("Bay1_UpperLandingDoors", ElevatorLandingId.Upper, false,
@@ -386,26 +409,50 @@ namespace MyVirtualCommunity.Editor
         private static void BuildBay1DoorInteractables(
             Transform doorsRoot,
             Transform cabinRoot,
-            RemanenciaElevatorDoorController controller)
+            RemanenciaElevatorDoorController controller,
+            RemanenciaPassengerElevatorController elevatorController)
         {
-            // Lower Hall Panel anchor (X=3.44, Y=-48.82, Z=6.80; strictly Bay-1 gated inside script!)
+            // 1. Lower Hall Panel anchor (X=3.44, Y=-48.82, Z=6.80; strictly Bay-1 gated inside script!)
             Transform hallGo = EnsureSubgroup(doorsRoot, "Bay1Door_Interact_LowerHallPanel", isStatic: false,
                 worldPos: new Vector3(3.440f, -48.820f, 6.800f));
             var hallInt = hallGo.GetComponent<RemanenciaElevatorDoorInteractable>();
             if (hallInt == null) hallInt = hallGo.gameObject.AddComponent<RemanenciaElevatorDoorInteractable>();
             hallInt.doorController = controller;
+            hallInt.elevatorController = elevatorController;
             hallInt.zone = ElevatorDoorInteractZone.LowerHallPanel;
             hallInt.interactionRadius = 2.20f;
 
-            // Inside-Cabin interaction anchor (child of movable cabinRoot so it travels with cabin in 07.30!)
+            // 2. Upper Hall Panel anchor (X=3.44, Y=-45.22, Z=6.62; strictly Bay-1 gated inside script!)
+            Transform upperHallGo = EnsureSubgroup(doorsRoot, "Bay1Door_Interact_UpperHallPanel", isStatic: false,
+                worldPos: new Vector3(3.440f, -45.220f, 6.620f));
+            var upperHallInt = upperHallGo.GetComponent<RemanenciaElevatorDoorInteractable>();
+            if (upperHallInt == null) upperHallInt = upperHallGo.gameObject.AddComponent<RemanenciaElevatorDoorInteractable>();
+            upperHallInt.doorController = controller;
+            upperHallInt.elevatorController = elevatorController;
+            upperHallInt.zone = ElevatorDoorInteractZone.UpperHallPanel;
+            upperHallInt.interactionRadius = 2.20f;
+
+            // 3. Inside-Cabin doorway control anchor (child of movable cabinRoot so it travels with cabin!)
             Transform cabGo = EnsureSubgroup(cabinRoot, "Bay1Door_Interact_CabinInterior", isStatic: false,
-                worldPos: new Vector3(2.600f, -48.800f, 5.400f));
+                worldPos: new Vector3(2.800f, -48.800f, 5.850f));
             var cabInt = cabGo.GetComponent<RemanenciaElevatorDoorInteractable>();
             if (cabInt == null) cabInt = cabGo.gameObject.AddComponent<RemanenciaElevatorDoorInteractable>();
             cabInt.doorController = controller;
+            cabInt.elevatorController = elevatorController;
             cabInt.zone = ElevatorDoorInteractZone.CabinInterior;
             cabInt.interactionRadius = 2.00f;
             GameObjectUtility.SetStaticEditorFlags(cabGo.gameObject, 0);
+
+            // 4. Inside-Cabin destination panel anchor (child of movable cabinRoot at SE control panel!)
+            Transform destGo = EnsureSubgroup(cabinRoot, "Bay1Door_Interact_CabinDestinationPanel", isStatic: false,
+                worldPos: new Vector3(2.900f, -48.770f, 4.990f));
+            var destInt = destGo.GetComponent<RemanenciaElevatorDoorInteractable>();
+            if (destInt == null) destInt = destGo.gameObject.AddComponent<RemanenciaElevatorDoorInteractable>();
+            destInt.doorController = controller;
+            destInt.elevatorController = elevatorController;
+            destInt.zone = ElevatorDoorInteractZone.CabinDestinationPanel;
+            destInt.interactionRadius = 2.20f;
+            GameObjectUtility.SetStaticEditorFlags(destGo.gameObject, 0);
         }
 
         private static void DisableLegacyBay1StaticDoorComponents(Transform elevCore, Transform approachRoot)
