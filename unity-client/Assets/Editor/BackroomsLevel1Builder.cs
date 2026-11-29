@@ -6477,18 +6477,8 @@ namespace MyVirtualCommunity.Editor
 
         private static void CreateStepLadder(Transform parent, Vector3 pos, float yaw, Material woodMat)
         {
-            GameObject g = new GameObject("BackroomsProp_StepLadder");
-            g.transform.SetParent(parent, false);
-            g.transform.position = pos;
-            g.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-            GameObject legF = CreateBox("Ladder_Front", g.transform, new Vector3(0f, 0.65f, 0.20f), new Vector3(0.48f, 1.35f, 0.05f), woodMat, keepCollider: false);
-            legF.transform.localRotation = Quaternion.Euler(-14f, 0f, 0f);
-            GameObject legB = CreateBox("Ladder_Back", g.transform, new Vector3(0f, 0.65f, -0.20f), new Vector3(0.48f, 1.35f, 0.05f), woodMat, keepCollider: false);
-            legB.transform.localRotation = Quaternion.Euler(14f, 0f, 0f);
-            CreateBox("Ladder_Top", g.transform, new Vector3(0f, 1.30f, 0f), new Vector3(0.50f, 0.04f, 0.22f), woodMat, keepCollider: false);
-            BoxCollider col = g.AddComponent<BoxCollider>();
-            col.center = new Vector3(0f, 0.65f, 0f);
-            col.size = new Vector3(0.52f, 1.32f, 0.56f);
+            // Full A-frame painter's stepladder (rails, treads, platform, hinges, stays); see RemanenciaStepLadderBuilder.
+            RemanenciaStepLadderBuilder.BuildStepLadder(parent, pos, yaw);
         }
 
         private static void CreateWaterCooler(Transform parent, Vector3 pos, Material bodyMat, Material jugMat)
