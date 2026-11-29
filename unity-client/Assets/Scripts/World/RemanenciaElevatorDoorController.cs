@@ -11,6 +11,7 @@ namespace MyVirtualCommunity.Client.World
     /// Implementation 07.31 adds startup validation, pause/resume freeze, disable/destroy cleanup,
     /// fault-lock enforcement, and authoritative door-motion events for mechanical audio.
     /// </summary>
+    [DefaultExecutionOrder(-60)]
     public sealed class RemanenciaElevatorDoorController : MonoBehaviour
     {
         [Header("Explicit Bay 1 References (Never Broad-Discovered)")]
@@ -22,6 +23,12 @@ namespace MyVirtualCommunity.Client.World
         [Header("Operation Policy")]
         public bool allowUpperLandingOperation = false;
         public float moveDurationSeconds = RemanenciaElevatorDoorInterlock.DefaultMoveDurationSeconds;
+
+        // Implementation 07.32: Centralized automatic door-close dwell configuration (scaled time, Bay 1 only)
+        public const float DefaultDoorOpenDwellSeconds = 5.0f;
+        [Header("Automatic Door-Close Dwell (07.32)")]
+        public float doorOpenDwellSeconds = DefaultDoorOpenDwellSeconds;
+        public bool enableAutoCloseDwell = true;
 
         [Header("Threshold Obstruction CheckBox Geometry")]
         public float thresholdCenterX = 3.055f;
@@ -39,6 +46,9 @@ namespace MyVirtualCommunity.Client.World
         private bool isFaultLocked;
         private bool lastReportedMotionActive;
         private bool lastReportedPaused;
+        private float dwellElapsedSeconds;
+        private bool isDwellTimerActive;
+        private int autoCloseTriggerCount;
 
         public event Action<bool> OnDoorMotionChanged;
         public event Action<bool> OnPauseStateChanged;
@@ -65,6 +75,9 @@ namespace MyVirtualCommunity.Client.World
         public bool IsCabinMoving => isCabinMoving;
         public bool IsPaused => isApplicationPaused || isExternallyPaused || Time.timeScale <= 0f;
         public bool IsFaultLocked => isFaultLocked;
+        public float CurrentDwellElapsedSeconds => dwellElapsedSeconds;
+        public bool IsDwellTimerActive => isDwellTimerActive;
+        public int AutoCloseTriggerCount => autoCloseTriggerCount;
 
         public bool IsDoorMotionActive
         {
@@ -92,14 +105,22 @@ namespace MyVirtualCommunity.Client.World
 
         private void OnDisable()
         {
+            ResetDwellTimer();
             NotifyDoorMotionIfChanged(false);
         }
 
         private void OnDestroy()
         {
+            ResetDwellTimer();
             NotifyDoorMotionIfChanged(false);
             OnDoorMotionChanged = null;
             OnPauseStateChanged = null;
+        }
+
+        public void ResetDwellTimer()
+        {
+            dwellElapsedSeconds = 0f;
+            isDwellTimerActive = false;
         }
 
         private void OnApplicationPause(bool pauseStatus)
@@ -172,6 +193,7 @@ namespace MyVirtualCommunity.Client.World
             isFaultLocked = locked;
             if (locked)
             {
+                ResetDwellTimer();
                 // Lock interlock strictly off without opening or snapping transforms
                 interlock.UpdateCabinState(cabinRoot != null ? cabinRoot.position.y : RemanenciaElevatorDoorInterlock.LowerStopCabinRootY, isMoving: true);
                 NotifyDoorMotionIfChanged(false);
@@ -184,6 +206,7 @@ namespace MyVirtualCommunity.Client.World
 
         /// <summary>
         /// Deterministic tick callable from both Unity Update() and automated PlayMode/EditMode tests.
+        /// Drives synchronized door interpolation AND scaled-time automatic open-door dwell (default 5.0 s).
         /// </summary>
         public void StepController(float deltaSeconds)
         {
@@ -198,9 +221,10 @@ namespace MyVirtualCommunity.Client.World
             interlock.UpdateCabinState(cabinY, isCabinMoving);
             SyncColliderStatus();
 
+            bool hasValidStop = RemanenciaElevatorDoorInterlock.TryDetectAuthorizedStop(cabinY, out ElevatorLandingId stop) &&
+                                interlock.IsLandingAuthorizedForCurrentPosition(stop);
             bool obstructed = false;
-            if (RemanenciaElevatorDoorInterlock.TryDetectAuthorizedStop(cabinY, out ElevatorLandingId stop) &&
-                interlock.IsLandingAuthorizedForCurrentPosition(stop))
+            if (hasValidStop)
             {
                 ElevatorDoorState st = interlock.GetLandingState(stop);
                 if (st == ElevatorDoorState.Closing || st == ElevatorDoorState.Blocked)
@@ -210,14 +234,64 @@ namespace MyVirtualCommunity.Client.World
             }
 
             interlock.Step(deltaSeconds, obstructed);
+
+            // Implementation 07.32: Scaled-time automatic door-close dwell (strictly after fully open & unobstructed)
+            UpdateAutomaticOpenDoorDwell(deltaSeconds, hasValidStop, stop);
+
             ApplyAssembliesToScene();
             NotifyDoorMotionIfChanged(IsDoorMotionActive);
+        }
+
+        private void UpdateAutomaticOpenDoorDwell(float deltaSeconds, bool hasValidStop, ElevatorLandingId activeStop)
+        {
+            if (!enableAutoCloseDwell || doorOpenDwellSeconds <= 0f || isFaultLocked || isCabinMoving || !hasValidStop || !HasValidReferences())
+            {
+                ResetDwellTimer();
+                return;
+            }
+
+            ElevatorDoorState landingState = interlock.GetLandingState(activeStop);
+            float landingFrac = interlock.GetLandingOpenFraction(activeStop);
+            bool fullyOpenSynchronized =
+                landingState == ElevatorDoorState.Open &&
+                interlock.CabinState == ElevatorDoorState.Open &&
+                landingFrac >= 1f - RemanenciaElevatorDoorInterlock.ClosedFractionTolerance &&
+                interlock.CabinOpenFraction >= 1f - RemanenciaElevatorDoorInterlock.ClosedFractionTolerance;
+
+            if (!fullyOpenSynchronized)
+            {
+                ResetDwellTimer();
+                return;
+            }
+
+            // Anti-pinch priority: if an obstruction occupies the doorway while open, hold doors open
+            // and keep dwell reset so a fresh 5.0 s countdown begins only after the threshold clears!
+            if (IsThresholdObstructed(activeStop))
+            {
+                ResetDwellTimer();
+                return;
+            }
+
+            isDwellTimerActive = true;
+            dwellElapsedSeconds += deltaSeconds;
+
+            if (dwellElapsedSeconds >= doorOpenDwellSeconds)
+            {
+                ResetDwellTimer();
+                // Revalidate live obstruction & interlocks at exact moment of automatic closure
+                bool obstructedAtTimeout = IsThresholdObstructed(activeStop);
+                if (interlock.RequestClose(activeStop, obstructedAtTimeout))
+                {
+                    autoCloseTriggerCount++;
+                }
+            }
         }
 
         public void SetCabinMovementState(float cabinRootY, bool moving)
         {
             EnsureInitialized();
             isCabinMoving = moving;
+            if (moving) ResetDwellTimer();
             if (isFaultLocked)
             {
                 interlock.UpdateCabinState(cabinRootY, isMoving: true);
@@ -233,6 +307,7 @@ namespace MyVirtualCommunity.Client.World
         {
             EnsureInitialized();
             if (isFaultLocked || IsPaused || !HasValidReferences()) return false;
+            ResetDwellTimer();
             SyncCabinDatum();
             bool obstructed = IsThresholdObstructed(landing);
             bool accepted = interlock.RequestToggle(landing, obstructed);
@@ -245,6 +320,7 @@ namespace MyVirtualCommunity.Client.World
         {
             EnsureInitialized();
             if (isFaultLocked || IsPaused || !HasValidReferences()) return false;
+            ResetDwellTimer();
             SyncCabinDatum();
             bool accepted = interlock.RequestOpen(landing);
             ApplyAssembliesToScene();
@@ -256,6 +332,7 @@ namespace MyVirtualCommunity.Client.World
         {
             EnsureInitialized();
             if (isFaultLocked || IsPaused || !HasValidReferences()) return false;
+            ResetDwellTimer();
             SyncCabinDatum();
             bool obstructed = IsThresholdObstructed(landing);
             bool accepted = interlock.RequestClose(landing, obstructed);

@@ -73,6 +73,9 @@ namespace MyVirtualCommunity.Client.World
         public ElevatorTravelState CurrentState => TravelMachine.State;
         public ElevatorLandingId CurrentStop => TravelMachine.CurrentStop;
         public bool IsMoving => TravelMachine.IsMoving;
+        public bool IsPhysicallyInTransit => TravelMachine.IsPhysicallyInTransit;
+        public bool IsPreparingDeparture => TravelMachine.IsPreparingDeparture;
+        public bool HasActiveTravelRequest => TravelMachine.HasActiveTravelRequest;
         public bool IsFaulted => TravelMachine.State == ElevatorTravelState.Faulted;
         public bool IsPaused => isApplicationPaused || isExternallyPaused || Time.timeScale <= 0f;
         public bool IsInitialized => isInitialized;
@@ -372,9 +375,14 @@ namespace MyVirtualCommunity.Client.World
                 statusCode = "faulted";
                 return false;
             }
-            if (travelMachine.IsBusy)
+            if (travelMachine.IsPhysicallyInTransit)
             {
                 statusCode = "in_transit";
+                return false;
+            }
+            if (travelMachine.IsPreparingDeparture)
+            {
+                statusCode = "preparing_departure";
                 return false;
             }
             if (cabinRoot == null || doorController == null || !doorController.HasValidReferences())
@@ -442,9 +450,14 @@ namespace MyVirtualCommunity.Client.World
                 statusCode = "faulted";
                 return false;
             }
-            if (travelMachine.IsBusy)
+            if (travelMachine.IsPhysicallyInTransit)
             {
                 statusCode = "in_transit";
+                return false;
+            }
+            if (travelMachine.IsPreparingDeparture)
+            {
+                statusCode = "preparing_departure";
                 return false;
             }
             if (!IsCharacterInsideCabin(requesterCC))
@@ -498,6 +511,16 @@ namespace MyVirtualCommunity.Client.World
 
             statusCode = "rejected";
             return false;
+        }
+
+        public bool CancelPendingDepartureForManualDoorReopen()
+        {
+            EnsureInitialized();
+            if (!travelMachine.IsPreparingDeparture || doorController == null) return false;
+            ElevatorLandingId curStop = travelMachine.CurrentStop;
+            ReleasePassenger("Manual door reopen cancelled pending departure");
+            travelMachine.CancelPendingDeparture(doorController.Interlock.GetLandingState(curStop));
+            return true;
         }
 
         /// <summary>

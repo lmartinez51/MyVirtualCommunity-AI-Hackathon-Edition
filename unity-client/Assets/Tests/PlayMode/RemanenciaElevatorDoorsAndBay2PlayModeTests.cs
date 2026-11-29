@@ -106,7 +106,7 @@ namespace MyVirtualCommunity.Tests.PlayMode
 
                 // 5. Inside cabin -> close doors cleanly
                 Assert.IsTrue(cabinInt.IsAvailableForPlayer(playerGo.transform.position, Vector3.right));
-                Assert.AreEqual("[E] Close doors", cabinInt.GetPromptText(false));
+                Assert.AreEqual("[E] Close elevator doors", cabinInt.GetPromptText(false));
                 Assert.IsTrue(cabinInt.Interact());
                 for (int f = 0; f < 40; f++)
                 {
@@ -119,7 +119,7 @@ namespace MyVirtualCommunity.Tests.PlayMode
 
                 // 6. Reopen doors from inside the cabin!
                 Assert.IsTrue(cabinInt.IsAvailableForPlayer(playerGo.transform.position, Vector3.right));
-                Assert.AreEqual("[E] Open doors", cabinInt.GetPromptText(false));
+                Assert.AreEqual("[E] Open elevator doors", cabinInt.GetPromptText(false));
                 Assert.IsTrue(cabinInt.Interact());
                 for (int f = 0; f < 40; f++)
                 {

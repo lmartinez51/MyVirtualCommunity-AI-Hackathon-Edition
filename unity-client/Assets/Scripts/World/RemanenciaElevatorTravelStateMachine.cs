@@ -55,12 +55,17 @@ namespace MyVirtualCommunity.Client.World
             set => travelDurationSeconds = value > 0.25f ? value : DefaultTravelDurationSeconds;
         }
 
+        public bool HasActiveTravelRequest => PendingDestination.HasValue;
         public bool IsMoving => State == ElevatorTravelState.MovingUp || State == ElevatorTravelState.MovingDown;
-        public bool IsBusy => State == ElevatorTravelState.DoorsClosing ||
-                              State == ElevatorTravelState.PreparingToMove ||
-                              State == ElevatorTravelState.MovingUp ||
-                              State == ElevatorTravelState.MovingDown ||
-                              State == ElevatorTravelState.Arriving;
+        public bool IsPhysicallyInTransit => State == ElevatorTravelState.MovingUp ||
+                                             State == ElevatorTravelState.MovingDown ||
+                                             State == ElevatorTravelState.Arriving;
+        public bool IsPreparingDeparture => PendingDestination.HasValue &&
+                                            (State == ElevatorTravelState.DoorsClosing ||
+                                             State == ElevatorTravelState.PreparingToMove);
+        // Implementation 07.32: Manual or automatic door closure without an explicit destination request
+        // is NEVER busy / in transit. Only active transit or explicit departure preparation is busy.
+        public bool IsBusy => IsPhysicallyInTransit || IsPreparingDeparture;
 
         public RemanenciaElevatorTravelStateMachine(
             float initialCabinRootY = LowerStopY,
@@ -115,12 +120,22 @@ namespace MyVirtualCommunity.Client.World
 
         public void CancelPendingTripDueToObstruction()
         {
-            if (State == ElevatorTravelState.DoorsClosing || State == ElevatorTravelState.PreparingToMove)
+            if (PendingDestination.HasValue &&
+                (State == ElevatorTravelState.DoorsClosing || State == ElevatorTravelState.PreparingToMove))
             {
                 PendingDestination = null;
                 OpenDoorsOnArrival = false;
                 State = ElevatorTravelState.DoorsOpen;
             }
+        }
+
+        public bool CancelPendingDeparture(ElevatorDoorState resultingDoorState)
+        {
+            if (!IsPreparingDeparture) return false;
+            PendingDestination = null;
+            OpenDoorsOnArrival = false;
+            SyncIdleDoorState(resultingDoorState);
+            return true;
         }
 
         /// <summary>

@@ -14,12 +14,12 @@ namespace MyVirtualCommunity.Client.World
     /// Bilingual [E] player interaction point for Bay 1 South's passenger elevator doors &amp; vertical travel.
     /// Reuses FirstPersonPlayer's existing proximity/facing OnGUI HUD prompt pattern (zero modal UI).
     ///
-    /// Authoritative revalidation: every prompt and every [E] activation checks live elevator &amp; door state.
-    /// Strict Bay 1 scoping:
-    ///   - LowerHallPanel &amp; UpperHallPanel require the player to stand East of the core (X >= +3.30),
-    ///     strictly on Bay 1's South side (Z in [+4.40, +6.90]) facing Bay 1 — NEVER triggering from Bay 2!
-    ///   - CabinInterior &amp; CabinDestinationPanel require the player to stand physically inside Bay 1's cabin.
-    ///   - Bay 2 has zero elevator interactables.
+    /// Implementation 07.32:
+    ///   - Strictly separates cabin position, door state, and explicit travel requests.
+    ///   - Shows "Elevator in transit" ONLY when the cabin is physically traveling between floors.
+    ///   - Allows manual door reopening at both verified endpoints (from Closed or mid-Closing) without
+    ///     creating any travel request.
+    ///   - Strict Bay 1 scoping (Z &lt;= +6.90; Bay 2 has zero elevator interactables).
     /// </summary>
     public sealed class RemanenciaElevatorDoorInteractable : MonoBehaviour
     {
@@ -73,9 +73,6 @@ namespace MyVirtualCommunity.Client.World
                 if (playerPos.x < 1.32f || playerPos.x > 3.04f) return false;
                 if (playerPos.z < 4.62f || playerPos.z > 6.56f) return false;
 
-                // Inside the cabin, facing roughly South-East toward the control panel (Z ~ 4.99) selects
-                // CabinDestinationPanel; facing East/North-East toward the portal selects CabinInterior door toggle.
-                // When elevator is moving/closing, either reports non-interactive transit status cleanly.
                 Vector2 flatFwd = new Vector2(cameraForward.x, cameraForward.z);
                 if (flatFwd.sqrMagnitude > 0.001f)
                 {
@@ -87,7 +84,6 @@ namespace MyVirtualCommunity.Client.World
 
                     if (zone == ElevatorDoorInteractZone.CabinDestinationPanel)
                     {
-                        // Strictly select destination panel when facing the South-East control panel
                         if (panelScore < portalScore - 0.12f)
                         {
                             return false;
@@ -95,7 +91,6 @@ namespace MyVirtualCommunity.Client.World
                     }
                     else
                     {
-                        // CabinInterior door control: strictly select when facing the doorway
                         if (panelScore >= portalScore - 0.12f && elevatorController != null)
                         {
                             return false;
@@ -124,20 +119,20 @@ namespace MyVirtualCommunity.Client.World
                 {
                     return isSpanish ? "Elevador fuera de servicio" : "Elevator unavailable";
                 }
-                if (elevatorController.IsMoving || elevatorController.CurrentState == ElevatorTravelState.PreparingToMove)
+                // Show transit status ONLY when physically traveling between floors!
+                if (elevatorController.IsPhysicallyInTransit)
                 {
-                    return isSpanish ? "Elevador en movimiento..." : "Elevator moving...";
+                    return isSpanish ? "Elevador en movimiento" : "Elevator in transit";
                 }
-                if (elevatorController.CurrentState == ElevatorTravelState.DoorsClosing &&
-                    elevatorController.TravelMachine.PendingDestination.HasValue)
+                if (elevatorController.IsPreparingDeparture)
                 {
-                    return isSpanish ? "Cerrando puertas..." : "Doors closing...";
+                    return isSpanish ? "Cerrando puertas..." : "Preparing to depart...";
                 }
             }
 
             if (interlock.IsCabinMoving)
             {
-                return isSpanish ? "Elevador en movimiento..." : "Elevator moving...";
+                return isSpanish ? "Elevador en movimiento" : "Elevator in transit";
             }
 
             if (zone == ElevatorDoorInteractZone.LowerHallPanel || zone == ElevatorDoorInteractZone.UpperHallPanel)
@@ -148,19 +143,10 @@ namespace MyVirtualCommunity.Client.World
 
                 if (interlock.IsLandingAuthorizedForCurrentPosition(thisFloor))
                 {
-                    ElevatorDoorState st = interlock.GetLandingState(thisFloor);
-                    if (st == ElevatorDoorState.Closed)
-                    {
-                        return isSpanish ? "[E] Abrir puertas del elevador" : "[E] Open elevator doors";
-                    }
-                    if (st == ElevatorDoorState.Open)
-                    {
-                        return isSpanish ? "[E] Cerrar puertas" : "[E] Close doors";
-                    }
-                    return string.Empty;
+                    return FormatStationaryDoorPrompt(interlock.GetLandingState(thisFloor), isSpanish);
                 }
 
-                // Cabin is at the opposite floor -> offer Hall Call if elevator controller is wired!
+                // Cabin is at the opposite floor -> offer Hall Call
                 if (elevatorController != null && !elevatorController.IsFaulted)
                 {
                     return thisFloor == ElevatorLandingId.Upper
@@ -182,30 +168,39 @@ namespace MyVirtualCommunity.Client.World
                     : (isSpanish ? "[E] Bajar al Nivel 0" : "[E] Go to lower floor");
             }
 
-            // CabinInterior door open/close toggle
+            // CabinInterior door open/close/reopen control at verified stationary endpoint
             if (!RemanenciaElevatorDoorInterlock.TryDetectAuthorizedStop(interlock.CabinRootY, out ElevatorLandingId curStop))
             {
                 return string.Empty;
             }
             if (!interlock.IsLandingAuthorizedForCurrentPosition(curStop)) return string.Empty;
 
-            ElevatorDoorState cabState = interlock.CabinState;
-            if (cabState == ElevatorDoorState.Closed)
+            return FormatStationaryDoorPrompt(interlock.CabinState, isSpanish);
+        }
+
+        private static string FormatStationaryDoorPrompt(ElevatorDoorState state, bool isSpanish)
+        {
+            switch (state)
             {
-                return isSpanish ? "[E] Abrir puertas" : "[E] Open doors";
+                case ElevatorDoorState.Closed:
+                    return isSpanish ? "[E] Abrir puertas del elevador" : "[E] Open elevator doors";
+                case ElevatorDoorState.Open:
+                    return isSpanish ? "[E] Cerrar puertas del elevador" : "[E] Close elevator doors";
+                case ElevatorDoorState.Closing:
+                    return isSpanish ? "[E] Reabrir puertas del elevador" : "[E] Reopen elevator doors";
+                case ElevatorDoorState.Opening:
+                case ElevatorDoorState.Blocked:
+                    return isSpanish ? "Abriendo puertas..." : "Doors opening...";
+                default:
+                    return string.Empty;
             }
-            if (cabState == ElevatorDoorState.Open)
-            {
-                return isSpanish ? "[E] Cerrar puertas" : "[E] Close doors";
-            }
-            return string.Empty;
         }
 
         public bool Interact(CharacterController requesterCC = null)
         {
             if (doorController == null) return false;
 
-            // Revalidate authoritative state on every press (never trust stale prompt!)
+            // Revalidate authoritative state on every [E] press (never trust stale prompt!)
             if (elevatorController != null)
             {
                 if (elevatorController.IsFaulted)
@@ -213,9 +208,9 @@ namespace MyVirtualCommunity.Client.World
                     SetTransientStatus("Elevador fuera de servicio", "Elevator unavailable");
                     return false;
                 }
-                if (elevatorController.IsMoving || elevatorController.CurrentState == ElevatorTravelState.PreparingToMove)
+                if (elevatorController.IsPhysicallyInTransit)
                 {
-                    SetTransientStatus("Elevador en movimiento...", "Elevator in transit...");
+                    SetTransientStatus("Elevador en movimiento", "Elevator in transit");
                     return false;
                 }
             }
@@ -225,10 +220,12 @@ namespace MyVirtualCommunity.Client.World
                 if (elevatorController != null)
                 {
                     bool ok = elevatorController.RequestHallCall(ElevatorLandingId.Lower, out string code);
-                    if (code == "in_transit") SetTransientStatus("Elevador en movimiento...", "Elevator in transit...");
+                    ApplyCodeFeedback(ok, code);
                     return ok;
                 }
-                return doorController.RequestToggleLanding(ElevatorLandingId.Lower);
+                bool toggleOk = doorController.RequestToggleLanding(ElevatorLandingId.Lower);
+                if (toggleOk) ClearTransientStatus();
+                return toggleOk;
             }
 
             if (zone == ElevatorDoorInteractZone.UpperHallPanel)
@@ -236,7 +233,7 @@ namespace MyVirtualCommunity.Client.World
                 if (elevatorController != null)
                 {
                     bool ok = elevatorController.RequestHallCall(ElevatorLandingId.Upper, out string code);
-                    if (code == "in_transit") SetTransientStatus("Elevador en movimiento...", "Elevator in transit...");
+                    ApplyCodeFeedback(ok, code);
                     return ok;
                 }
                 return false;
@@ -247,11 +244,45 @@ namespace MyVirtualCommunity.Client.World
                 if (elevatorController == null) return false;
                 CharacterController cc = requesterCC ?? FindFirstObjectByType<FirstPersonPlayer>()?.GetComponent<CharacterController>();
                 bool ok = elevatorController.RequestCabinRideToOppositeFloor(cc, out string code);
-                if (code == "in_transit") SetTransientStatus("Elevador en movimiento...", "Elevator in transit...");
+                ApplyCodeFeedback(ok, code);
                 return ok;
             }
 
-            return doorController.RequestToggleFromInsideCabin();
+            // CabinInterior manual door control: if departure is still preparing (doors closing before movement),
+            // explicit manual door press cancels pending departure and reopens doors safely at the current floor!
+            if (elevatorController != null && elevatorController.IsPreparingDeparture)
+            {
+                elevatorController.CancelPendingDepartureForManualDoorReopen();
+            }
+
+            bool cabinToggleOk = doorController.RequestToggleFromInsideCabin();
+            if (cabinToggleOk) ClearTransientStatus();
+            return cabinToggleOk;
+        }
+
+        private void ApplyCodeFeedback(bool accepted, string code)
+        {
+            if (accepted)
+            {
+                ClearTransientStatus();
+                return;
+            }
+            if (code == "in_transit")
+            {
+                SetTransientStatus("Elevador en movimiento", "Elevator in transit");
+            }
+            else if (code == "preparing_departure")
+            {
+                SetTransientStatus("Cerrando puertas...", "Preparing to depart...");
+            }
+            else if (code == "faulted")
+            {
+                SetTransientStatus("Elevador fuera de servicio", "Elevator unavailable");
+            }
+            else if (code == "obstructed")
+            {
+                SetTransientStatus("Puerta obstruida", "Doorway obstructed");
+            }
         }
 
         private void SetTransientStatus(string es, string en, float duration = 2.0f)
@@ -259,6 +290,13 @@ namespace MyVirtualCommunity.Client.World
             transientStatusEs = es;
             transientStatusEn = en;
             transientStatusUntil = Time.unscaledTime + duration;
+        }
+
+        private void ClearTransientStatus()
+        {
+            transientStatusEs = string.Empty;
+            transientStatusEn = string.Empty;
+            transientStatusUntil = -1f;
         }
     }
 }

@@ -98052,6 +98052,8 @@ MonoBehaviour:
   upperLandingDoors: {fileID: 1042859910}
   allowUpperLandingOperation: 1
   moveDurationSeconds: 1.6
+  doorOpenDwellSeconds: 5
+  enableAutoCloseDwell: 1
   thresholdCenterX: 3.055
   thresholdHalfExtentX: 0.09
   thresholdCenterZ: 5.85

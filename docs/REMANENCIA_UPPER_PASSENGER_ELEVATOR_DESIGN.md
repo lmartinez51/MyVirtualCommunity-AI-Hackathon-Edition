@@ -856,7 +856,8 @@ Verified directly against [FirstPersonPlayer.cs](file:///c:/Users/leolm/Desktop/
 1. **`07.28` (Complete — Current Audit):** Read-only door engineering reconciliation, cross-sections, swept-volume proofs, interlock architecture, player interaction design, and nomenclature/anchor corrections.
 2. **`07.29` (Next — Synchronized Door Assemblies & Controlled Lower-Floor Access):** Implement all 3 two-speed telescopic door assemblies (`Cabin`, `LowerLanding`, `UpperLanding`), tracks/returns/`UpperDoor_SillExtension`, legacy Bay 1 leaf disablement (preserving all fileIDs and 35 core children), `RemanenciaElevatorDoorAssembly` + `RemanenciaElevatorDoorInterlock` + `RemanenciaElevatorDoorController`, minimal bilingual `[E]` interaction for lower-floor boarding/inspection (cabin stationary at Nivel 0; upper landing locked), plus EditMode + PlayMode door/boarding tests.
 3. **`07.30` / `07.30B` (Complete — Deterministic Elevator Movement, Synchronized Player Transport & Bidirectional Drift Closure):** Implemented `RemanenciaElevatorTravelStateMachine`, `RemanenciaPassengerElevatorController`, `FirstPersonPlayer.HandleMovement()` single-call `CharacterController.Move()` integration, upper Bay 1 down-call panel, cabin destination panel, and verified actual `FirstPersonPlayer` bidirectional signed slippage (`<= 0.48 mm` vs `5.0 mm` target).
-4. **`07.31` (Complete — Recovery, Lifecycle & Mechanical Audio Hardening):** Implemented startup consistency validation, verified-endpoint recovery acknowledgment, pause/resume freeze, real additive scene unload cleanup, mid-travel passenger disappearance handling, 5 original offline mechanical hotel elevator WAV clips + `RemanenciaElevatorAudioController` (4 cabin-mounted 3D `AudioSource`s, zero Bay 2 audio), full EditMode (`134/134`), PlayMode (`13/13`), SecretWedge (`11/11`), and fresh Windows x64 standalone build. *(Creator in-game visual and audible walkthrough remains deferred to final acceptance.)*
+4. **`07.31` (Complete — Recovery, Lifecycle & Mechanical Audio Hardening):** Implemented startup consistency validation, verified-endpoint recovery acknowledgment, pause/resume freeze, real additive scene unload cleanup, mid-travel passenger disappearance handling, 5 original offline mechanical hotel elevator WAV clips + `RemanenciaElevatorAudioController` (4 cabin-mounted 3D `AudioSource`s, zero Bay 2 audio).
+5. **`07.32` (Complete — Door Reopen, Automatic 5.0 s Dwell & Idle-State Correction):** Fixed `IsBusy`/`DoorsClosing` deadlock after manual door closing, strictly separated cabin position vs. door state vs. explicit travel requests, aligned controller execution order (`DoorController -60` → `ElevatorController -50` → `FirstPersonPlayer 0`), added configurable `5.0 s` scaled-time automatic open-door dwell with anti-pinch priority and pause freeze, and verified via EditMode (`136/136`), PlayMode (`19/19`), SecretWedge (`11/11`), and fresh Windows x64 standalone build. *(Creator in-game visual and audible walkthrough remains deferred to final acceptance.)*
 
 *(Dependency Note: Placing `UpperDoor_SillExtension` and the locked `Bay1Doors_UpperLanding` assembly in `07.29` keeps all three door assemblies under one idempotent builder and ensures `07.30` only adds vertical motion + controls without reopening scene geometry.)*
 
@@ -1086,3 +1087,62 @@ Verified directly against [FirstPersonPlayer.cs](file:///c:/Users/leolm/Desktop/
 - **Real Unity PlayMode Tests (`-runTests -testPlatform PlayMode`):** **`13 / 13` PASSED (`0` failed, `0` skipped)** — all `3/3` `07.29`, `3/3` `07.30`, `2/2` `07.30B` actual `FirstPersonPlayer` drift tests (`maxAbsSlip = 0.00048 m <= 0.005 m` across 7 phases and all 3 cabin positions), plus `5/5` new `07.31` lifecycle, recovery, pause/resume, additive scene unload, passenger destruction, and mechanical audio tests.
 - **`SecretWedgeRoomVerificationSuite`:** **`11 / 11` PASSED**.
 - **Windows x64 Standalone Build:** `MyVirtualCommunity.exe` (`0.64 MB`, `SHA-256 = 3070e580e019576b9afcdeb4fec18d03cebc119f6ae84d597412905c749ad653`, fingerprint `051c3ce410fe815f607890ed7b97e73df9dbf5f4787dce988ec588fd384576ba`, **`Build Status: FRESH`**).
+
+
+---
+
+# 07.32 — Door Reopen, Automatic Dwell & Idle-State Correction
+
+**Status:** Implemented & verified via EditMode (`136/136`), real Unity PlayMode (`19/19`, including exact Section 8.1 creator reproduction and `07.30B` actual `FirstPersonPlayer` `<= 0.48 mm` drift regression), `SecretWedgeRoomVerificationSuite` (`11/11`), 2× idempotent migration, and fresh Windows x64 standalone build.
+
+---
+
+## 1. Observed Issue & Verified Root Cause
+
+- **Creator Walkthrough Issue:** After riding to the upper stop, manually closing the doors with `[E]`, and pressing `[E]` again to reopen/operate the elevator, the HUD displayed `"Elevator in transit"` and refused to reopen or operate even though the cabin was stationary at the upper stop with no destination requested.
+- **Empirically Reproduced Root Cause (`task-3446` against unmodified `07.31` runtime):**
+  1. Manual door closure transitioned `RemanenciaElevatorTravelStateMachine.State` to `ElevatorTravelState.DoorsClosing` via `SyncIdleDoorState(ElevatorDoorState.Closing)` while `PendingDestination == null`.
+  2. `IsBusy` unconditionally treated `State == DoorsClosing` as busy, causing `SyncIdleDoorState()` (`if (State == Faulted || IsBusy) return;`) to return early permanently once the doors reached `Closed`.
+  3. Subsequent `[E]` presses hit `if (travelMachine.IsBusy)` and returned `"in_transit"`, displaying `"Elevator in transit"` on a stationary cabin indefinitely.
+  4. Secondary execution-order lag: `RemanenciaElevatorDoorController.Update()` (order `0`) previously ran after `RemanenciaPassengerElevatorController.Update()` (order `-50`), creating a 1-frame state sync delay when doors finished closing.
+
+---
+
+## 2. Authoritative State Separation & Interaction Corrections
+
+- **`RemanenciaElevatorTravelStateMachine.cs`:**
+  - Separated `HasActiveTravelRequest` (`PendingDestination.HasValue`), `IsPhysicallyInTransit` (`MovingUp | MovingDown | Arriving`), and `IsPreparingDeparture` (`PendingDestination.HasValue && (DoorsClosing | PreparingToMove)`).
+  - Redefined `IsBusy => IsPhysicallyInTransit || IsPreparingDeparture`. Manual or automatic door closing without an explicit destination request is **never** busy or in transit, and immediately returns to `IdleAtLower` / `IdleAtUpper` once closed.
+  - Added `CancelPendingDeparture(ElevatorDoorState)` so manual door reopen during pre-departure door closure cancels the pending trip cleanly without ever inventing a departure.
+- **Same-Frame Execution Pipeline:** Added `[DefaultExecutionOrder(-60)]` on `RemanenciaElevatorDoorController` (`-60` Doors → `-50` Elevator → `0` `FirstPersonPlayer`), eliminating all 1-frame synchronization lag.
+- **Bilingual `[E]` Interaction ([RemanenciaElevatorDoorInteractable.cs](file:///c:/Users/leolm/Desktop/Proyectos_AI/MyVirtualCommunity-AI-Hackathon-Edition/unity-client/Assets/Scripts/World/RemanenciaElevatorDoorInteractable.cs)):**
+  - `"Elevator in transit"` / `"Elevador en movimiento"` is displayed **only** when `IsPhysicallyInTransit` is true; departure preparation shows `"Preparing to depart..."` / `"Cerrando puertas..."`.
+  - Stationary `CabinInterior` and current-floor hall panels display `"[E] Open elevator doors"` when closed, `"[E] Close elevator doors"` when open, `"[E] Reopen elevator doors"` when closing (continuous direction reversal without snapping), and `"Doors opening..."` when opening.
+  - Closing doors manually or automatically never creates a travel request; `CabinDestinationPanel` remains the explicit travel trigger at both stops.
+
+---
+
+## 3. Configurable `5.0 s` Automatic Open-Door Dwell & Anti-Pinch Priority
+
+- **Centralized Configuration (`RemanenciaElevatorDoorController.cs`):** `DefaultDoorOpenDwellSeconds = 5.0f`, serialized `doorOpenDwellSeconds = 5.0f`, `enableAutoCloseDwell = true` (Bay 1 only; zero Bay 2 auto-close logic).
+- **Scaled-Time Countdown:** Activates **only** after both synchronized door assemblies are fully open (`openFraction >= 1 - tolerance`), cabin is stationary at a verified endpoint, no fault is active, and `IsThresholdObstructed` is false. Advances strictly via scaled `Time.deltaTime` (`Time.timeScale == 0` freezes remaining dwell cleanly).
+- **Timeout & Manual Override:** After `5.0 s`, revalidates endpoint, interlocks, and live threshold obstruction, then closes synchronously with door-slide audio only (zero motor or chime audio, cabin remains stationary). Manual close or reopen immediately cancels the timer; reopening starts a fresh `5.0 s` countdown only after reaching fully open.
+- **Anti-Pinch Priority:** Any obstruction in the doorway resets and holds the dwell timer while open or immediately blocks/reverses closure via `Physics.OverlapBoxNonAlloc` without disabling colliders. Standing safely inside the cabin away from the doorway permits normal automatic closure.
+
+---
+
+## 4. Verification Summary (`07.32`, `task-3481`)
+
+- **Scene SHA-256 (`BackroomsLevel1Scene.unity`):** Pre-07.32 `2C5CD3D7AC367389F2812B149DCED3225DC9E34736CA673E0ACB80F2440B5AD9` → Post-07.32 **`9DB04409980FB892C8470A7B52CDD5479F557D6690E20C59FCD7414F3D1776A0`** (`IDEMPOTENT_2X_SHA_MATCH = True`).
+- **EditMode Tests:** **`136 / 136` PASSED (`0` failed, `0` skipped)** (adds `RemanenciaElevatorDoorDwellAndIdleEditModeTests`).
+- **Real Unity PlayMode Tests (`-runTests -testPlatform PlayMode`):** **`19 / 19` PASSED (`0` failed, `0` skipped)**:
+  - `Section8_1_UpperAndLowerStop_ManualClose_ThenReopenAndOperate_NeverStuckInTransit` (`17.91 s`) — exact creator reproduction passed at both Lower and Upper stops with actual `FirstPersonPlayer`.
+  - `Section8_2_AutomaticOpenDoorDwell_5Seconds_StationaryAndDoorAudioOnly` (`9.17 s`) — exact `5.0 s` dwell, stationary cabin, door audio only (`0` motor/chime events).
+  - `Section8_3_ManualCloseBeforeDwellTimeout_CancelsTimer_NoDuplicateClose_AndReopensCleanly` (`8.29 s`).
+  - `Section8_4_ReopeningAndMidMotionReversal_ContinuousLeavesCollidersAndCoherentAudio` (`3.30 s`).
+  - `Section8_5_AntiPinchPriorityOverAutoClose_Fresh5sRetry_AndCabinInteriorAllowsAutoClose` (`7.81 s`).
+  - `Section8_6_PauseFreezesDwellTimer_AndExplicitTripsAfterAutoCloseBothDirections` (`24.79 s`).
+  - All `13/13` prior `07.29`, `07.30`, `07.30B` (`maxAbsSlip = 0.00048 m <= 0.005 m`), and `07.31` PlayMode tests pass unchanged.
+- **`SecretWedgeRoomVerificationSuite`:** **`11 / 11` PASSED**.
+- **Windows x64 Standalone Build:** `MyVirtualCommunity.exe` (`0.64 MB`, `SHA-256 = 3070e580e019576b9afcdeb4fec18d03cebc119f6ae84d597412905c749ad653`, fingerprint `a1a5341b0ddfc86e5f4006bb07ccb6ebb4f86cc3267f24bbddbd202f45b5dc65`, **`Build Status: FRESH`**).
+- **Remaining Limitations:** Creator visual and audible listening approval in Unity remains deferred to final in-game walkthrough.

@@ -134,6 +134,9 @@ namespace MyVirtualCommunity.Editor
             // Implementation 07.30: Upper landing operation enabled, strictly gated by +/-0.002m endpoint interlock!
             controller.allowUpperLandingOperation = true;
             controller.moveDurationSeconds = RemanenciaElevatorDoorInterlock.DefaultMoveDurationSeconds;
+            // Implementation 07.32: Default 5.0 s automatic open-door dwell (Bay 1 only, scaled time)
+            controller.doorOpenDwellSeconds = RemanenciaElevatorDoorController.DefaultDoorOpenDwellSeconds;
+            controller.enableAutoCloseDwell = true;
 
             // 1D-bis. Wire Bay 1 Vertical Movement & Synchronized Passenger Transport Controller (07.30)
             RemanenciaPassengerElevatorController elevatorController = doorsRoot.GetComponent<RemanenciaPassengerElevatorController>();
