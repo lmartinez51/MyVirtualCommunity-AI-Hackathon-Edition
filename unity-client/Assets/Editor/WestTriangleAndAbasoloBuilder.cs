@@ -500,6 +500,23 @@ namespace MyVirtualCommunity.Editor
             return _cachedOsm;
         }
 
+        /// <summary>
+        /// Exposes the exact OSM street-edge polylines used for Manzana Este so
+        /// EastManzanaPerimeterBuilder shares bit-identical road boundaries with zero gap.
+        /// </summary>
+        internal static void GetEastManzanaOsmEdges(
+            out List<Vector2> gardSouthEdge,
+            out List<Vector2> azNorthEdge,
+            out List<Vector2> azSouthEdge,
+            out List<Vector2> fvWestEdge)
+        {
+            OsmNetworkData net = GetOsmNetwork();
+            gardSouthEdge = new List<Vector2>(net.gardSouthEdge);
+            azNorthEdge = new List<Vector2>(net.azNorthEdge);
+            azSouthEdge = new List<Vector2>(net.azSouthEdge);
+            fvWestEdge = new List<Vector2>(net.fvWestEdge);
+        }
+
         private static float EvalAbasoloNorthOffset(float s)
         {
             if (s <= -46.0f) return AbasoloNorth2LaneOffset;
@@ -3133,9 +3150,9 @@ namespace MyVirtualCommunity.Editor
             }
 
             // 4. Calle Azucenas East & Manuel Doblado & Herrera North & Service lanes
-            EmitDashedCenter(net.azSpine, 2.6f, 3.6f, p => p.x < 12.0f || p.x > 84.0f, wVerts, wTris, wUvs);
-            EmitEdgeStripes(net.azSpine, _ => 3.80f, p => p.x < 12.0f || p.x > 84.0f, wVerts, wTris, wUvs);
-            EmitCrosswalkBars(wVerts, wTris, wUvs, new Vector2(8.4f, -32.91f), Vector2.right, 3.3f, 2.0f, yMark);
+            EmitDashedCenter(net.azSpine, 2.6f, 3.6f, p => p.x < 13.0f || p.x > 84.0f, wVerts, wTris, wUvs);
+            EmitEdgeStripes(net.azSpine, _ => 3.80f, p => p.x < 13.0f || p.x > 84.0f, wVerts, wTris, wUvs);
+            EmitCrosswalkBars(wVerts, wTris, wUvs, new Vector2(11.10f, -33.00f), Vector2.right, 3.3f, 2.0f, yMark);
 
             EmitDashedCenter(net.dobladSpine, 2.6f, 3.6f, p => p.y > -38.5f, wVerts, wTris, wUvs);
             EmitEdgeStripes(net.dobladSpine, _ => 3.80f, p => p.y > -38.5f, wVerts, wTris, wUvs);
@@ -3155,6 +3172,29 @@ namespace MyVirtualCommunity.Editor
 
             CreateMeshChild("Markings_East_AllStreets_White", root, wVerts, wTris, wUvs, whiteStripeMat);
             CreateMeshChild("Markings_East_AllStreets_Yellow", root, yVerts, yTris, yUvs, yellowStripeMat);
+        }
+
+        internal static void RefreshEastOsmMarkingsInOpenScene(Material whiteStripeMat, Material yellowStripeMat)
+        {
+            Transform[] all = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (Transform tr in all)
+            {
+                if (tr != null && tr.gameObject.scene.IsValid() &&
+                    (tr.name == "Markings_East_AllStreets_White" || tr.name == "Markings_East_AllStreets_Yellow"))
+                {
+                    UnityEngine.Object.DestroyImmediate(tr.gameObject);
+                }
+            }
+
+            GameObject eastRoadRoot = GameObject.Find("East_Abasolo_Gardenias_Junction_Root");
+            if (eastRoadRoot == null)
+            {
+                eastRoadRoot = new GameObject("East_Abasolo_Gardenias_Junction_Root");
+                eastRoadRoot.transform.position = Vector3.zero;
+            }
+
+            OsmNetworkData net = GetOsmNetwork();
+            BuildEastOsmMarkings(eastRoadRoot.transform, net, whiteStripeMat, yellowStripeMat);
         }
 
         private static void ExportUnityLayoutJson(OsmNetworkData net)
@@ -3366,6 +3406,8 @@ namespace MyVirtualCommunity.Editor
             BuildEastOsmMarkings(eastRoadRoot.transform, net, whiteStripeMat, yellowStripeMat);
             WestAzucenasCornerBuilder.BuildInOpenScene();
             WestManzanaPerimeterBuilder.BuildInOpenScene();
+            EastManzanaPerimeterBuilder.BuildInOpenScene();
+            EastManzanaBuildingsBuilder.BuildInOpenScene();
             UndergroundSewerBuilder.BuildInOpenScene();
             ExportUnityLayoutJson(net);
 

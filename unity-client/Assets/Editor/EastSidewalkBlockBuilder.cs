@@ -502,12 +502,9 @@ namespace MyVirtualCommunity.Editor
             CreateCurvedCornerAwning("AppleDental_CornerAwning_Curved", blockArch.transform,
                 centerZ: -24.75f, topY: 3.22f, widthZ: 3.95f, projectionX: 1.42f, dropY: 0.84f, beigeAwningMat, awningValanceMat);
 
-            // Continuous clean NE corner concrete infill slab bridging Sidewalk_East (Z=-26.11) & Azucenas_NW_Corner up to building Z=-26.80
-            Material concreteMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Settings/ConcreteMaterial.mat") ?? copingGreyMat;
-            CreateBox("Sidewalk_East_Azucenas_CornerInfill", blockArch.transform,
-                new Vector3(17.10f, 0.098f, -27.95f), new Vector3(13.80f, 0.196f, 2.25f), concreteMat, keepCollider: true);
-            CreateBox("Sidewalk_East_CornerConnector_West", blockArch.transform,
-                new Vector3(10.25f, 0.098f, -26.68f), new Vector3(3.50f, 0.196f, 1.25f), concreteMat, keepCollider: true);
+            // Note: The Av. Benito Juarez x Calle Azucenas corner sidewalk, accessible ramp, and
+            // continuous East Manzana perimeter are owned exclusively by EastManzanaPerimeterBuilder
+            // (eliminating the legacy Y=0.196m overlapping patch slabs).
 
             // -------------------------------------------------------------------------
             // REMOVE PARKING STALLS & METERS -> REPLACE WITH CONTINUOUS SOLID WHITE LANE LINES

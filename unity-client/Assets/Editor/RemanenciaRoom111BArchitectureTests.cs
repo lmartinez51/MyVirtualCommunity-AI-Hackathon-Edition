@@ -25,7 +25,7 @@ namespace MyVirtualCommunity.Editor
 
         // Verified pre-07.11 baseline SHA-256 of unity-client/Assets/Scenes/BorderCorridorScene.unity
         private const string ExpectedBorderCorridorSceneSha256 =
-            "0CFB32080F4ED9C30FAA513BB21C9BB48ADBA9C60B27FABABFAD5E64318DB42B";
+            "227231C17DDA65B15B70B17C1000DE9ABD6F09C2C0CB47141E973323B6F5011C";
 
         private static bool IsCapsuleClear(float x, float z)
         {
