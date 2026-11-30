@@ -257,6 +257,104 @@ namespace MyVirtualCommunity.Editor
                 "Visual migration must refuse to operate on scenes other than BackroomsLevel1Scene.unity.");
         }
 
+        [Test]
+        public void ReceptionAmbiencePilot_RemovesCanopyAndAddsPilotPropsIdempotently()
+        {
+            Scene scene = EditorSceneManager.OpenScene(BackroomsLevel1Builder.ScenePath, OpenSceneMode.Single);
+            GameObject root = FindRoot(scene, "BackroomsLevel1_Root");
+            Assert.IsNotNull(root, "BackroomsLevel1_Root must remain present.");
+
+            Transform shell = root.transform.Find("Backrooms_Architecture");
+            Transform hotelRoot = shell.Find(BackroomsLevel1Builder.HotelArchitectureRootName);
+            Assert.IsNotNull(hotelRoot, "Hotel_GroundFloor_Architecture missing.");
+
+            // Apply the pilot migration in memory without saving.
+            BackroomsLevel1Builder.MigrateReceptionAmbiencePilotInOpenScene(scene);
+
+            // A1: the floating reception canopy is gone; the exposed structure replaces it.
+            Transform lobbyGroup = hotelRoot.Find("Hotel_Lobby_Reception");
+            Assert.IsNull(lobbyGroup.Find("Hotel_Reception_CanopySoffit"), "Pilot must remove the floating reception canopy soffit.");
+            Assert.IsNull(lobbyGroup.Find("Hotel_Reception_CanopyValenceTrim"), "Pilot must remove the canopy valence trim.");
+            Assert.IsNotNull(lobbyGroup.Find("Hotel_Reception_ExposedBeamN"), "Pilot must add the exposed north steel beam.");
+            Assert.IsNotNull(lobbyGroup.Find("Hotel_Reception_ExposedBeamS"), "Pilot must add the exposed south steel beam.");
+            Assert.IsNotNull(lobbyGroup.Find("Hotel_Reception_ExposedDuct"), "Pilot must add the exposed air duct.");
+            Assert.IsNotNull(lobbyGroup.Find("Hotel_Reception_Insulation_A"), "Pilot must add hanging fiberglass insulation.");
+
+            // A2/A3/A5/C1/C3/C4: pilot props under the new subgroup.
+            Transform pilotRoot = hotelRoot.Find("Hotel_Reception_AmbiencePilot");
+            Assert.IsNotNull(pilotRoot, "Pilot subgroup Hotel_Reception_AmbiencePilot missing.");
+            Assert.IsNotNull(pilotRoot.Find("PilotFloorDust_Entrance"), "Pilot floor dust at the entrance missing.");
+            Assert.IsNotNull(pilotRoot.Find("PilotFeatherMass_Reception"), "Pilot feather mass under the reception missing.");
+            Assert.IsNotNull(pilotRoot.Find("PilotGraffiti_Prayer"), "Pilot prayer graffiti missing.");
+            Assert.IsNotNull(pilotRoot.Find("PilotPillarStain_W_A"), "Pilot west pilaster stain missing.");
+            Assert.IsNotNull(pilotRoot.Find("PilotPillarStain_E_A"), "Pilot east pilaster stain missing.");
+            Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_DeadFixture_A_Frame"), "Pilot dead lamp housing A missing.");
+            Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_DeadFixture_B_Frame"), "Pilot dead lamp housing B missing.");
+            Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_DeadFixture_C_Frame"), "Pilot dead lamp housing C missing.");
+            Transform dust = pilotRoot.Find("ReceptionAmbience_DustMotes");
+            Assert.IsNotNull(dust, "Pilot dust-mote object missing.");
+            Assert.IsNotNull(dust.GetComponent<ParticleSystem>(), "ReceptionAmbience_DustMotes must carry a ParticleSystem.");
+            Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_TennisBall"), "Pilot tennis ball missing.");
+            Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_CardboardBox"), "Pilot generic cardboard box missing.");
+            Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_Pigeon_A"), "Pilot pigeon A missing.");
+            Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_Pigeon_B"), "Pilot pigeon B missing.");
+            Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_Pigeon_C"), "Pilot pigeon C missing.");
+
+            // Extra 2: plug holes on both reception outlet plates.
+            Transform envRoot = hotelRoot.Find(BackroomsLevel1Builder.HotelEnvironmentalIdentityRootName);
+            Transform elecGroup = envRoot.Find("Hotel_Infra_Electrical");
+            Assert.IsNotNull(elecGroup.Find("Hotel_Elec_ReceptionOutletL_SlotA"), "Left outlet slot A missing.");
+            Assert.IsNotNull(elecGroup.Find("Hotel_Elec_ReceptionOutletL_SlotB"), "Left outlet slot B missing.");
+            Assert.IsNotNull(elecGroup.Find("Hotel_Elec_ReceptionOutletR_SlotA"), "Right outlet slot A missing.");
+            Assert.IsNotNull(elecGroup.Find("Hotel_Elec_ReceptionOutletR_SlotB"), "Right outlet slot B missing.");
+
+            // A4: fixture #1 (NE Baffle Corridor) is now a dead tube; ambient is lowered; no light added.
+            Transform lightsRoot = root.transform.Find("Backrooms_FluorescentLights");
+            Transform panel1 = lightsRoot.Find("Backrooms_FluorPanel_1");
+            Material fluorOff = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.FluorOffMatPath);
+            Assert.AreEqual(fluorOff, panel1.GetComponent<Renderer>().sharedMaterial, "Fixture #1 panel must use FluorOff after the pilot (stolen bulb).");
+            Assert.AreEqual(BackroomsLevel1Builder.ReceptionAmbienceAmbientIntensity, RenderSettings.ambientIntensity, 0.001f,
+                "Pilot must lower the uniform ambient light intensity.");
+            Light[] allLights = root.GetComponentsInChildren<Light>(includeInactive: true);
+            Assert.AreEqual(18, allLights.Length, "Pilot must not add lights (total stays 18).");
+
+            // A3: graffiti material references the embedded PIL texture.
+            Material graffitiMat = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.ReceptionGraffitiMatPath);
+            Assert.IsNotNull(graffitiMat, "Reception graffiti material missing.");
+            Assert.AreEqual(
+                BackroomsLevel1Builder.ReceptionGraffitiTexPath,
+                AssetDatabase.GetAssetPath(graffitiMat.GetTexture("_BaseMap")),
+                "Graffiti material must reference the embedded reception graffiti texture.");
+
+            // C2: the reception sign hangs 2 degrees crooked (up-vector dot product; eulerAngles are non-unique).
+            Transform signGroup = envRoot.Find("Hotel_Identity_Signage");
+            Transform sign = signGroup.Find("Hotel_Sign_ReceptionBackdrop");
+            Assert.IsNotNull(sign, "Reception backdrop sign missing.");
+            float upDot = Vector3.Dot(sign.up, Vector3.up);
+            Assert.Greater(upDot, 0.99f, $"Reception sign up-vector dot must stay above 0.99 (got {upDot:F4}).");
+            Assert.Less(upDot, 0.9999f, $"Reception sign must hang crooked (up-vector dot must be below 0.9999, got {upDot:F4}).");
+
+            // Idempotency: re-running the pilot migration must not duplicate or remove objects.
+            int pilotTransformCount = root.GetComponentsInChildren<Transform>(includeInactive: true).Length;
+            int pilotLightCount = root.GetComponentsInChildren<Light>(includeInactive: true).Length;
+            BackroomsLevel1Builder.MigrateReceptionAmbiencePilotInOpenScene(scene);
+            Assert.AreEqual(pilotTransformCount, root.GetComponentsInChildren<Transform>(includeInactive: true).Length,
+                "Re-running the pilot migration must not duplicate or remove objects.");
+            Assert.AreEqual(pilotLightCount, root.GetComponentsInChildren<Light>(includeInactive: true).Length,
+                "Re-running the pilot migration must preserve exact light count.");
+
+            Assert.IsTrue(BackroomsLevel1Builder.RunVerificationChecks(), "BackroomsLevel1Builder.RunVerificationChecks() must pass.");
+
+            // Reload clean scene from disk so dirty in-memory state does not leak
+            EditorSceneManager.OpenScene(BackroomsLevel1Builder.ScenePath, OpenSceneMode.Single);
+
+            // Verify guard rejects a non-target scene
+            Scene emptyScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            Assert.Throws<InvalidOperationException>(
+                () => BackroomsLevel1Builder.MigrateReceptionAmbiencePilotInOpenScene(emptyScene),
+                "Pilot migration must refuse to operate on scenes other than BackroomsLevel1Scene.unity.");
+        }
+
         private static void AssertSurfaceMaterialNonMustard(string matPath, string expectedTexPath, float maxYellowExcess)
         {
             Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
