@@ -833,6 +833,36 @@ namespace MyVirtualCommunity.Editor
             tris.AddRange(new int[] { bh + 0, bh + 1, bh + 2 });
         }
 
+        private static void AddRightTurnPavementArrow(List<Vector3> verts, List<int> tris, List<Vector2> uvs,
+            Vector3 centerPos, Vector3 dirXZ, float liftY)
+        {
+            Vector3 d = new Vector3(dirXZ.x, 0f, dirXZ.z).normalized; // forward (NW)
+            Vector3 r = new Vector3(d.z, 0f, -d.x);                  // right (+N/+NE)
+            Vector3 c = centerPos + Vector3.up * liftY;
+
+            void Quad(Vector3 a, Vector3 b, Vector3 e, Vector3 f)
+            {
+                int k = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(e); verts.Add(f);
+                uvs.Add(Vector2.zero); uvs.Add(Vector2.up); uvs.Add(Vector2.one); uvs.Add(Vector2.right);
+                tris.AddRange(new int[] { k + 0, k + 1, k + 2, k + 0, k + 2, k + 3 });
+            }
+
+            // Straight entry shaft (-1.20d .. +0.35d)
+            Quad(c - d * 1.20f - r * 0.16f, c + d * 0.35f - r * 0.16f, c + d * 0.35f + r * 0.16f, c - d * 1.20f + r * 0.16f);
+            // Right-turn elbow (+0.03d .. +0.35d, +0.16r .. +0.95r)
+            Quad(c + d * 0.03f + r * 0.16f, c + d * 0.35f + r * 0.16f, c + d * 0.35f + r * 0.95f, c + d * 0.03f + r * 0.95f);
+
+            // Right-pointing arrowhead
+            Vector3 hL = c + d * 0.65f + r * 0.95f;
+            Vector3 hTip = c + d * 0.19f + r * 1.85f;
+            Vector3 hR = c - d * 0.27f + r * 0.95f;
+            int bh = verts.Count;
+            verts.Add(hL); verts.Add(hTip); verts.Add(hR);
+            uvs.Add(Vector2.zero); uvs.Add(Vector2.up); uvs.Add(Vector2.right);
+            tris.AddRange(new int[] { bh + 0, bh + 1, bh + 2 });
+        }
+
         private static void BuildAbasoloMarkings(Transform parent, List<AbasoloSample> samples,
             float sHitNorth, float sHitSouth, Material whiteMat, Material yellowMat)
         {
@@ -3124,21 +3154,50 @@ namespace MyVirtualCommunity.Editor
             EmitEdgeStripes(net.busSpine, _ => BuswayHalfWidth, BusInCross, yVerts, yTris, yUvs);
             EmitDashedCenter(net.busSpine, 2.8f, 3.6f, BusInCross, wVerts, wTris, wUvs, 0.07f);
 
-            // 3. Calle Gardenias East + Herrera South ([9]+[32]+[6]): West end past plaza (X > 25m), open across FV & Busway
+            // 3. Calle Gardenias East + Herrera South ([9]+[32]+[6]):
+            //    Calle Gardenias East (X < 98.4m) has NO dashed centerline, NO edge stripes, and NO parking stalls;
+            //    only 2 white flow arrows (straight NW at SE curve X~76m, right-turn NW->N at NW end X~21.5m).
             bool InFvOrBuswayX(Vector2 p) => (p.x > 88.4f && p.x < 98.4f) || (p.x > 101.6f && p.x < 108.8f);
-            EmitDashedCenter(net.gardSpine, 2.6f, 3.8f, p => p.x < 25.0f || InFvOrBuswayX(p), wVerts, wTris, wUvs);
-            EmitEdgeStripes(net.gardSpine, EvalGardHalfWidth, p => p.x < 25.0f || InFvOrBuswayX(p), wVerts, wTris, wUvs);
+            EmitDashedCenter(net.gardSpine, 2.6f, 3.8f, p => p.x < 98.4f || InFvOrBuswayX(p), wVerts, wTris, wUvs);
+            EmitEdgeStripes(net.gardSpine, EvalGardHalfWidth, p => p.x < 98.4f || InFvOrBuswayX(p), wVerts, wTris, wUvs);
 
-            // Westbound arrows on Gardenias East + Eastbound on Herrera
-            float[] gardArrowXs = new float[] { 34f, 52f, 68f, 122f, 142f };
-            foreach (float ax in gardArrowXs)
+            SpinePt2D? FindGardAtX(float targetX)
             {
                 SpinePt2D? best = null; float bd = 99f;
                 for (int i = 0; i < net.gardSpine.Count; i++)
                 {
-                    float d = Mathf.Abs(net.gardSpine[i].pos.x - ax);
+                    float d = Mathf.Abs(net.gardSpine[i].pos.x - targetX);
                     if (d < bd) { bd = d; best = net.gardSpine[i]; }
                 }
+                return best;
+            }
+
+            // SE red circle: straight white arrow pointing NW along Calle Gardenias East
+            SpinePt2D? gSe = FindGardAtX(76.0f);
+            if (gSe.HasValue)
+            {
+                SpinePt2D s = gSe.Value;
+                AddPavementArrow(wVerts, wTris, wUvs, new Vector3(s.pos.x, 0f, s.pos.y),
+                    new Vector3(-s.tan.x, 0f, -s.tan.y), yMark + 0.001f);
+            }
+
+            // NW red circle: right-turn white arrow, advanced ~1.2m NW (clear of Manhole_04_Gardenias_East at X=21.5)
+            // and laterally centered so the whole glyph (shaft + right elbow + head, -0.16..+1.85m) is centered on the road width.
+            SpinePt2D? gNw = FindGardAtX(20.3f);
+            if (gNw.HasValue)
+            {
+                SpinePt2D s = gNw.Value;
+                Vector3 fwd = new Vector3(-s.tan.x, 0f, -s.tan.y);
+                Vector3 right = new Vector3(fwd.z, 0f, -fwd.x).normalized;
+                float advance = 2.0f; // metros hacia adelante
+                Vector3 centered = new Vector3(s.pos.x, 0f, s.pos.y) - right * 0.845f + fwd * advance;
+                AddRightTurnPavementArrow(wVerts, wTris, wUvs, centered, fwd, yMark + 0.001f);
+            }
+
+            // Eastbound/Westbound arrows on Herrera South (East of Francisco Villa / Busway)
+            foreach (float ax in new float[] { 122f, 142f })
+            {
+                SpinePt2D? best = FindGardAtX(ax);
                 if (best.HasValue)
                 {
                     SpinePt2D s = best.Value;
@@ -3180,7 +3239,9 @@ namespace MyVirtualCommunity.Editor
             foreach (Transform tr in all)
             {
                 if (tr != null && tr.gameObject.scene.IsValid() &&
-                    (tr.name == "Markings_East_AllStreets_White" || tr.name == "Markings_East_AllStreets_Yellow"))
+                    (tr.name == "Markings_East_AllStreets_White" ||
+                     tr.name == "Markings_East_AllStreets_Yellow" ||
+                     tr.name == "Markings_Gardenias_East"))
                 {
                     UnityEngine.Object.DestroyImmediate(tr.gameObject);
                 }
