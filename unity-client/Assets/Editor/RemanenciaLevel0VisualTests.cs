@@ -207,18 +207,20 @@ namespace MyVirtualCommunity.Editor
         [Test]
         public void Ip05DeviceScreenMaterialsAndTextures_RemainUnchanged()
         {
-            Material diarioMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Settings/Backrooms_DiarioScreen.mat");
+            // The Diario iPad screen is retired: its replacement is the Umbral Fronterizo
+            // front-page material on the newspaper pedestal (approved in Unity 2026-11-30).
+            Material umbralMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Settings/Backrooms_UmbralFronterizo.mat");
             Material laptopMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Settings/Backrooms_LaptopScreen.mat");
             Material alexaMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Settings/Backrooms_AlexaCyanRing.mat");
 
-            Assert.IsNotNull(diarioMat);
+            Assert.IsNotNull(umbralMat);
             Assert.IsNotNull(laptopMat);
             Assert.IsNotNull(alexaMat);
 
             Assert.AreEqual(
-                "Assets/Textures/Environment/T_Backrooms_DiarioJuarez_Screen.png",
-                AssetDatabase.GetAssetPath(diarioMat.GetTexture("_BaseMap")),
-                "IP-05 Diario screen texture assignment must remain unchanged.");
+                "Assets/Textures/Environment/T_Backrooms_UmbralFronterizo_FrontPage.png",
+                AssetDatabase.GetAssetPath(umbralMat.GetTexture("_BaseMap")),
+                "IP-05 Umbral front-page texture assignment must remain unchanged.");
             Assert.AreEqual(
                 "Assets/Textures/Environment/T_Backrooms_Laptop_Screen.png",
                 AssetDatabase.GetAssetPath(laptopMat.GetTexture("_BaseMap")),

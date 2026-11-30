@@ -280,7 +280,7 @@ namespace MyVirtualCommunity.Editor
             GameObject laptopGo = GameObject.Find("RealityBridge_LaptopWorkstation");
             GameObject fmRadioGo = GameObject.Find("RealityBridge_FmRadioTable");
             GameObject alexaGo = GameObject.Find("RealityBridge_AlexaCornerStand");
-            GameObject diarioIpadGo = GameObject.Find("RealityBridge_DiarioJuarezIpad");
+            GameObject umbralGo = GameObject.Find("RealityBridge_UmbralFronterizoPedestal");
             GameObject borderTermGo = GameObject.Find("RealityBridge_BorderClockTerminal");
             GameObject payphoneGo = GameObject.Find("RealityBridge_PayphoneTerminal");
             GameObject cctvFrameGo = GameObject.Find("RealityBridge_CctvPhotoFrame");
@@ -350,7 +350,7 @@ namespace MyVirtualCommunity.Editor
                 topologyCoreGo != null && custodyCaseGo != null && corkboardGo != null && intercomGo != null &&
                 paquimeMaskGo != null && compassGo != null && shiftClockGo != null && sealedNotebookGo != null &&
                 woodAssemblyGo != null && archiveCaseGo != null && plottingPlateGo != null &&
-                laptopGo != null && fmRadioGo != null && alexaGo != null && diarioIpadGo != null &&
+                laptopGo != null && fmRadioGo != null && alexaGo != null && umbralGo != null &&
                 borderTermGo != null && payphoneGo != null && cctvFrameGo != null && printerGo != null &&
                 safeRejectsOuterCode && safeAcceptsOwnCode && tookAstrolabe && activatedPortal && brWalkClear
             );
