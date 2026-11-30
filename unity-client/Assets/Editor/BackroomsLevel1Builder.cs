@@ -435,6 +435,11 @@ namespace MyVirtualCommunity.Editor
             }
         }
 
+        // WARNING: this rebuilds ONLY the base scene from an empty scene. It does NOT rebuild the
+        // migrated upper structures (North Upper Gallery, Upper Elevator Approach / Shaft / Cabin /
+        // Doors, Northwest Service Staircase) — those live only in the saved .unity file via their
+        // own Migrate menu items. Do NOT run this on a scene that already has them; use the
+        // in-place Migrate menu items to add or change single props instead.
         [MenuItem("MyVirtualCommunity/Build Backrooms Level 1 Scene")]
         public static void BuildBackroomsLevel1Scene()
         {
@@ -6379,6 +6384,80 @@ namespace MyVirtualCommunity.Editor
                 "Ejemplar doblado de 'El Umbral Fronterizo' sobre su atril, junto al elevador fuera de servicio. La portada juega con la leyenda del Cobalto-60 como pregunta abierta y trae un código QR a la nota real de TV Azteca Ciudad Juárez. La noticia completa se lee al escanearlo con el teléfono.",
                 "Folded copy of the fictional 'El Umbral Fronterizo' on its lobby stand, beside the dead elevator. The front page teases the Cobalt-60 legend as an open question and carries a QR code to the real TV Azteca Ciudad Juárez article — scan it with your phone to read the full story.",
                 new Color(0.96f, 0.92f, 0.78f));
+        }
+
+        /// <summary>
+        /// Targeted, idempotent in-place migration for the "El Umbral Fronterizo" newspaper pedestal.
+        /// Opens the EXISTING BackroomsLevel1Scene.unity WITHOUT recreating the scene, adds ONLY the
+        /// pedestal under Backrooms_RealityBridgeObjects, and saves. Use this instead of the full
+        /// "Build Backrooms Level 1 Scene" rebuild, which starts from an empty scene and does NOT
+        /// rebuild the migrated upper structures (North Upper Gallery, Upper Elevator Approach /
+        /// Shaft / Cabin / Doors, Northwest Service Staircase) — running the full rebuild on a
+        /// scene that already has them wipes them out of the saved file.
+        /// </summary>
+        [MenuItem("MyVirtualCommunity/Migrate Umbral Fronterizo Newspaper Pedestal (In-Place)")]
+        public static void MigrateUmbralFronterizoPedestalAndSave()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid())
+            {
+                throw new InvalidOperationException($"Failed to open existing scene at {ScenePath}.");
+            }
+
+            MigrateUmbralFronterizoPedestalInOpenScene(scene);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene, ScenePath))
+            {
+                throw new InvalidOperationException($"Failed to save migrated scene at {ScenePath}.");
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[BackroomsLevel1Builder] Umbral Fronterizo newspaper pedestal migrated in place and saved to {ScenePath}.");
+        }
+
+        public static void MigrateUmbralFronterizoPedestalInOpenScene(UnityEngine.SceneManagement.Scene scene)
+        {
+            GameObject root = null;
+            foreach (GameObject go in scene.GetRootGameObjects())
+            {
+                if (go.name == "BackroomsLevel1_Root")
+                {
+                    root = go;
+                    break;
+                }
+            }
+            if (root == null)
+            {
+                throw new InvalidOperationException("BackroomsLevel1_Root not found in open scene.");
+            }
+
+            Transform realityRoot = root.transform.Find("Backrooms_RealityBridgeObjects");
+            if (realityRoot == null)
+            {
+                throw new InvalidOperationException("Backrooms_RealityBridgeObjects not found in open scene.");
+            }
+
+            // Idempotent: remove a previous pedestal before rebuilding it.
+            Transform existing = realityRoot.Find("RealityBridge_UmbralFronterizoPedestal");
+            if (existing != null)
+            {
+                UnityEngine.Object.DestroyImmediate(existing.gameObject);
+            }
+
+            // Front-page artwork (written out from the embedded base64) + materials.
+            string umbralTexPath = EnsureUmbralFrontPageTexture(UmbralFrontPageTexPath);
+            AssetDatabase.Refresh();
+            ConfigureUmbralFrontPageTextureImporter(umbralTexPath);
+            Material frontPageMat = CreateTexturedMat(UmbralFrontPageMatPath, umbralTexPath, Color.white, 0.05f, Vector2.one);
+            Material paperMat = CreateColorMat(UmbralPaperMatPath, new Color(0.93f, 0.91f, 0.86f), 0.05f, 0.0f);
+            Material walnutMat = CreateColorMat("Assets/Settings/Backrooms_WalnutWood.mat", new Color(0.36f, 0.20f, 0.11f), 0.34f, 0.0f);
+            Material aluminumMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Settings/West_Aluminum.mat");
+            if (aluminumMat == null)
+            {
+                throw new InvalidOperationException("West_Aluminum.mat not found; run the full scene build once to create shared materials.");
+            }
+
+            BuildUmbralFronterizoNewspaperPedestal(realityRoot, new Vector3(4.90f, BaseY, 6.80f), 180f,
+                walnutMat, aluminumMat, frontPageMat, paperMat);
         }
 
         private static void BuildBorderClockTerminal(
