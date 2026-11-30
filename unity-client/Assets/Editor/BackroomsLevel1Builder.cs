@@ -677,10 +677,12 @@ namespace MyVirtualCommunity.Editor
                 walnutWoodMat, obsidianMat, alexaRingMat);
 
             // 6D. "El Umbral Fronterizo" folded newspaper on a hotel lobby pedestal (front page +
-            //      real Cobalt-60 story + QR to the TV Azteca article). In the elevator waiting bay,
-            //      north flank of dead Bay 2 (the retired iPad's spot), facing east toward the player
+            //      real Cobalt-60 story + QR to the TV Azteca article). In the lobby's north apron,
+            //      beside dead Bay 2 and in front of the cardboard stack + Archive Case 06: between
+            //      the elevator's north edge (Z 9.4) and the boxes (Z 10.7), aligned with the elevator
+            //      entrances (X 3.8, just east of the door plane), facing east toward the player
             //      entering through the hotel door (yaw 90).
-            BuildUmbralFronterizoNewspaperPedestal(realityRoot.transform, new Vector3(4.50f, BaseY, 8.80f), 90f,
+            BuildUmbralFronterizoNewspaperPedestal(realityRoot.transform, new Vector3(3.80f, BaseY, 10.00f), 90f,
                 walnutWoodMat, aluminumMat, umbralFrontPageMat, umbralPaperMat);
 
             // 6E. [Creative Bridge #1] Live Juárez Weather, Clock & Border Wait-Time Wall Terminal
@@ -6417,7 +6419,7 @@ namespace MyVirtualCommunity.Editor
                 throw new InvalidOperationException("West_Aluminum.mat not found; run the full scene build once to create shared materials.");
             }
 
-            BuildUmbralFronterizoNewspaperPedestal(realityRoot, new Vector3(4.50f, BaseY, 8.80f), 90f,
+            BuildUmbralFronterizoNewspaperPedestal(realityRoot, new Vector3(3.80f, BaseY, 10.00f), 90f,
                 walnutMat, aluminumMat, frontPageMat, paperMat);
         }
 
