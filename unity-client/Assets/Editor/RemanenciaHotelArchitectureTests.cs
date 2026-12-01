@@ -84,8 +84,15 @@ namespace MyVirtualCommunity.Editor
                 Assert.IsTrue(IsCapsuleClear(pt.x, pt.y), $"Unexpected solid obstruction in open lobby at ({pt.x}, {pt.y}).");
             }
 
-            // Architectural Reception canopy & pilasters exist as geometry (no furniture)
-            Assert.IsNotNull(lobby.Find("Hotel_Reception_CanopySoffit"), "Reception architectural canopy soffit missing.");
+            // Architectural Reception pilasters exist as geometry (no furniture).
+            // The canopy soffit is GONE by design (Remanencia pilot A1, 68ac3d2):
+            // the floating slab was removed and the ceiling is now exposed
+            // structure (steel beams + galvanized duct) — assert that, not the soffit.
+            Assert.IsNull(lobby.Find("Hotel_Reception_CanopySoffit"), "Reception canopy soffit must stay removed (pilot A1: exposed ceiling).");
+            Assert.IsNull(lobby.Find("Hotel_Reception_CanopyValenceTrim"), "Reception canopy valence trim must stay removed (pilot A1).");
+            Assert.IsNotNull(lobby.Find("Hotel_Reception_ExposedBeamN"), "Reception exposed north beam missing (pilot A1).");
+            Assert.IsNotNull(lobby.Find("Hotel_Reception_ExposedBeamS"), "Reception exposed south beam missing (pilot A1).");
+            Assert.IsNotNull(lobby.Find("Hotel_Reception_ExposedDuct"), "Reception exposed duct missing (pilot A1).");
             Assert.IsNotNull(lobby.Find("Hotel_Reception_PilasterW"), "Reception West architectural pilaster missing.");
             Assert.IsNotNull(lobby.Find("Hotel_Reception_PilasterE"), "Reception East architectural pilaster missing.");
         }

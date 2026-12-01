@@ -23,9 +23,11 @@ namespace MyVirtualCommunity.Editor
         private const float CeilingY = BackroomsLevel1Builder.CeilingY;
         private const float PlayerRadius = 0.32f;
 
-        // Verified pre-07.11 baseline SHA-256 of unity-client/Assets/Scenes/BorderCorridorScene.unity
+        // Baseline SHA-256 of unity-client/Assets/Scenes/BorderCorridorScene.unity
+        // as of 23b80c6 (Lorenzo, 2026-11-30: Gardenias East street markings + rebuild).
+        // Re-baseline only after a deliberate, reviewed change to that scene.
         private const string ExpectedBorderCorridorSceneSha256 =
-            "745ED770EDDBF8EF199E09EF78212F02EC462805201B76B9B76C516FD45B9981";
+            "90D30215CC821B65F2394470625AC6E79E9C595FF51990683181E381582FAA1B";
 
         private static bool IsCapsuleClear(float x, float z)
         {

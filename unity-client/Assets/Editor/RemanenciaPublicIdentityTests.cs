@@ -12,7 +12,8 @@ namespace MyVirtualCommunity.Editor
     /// <summary>
     /// Automated EditMode verification suite for Implementation 07.1 (Remanencia Public Identity Transition).
     /// Verifies player-facing bilingual Remanencia milestone and checkpoint labels, updated BackroomsLevel1Scene
-    /// descriptors (Ipad_Chassis and Portal_MirrorSurface), removal of Kane Pixels / Found Footage attributions
+    /// descriptors (Portal_MirrorSurface; the Ipad_Chassis descriptor was removed with the iPad, e957bb0),
+    /// removal of Kane Pixels / Found Footage attributions
     /// from cleaned C# files, and strict preservation of all 7 persistent progression IDs.
     /// </summary>
     [TestFixture]
@@ -98,12 +99,9 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            // 1. Ipad_Chassis descriptor uses Remanencia (no Backrooms)
-            Assert.IsNotNull(ipadDesc, "Expected Ipad_Chassis descriptor in BackroomsLevel1Scene.");
-            StringAssert.Contains("Remanencia", ipadDesc.loreEs);
-            StringAssert.Contains("Remanencia", ipadDesc.loreEn);
-            StringAssert.DoesNotContain("Backrooms", ipadDesc.loreEs);
-            StringAssert.DoesNotContain("Backrooms", ipadDesc.loreEn);
+            // 1. The Diario iPad was removed entirely by design (Umbral pedestal
+            // corrections, e957bb0) — no Ipad_Chassis descriptor must remain.
+            Assert.IsNull(ipadDesc, "The Diario iPad was removed by design (e957bb0); no Ipad_Chassis descriptor must remain in BackroomsLevel1Scene.");
 
             // 2. Portal_MirrorSurface descriptor uses neutral Dimensional Passage terminology (no El Umbral de Lasser / Level 1 -> Level 2)
             Assert.IsNotNull(portalDesc, "Expected Portal_MirrorSurface descriptor in BackroomsLevel1Scene.");

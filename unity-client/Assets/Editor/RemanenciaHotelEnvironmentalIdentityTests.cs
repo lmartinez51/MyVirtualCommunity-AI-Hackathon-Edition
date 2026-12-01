@@ -72,8 +72,11 @@ namespace MyVirtualCommunity.Editor
             Assert.AreEqual("ÁREA DE MANTENIMIENTO", BackroomsLevel1Builder.SignMaintenanceEs);
             Assert.AreEqual("MAINTENANCE AREA", BackroomsLevel1Builder.SignMaintenanceEn);
 
-            // Confirm zero duplicate signage GameObjects under Hotel_Identity_Signage
-            Assert.AreEqual(10, signGroup.childCount, "Expected exactly 10 signage/bracket/outline objects with zero duplicates.");
+            // Confirm zero duplicate signage GameObjects under Hotel_Identity_Signage.
+            // 12 = the 10 original objects + the 2 double-sided GuestRooms faces
+            // (EastFace/WestFace, error-audit fix c4c57ac) that make the sign
+            // legible from both the lobby and the corridor.
+            Assert.AreEqual(12, signGroup.childCount, "Expected exactly 12 signage/bracket/outline objects with zero duplicates.");
 
             // Confirm all 6 room-number plaques remain present & bound to rooms 101-106
             Transform hotelRoot = GameObject.Find(BackroomsLevel1Builder.HotelArchitectureRootName)?.transform;

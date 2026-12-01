@@ -30,7 +30,7 @@ namespace MyVirtualCommunity.Editor
     public class RemanenciaUpperPassengerElevatorShaftTests
     {
         private const string ExpectedBorderCorridorSceneSha256 =
-            "745ED770EDDBF8EF199E09EF78212F02EC462805201B76B9B76C516FD45B9981";
+            "90D30215CC821B65F2394470625AC6E79E9C595FF51990683181E381582FAA1B";
 
         private static string ComputeFileSha256(string relativeAssetPath)
         {

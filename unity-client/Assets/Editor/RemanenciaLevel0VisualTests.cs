@@ -431,10 +431,13 @@ namespace MyVirtualCommunity.Editor
             Transform transom101 = hotelRoot.Find("Hotel_GuestRoom_101/Hotel_Room101_CorridorWall_Transom");
             Assert.IsNotNull(transom101, "Room 101 doorway transom missing.");
             Assert.AreEqual(0.21f, transom101.localScale.z, 0.001f, "Doorway transoms must be 0.01 thinner (faces 5 mm inside the wall faces).");
-            Transform nwFloor = hotelRoot.Find("Hotel_NorthWing_M1/NorthWing_Connection_Lobby/NorthWing_FloorSlab");
+            // Hotel_NorthWing_M1 is a child of Backrooms_Architecture (shell),
+            // not of Hotel_GroundFloor_Architecture (hotelRoot) — the slab lookup
+            // must start from shell, like the Room 111B slabs below.
+            Transform nwFloor = shell.Find("Hotel_NorthWing_M1/NorthWing_Connection_Lobby/NorthWing_FloorSlab");
             Assert.IsNotNull(nwFloor, "NorthWing floor slab missing.");
             Assert.AreEqual(BackroomsLevel1Builder.BaseY - 0.155f, nwFloor.position.y, 0.001f, "NorthWing floor slab must sit 5 mm below the Backrooms floor top.");
-            Transform nwCeilS = hotelRoot.Find("Hotel_NorthWing_M1/NorthWing_Connection_Lobby/NorthWing_CeilingSlab_South");
+            Transform nwCeilS = shell.Find("Hotel_NorthWing_M1/NorthWing_Connection_Lobby/NorthWing_CeilingSlab_South");
             Assert.IsNotNull(nwCeilS, "NorthWing south ceiling slab missing.");
             Assert.AreEqual(BackroomsLevel1Builder.CeilingY + 0.105f, nwCeilS.position.y, 0.001f, "NorthWing south ceiling slab must sit 5 mm above the Backrooms ceiling bottom.");
             Transform corrFloor = shell.Find("Hotel_Room111B_Anomaly/Room111B_EastCorridor/Room111B_EastCorr_FloorSlab");
