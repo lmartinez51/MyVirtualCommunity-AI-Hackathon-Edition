@@ -1345,7 +1345,10 @@ namespace MyVirtualCommunity.Editor
         /// legacy Backrooms labyrinth partitions (+ baseboards), and builds/updates the identifiable
         /// Hotel de las Palomas ground-floor architecture (Entrance Vestibule, Reception/Lobby,
         /// Twin Elevator Core, Double-Loaded Guest-Room Corridor, 6 Empty Guest-Room Shells 101-106,
-        /// and Back-of-House Service Bulkhead) in place.
+        /// and Back-of-House Service Bulkhead) in place. It also brings the North Wing M1 (07.5)
+        /// and Room 111-B anomaly (07.11) up to date — their geometry is part of the same hotel
+        /// architecture, and rebuilding only the ground floor left it stale (the 2026-11-30
+        /// z-fighting offsets were written in those builders but no migrate ever re-ran them).
         /// </summary>
         [MenuItem("MyVirtualCommunity/Migrate Remanencia Hotel Architecture (In-Place)")]
         public static void MigrateRemanenciaHotelArchitectureAndSave()
@@ -1425,6 +1428,23 @@ namespace MyVirtualCommunity.Editor
             // 3. Build or idempotently update the Hotel de las Palomas ground-floor architecture
             BuildOrUpdateHotelGroundFloorArchitecture(shellRoot, mats);
             ApplyWallSurfaceVariation(shellRoot, mats.WallConcrete, mats.WallPlaster);
+
+            // 4. Bring the North Wing M1 (07.5) and Room 111-B anomaly (07.11)
+            //    up to date as well. They are part of the same hotel architecture,
+            //    but this migrate used to rebuild ONLY the ground floor — so
+            //    geometry declared in BuildOrUpdateNorthWingM1 and
+            //    BuildOrUpdateRoom111BAnomaly never reached the scene: the
+            //    2026-11-30 z-fighting offsets (5 mm slab separations, beam and
+            //    transom shifts) stayed at their old values (e.g. the NorthWing
+            //    floor slab at BaseY-0.151 instead of BaseY-0.155) while the
+            //    tests asserted the new ones. Both builders are Ensure-based
+            //    (find-or-create, no added/removed objects, zero Light
+            //    components), so re-running them here is idempotent and
+            //    preserves the exact 18-light budget. Order mirrors the base
+            //    builder: ground floor, then North Wing M1, then Room 111-B
+            //    (which requires the North Wing connection lobby to exist).
+            BuildOrUpdateNorthWingM1(shellRoot, mats);
+            BuildOrUpdateRoom111BAnomaly(shellRoot);
         }
 
         private static void UpdateRetainedWallSegmentInPlace(
