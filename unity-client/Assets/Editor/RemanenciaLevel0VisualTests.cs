@@ -303,8 +303,21 @@ namespace MyVirtualCommunity.Editor
             Assert.AreEqual(10.8f, graffiti.position.x, 0.05f, "Graffiti must sit under the RECEPCIÓN sign (X 10.8).");
             Assert.AreEqual(BackroomsLevel1Builder.BaseY + 1.375f, graffiti.position.y, 0.05f, "Graffiti must sit just below the sign.");
             Assert.AreEqual(11.82f, graffiti.position.z, 0.05f, "Graffiti must sit flush on the wall, same plane as the sign.");
-            Assert.IsNotNull(pilotRoot.Find("PilotPillarStain_W_A"), "Pilot west pilaster stain missing.");
-            Assert.IsNotNull(pilotRoot.Find("PilotPillarStain_E_A"), "Pilot east pilaster stain missing.");
+            // A5 (corrected 2026-11-30, second round): exactly TWO damp stains on the
+            // reception walls — one big, one small, in asymmetric accidental spots.
+            // No mirrored pair, nothing repetitive.
+            Transform stainBig = pilotRoot.Find("PilotPillarStain_W_A");
+            Transform stainSmall = pilotRoot.Find("PilotPillarStain_E_Small");
+            Assert.IsNotNull(stainBig, "Pilot big west pilaster stain missing.");
+            Assert.IsNotNull(stainSmall, "Pilot small east pilaster stain missing.");
+            Assert.IsNull(pilotRoot.Find("PilotPillarStain_W_B"), "Pilot must remove the second west stain (no symmetric pair).");
+            Assert.IsNull(pilotRoot.Find("PilotPillarStain_E_A"), "Pilot must remove the second east stain (no symmetric pair).");
+            Assert.IsNull(pilotRoot.Find("PilotPillarStain_E_B"), "Pilot must remove the old east stain B (replaced by the single small east stain).");
+            Assert.Greater(Mathf.Abs(stainBig.position.y - stainSmall.position.y), 0.3f, "The two stains must sit at clearly different heights (asymmetric, not mirrored).");
+            Assert.Greater(Mathf.Abs(stainBig.position.z - stainSmall.position.z), 0.3f, "The two stains must sit at clearly different depths (asymmetric, not mirrored).");
+            float stainBigArea = stainBig.localScale.x * stainBig.localScale.y;
+            float stainSmallArea = stainSmall.localScale.x * stainSmall.localScale.y;
+            Assert.Greater(stainBigArea, stainSmallArea * 1.5f, "One stain must be clearly bigger than the other (big + small, not a pair).");
             Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_DeadFixture_A_Frame"), "Pilot dead lamp housing A missing.");
             Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_DeadFixture_B_Frame"), "Pilot dead lamp housing B missing.");
             Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_DeadFixture_C_Frame"), "Pilot dead lamp housing C missing.");
@@ -360,6 +373,17 @@ namespace MyVirtualCommunity.Editor
                 BackroomsLevel1Builder.ReceptionGraffitiTexPath,
                 AssetDatabase.GetAssetPath(graffitiMat.GetTexture("_BaseMap")),
                 "Graffiti material must reference the embedded reception graffiti texture.");
+            // Second-round correction (2026-11-30): the decal quad yawed 180 deg
+            // mirrors the texture for the player south of the wall (verified
+            // in-game: the text read backwards), so the graffiti material
+            // pre-flips its texture horizontally to cancel the mirror. The PNG
+            // itself reads correctly and must NOT be regenerated mirrored.
+            Vector2 graffitiTexScale = graffitiMat.GetTextureScale("_BaseMap");
+            Assert.AreEqual(-1f, graffitiTexScale.x, 0.001f, "Graffiti texture must be pre-flipped horizontally (scale.x -1) to cancel the decal yaw mirror.");
+            Assert.AreEqual(1f, graffitiTexScale.y, 0.001f, "Graffiti texture must not flip vertically.");
+            Vector2 graffitiTexOffset = graffitiMat.GetTextureOffset("_BaseMap");
+            Assert.AreEqual(1f, graffitiTexOffset.x, 0.001f, "Graffiti texture offset.x must be 1 with the horizontal flip.");
+            Assert.AreEqual(0f, graffitiTexOffset.y, 0.001f, "Graffiti texture offset.y must be 0.");
 
             // C2: the reception sign hangs 2 degrees crooked (up-vector dot product; eulerAngles are non-unique).
             Transform signGroup = envRoot.Find("Hotel_Identity_Signage");
@@ -369,6 +393,11 @@ namespace MyVirtualCommunity.Editor
             Assert.Greater(upDot, 0.99f, $"Reception sign up-vector dot must stay above 0.99 (got {upDot:F4}).");
             Assert.Less(upDot, 0.9999f, $"Reception sign must hang crooked (up-vector dot must be below 0.9999, got {upDot:F4}).");
             Assert.Greater(sign.position.y, graffiti.position.y, "Graffiti must sit below the RECEPCIÓN sign.");
+            // Second-round correction (2026-11-30): the graffiti must read correctly
+            // from the player's side — same face toward the player as the RECEPCIÓN
+            // sign (which reads correctly), i.e. the same forward direction.
+            float graffitiSignForwardDot = Vector3.Dot(graffiti.forward, sign.forward);
+            Assert.Greater(graffitiSignForwardDot, 0.999f, $"Graffiti decal must face the player like the RECEPCIÓN sign (forward dot {graffitiSignForwardDot:F4}).");
 
             // Idempotency: re-running the pilot migration must not duplicate or remove objects.
             int pilotTransformCount = root.GetComponentsInChildren<Transform>(includeInactive: true).Length;

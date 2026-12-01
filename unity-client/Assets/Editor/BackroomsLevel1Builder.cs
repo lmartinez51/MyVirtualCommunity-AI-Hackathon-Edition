@@ -6545,6 +6545,15 @@ namespace MyVirtualCommunity.Editor
                 if (oldDust != null) UnityEngine.Object.DestroyImmediate(oldDust.gameObject);
                 Transform oldGraffiti = pilotRootOld.Find("PilotGraffiti_Prayer");
                 if (oldGraffiti != null) UnityEngine.Object.DestroyImmediate(oldGraffiti.gameObject);
+                // Second-round corrections (2026-11-30): the removed pillar stains
+                // (W_B, E_A, and the old E_B, replaced by the single small east
+                // stain) — otherwise they would linger in the saved scene forever,
+                // since the base builder no longer creates them.
+                foreach (string retiredStain in new[] { "PilotPillarStain_W_B", "PilotPillarStain_E_A", "PilotPillarStain_E_B" })
+                {
+                    Transform oldStain = pilotRootOld.Find(retiredStain);
+                    if (oldStain != null) UnityEngine.Object.DestroyImmediate(oldStain.gameObject);
+                }
             }
 
             RemanenciaVisualMaterials mats = EnsureRemanenciaVisualAssets();
@@ -6680,6 +6689,26 @@ namespace MyVirtualCommunity.Editor
             Material stainMat = CreateAlphaBlendedDecalMat(AnomalySurfaceStainMatPath, stainTexPath, Color.white, 0.18f, renderQueue: 3001);
             Material featherMat = CreateAlphaBlendedDecalMat(PilotFeatherMassMatPath, featherTexPath, Color.white, 0.10f, renderQueue: 3001);
             Material graffitiMat = CreateAlphaBlendedDecalMat(ReceptionGraffitiMatPath, graffitiTexPath, Color.white, 0.08f, renderQueue: 3002);
+            // MIRROR FIX (2026-11-30, second round, after Lorenzo's Unity review):
+            // the graffiti read BACKWARDS in-game. Diagnosis, verified against the
+            // real code and Lorenzo's screenshot: the PNG itself reads correctly,
+            // and the RECEPCION sign on a Unity cube at the same yaw (180 deg) reads
+            // correctly — but this decal uses the shared procedural quad, whose
+            // textured face, yawed 180 deg so it faces the player south of the
+            // north wall, presents its texture horizontally mirrored to that
+            // observer (a 180 deg yaw flips the texture's u-axis relative to the
+            // viewer; a physical printed sheet turned 180 deg about the vertical
+            // shows its print mirrored). No rotation alone fixes the quad:
+            // identity shows the double-sided back face (also mirrored), and
+            // pitch 180 would read left-to-right but upside down. So the sampled
+            // texture is pre-flipped horizontally here: scale.x -1 + offset.x 1
+            // cancels the yaw mirror and the text reads correctly.
+            // CreateTexturedMat resets the scale to (1,1) on every run, so this
+            // flip is re-applied right after it, every run — idempotent. Do NOT
+            // "fix" this by regenerating the PNG: the PNG is correct as-is.
+            if (graffitiMat.HasProperty("_BaseMap")) { graffitiMat.SetTextureScale("_BaseMap", new Vector2(-1f, 1f)); graffitiMat.SetTextureOffset("_BaseMap", new Vector2(1f, 0f)); }
+            if (graffitiMat.HasProperty("_MainTex")) { graffitiMat.SetTextureScale("_MainTex", new Vector2(-1f, 1f)); graffitiMat.SetTextureOffset("_MainTex", new Vector2(1f, 0f)); }
+            EditorUtility.SetDirty(graffitiMat);
             Material dustMat = CreatePilotDustParticleMaterial(PilotDustMatPath, dustDotTexPath);
             Mesh decalQuad = AssetDatabase.LoadAssetAtPath<Mesh>(DecalQuadMeshPath)
                 ?? EnsureEcologyMeshAsset(DecalQuadMeshPath, BuildProceduralDecalQuadMesh);
@@ -6715,18 +6744,24 @@ namespace MyVirtualCommunity.Editor
             // edge is BaseY+1.67; the decal sits in the band between the sign and the
             // reveal frame below it. Texture is hand-sprayed letter by letter (see
             // make_graffiti.py): irregular sizes, tilted letters, nothing straight.
+            // MIRROR FIX (second round, 2026-11-30): same yaw 180 deg as the sign, but
+            // the decal's texture is pre-flipped horizontally on its material (see
+            // above) — without it the text reads backwards from the player's side.
             EnsureOrganicMeshObject(pilotRoot, "PilotGraffiti_Prayer", decalQuad, graffitiMat,
                 new Vector3(10.8f, BaseY + 1.375f, 11.82f), Quaternion.Euler(0f, 180f, 0f), new Vector3(2.2f, 0.55f, 1f));
 
-            // --- A5: vertical damp stains on the reception pilasters ---
+            // --- A5 (corrected 2026-11-30, second round): exactly TWO vertical damp
+            // stains on the reception walls — one big, one small, in asymmetric,
+            // accidental spots. Never a mirrored pair: the big one sits high on
+            // the west pilaster, the small one sits low near the floor on the east
+            // pilaster, at a different height and Z and about a third of the size.
+            // Lorenzo's rule for this kind of ambience: no evident symmetry, nothing
+            // repetitive, and less is more in a small area like the reception.
+            // (W_B and E_A were removed; the old E_B is removed by the migrate.)
             EnsureOrganicMeshObject(pilotRoot, "PilotPillarStain_W_A", decalQuad, stainMat,
                 new Vector3(7.575f, BaseY + 1.15f, 11.0f), Quaternion.Euler(0f, 90f, 0f), new Vector3(0.55f, 1.7f, 1f));
-            EnsureOrganicMeshObject(pilotRoot, "PilotPillarStain_W_B", decalQuad, stainMat,
-                new Vector3(7.575f, BaseY + 0.95f, 11.65f), Quaternion.Euler(0f, 90f, 3f), new Vector3(0.42f, 1.3f, 1f));
-            EnsureOrganicMeshObject(pilotRoot, "PilotPillarStain_E_A", decalQuad, stainMat,
-                new Vector3(14.025f, BaseY + 1.05f, 11.2f), Quaternion.Euler(0f, -90f, 0f), new Vector3(0.55f, 1.6f, 1f));
-            EnsureOrganicMeshObject(pilotRoot, "PilotPillarStain_E_B", decalQuad, stainMat,
-                new Vector3(14.025f, BaseY + 1.25f, 10.75f), Quaternion.Euler(0f, -90f, -4f), new Vector3(0.40f, 1.2f, 1f));
+            EnsureOrganicMeshObject(pilotRoot, "PilotPillarStain_E_Small", decalQuad, stainMat,
+                new Vector3(14.025f, BaseY + 0.55f, 11.55f), Quaternion.Euler(0f, -90f, -6f), new Vector3(0.34f, 0.85f, 1f));
 
             // --- A4: empty/broken ceiling lamp housings (stolen bulbs) in the reception ---
             EnsureHotelBox(pilotRoot, "ReceptionAmbience_DeadFixture_A_Frame",
