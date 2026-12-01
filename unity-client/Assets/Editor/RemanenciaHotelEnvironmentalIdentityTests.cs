@@ -78,6 +78,33 @@ namespace MyVirtualCommunity.Editor
             // legible from both the lobby and the corridor.
             Assert.AreEqual(12, signGroup.childCount, "Expected exactly 12 signage/bracket/outline objects with zero duplicates.");
 
+            // Second visual error (2026-12-01): the HABITACIONES quads read
+            // mirrored from both sides — the shared procedural decal quad's UVs
+            // run U with local +X, mirrored relative to a cube face. The quads
+            // therefore use a DEDICATED pre-flipped material (scale.x -1 +
+            // offset.x 1, same fix as the graffiti); the shared SignGuestRooms
+            // material stays untouched so the cube's lobby face keeps reading
+            // correctly (asserted above via the expectedSigns loop).
+            Transform guestEast = signGroup.Find("Hotel_Sign_GuestRoomsWayfinding_EastFace");
+            Transform guestWest = signGroup.Find("Hotel_Sign_GuestRoomsWayfinding_WestFace");
+            Assert.IsNotNull(guestEast, "Guest-rooms sign east face missing.");
+            Assert.IsNotNull(guestWest, "Guest-rooms sign west face missing.");
+            Material facesMat = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.SignGuestRoomsFacesMatPath);
+            Assert.IsNotNull(facesMat, "Guest-rooms sign faces material missing (run the migrate first — it creates the asset).");
+            Assert.AreEqual(facesMat, guestEast.GetComponent<Renderer>().sharedMaterial, "Sign east face must use the dedicated pre-flipped faces material, not the shared SignGuestRooms material.");
+            Assert.AreEqual(facesMat, guestWest.GetComponent<Renderer>().sharedMaterial, "Sign west face must use the dedicated pre-flipped faces material, not the shared SignGuestRooms material.");
+            Material sharedGuestMat = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.SignGuestRoomsMatPath);
+            Assert.AreEqual(
+                AssetDatabase.GetAssetPath(sharedGuestMat.GetTexture("_BaseMap")),
+                AssetDatabase.GetAssetPath(facesMat.GetTexture("_BaseMap")),
+                "Faces material must reference the same sign texture as the shared material.");
+            Vector2 facesTexScale = facesMat.GetTextureScale("_BaseMap");
+            Assert.AreEqual(-1f, facesTexScale.x, 0.001f, "Faces texture must be pre-flipped horizontally (scale.x -1) to cancel the decal yaw mirror.");
+            Assert.AreEqual(1f, facesTexScale.y, 0.001f, "Faces texture must not flip vertically.");
+            Vector2 facesTexOffset = facesMat.GetTextureOffset("_BaseMap");
+            Assert.AreEqual(1f, facesTexOffset.x, 0.001f, "Faces texture offset.x must be 1 with the horizontal flip.");
+            Assert.AreEqual(0f, facesTexOffset.y, 0.001f, "Faces texture offset.y must be 0.");
+
             // Confirm all 6 room-number plaques remain present & bound to rooms 101-106
             Transform hotelRoot = GameObject.Find(BackroomsLevel1Builder.HotelArchitectureRootName)?.transform;
             for (int r = 0; r < 6; r++)

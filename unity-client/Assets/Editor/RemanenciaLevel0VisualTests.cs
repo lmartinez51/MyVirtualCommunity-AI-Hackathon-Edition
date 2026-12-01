@@ -457,6 +457,43 @@ namespace MyVirtualCommunity.Editor
             Assert.AreEqual(10.350f, signWest.position.x, 0.001f, "Sign west face must sit 5 mm west of the cube.");
             Assert.Greater(Vector3.Dot(signEast.forward, Vector3.right), 0.999f, "Sign east face must face east (readable from the lobby).");
             Assert.Greater(Vector3.Dot(signWest.forward, Vector3.left), 0.999f, "Sign west face must face west (readable from the corridor).");
+            // Second visual error (2026-12-01): the quads read mirrored because the
+            // procedural decal quad's UVs are mirrored relative to a cube face — the
+            // migrate must wire them to the DEDICATED pre-flipped material, not the
+            // shared SignGuestRooms material (whose cube faces read fine).
+            Material facesMat = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.SignGuestRoomsFacesMatPath);
+            Assert.IsNotNull(facesMat, "Guest-rooms sign faces material missing.");
+            Assert.AreEqual(facesMat, signEast.GetComponent<Renderer>().sharedMaterial, "Sign east face must use the dedicated pre-flipped faces material.");
+            Assert.AreEqual(facesMat, signWest.GetComponent<Renderer>().sharedMaterial, "Sign west face must use the dedicated pre-flipped faces material.");
+            Assert.AreEqual(-1f, facesMat.GetTextureScale("_BaseMap").x, 0.001f, "Faces texture must be pre-flipped horizontally (scale.x -1).");
+            Assert.AreEqual(1f, facesMat.GetTextureOffset("_BaseMap").x, 0.001f, "Faces texture offset.x must be 1 with the horizontal flip.");
+
+            // White-line fix (2026-12-01, second visual error): the doorway side
+            // walls used to extend 55 mm into the opening past the dark jambs,
+            // exposing a strip of near-white plaster/concrete that read as a thin
+            // bright white line on every door frame (and the solid wall collider
+            // intruded into the doorway). After the migrate the side walls must
+            // end exactly flush at the opening — Room 101 (X-variant, door
+            // -1.14..0.26), Room 109 interconnect (Z-variant, door 30.0..31.3),
+            // and the hotel entrance arch piers (opening Z 6.8..10.8).
+            Transform r101Left = hotelRoot.Find("Hotel_GuestRoom_101/Hotel_Room101_CorridorWall_Left");
+            Transform r101Right = hotelRoot.Find("Hotel_GuestRoom_101/Hotel_Room101_CorridorWall_Right");
+            Assert.IsNotNull(r101Left, "Room 101 corridor wall left segment missing.");
+            Assert.IsNotNull(r101Right, "Room 101 corridor wall right segment missing.");
+            Assert.LessOrEqual(r101Left.GetComponent<Renderer>().bounds.max.x, -1.14f + 0.001f, "Room 101 left wall must end flush at the door (no white plaster past the jamb into the opening).");
+            Assert.GreaterOrEqual(r101Right.GetComponent<Renderer>().bounds.min.x, 0.26f - 0.001f, "Room 101 right wall must start flush at the door (no white plaster past the jamb into the opening).");
+            Transform r109South = shell.Find("Hotel_NorthWing_M1/NorthWing_GuestRooms_107_110/Hotel_GuestRoom_109/Hotel_Room109_InterconnectWallW_South");
+            Transform r109North = shell.Find("Hotel_NorthWing_M1/NorthWing_GuestRooms_107_110/Hotel_GuestRoom_109/Hotel_Room109_InterconnectWallW_North");
+            Assert.IsNotNull(r109South, "Room 109 interconnect wall south segment missing.");
+            Assert.IsNotNull(r109North, "Room 109 interconnect wall north segment missing.");
+            Assert.LessOrEqual(r109South.GetComponent<Renderer>().bounds.max.z, 30.0f + 0.001f, "Room 109 south wall must end flush at the door (Z-variant).");
+            Assert.GreaterOrEqual(r109North.GetComponent<Renderer>().bounds.min.z, 31.3f - 0.001f, "Room 109 north wall must start flush at the door (Z-variant).");
+            Transform archPierS = hotelRoot.Find("Hotel_Entrance_Vestibule/Hotel_Entrance_ArchPierS");
+            Transform archPierN = hotelRoot.Find("Hotel_Entrance_Vestibule/Hotel_Entrance_ArchPierN");
+            Assert.IsNotNull(archPierS, "Entrance arch south pier missing.");
+            Assert.IsNotNull(archPierN, "Entrance arch north pier missing.");
+            Assert.LessOrEqual(archPierS.GetComponent<Renderer>().bounds.max.z, 6.8f + 0.001f, "Entrance arch south pier must end flush at the opening (no white concrete past the PortalTrim).");
+            Assert.GreaterOrEqual(archPierN.GetComponent<Renderer>().bounds.min.z, 10.8f - 0.001f, "Entrance arch north pier must start flush at the opening (no white concrete past the PortalTrim).");
 
             // Elevator regression (2026-11-30): the architecture migrate
             // re-enabled the legacy static Bay 1/Bay 2 door leaves' colliders

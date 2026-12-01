@@ -173,6 +173,7 @@ namespace MyVirtualCommunity.Editor
         public const string SignElevatorsMatPath = "Assets/Settings/Remanencia_Sign_Elevators.mat";
         public const string SignElevatorNoticeMatPath = "Assets/Settings/Remanencia_Sign_ElevatorNotice.mat";
         public const string SignGuestRoomsMatPath = "Assets/Settings/Remanencia_Sign_GuestRooms.mat";
+        public const string SignGuestRoomsFacesMatPath = "Assets/Settings/Remanencia_Sign_GuestRoomsFaces.mat";
         public const string SignServiceMatPath = "Assets/Settings/Remanencia_Sign_Service.mat";
         public const string SignMaintenanceMatPath = "Assets/Settings/Remanencia_Sign_Maintenance.mat";
         public const string UmbralFrontPageTexPath = "Assets/Textures/Environment/T_Backrooms_UmbralFronterizo_FrontPage.png";
@@ -252,6 +253,7 @@ namespace MyVirtualCommunity.Editor
             public Material SignElevators;
             public Material SignElevatorNotice;
             public Material SignGuestRooms;
+            public Material SignGuestRoomsFaces;
             public Material SignService;
             public Material SignMaintenance;
         }
@@ -391,9 +393,31 @@ namespace MyVirtualCommunity.Editor
                 SignElevators = CreateTexturedMat(SignElevatorsMatPath, signElevatorsTex, Color.white, 0.30f, Vector2.one),
                 SignElevatorNotice = CreateTexturedMat(SignElevatorNoticeMatPath, signElevNoticeTex, Color.white, 0.24f, Vector2.one),
                 SignGuestRooms = CreateTexturedMat(SignGuestRoomsMatPath, signGuestRoomsTex, Color.white, 0.30f, Vector2.one),
+                SignGuestRoomsFaces = CreateTexturedMat(SignGuestRoomsFacesMatPath, signGuestRoomsTex, Color.white, 0.30f, Vector2.one),
                 SignService = CreateTexturedMat(SignServiceMatPath, signServiceTex, Color.white, 0.24f, Vector2.one),
                 SignMaintenance = CreateTexturedMat(SignMaintenanceMatPath, signMaintTex, Color.white, 0.24f, Vector2.one)
             };
+            // MIRROR FIX (2026-12-01, second visual error): the HABITACIONES sign
+            // quads read BACKWARDS in-game even though the cube reads fine. Diagnosis:
+            // the quads use the shared procedural decal quad (BuildProceduralDecalQuadMesh),
+            // whose UVs run U with local +X — mirrored relative to a Unity cube face,
+            // whose +Z-face UVs run U the other way. At yaw +-90 deg the quad presents
+            // its texture mirrored to the viewer on BOTH sides (same mechanism as the
+            // graffiti at yaw 180, fixed 2026-11-30 by pre-flipping the texture).
+            // So this DEDICATED material for the two quads pre-flips the texture
+            // horizontally (scale.x -1 + offset.x 1), which cancels the yaw mirror
+            // on both faces at once (they are rotated 180 deg relative to each other).
+            // The shared SignGuestRooms material is NOT touched: the cube's faces read
+            // correctly from the lobby and must stay as they are. CreateTexturedMat
+            // resets the scale to (1,1) on every run, so the flip is re-applied here,
+            // every run — idempotent. Do NOT "fix" this by regenerating the PNG.
+            // Cull Off is belt-and-braces: the quads render even if the procedural
+            // quad's rendered front were -Z rather than +Z (the cube occludes the
+            // quads' backs, so no mirrored back face can ever show).
+            if (mats.SignGuestRoomsFaces.HasProperty("_BaseMap")) { mats.SignGuestRoomsFaces.SetTextureScale("_BaseMap", new Vector2(-1f, 1f)); mats.SignGuestRoomsFaces.SetTextureOffset("_BaseMap", new Vector2(1f, 0f)); }
+            if (mats.SignGuestRoomsFaces.HasProperty("_MainTex")) { mats.SignGuestRoomsFaces.SetTextureScale("_MainTex", new Vector2(-1f, 1f)); mats.SignGuestRoomsFaces.SetTextureOffset("_MainTex", new Vector2(1f, 0f)); }
+            if (mats.SignGuestRoomsFaces.HasProperty("_Cull")) { mats.SignGuestRoomsFaces.SetInt("_Cull", 0); }
+            EditorUtility.SetDirty(mats.SignGuestRoomsFaces);
             return mats;
         }
 
@@ -1494,8 +1518,12 @@ namespace MyVirtualCommunity.Editor
             //    4.0 m framed lobby portal opening straight West from spawn (17.8, 8.8)
             // =========================================================================
             Transform entryGroup = EnsureHotelSubgroup(hotelRootTf, "Hotel_Entrance_Vestibule");
-            EnsureHotelWallSegment(entryGroup, "Hotel_Entrance_ArchPierS", new Vector2(16.2f, 5.4f), new Vector2(16.2f, 6.8f), 0.28f, mats.ColumnConcrete, mats.BaseboardConcrete);
-            EnsureHotelWallSegment(entryGroup, "Hotel_Entrance_ArchPierN", new Vector2(16.2f, 10.8f), new Vector2(16.2f, 12.0f), 0.28f, mats.ColumnConcrete, mats.BaseboardConcrete);
+            // White-line fix (2026-12-01): piers trimmed flush to the arch opening
+            // (0.28 * 0.25 = 0.07) so no near-white ColumnConcrete (0.92) protrudes
+            // past the dark PortalTrim into the opening — same overhang as the
+            // room doorways (see EnsureHotelDoorwayWallX).
+            EnsureHotelWallSegment(entryGroup, "Hotel_Entrance_ArchPierS", new Vector2(16.2f, 5.4f), new Vector2(16.2f, 6.8f - 0.28f * 0.25f), 0.28f, mats.ColumnConcrete, mats.BaseboardConcrete);
+            EnsureHotelWallSegment(entryGroup, "Hotel_Entrance_ArchPierN", new Vector2(16.2f, 10.8f + 0.28f * 0.25f), new Vector2(16.2f, 12.0f), 0.28f, mats.ColumnConcrete, mats.BaseboardConcrete);
             EnsureHotelBox(entryGroup, "Hotel_Entrance_ArchTransom",
                 new Vector3(16.2f, CeilingY - 0.22f, 8.8f), Quaternion.identity, new Vector3(0.32f, 0.44f, 4.28f),
                 mats.ColumnConcrete, keepCollider: false);
@@ -1624,8 +1652,11 @@ namespace MyVirtualCommunity.Editor
                 mats.IndustrialMetal, keepCollider: false);
 
             // SW Maintenance Hall Entry Portal (Z = -1.8, X = -9.5..-5.6, 2.4 m wide framed opening X = -8.6..-6.2)
-            EnsureHotelWallSegment(serviceGroup, "Hotel_SWService_NorthPierW", new Vector2(-9.5f, -1.8f), new Vector2(-8.6f, -1.8f), wallT, mats.WallConcrete, mats.BaseboardConcrete);
-            EnsureHotelWallSegment(serviceGroup, "Hotel_SWService_NorthPierE", new Vector2(-6.2f, -1.8f), new Vector2(-5.6f, -1.8f), wallT, mats.WallConcrete, mats.BaseboardConcrete);
+            // White-line fix (2026-12-01): piers trimmed flush to the portal opening
+            // (wallT * 0.25 = 0.055) so no near-white WallConcrete (0.94) protrudes
+            // past the dark PortalTrim — same overhang as the room doorways.
+            EnsureHotelWallSegment(serviceGroup, "Hotel_SWService_NorthPierW", new Vector2(-9.5f, -1.8f), new Vector2(-8.6f - wallT * 0.25f, -1.8f), wallT, mats.WallConcrete, mats.BaseboardConcrete);
+            EnsureHotelWallSegment(serviceGroup, "Hotel_SWService_NorthPierE", new Vector2(-6.2f + wallT * 0.25f, -1.8f), new Vector2(-5.6f, -1.8f), wallT, mats.WallConcrete, mats.BaseboardConcrete);
             EnsureHotelBox(serviceGroup, "Hotel_SWService_PortalTransom",
                 new Vector3(-7.4f, CeilingY - 0.30f, -1.8f), Quaternion.identity, new Vector3(2.44f, 0.60f, 0.24f),
                 mats.ColumnConcrete, keepCollider: false);
@@ -2357,13 +2388,17 @@ namespace MyVirtualCommunity.Editor
             Transform parent, string prefix, float x, float minZ, float maxZ, float doorMinZ, float doorMaxZ,
             float thickness, Material wallMat, Material baseMat, Material trimMat)
         {
+            // White-line fix (2026-12-01): same flush trim as EnsureHotelDoorwayWallX —
+            // the side walls end exactly at the door opening (shortened by
+            // thickness*0.25 at the door end) so no near-white wall shows past the
+            // dark jambs and the wall collider does not intrude into the doorway.
             if (doorMinZ - minZ > 0.05f)
             {
-                EnsureHotelWallSegment(parent, $"{prefix}_South", new Vector2(x, minZ), new Vector2(x, doorMinZ), thickness, wallMat, baseMat);
+                EnsureHotelWallSegment(parent, $"{prefix}_South", new Vector2(x, minZ), new Vector2(x, doorMinZ - thickness * 0.25f), thickness, wallMat, baseMat);
             }
             if (maxZ - doorMaxZ > 0.05f)
             {
-                EnsureHotelWallSegment(parent, $"{prefix}_North", new Vector2(x, doorMaxZ), new Vector2(x, maxZ), thickness, wallMat, baseMat);
+                EnsureHotelWallSegment(parent, $"{prefix}_North", new Vector2(x, doorMaxZ + thickness * 0.25f), new Vector2(x, maxZ), thickness, wallMat, baseMat);
             }
 
             float doorWidth = doorMaxZ - doorMinZ;
@@ -5443,10 +5478,16 @@ namespace MyVirtualCommunity.Editor
             // corridor (west). Two thin quads, one per side, each presenting the
             // texture's readable +Z face toward its viewer (5 mm proud of the
             // cube faces, like a mounted panel). The cube stays as the core.
+            // Second visual error (2026-12-01): the quads STILL read mirrored from
+            // both sides, because the shared procedural decal quad's UVs run U with
+            // local +X — mirrored relative to a cube face. The quads therefore use
+            // a DEDICATED pre-flipped material (mats.SignGuestRoomsFaces, scale -1,1
+            // + offset 1,0; same fix as the graffiti), which cancels the yaw mirror
+            // on both faces at once. The shared SignGuestRooms material is untouched.
             Mesh signQuad = EnsureEcologyMeshAsset(DecalQuadMeshPath, BuildProceduralDecalQuadMesh);
-            EnsureOrganicMeshObject(signGroup, "Hotel_Sign_GuestRoomsWayfinding_EastFace", signQuad, mats.SignGuestRooms,
+            EnsureOrganicMeshObject(signGroup, "Hotel_Sign_GuestRoomsWayfinding_EastFace", signQuad, mats.SignGuestRoomsFaces,
                 new Vector3(10.380f, BaseY + 2.58f, -0.20f), Quaternion.Euler(0f, 90f, 0f), new Vector3(1.52f, 0.24f, 1f));
-            EnsureOrganicMeshObject(signGroup, "Hotel_Sign_GuestRoomsWayfinding_WestFace", signQuad, mats.SignGuestRooms,
+            EnsureOrganicMeshObject(signGroup, "Hotel_Sign_GuestRoomsWayfinding_WestFace", signQuad, mats.SignGuestRoomsFaces,
                 new Vector3(10.350f, BaseY + 2.58f, -0.20f), Quaternion.Euler(0f, -90f, 0f), new Vector3(1.52f, 0.24f, 1f));
 
             // Back-of-House Service Bulkhead Signage facing East (+X) down the Guest Corridor & North (+Z) into Corridor
@@ -5764,13 +5805,26 @@ namespace MyVirtualCommunity.Editor
             float thickness, Material wallMat, Material baseMat, Material trimMat,
             Material plaqueMat, float plaqueX, bool corridorOnSouthSide)
         {
+            // White-line fix (2026-12-01, second visual error): EnsureHotelWallSegment
+            // makes each wall box len + thickness*0.5 long, so a side wall given the
+            // door edge as its endpoint extends thickness*0.25 (55 mm) INTO the
+            // opening, past the dark metal jamb (which only covers 47.5 mm of it).
+            // The exposed 7.5 mm strip of near-white plaster/concrete (WallPlaster
+            // 0.95, WallConcrete 0.94) at the inner edge of every jamb — plus the
+            // wall's white cut face — reads as a thin bright white line on every
+            // door frame, and the solid wall collider intrudes 55 mm into the
+            // doorway. So the side walls are shortened here by thickness*0.25 at
+            // the door end only, ending exactly flush at the opening (same pattern
+            // Room 111-B already uses: "Wall ends trimmed flush to doorway opening").
+            // The far ends keep their overlap (corners stay sealed); the jamb and
+            // transom still overlap the wall end, so no gap opens.
             if (doorMinX - minX > 0.05f)
             {
-                EnsureHotelWallSegment(parent, $"{prefix}_Left", new Vector2(minX, z), new Vector2(doorMinX, z), thickness, wallMat, baseMat);
+                EnsureHotelWallSegment(parent, $"{prefix}_Left", new Vector2(minX, z), new Vector2(doorMinX - thickness * 0.25f, z), thickness, wallMat, baseMat);
             }
             if (maxX - doorMaxX > 0.05f)
             {
-                EnsureHotelWallSegment(parent, $"{prefix}_Right", new Vector2(doorMaxX, z), new Vector2(maxX, z), thickness, wallMat, baseMat);
+                EnsureHotelWallSegment(parent, $"{prefix}_Right", new Vector2(doorMaxX + thickness * 0.25f, z), new Vector2(maxX, z), thickness, wallMat, baseMat);
             }
 
             float doorWidth = doorMaxX - doorMinX;
