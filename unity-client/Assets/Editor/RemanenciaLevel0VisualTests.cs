@@ -278,22 +278,57 @@ namespace MyVirtualCommunity.Editor
             Assert.IsNotNull(lobbyGroup.Find("Hotel_Reception_ExposedBeamN"), "Pilot must add the exposed north steel beam.");
             Assert.IsNotNull(lobbyGroup.Find("Hotel_Reception_ExposedBeamS"), "Pilot must add the exposed south steel beam.");
             Assert.IsNotNull(lobbyGroup.Find("Hotel_Reception_ExposedDuct"), "Pilot must add the exposed air duct.");
-            Assert.IsNotNull(lobbyGroup.Find("Hotel_Reception_Insulation_A"), "Pilot must add hanging fiberglass insulation.");
+            // A1 (corrected 2026-11-30): two long narrow hanging strips, not squarish panels.
+            Transform insA = lobbyGroup.Find("Hotel_Reception_Insulation_A");
+            Transform insB = lobbyGroup.Find("Hotel_Reception_Insulation_B");
+            Assert.IsNotNull(insA, "Pilot must add hanging fiberglass insulation strip A.");
+            Assert.IsNotNull(insB, "Pilot must add hanging fiberglass insulation strip B.");
+            Assert.IsNull(lobbyGroup.Find("Hotel_Reception_Insulation_C"), "Pilot must remove the extra insulation panel C.");
+            Assert.IsNull(lobbyGroup.Find("Hotel_Reception_Insulation_D"), "Pilot must remove the extra insulation panel D.");
+            Assert.IsNull(lobbyGroup.Find("Hotel_Reception_Insulation_E"), "Pilot must remove the extra insulation panel E.");
+            Assert.Less(insA.localScale.x, 0.4f, "Insulation strip A must be narrow, not a square panel.");
+            Assert.Greater(insA.localScale.y, 0.8f, "Insulation strip A must hang long, not a square panel.");
+            Assert.Less(insB.localScale.x, 0.4f, "Insulation strip B must be narrow, not a square panel.");
+            Assert.Greater(insB.localScale.y, 0.8f, "Insulation strip B must hang long, not a square panel.");
 
             // A2/A3/A5/C1/C3/C4: pilot props under the new subgroup.
             Transform pilotRoot = hotelRoot.Find("Hotel_Reception_AmbiencePilot");
             Assert.IsNotNull(pilotRoot, "Pilot subgroup Hotel_Reception_AmbiencePilot missing.");
             Assert.IsNotNull(pilotRoot.Find("PilotFloorDust_Entrance"), "Pilot floor dust at the entrance missing.");
             Assert.IsNotNull(pilotRoot.Find("PilotFeatherMass_Reception"), "Pilot feather mass under the reception missing.");
-            Assert.IsNotNull(pilotRoot.Find("PilotGraffiti_Prayer"), "Pilot prayer graffiti missing.");
+            // A3 (corrected 2026-11-30): graffiti decal directly on the north wall, just
+            // below the RECEPCIÓN sign — same plane as the sign, no floating plane.
+            Transform graffiti = pilotRoot.Find("PilotGraffiti_Prayer");
+            Assert.IsNotNull(graffiti, "Pilot prayer graffiti missing.");
+            Assert.AreEqual(10.8f, graffiti.position.x, 0.05f, "Graffiti must sit under the RECEPCIÓN sign (X 10.8).");
+            Assert.AreEqual(BackroomsLevel1Builder.BaseY + 1.375f, graffiti.position.y, 0.05f, "Graffiti must sit just below the sign.");
+            Assert.AreEqual(11.82f, graffiti.position.z, 0.05f, "Graffiti must sit flush on the wall, same plane as the sign.");
             Assert.IsNotNull(pilotRoot.Find("PilotPillarStain_W_A"), "Pilot west pilaster stain missing.");
             Assert.IsNotNull(pilotRoot.Find("PilotPillarStain_E_A"), "Pilot east pilaster stain missing.");
             Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_DeadFixture_A_Frame"), "Pilot dead lamp housing A missing.");
             Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_DeadFixture_B_Frame"), "Pilot dead lamp housing B missing.");
             Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_DeadFixture_C_Frame"), "Pilot dead lamp housing C missing.");
+            // C1 (corrected 2026-11-30): explicit light-grey particle material, few motes
+            // in occasional bursts — never a continuous magenta stream.
             Transform dust = pilotRoot.Find("ReceptionAmbience_DustMotes");
             Assert.IsNotNull(dust, "Pilot dust-mote object missing.");
-            Assert.IsNotNull(dust.GetComponent<ParticleSystem>(), "ReceptionAmbience_DustMotes must carry a ParticleSystem.");
+            ParticleSystem dustPs = dust.GetComponent<ParticleSystem>();
+            Assert.IsNotNull(dustPs, "ReceptionAmbience_DustMotes must carry a ParticleSystem.");
+            ParticleSystemRenderer dustRenderer = dust.GetComponent<ParticleSystemRenderer>();
+            Assert.IsNotNull(dustRenderer, "ReceptionAmbience_DustMotes must carry a ParticleSystemRenderer.");
+            Material dustMat = dustRenderer.sharedMaterial;
+            Assert.IsNotNull(dustMat, "Dust ParticleSystemRenderer must have an explicit material (missing = magenta).");
+            Assert.IsTrue(dustMat.shader.name.Contains("Particles"), $"Dust material must use a particle shader, got '{dustMat.shader.name}'.");
+            Color dustCol = dustMat.HasProperty("_BaseColor") ? dustMat.GetColor("_BaseColor") : dustMat.color;
+            Assert.Greater(dustCol.r, 0.7f, "Dust material must be light grey, not magenta.");
+            Assert.Greater(dustCol.g, 0.7f, "Dust material must be light grey, not magenta.");
+            Assert.Greater(dustCol.b, 0.7f, "Dust material must be light grey, not magenta.");
+            Assert.LessOrEqual(dustPs.main.maxParticles, 25, "Dust must stay sparse (max 25 particles).");
+            Assert.AreEqual(0f, dustPs.emission.rateOverTime.constant, 0.01f, "Dust must not stream continuously.");
+            ParticleSystem.Burst[] dustBursts = new ParticleSystem.Burst[4];
+            int dustBurstCount = dustPs.emission.GetBursts(dustBursts);
+            Assert.Greater(dustBurstCount, 0, "Dust must emit in occasional bursts.");
+            Assert.Greater(dustBursts[0].repeatInterval, 0f, "Dust bursts must repeat at an interval.");
             Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_TennisBall"), "Pilot tennis ball missing.");
             Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_CardboardBox"), "Pilot generic cardboard box missing.");
             Assert.IsNotNull(pilotRoot.Find("ReceptionAmbience_Pigeon_A"), "Pilot pigeon A missing.");
@@ -333,6 +368,7 @@ namespace MyVirtualCommunity.Editor
             float upDot = Vector3.Dot(sign.up, Vector3.up);
             Assert.Greater(upDot, 0.99f, $"Reception sign up-vector dot must stay above 0.99 (got {upDot:F4}).");
             Assert.Less(upDot, 0.9999f, $"Reception sign must hang crooked (up-vector dot must be below 0.9999, got {upDot:F4}).");
+            Assert.Greater(sign.position.y, graffiti.position.y, "Graffiti must sit below the RECEPCIÓN sign.");
 
             // Idempotency: re-running the pilot migration must not duplicate or remove objects.
             int pilotTransformCount = root.GetComponentsInChildren<Transform>(includeInactive: true).Length;
