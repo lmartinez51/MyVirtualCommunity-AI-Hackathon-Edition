@@ -2580,8 +2580,13 @@ namespace MyVirtualCommunity.Editor
         {
             GameObject go = EnsureHotelBox(parent, name, worldPos, worldRot, scale, mat, keepCollider: true);
             BoxCollider col = go.GetComponent<BoxCollider>();
-            if (col == null) col = go.AddComponent<BoxCollider>();
-            col.enabled = true;
+            if (col == null)
+            {
+                // Creation-time initial state only (method change 2026-11-30):
+                // an existing collider keeps the state it already has.
+                col = go.AddComponent<BoxCollider>();
+                col.enabled = true;
+            }
             col.isTrigger = true;
             col.center = new Vector3(0f, 0f, 1.5f);
             col.size = new Vector3(1.25f, 1.25f, 8.0f);
@@ -5792,8 +5797,19 @@ namespace MyVirtualCommunity.Editor
                 BoxCollider col = go.GetComponent<BoxCollider>();
                 if (keepCollider)
                 {
-                    if (col == null) col = go.AddComponent<BoxCollider>();
-                    col.enabled = true;
+                    if (col == null)
+                    {
+                        // Creation-time initial state only (method change
+                        // 2026-11-30): a new collider starts enabled and
+                        // solid. An EXISTING collider keeps the state it
+                        // already has — another system may have disabled it
+                        // on purpose, and forcing enabled = true here would
+                        // undo that (the 2026-11-30 elevator regression:
+                        // the 07.29-disabled static door leaves came back
+                        // as invisible but solid walls).
+                        col = go.AddComponent<BoxCollider>();
+                        col.enabled = true;
+                    }
                     col.isTrigger = false;
                 }
                 else if (col != null)
@@ -6544,12 +6560,15 @@ namespace MyVirtualCommunity.Editor
             }
 
             // Elevator regression fix (2026-11-30): the architecture migrate
-            // above re-enables the legacy static Bay 1/Bay 2 door leaves'
-            // colliders via EnsureHotelBox (keepCollider: true forces
-            // col.enabled = true), undoing the 07.29 DoorsBuilder disable —
-            // the leaves become invisible walls across the doorway and the
-            // player can no longer enter Bay 1 (nor the open Bay 2 shaft).
-            // Re-apply the disable here, after the architecture rebuild.
+            // above used to re-enable the legacy static Bay 1/Bay 2 door
+            // leaves' colliders via EnsureHotelBox (keepCollider: true
+            // forced col.enabled = true), undoing the 07.29 DoorsBuilder
+            // disable — the leaves became invisible walls across the doorway
+            // and the player could no longer enter Bay 1 (nor the open Bay 2
+            // shaft). EnsureHotelBox no longer forces enabled on existing
+            // objects (method change 2026-11-30: helpers preserve state),
+            // but the disable is still re-applied here as a safety net, in
+            // case any other migrate path ever re-enables them.
             ReapplyElevatorStaticDoorDisable(shellRoot, hotelRoot);
 
             // Ceiling holes (2026-11-30): seal the two "missing tile" black
@@ -6616,11 +6635,12 @@ namespace MyVirtualCommunity.Editor
         }
 
         // Re-applies the 07.29 DoorsBuilder disable of the legacy static
-        // elevator door leaves after the architecture migrate re-enables
-        // their colliders (see MigrateReceptionAmbiencePilotInOpenScene).
-        // Gated on the working 07.29 doors existing: without them the static
-        // leaves are the only thing keeping the player out of the shaft, so
-        // they must stay solid.
+        // elevator door leaves (see MigrateReceptionAmbiencePilotInOpenScene).
+        // Safety net: EnsureHotelBox no longer re-enables existing colliders
+        // (method change 2026-11-30), but this guarantees the leaves stay
+        // off after any migrate run. Gated on the working 07.29 doors
+        // existing: without them the static leaves are the only thing
+        // keeping the player out of the shaft, so they must stay solid.
         private static void ReapplyElevatorStaticDoorDisable(Transform shellRoot, Transform hotelRoot)
         {
             Transform doorsRoot = shellRoot.Find(UpperPassengerElevatorDoorsRootName);

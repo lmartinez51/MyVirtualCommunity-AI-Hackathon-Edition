@@ -491,6 +491,19 @@ namespace MyVirtualCommunity.Editor
             Transform cabinRoot = shell.Find(BackroomsLevel1Builder.UpperPassengerElevatorCabinRootName);
             Assert.IsNotNull(cabinRoot, "Passenger elevator cabin root missing.");
 
+            // Method change (2026-11-30): helpers must PRESERVE the state of
+            // existing objects. Re-running the broad architecture rebuild
+            // ALONE — without the pilot migrate's elevator re-apply safety
+            // net — must NOT re-enable a deliberately disabled collider.
+            // This is the exact 2026-11-30 elevator regression: EnsureHotelBox
+            // used to force col.enabled = true on existing objects, turning
+            // the 07.29-disabled static leaves into invisible walls.
+            BackroomsLevel1Builder.MigrateRemanenciaHotelArchitectureInOpenScene(scene);
+            AssertStaticElevatorLeafDisabled(elevGroup, "Hotel_ElevatorBay_1_DoorLeafS");
+            AssertStaticElevatorLeafDisabled(elevGroup, "Hotel_ElevatorBay_1_DoorLeafN");
+            AssertStaticElevatorLeafDisabled(elevGroup, "Hotel_ElevatorBay_2_DoorLeafS");
+            AssertStaticElevatorLeafDisabled(elevGroup, "Hotel_ElevatorBay_2_DoorLeafN");
+
             // Ceiling holes sealed (2026-11-30): the two missing-tile black
             // voids + crooked falling panels are gone; the continuous
             // Backrooms_Ceiling slab underneath is intact.
