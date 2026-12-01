@@ -380,7 +380,7 @@ namespace MyVirtualCommunity.Editor
                 FluorOn = CreateEmissiveMat(FluorOnMatPath, new Color(0.90f, 0.94f, 0.96f), new Color(0.84f, 0.92f, 0.98f) * 2.35f),
                 FluorOff = CreateColorMat(FluorOffMatPath, new Color(0.36f, 0.38f, 0.39f), 0.42f, 0.15f),
                 UtilityWarmOn = CreateEmissiveMat(UtilityWarmOnMatPath, new Color(0.98f, 0.88f, 0.72f), new Color(0.96f, 0.78f, 0.50f) * 2.15f),
-                IndustrialMetal = CreateColorMat(IndustrialMetalMatPath, new Color(0.26f, 0.27f, 0.28f), 0.36f, 0.68f),
+                IndustrialMetal = CreateColorMat(IndustrialMetalMatPath, new Color(0.26f, 0.27f, 0.28f), 0.24f, 0.48f),
                 CeilingVoid = CreateColorMat(CeilingVoidMatPath, new Color(0.05f, 0.055f, 0.06f), 0.08f, 0.0f),
                 ElevatorDoorMetal = CreateColorMat(ElevatorDoorMetalMatPath, new Color(0.46f, 0.48f, 0.50f), 0.48f, 0.72f),
                 LightwellDiffuser = CreateEmissiveMat(LightwellDiffuserMatPath, new Color(0.58f, 0.63f, 0.68f), new Color(0.32f, 0.36f, 0.41f) * 1.15f),
@@ -878,6 +878,8 @@ namespace MyVirtualCommunity.Editor
             }
             // A4: lower the uniform ambient so the remaining lamps + entrance light dominate.
             RenderSettings.ambientIntensity = ReceptionAmbienceAmbientIntensity;
+            // Suppress outdoor skybox IBL reflections inside the enclosed hotel scene as well.
+            RenderSettings.reflectionIntensity = SecretBackroomsTransitionController.RemanenciaLevel0ReflectionIntensity;
 
             // Save BackroomsLevel1Scene cleanly and ensure it is registered in EditorBuildSettings
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -1403,6 +1405,7 @@ namespace MyVirtualCommunity.Editor
 
             // Ensure all 07.2 visual materials, textures, ceiling openings, columns, and industrial fixtures are current
             MigrateRemanenciaLevel0VisualsInOpenScene(scene);
+            RenderSettings.reflectionIntensity = SecretBackroomsTransitionController.RemanenciaLevel0ReflectionIntensity;
 
             GameObject root = null;
             foreach (GameObject go in scene.GetRootGameObjects())
@@ -1599,9 +1602,12 @@ namespace MyVirtualCommunity.Editor
             EnsureHotelWallSegment(elevGroup, "Hotel_ElevatorCore_BackWall", new Vector2(1.12f, 4.2f), new Vector2(1.12f, 9.4f), 0.24f, mats.ColumnConcrete, mats.BaseboardConcrete);
             EnsureHotelWallSegment(elevGroup, "Hotel_ElevatorCore_SouthWall", new Vector2(1.0f, 4.32f), new Vector2(3.4f, 4.32f), 0.24f, mats.ColumnConcrete, mats.BaseboardConcrete);
             EnsureHotelWallSegment(elevGroup, "Hotel_ElevatorCore_NorthWall", new Vector2(1.0f, 9.28f), new Vector2(3.4f, 9.28f), 0.24f, mats.ColumnConcrete, mats.BaseboardConcrete);
-            EnsureHotelWallSegment(elevGroup, "Hotel_ElevatorCore_FrontPierS", new Vector2(3.28f, 4.2f), new Vector2(3.28f, 5.0f), 0.26f, mats.ColumnConcrete, mats.BaseboardConcrete);
-            EnsureHotelWallSegment(elevGroup, "Hotel_ElevatorCore_FrontPierMid", new Vector2(3.28f, 6.5f), new Vector2(3.28f, 7.1f), 0.26f, mats.ColumnConcrete, mats.BaseboardConcrete);
-            EnsureHotelWallSegment(elevGroup, "Hotel_ElevatorCore_FrontPierN", new Vector2(3.28f, 8.6f), new Vector2(3.28f, 9.4f), 0.26f, mats.ColumnConcrete, mats.BaseboardConcrete);
+            // White-line fix (2026-12-01): trim elevator front piers flush to the two
+            // bay openings (0.26 * 0.25 = 0.065) so near-white ColumnConcrete (0.92)
+            // does not protrude 25 mm past the dark metal FrameJambS/N surrounds.
+            EnsureHotelWallSegment(elevGroup, "Hotel_ElevatorCore_FrontPierS", new Vector2(3.28f, 4.2f), new Vector2(3.28f, 5.0f - 0.26f * 0.25f), 0.26f, mats.ColumnConcrete, mats.BaseboardConcrete);
+            EnsureHotelWallSegment(elevGroup, "Hotel_ElevatorCore_FrontPierMid", new Vector2(3.28f, 6.5f + 0.26f * 0.25f), new Vector2(3.28f, 7.1f - 0.26f * 0.25f), 0.26f, mats.ColumnConcrete, mats.BaseboardConcrete);
+            EnsureHotelWallSegment(elevGroup, "Hotel_ElevatorCore_FrontPierN", new Vector2(3.28f, 8.6f + 0.26f * 0.25f), new Vector2(3.28f, 9.4f), 0.26f, mats.ColumnConcrete, mats.BaseboardConcrete);
             EnsureHotelBox(elevGroup, "Hotel_ElevatorCore_FrontHeader",
                 new Vector3(3.28f, CeilingY - 0.325f, 6.80f), Quaternion.identity, new Vector3(0.28f, 0.65f, 5.24f),
                 mats.ColumnConcrete, keepCollider: true);
@@ -2694,7 +2700,11 @@ namespace MyVirtualCommunity.Editor
             }
             DrawBitmapTextCentered(tex, w, h, "PLANO NIVEL 0", 14, 2, planLine, false);
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -2838,7 +2848,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -2877,7 +2891,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -3845,7 +3863,11 @@ namespace MyVirtualCommunity.Editor
             DrawBitmapTextCentered(tex, w, h, "111-B", (h - 7 * 5) / 2, 5, ink, fadeLastChar: false);
 
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -4285,7 +4307,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -4321,7 +4347,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -4341,7 +4371,11 @@ namespace MyVirtualCommunity.Editor
                 for (int x = 0; x < w; x++) tex.SetPixel(x, y, c);
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -5145,7 +5179,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -5208,7 +5246,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -5245,7 +5287,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -5274,7 +5320,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -5321,7 +5371,11 @@ namespace MyVirtualCommunity.Editor
             DrawBitmapTextCentered(tex, 74, h, "110", 106, 2, ink, false);
             DrawBitmapTextCentered(tex, 74, h, "111-B", 80, 2, new Color(0.48f, 0.18f, 0.16f), false);
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -5361,7 +5415,11 @@ namespace MyVirtualCommunity.Editor
             }
             DrawBitmapTextCentered(tex, w, h, "MANTENIMIENTO", h - 28, 2, ink, false);
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -5404,7 +5462,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -5977,7 +6039,11 @@ namespace MyVirtualCommunity.Editor
             }
 
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -6039,7 +6105,11 @@ namespace MyVirtualCommunity.Editor
             }
 
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -6706,6 +6776,8 @@ namespace MyVirtualCommunity.Editor
 
             // A4: lower the uniform ambient so the remaining lamps + entrance light dominate.
             RenderSettings.ambientIntensity = ReceptionAmbienceAmbientIntensity;
+            // Suppress outdoor skybox IBL reflections inside the enclosed hotel scene as well.
+            RenderSettings.reflectionIntensity = SecretBackroomsTransitionController.RemanenciaLevel0ReflectionIntensity;
         }
 
         // Re-applies the 07.29 DoorsBuilder disable of the legacy static
@@ -10909,7 +10981,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -10939,7 +11015,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -11077,7 +11157,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -11134,7 +11218,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -11198,7 +11286,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -11293,7 +11385,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }
@@ -11379,7 +11475,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             tex.Apply();
-            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
             UnityEngine.Object.DestroyImmediate(tex);
             return assetPath;
         }

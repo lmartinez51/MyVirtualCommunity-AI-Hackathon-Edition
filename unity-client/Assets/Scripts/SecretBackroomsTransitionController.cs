@@ -36,6 +36,9 @@ namespace MyVirtualCommunity.Client.World
         public static readonly Color RemanenciaLevel0AmbientLight = new Color(0.29f, 0.31f, 0.33f);
         public static readonly Color RemanenciaLevel0FogColor = new Color(0.16f, 0.175f, 0.19f);
         public const float RemanenciaLevel0FogDensity = 0.028f;
+        // Suppress outdoor skybox cubemap IBL reflections inside the enclosed hotel so metallic door frames,
+        // mullions, and floor joints do not catch bright grazing-angle sky-white Fresnel rim lines.
+        public const float RemanenciaLevel0ReflectionIntensity = 0.06f;
 
         [Header("Scene References")]
         public SecretKeypadDoorController outerStreetDoor;
@@ -68,6 +71,7 @@ namespace MyVirtualCommunity.Client.World
         private Color savedFogColor;
         private float savedFogDensity;
         private FogMode savedFogMode;
+        private float savedReflectionIntensity = 1f;
         private bool hasSavedRenderState = false;
         private Camera savedPlayerCamera;
         private CameraClearFlags savedCameraClearFlags;
@@ -853,6 +857,7 @@ namespace MyVirtualCommunity.Client.World
                 savedFogColor = RenderSettings.fogColor;
                 savedFogDensity = RenderSettings.fogDensity;
                 savedFogMode = RenderSettings.fogMode;
+                savedReflectionIntensity = RenderSettings.reflectionIntensity;
                 hasSavedRenderState = true;
             }
 
@@ -871,6 +876,7 @@ namespace MyVirtualCommunity.Client.World
             RenderSettings.skybox = null;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = RemanenciaLevel0AmbientLight;
+            RenderSettings.reflectionIntensity = RemanenciaLevel0ReflectionIntensity;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = RemanenciaLevel0FogColor;
@@ -922,6 +928,7 @@ namespace MyVirtualCommunity.Client.World
                 RenderSettings.fogColor = savedFogColor;
                 RenderSettings.fogDensity = savedFogDensity;
                 RenderSettings.fogMode = savedFogMode;
+                RenderSettings.reflectionIntensity = savedReflectionIntensity;
                 hasSavedRenderState = false;
             }
         }
