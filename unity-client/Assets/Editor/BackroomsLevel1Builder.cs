@@ -552,11 +552,12 @@ namespace MyVirtualCommunity.Editor
             CreateBox("Backrooms_Floor", shellRoot.transform,
                 new Vector3(0f, BaseY - 0.15f, 0f), new Vector3(40.6f, 0.30f, 24.6f), carpetMat, keepCollider: true);
 
-            // Exposed cast-concrete soffit slab (bottom at CeilingY = -47.15m) + 2 unfinished ceiling service openings
+            // Exposed cast-concrete soffit slab (bottom at CeilingY = -47.15m).
+            // The two "missing tile" ceiling holes + crooked panels were removed
+            // 2026-11-30 (Lorenzo's review): the ceiling is restored as if the
+            // holes never existed; the slab underneath was always continuous.
             CreateBox("Backrooms_Ceiling", shellRoot.transform,
                 new Vector3(0f, CeilingY + 0.10f, 0f), new Vector3(40.6f, 0.20f, 24.6f), ceilingMat, keepCollider: true);
-            CreateMissingCeilingTile(shellRoot.transform, new Vector3(8.5f, CeilingY, 5.2f), voidBlackMat, industrialMetalMat);
-            CreateMissingCeilingTile(shellRoot.transform, new Vector3(-6.2f, CeilingY, -1.8f), voidBlackMat, industrialMetalMat);
 
             // Outer 40m x 24m Perimeter Walls
             CreateWallSegment("Wall_Outer_South", shellRoot.transform, new Vector2(-20f, -12f), new Vector2(20f, -12f), 0.26f, wallMat, baseboardMat);
@@ -6206,8 +6207,8 @@ namespace MyVirtualCommunity.Editor
             bool ok = hasHotelStructure &&
                       retainedWallCount == 15 &&
                       pillarCount == 13 &&
-                      missingVoidCount == 2 &&
-                      crookedHatchCount == 2 &&
+                      missingVoidCount == 0 &&
+                      crookedHatchCount == 0 &&
                       fixtureCount == 24 &&
                       fixtureLights.Length == 16 &&
                       flickers.Length == 5 &&
@@ -6542,6 +6543,24 @@ namespace MyVirtualCommunity.Editor
                 throw new InvalidOperationException($"Expected '{HotelArchitectureRootName}' under Backrooms_Architecture before running the reception ambience pilot.");
             }
 
+            // Elevator regression fix (2026-11-30): the architecture migrate
+            // above re-enables the legacy static Bay 1/Bay 2 door leaves'
+            // colliders via EnsureHotelBox (keepCollider: true forces
+            // col.enabled = true), undoing the 07.29 DoorsBuilder disable —
+            // the leaves become invisible walls across the doorway and the
+            // player can no longer enter Bay 1 (nor the open Bay 2 shaft).
+            // Re-apply the disable here, after the architecture rebuild.
+            ReapplyElevatorStaticDoorDisable(shellRoot, hotelRoot);
+
+            // Ceiling holes (2026-11-30): seal the two "missing tile" black
+            // voids + crooked falling panels — Lorenzo wants the ceiling
+            // restored as if the holes never existed. The continuous
+            // Backrooms_Ceiling slab underneath is intact, so destroying the
+            // void and the tilted panel restores the ceiling. Destroy ALL
+            // matches (the names are duplicated: two voids, two tiles).
+            DestroyAllNamedChildren(shellRoot, "Backrooms_MissingTileVoid");
+            DestroyAllNamedChildren(shellRoot, "Backrooms_CrookedCeilingTile");
+
             // The retired floating canopy is removed by this migration (approved 2026-11-30):
             // its soffit hung with no visible support and half-hid the fluorescent tube.
             // The base builder no longer creates it.
@@ -6557,7 +6576,7 @@ namespace MyVirtualCommunity.Editor
             // Corrections (2026-11-30, after Lorenzo's Unity review): the pilot objects
             // being re-authored are removed first so the corrected versions are rebuilt
             // fresh — the old dust system (magenta, too dense) and the old floating
-            // graffiti plane. (The retired insulation panels C/D/E are removed by
+            // graffiti plane. (The retired insulation strips are removed by
             // BuildOrUpdateReceptionExposedCeiling, above, via the architecture migrate.)
             Transform pilotRootOld = hotelRoot.Find("Hotel_Reception_AmbiencePilot");
             if (pilotRootOld != null)
@@ -6596,12 +6615,55 @@ namespace MyVirtualCommunity.Editor
             RenderSettings.ambientIntensity = ReceptionAmbienceAmbientIntensity;
         }
 
+        // Re-applies the 07.29 DoorsBuilder disable of the legacy static
+        // elevator door leaves after the architecture migrate re-enables
+        // their colliders (see MigrateReceptionAmbiencePilotInOpenScene).
+        // Gated on the working 07.29 doors existing: without them the static
+        // leaves are the only thing keeping the player out of the shaft, so
+        // they must stay solid.
+        private static void ReapplyElevatorStaticDoorDisable(Transform shellRoot, Transform hotelRoot)
+        {
+            Transform doorsRoot = shellRoot.Find(UpperPassengerElevatorDoorsRootName);
+            if (doorsRoot == null || doorsRoot.Find("Bay1Doors_LowerLanding") == null) return;
+            Transform elevGroup = hotelRoot.Find("Hotel_Elevator_Core");
+            if (elevGroup == null) return;
+            DisableElevatorStaticLeaf(elevGroup.Find("Hotel_ElevatorBay_1_DoorLeafS"), disableCollider: true);
+            DisableElevatorStaticLeaf(elevGroup.Find("Hotel_ElevatorBay_1_DoorLeafN"), disableCollider: true);
+            DisableElevatorStaticLeaf(elevGroup.Find("Hotel_ElevatorBay_1_CenterSeam"), disableCollider: false);
+            DisableElevatorStaticLeaf(elevGroup.Find("Hotel_ElevatorBay_2_DoorLeafS"), disableCollider: true);
+            DisableElevatorStaticLeaf(elevGroup.Find("Hotel_ElevatorBay_2_DoorLeafN"), disableCollider: true);
+            DisableElevatorStaticLeaf(elevGroup.Find("Hotel_ElevatorBay_2_CenterSeam"), disableCollider: false);
+        }
+
+        private static void DisableElevatorStaticLeaf(Transform target, bool disableCollider)
+        {
+            if (target == null) return;
+            MeshRenderer mr = target.GetComponent<MeshRenderer>();
+            if (mr != null) mr.enabled = false;
+            if (disableCollider)
+            {
+                Collider col = target.GetComponent<Collider>();
+                if (col != null) col.enabled = false;
+            }
+        }
+
+        private static void DestroyAllNamedChildren(Transform parent, string name)
+        {
+            if (parent == null) return;
+            var doomed = new List<Transform>();
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                Transform child = parent.GetChild(i);
+                if (string.Equals(child.name, name, StringComparison.Ordinal)) doomed.Add(child);
+            }
+            foreach (Transform t in doomed) UnityEngine.Object.DestroyImmediate(t.gameObject);
+        }
+
         // A1: exposed steel structure + air duct + hanging fiberglass insulation
         // replacing the retired floating reception canopy (same ceiling volume).
         private static void BuildOrUpdateReceptionExposedCeiling(Transform lobbyGroup, RemanenciaVisualMaterials mats)
         {
             Material steelMat = mats.IndustrialMetal;
-            Material insulationMat = CreateColorMat(PilotInsulationMatPath, new Color(0.72f, 0.62f, 0.34f), 0.05f, 0.0f);
 
             // Two exposed steel beams running E-W above the reception alcove.
             EnsureHotelBox(lobbyGroup, "Hotel_Reception_ExposedBeamN",
@@ -6620,29 +6682,17 @@ namespace MyVirtualCommunity.Editor
             EnsureHotelBox(lobbyGroup, "Hotel_Reception_DuctHangerB",
                 new Vector3(13.0f, CeilingY - 0.145f, 10.5f), Quaternion.identity, new Vector3(0.04f, 0.29f, 0.04f),
                 steelMat, keepCollider: false);
-            // Tatters of yellowish fiberglass insulation hanging from beams and duct.
-            // CORRECTED 2026-11-30 (after Lorenzo's Unity review): the five squarish
-            // panels read as yellow ceiling tiles. Now only TWO long, narrow, irregular
-            // strips, tilted and hanging at different heights, each with a small torn
-            // tip at its lower end so the edge reads frayed, not cut straight.
-            // The three retired panels are removed here (this runs through the migrate).
-            foreach (string retired in new[] { "Hotel_Reception_Insulation_C", "Hotel_Reception_Insulation_D", "Hotel_Reception_Insulation_E" })
+            // REMOVED 2026-11-30 (after Lorenzo's Unity review): the yellowish
+            // fiberglass insulation strips are gone — he never liked them, they
+            // always read as yellow squares falling from the ceiling and blocked
+            // the view of other elements. The beams and duct above stay; the
+            // strips hung below the ceiling slab, so removing them leaves no hole.
+            // All retired strips are destroyed here (this runs through the migrate).
+            foreach (string retired in new[] { "Hotel_Reception_Insulation_A", "Hotel_Reception_Insulation_A_Fray", "Hotel_Reception_Insulation_B", "Hotel_Reception_Insulation_B_Fray", "Hotel_Reception_Insulation_C", "Hotel_Reception_Insulation_D", "Hotel_Reception_Insulation_E" })
             {
                 Transform old = lobbyGroup.Find(retired);
                 if (old != null) UnityEngine.Object.DestroyImmediate(old.gameObject);
             }
-            EnsureHotelBox(lobbyGroup, "Hotel_Reception_Insulation_A",
-                new Vector3(9.6f, CeilingY - 0.72f, 11.3f), Quaternion.Euler(4f, 0f, 9f), new Vector3(0.24f, 1.00f, 0.03f),
-                insulationMat, keepCollider: false);
-            EnsureHotelBox(lobbyGroup, "Hotel_Reception_Insulation_A_Fray",
-                new Vector3(9.68f, CeilingY - 1.18f, 11.3f), Quaternion.Euler(0f, 0f, 22f), new Vector3(0.13f, 0.25f, 0.03f),
-                insulationMat, keepCollider: false);
-            EnsureHotelBox(lobbyGroup, "Hotel_Reception_Insulation_B",
-                new Vector3(12.4f, CeilingY - 0.95f, 10.5f), Quaternion.Euler(-3f, 0f, -12f), new Vector3(0.20f, 0.85f, 0.03f),
-                insulationMat, keepCollider: false);
-            EnsureHotelBox(lobbyGroup, "Hotel_Reception_Insulation_B_Fray",
-                new Vector3(12.33f, CeilingY - 1.33f, 10.5f), Quaternion.Euler(0f, 0f, -18f), new Vector3(0.11f, 0.20f, 0.03f),
-                insulationMat, keepCollider: false);
         }
 
         private static GameObject EnsureHotelSphere(Transform parent, string name, Vector3 worldPos, Vector3 scale, Material mat)
@@ -6995,15 +7045,6 @@ namespace MyVirtualCommunity.Editor
         // =====================================================================
         // STRUCTURAL & PROP BUILDERS
         // =====================================================================
-        private static void CreateMissingCeilingTile(Transform parent, Vector3 pos, Material voidMat, Material hatchMat)
-        {
-            CreateBox("Backrooms_MissingTileVoid", parent,
-                new Vector3(pos.x, pos.y - 0.008f, pos.z), new Vector3(0.86f, 0.024f, 0.62f), voidMat, keepCollider: false);
-            GameObject serviceHatch = CreateBox("Backrooms_CrookedCeilingTile", parent,
-                new Vector3(pos.x + 0.40f, pos.y - 0.085f, pos.z + 0.02f), new Vector3(0.78f, 0.022f, 0.56f), hatchMat, keepCollider: false);
-            serviceHatch.transform.localRotation = Quaternion.Euler(11f, 4f, -15f);
-        }
-
         private static void CreateWallSegment(string name, Transform parent, Vector2 a, Vector2 b, float thickness, Material wallMat, Material baseMat)
         {
             Vector2 delta = b - a;

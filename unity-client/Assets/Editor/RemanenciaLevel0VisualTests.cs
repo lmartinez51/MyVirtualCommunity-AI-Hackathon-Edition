@@ -74,8 +74,8 @@ namespace MyVirtualCommunity.Editor
             Assert.AreEqual(15, wallBaseboardCount, "Expected exactly 15 retained wall baseboards.");
             Assert.AreEqual(13, pillarCount, "Expected exactly 13 structural columns.");
             Assert.AreEqual(13, pillarBaseboardCount, "Expected exactly 13 column baseboards.");
-            Assert.AreEqual(2, missingVoidCount, "Expected 2 repurposed ceiling opening objects.");
-            Assert.AreEqual(2, crookedHatchCount, "Expected 2 repurposed ceiling access hatch objects.");
+            Assert.AreEqual(0, missingVoidCount, "Ceiling holes were sealed 2026-11-30: no missing-tile voids must remain.");
+            Assert.AreEqual(0, crookedHatchCount, "Ceiling holes were sealed 2026-11-30: no crooked falling panels must remain.");
             Assert.IsNotNull(shell.Find(BackroomsLevel1Builder.HotelArchitectureRootName),
                 "Expected Hotel_GroundFloor_Architecture under Backrooms_Architecture.");
 
@@ -153,7 +153,7 @@ namespace MyVirtualCommunity.Editor
             Assert.Greater(plasterWalls, 0, "Expected weathered plaster/terracotta partition walls for architectural variation.");
             Assert.AreEqual(15, concreteWalls + plasterWalls);
             Assert.AreEqual(13, concreteColumns);
-            Assert.AreEqual(2, metalHatches);
+            Assert.AreEqual(0, metalHatches, "Ceiling holes were sealed 2026-11-30: no crooked hatch panels must remain.");
 
             // Runtime atmosphere palette must be cool-neutral concrete haze (not yellow-brown)
             Color amb = SecretBackroomsTransitionController.RemanenciaLevel0AmbientLight;
@@ -278,18 +278,16 @@ namespace MyVirtualCommunity.Editor
             Assert.IsNotNull(lobbyGroup.Find("Hotel_Reception_ExposedBeamN"), "Pilot must add the exposed north steel beam.");
             Assert.IsNotNull(lobbyGroup.Find("Hotel_Reception_ExposedBeamS"), "Pilot must add the exposed south steel beam.");
             Assert.IsNotNull(lobbyGroup.Find("Hotel_Reception_ExposedDuct"), "Pilot must add the exposed air duct.");
-            // A1 (corrected 2026-11-30): two long narrow hanging strips, not squarish panels.
-            Transform insA = lobbyGroup.Find("Hotel_Reception_Insulation_A");
-            Transform insB = lobbyGroup.Find("Hotel_Reception_Insulation_B");
-            Assert.IsNotNull(insA, "Pilot must add hanging fiberglass insulation strip A.");
-            Assert.IsNotNull(insB, "Pilot must add hanging fiberglass insulation strip B.");
+            // A1 (removed 2026-11-30): the yellowish insulation strips are gone —
+            // Lorenzo never liked them; they read as yellow squares falling from
+            // the ceiling and blocked the view. All strips must be null.
+            Assert.IsNull(lobbyGroup.Find("Hotel_Reception_Insulation_A"), "Pilot must remove insulation strip A.");
+            Assert.IsNull(lobbyGroup.Find("Hotel_Reception_Insulation_A_Fray"), "Pilot must remove insulation strip A frayed tip.");
+            Assert.IsNull(lobbyGroup.Find("Hotel_Reception_Insulation_B"), "Pilot must remove insulation strip B.");
+            Assert.IsNull(lobbyGroup.Find("Hotel_Reception_Insulation_B_Fray"), "Pilot must remove insulation strip B frayed tip.");
             Assert.IsNull(lobbyGroup.Find("Hotel_Reception_Insulation_C"), "Pilot must remove the extra insulation panel C.");
             Assert.IsNull(lobbyGroup.Find("Hotel_Reception_Insulation_D"), "Pilot must remove the extra insulation panel D.");
             Assert.IsNull(lobbyGroup.Find("Hotel_Reception_Insulation_E"), "Pilot must remove the extra insulation panel E.");
-            Assert.Less(insA.localScale.x, 0.4f, "Insulation strip A must be narrow, not a square panel.");
-            Assert.Greater(insA.localScale.y, 0.8f, "Insulation strip A must hang long, not a square panel.");
-            Assert.Less(insB.localScale.x, 0.4f, "Insulation strip B must be narrow, not a square panel.");
-            Assert.Greater(insB.localScale.y, 0.8f, "Insulation strip B must hang long, not a square panel.");
 
             // A2/A3/A5/C1/C3/C4: pilot props under the new subgroup.
             Transform pilotRoot = hotelRoot.Find("Hotel_Reception_AmbiencePilot");
@@ -457,6 +455,51 @@ namespace MyVirtualCommunity.Editor
             Assert.Greater(Vector3.Dot(signEast.forward, Vector3.right), 0.999f, "Sign east face must face east (readable from the lobby).");
             Assert.Greater(Vector3.Dot(signWest.forward, Vector3.left), 0.999f, "Sign west face must face west (readable from the corridor).");
 
+            // Elevator regression (2026-11-30): the architecture migrate
+            // re-enabled the legacy static Bay 1/Bay 2 door leaves' colliders
+            // via EnsureHotelBox (keepCollider: true forces col.enabled =
+            // true), undoing the 07.29 DoorsBuilder disable — the leaves
+            // became invisible walls across the doorway and the player could
+            // no longer enter Bay 1. The migrate must re-apply the disable,
+            // so the static leaves stay mesh-off + collider-off while the
+            // working 07.29 doors control passage.
+            Transform doorsRoot = shell.Find(BackroomsLevel1Builder.UpperPassengerElevatorDoorsRootName);
+            Assert.IsNotNull(doorsRoot, "Working 07.29 elevator doors root missing.");
+            Transform lowerLanding = doorsRoot.Find("Bay1Doors_LowerLanding");
+            Assert.IsNotNull(lowerLanding, "Working Bay 1 lower landing doors missing.");
+            Transform lowerFast = lowerLanding.Find("LowerDoor_FastLeaf");
+            Transform lowerSlow = lowerLanding.Find("LowerDoor_SlowLeaf");
+            Assert.IsNotNull(lowerFast, "Working Bay 1 lower fast door leaf missing.");
+            Assert.IsNotNull(lowerSlow, "Working Bay 1 lower slow door leaf missing.");
+            Assert.IsTrue(lowerFast.GetComponent<BoxCollider>() != null && lowerFast.GetComponent<BoxCollider>().enabled,
+                "Working Bay 1 fast leaf must keep its collider enabled.");
+            Assert.IsTrue(lowerSlow.GetComponent<BoxCollider>() != null && lowerSlow.GetComponent<BoxCollider>().enabled,
+                "Working Bay 1 slow leaf must keep its collider enabled.");
+            Transform elevGroup = hotelRoot.Find("Hotel_Elevator_Core");
+            Assert.IsNotNull(elevGroup, "Hotel_Elevator_Core missing.");
+            AssertStaticElevatorLeafDisabled(elevGroup, "Hotel_ElevatorBay_1_DoorLeafS");
+            AssertStaticElevatorLeafDisabled(elevGroup, "Hotel_ElevatorBay_1_DoorLeafN");
+            AssertStaticElevatorLeafDisabled(elevGroup, "Hotel_ElevatorBay_2_DoorLeafS");
+            AssertStaticElevatorLeafDisabled(elevGroup, "Hotel_ElevatorBay_2_DoorLeafN");
+            Transform bay1Seam = elevGroup.Find("Hotel_ElevatorBay_1_CenterSeam");
+            Assert.IsNotNull(bay1Seam, "Bay 1 center seam missing.");
+            Assert.IsFalse(bay1Seam.GetComponent<MeshRenderer>().enabled, "Bay 1 center seam mesh must stay disabled.");
+            Transform bay1HallPanel = doorsRoot.Find("Bay1Door_Interact_LowerHallPanel");
+            Assert.IsNotNull(bay1HallPanel, "Bay 1 lower hall interactable missing.");
+            Assert.IsNotNull(bay1HallPanel.GetComponent<RemanenciaElevatorDoorInteractable>(),
+                "Bay 1 lower hall panel must carry the door interactable (player presses E to open).");
+            Transform cabinRoot = shell.Find(BackroomsLevel1Builder.UpperPassengerElevatorCabinRootName);
+            Assert.IsNotNull(cabinRoot, "Passenger elevator cabin root missing.");
+
+            // Ceiling holes sealed (2026-11-30): the two missing-tile black
+            // voids + crooked falling panels are gone; the continuous
+            // Backrooms_Ceiling slab underneath is intact.
+            Assert.IsNull(shell.Find("Backrooms_MissingTileVoid"), "Sealed ceiling hole: no missing-tile void must remain.");
+            Assert.IsNull(shell.Find("Backrooms_CrookedCeilingTile"), "Sealed ceiling hole: no crooked falling panel must remain.");
+            Transform ceilingTf = shell.Find("Backrooms_Ceiling");
+            Assert.IsNotNull(ceilingTf, "Backrooms_Ceiling slab missing.");
+            Assert.IsNotNull(ceilingTf.GetComponent<Collider>(), "Ceiling collider must remain intact after sealing the holes.");
+
             // Idempotency: re-running the pilot migration must not duplicate or remove objects.
             int pilotTransformCount = root.GetComponentsInChildren<Transform>(includeInactive: true).Length;
             int pilotLightCount = root.GetComponentsInChildren<Light>(includeInactive: true).Length;
@@ -523,6 +566,18 @@ namespace MyVirtualCommunity.Editor
             {
                 UnityEngine.Object.DestroyImmediate(raw);
             }
+        }
+
+        private static void AssertStaticElevatorLeafDisabled(Transform elevGroup, string leafName)
+        {
+            Transform leaf = elevGroup.Find(leafName);
+            Assert.IsNotNull(leaf, $"Legacy static elevator leaf '{leafName}' missing.");
+            MeshRenderer mr = leaf.GetComponent<MeshRenderer>();
+            Assert.IsNotNull(mr, $"Legacy static elevator leaf '{leafName}' must carry a MeshRenderer.");
+            Assert.IsFalse(mr.enabled, $"Legacy static elevator leaf '{leafName}' mesh must stay disabled (invisible).");
+            BoxCollider col = leaf.GetComponent<BoxCollider>();
+            Assert.IsTrue(col == null || !col.enabled,
+                $"Legacy static elevator leaf '{leafName}' collider must stay disabled — an enabled collider is an invisible wall across the doorway.");
         }
 
         private static GameObject FindRoot(Scene scene, string rootName)
