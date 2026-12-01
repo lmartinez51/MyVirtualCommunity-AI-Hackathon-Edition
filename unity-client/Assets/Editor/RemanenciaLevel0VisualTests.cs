@@ -399,6 +399,64 @@ namespace MyVirtualCommunity.Editor
             float graffitiSignForwardDot = Vector3.Dot(graffiti.forward, sign.forward);
             Assert.Greater(graffitiSignForwardDot, 0.999f, $"Graffiti decal must face the player like the RECEPCIÓN sign (forward dot {graffitiSignForwardDot:F4}).");
 
+            // Error audit (2026-11-30): the old extinguisher was a floating red
+            // prism — rebuilt as a real extinguisher mounted on the Room 103 wall.
+            Transform propsRoot = root.transform.Find("Backrooms_OrdinaryLiminalProps");
+            Assert.IsNotNull(propsRoot, "Backrooms_OrdinaryLiminalProps missing.");
+            Transform extinguisher = propsRoot.Find("BackroomsProp_FireExtinguisher");
+            Assert.IsNotNull(extinguisher, "Rebuilt fire extinguisher missing.");
+            Assert.AreEqual(14.55f, extinguisher.position.x, 0.05f, "Extinguisher must stay at X 14.55 (solid Room 103 wall stretch).");
+            Assert.AreEqual(BackroomsLevel1Builder.BaseY + 0.95f, extinguisher.position.y, 0.05f, "Extinguisher must stay at its mounting height.");
+            Assert.AreEqual(-4.19f, extinguisher.position.z, 0.05f, "Extinguisher must be mounted on the Room 103 wall (Z -4.19), not floating at Z -2.2.");
+            Transform extBody = extinguisher.Find("FireExtinguisher_Body");
+            Assert.IsNotNull(extBody, "Extinguisher must have a cylinder body.");
+            MeshFilter extBodyMesh = extBody.GetComponent<MeshFilter>();
+            Assert.IsNotNull(extBodyMesh, "Extinguisher body must carry a MeshFilter.");
+            Assert.AreEqual("Cylinder", extBodyMesh.sharedMesh.name, "Extinguisher body must be a cylinder, not a box prism.");
+            Assert.IsNotNull(extinguisher.Find("FireExtinguisher_Label"), "Extinguisher must carry its printed label.");
+            Assert.IsNotNull(extinguisher.Find("FireExtinguisher_Hose"), "Extinguisher must carry its hose.");
+            Assert.IsNotNull(extinguisher.Find("FireExtinguisher_Gauge"), "Extinguisher must carry its pressure gauge.");
+            Material labelMat = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.ExtinguisherLabelMatPath);
+            Assert.IsNotNull(labelMat, "Extinguisher label material missing.");
+            Assert.AreEqual(
+                BackroomsLevel1Builder.ExtinguisherLabelTexPath,
+                AssetDatabase.GetAssetPath(labelMat.GetTexture("_BaseMap")),
+                "Extinguisher label material must reference the embedded label texture.");
+
+            // Error audit (2026-11-30): z-fighting fixes — coplanar faces moved 5 mm apart.
+            Transform beamMid = lobbyGroup.Find("Hotel_Lobby_Beam_Mid");
+            Assert.IsNotNull(beamMid, "Lobby beam Mid missing.");
+            Assert.AreEqual(0.29f, beamMid.localScale.x, 0.001f, "Beam Mid must be 0.29 wide (5 mm clear of the portal pier faces).");
+            Transform beamSouth = lobbyGroup.Find("Hotel_Lobby_Beam_South");
+            Assert.IsNotNull(beamSouth, "Lobby beam South missing.");
+            Assert.AreEqual(BackroomsLevel1Builder.CeilingY - 0.175f, beamSouth.position.y, 0.001f, "Beam South must sit 5 mm lower (bottom faces no longer coplanar).");
+            Transform transom101 = hotelRoot.Find("Hotel_GuestRoom_101/Hotel_Room101_CorridorWall_Transom");
+            Assert.IsNotNull(transom101, "Room 101 doorway transom missing.");
+            Assert.AreEqual(0.21f, transom101.localScale.z, 0.001f, "Doorway transoms must be 0.01 thinner (faces 5 mm inside the wall faces).");
+            Transform nwFloor = hotelRoot.Find("Hotel_NorthWing_M1/NorthWing_Connection_Lobby/NorthWing_FloorSlab");
+            Assert.IsNotNull(nwFloor, "NorthWing floor slab missing.");
+            Assert.AreEqual(BackroomsLevel1Builder.BaseY - 0.155f, nwFloor.position.y, 0.001f, "NorthWing floor slab must sit 5 mm below the Backrooms floor top.");
+            Transform nwCeilS = hotelRoot.Find("Hotel_NorthWing_M1/NorthWing_Connection_Lobby/NorthWing_CeilingSlab_South");
+            Assert.IsNotNull(nwCeilS, "NorthWing south ceiling slab missing.");
+            Assert.AreEqual(BackroomsLevel1Builder.CeilingY + 0.105f, nwCeilS.position.y, 0.001f, "NorthWing south ceiling slab must sit 5 mm above the Backrooms ceiling bottom.");
+            Transform corrFloor = shell.Find("Hotel_Room111B_Anomaly/Room111B_EastCorridor/Room111B_EastCorr_FloorSlab");
+            Assert.IsNotNull(corrFloor, "Room 111B east corridor floor slab missing.");
+            Assert.AreEqual(BackroomsLevel1Builder.BaseY - 0.160f, corrFloor.position.y, 0.001f, "Room 111B floor slab must sit 5 mm below the NorthWing floor slab.");
+            Transform corrCeil = shell.Find("Hotel_Room111B_Anomaly/Room111B_EastCorridor/Room111B_EastCorr_CeilingSlab");
+            Assert.IsNotNull(corrCeil, "Room 111B east corridor ceiling slab missing.");
+            Assert.AreEqual(BackroomsLevel1Builder.CeilingY + 0.107f, corrCeil.position.y, 0.001f, "Room 111B ceiling slab must sit 5 mm above the NorthWing ceiling slabs.");
+
+            // Error audit (2026-11-30): the HABITACIONES sign read backwards from
+            // the corridor — it must now read correctly from BOTH sides.
+            Transform signEast = signGroup.Find("Hotel_Sign_GuestRoomsWayfinding_EastFace");
+            Transform signWest = signGroup.Find("Hotel_Sign_GuestRoomsWayfinding_WestFace");
+            Assert.IsNotNull(signEast, "Guest-rooms sign east face missing.");
+            Assert.IsNotNull(signWest, "Guest-rooms sign west face missing.");
+            Assert.AreEqual(10.380f, signEast.position.x, 0.001f, "Sign east face must sit 5 mm east of the cube.");
+            Assert.AreEqual(10.350f, signWest.position.x, 0.001f, "Sign west face must sit 5 mm west of the cube.");
+            Assert.Greater(Vector3.Dot(signEast.forward, Vector3.right), 0.999f, "Sign east face must face east (readable from the lobby).");
+            Assert.Greater(Vector3.Dot(signWest.forward, Vector3.left), 0.999f, "Sign west face must face west (readable from the corridor).");
+
             // Idempotency: re-running the pilot migration must not duplicate or remove objects.
             int pilotTransformCount = root.GetComponentsInChildren<Transform>(includeInactive: true).Length;
             int pilotLightCount = root.GetComponentsInChildren<Light>(includeInactive: true).Length;
