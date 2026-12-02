@@ -294,5 +294,62 @@ namespace MyVirtualCommunity.Editor
                 () => BackroomsLevel1Builder.MigrateRemanenciaHotelArchitectureInOpenScene(emptyScene),
                 "Hotel architecture migration must reject any scene other than BackroomsLevel1Scene.unity.");
         }
+
+        [Test]
+        public void ReceptionIntercomRelocationAndRoom101Room102Room108Cleanup_ArePhysicallyVerified()
+        {
+            Scene scene = EditorSceneManager.OpenScene(BackroomsLevel1Builder.ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            Physics.SyncTransforms();
+
+            GameObject root = GameObject.Find("BackroomsLevel1_Root");
+            Assert.IsNotNull(root);
+            Transform shell = root.transform.Find("Backrooms_Architecture");
+            Assert.IsNotNull(shell);
+
+            // 1. Service Intercom relocated onto West interior face of Hotel_Reception_PilasterE facing West (-X)
+            Transform intercom = root.transform.Find("Backrooms_DispersedArtifacts/Artifact_ServiceIntercom");
+            Assert.IsNotNull(intercom, "Artifact_ServiceIntercom must exist.");
+            Assert.That(intercom.position.x, Is.InRange(13.95f, 14.03f), "Intercom must sit flush against Hotel_Reception_PilasterE West face.");
+            Assert.That(intercom.position.z, Is.InRange(10.80f, 11.45f), "Intercom must sit centered on Hotel_Reception_PilasterE.");
+            // Front faceplate is local -X; with Quaternion.identity, world -right faces West (-1, 0, 0)
+            Vector3 frontFacing = -intercom.right;
+            Assert.Greater(Vector3.Dot(frontFacing, Vector3.left), 0.99f, "Intercom front face must point West across Reception.");
+            Assert.IsTrue(
+                Physics.Linecast(
+                    new Vector3(13.60f, BaseY + 1.42f, intercom.position.z),
+                    new Vector3(14.30f, BaseY + 1.42f, intercom.position.z),
+                    ~0, QueryTriggerInteraction.Ignore),
+                "Intercom must be backed by solid Hotel_Reception_PilasterE.");
+            Assert.IsTrue(IsCapsuleClear(13.20f, intercom.position.z), "Player approach directly in front of Reception Intercom must be clear.");
+            Assert.IsNotNull(intercom.Find("Intercom_MountBackplate"), "Upgraded Intercom mount backplate must exist.");
+            Assert.IsNotNull(intercom.Find("Intercom_CallButtonCollar"), "Upgraded Intercom call button collar must exist.");
+            Assert.IsNotNull(intercom.Find("Intercom_GrilleSlat_5"), "Upgraded 5-slat Intercom speaker grille must exist.");
+
+            // 2. Freestanding legacy pillars inside Guest Rooms 101 & 102 removed completely
+            Assert.IsNull(shell.Find("Pillar_CentralHall_7"), "Pillar_CentralHall_7 inside Room 101 must be removed.");
+            Assert.IsNull(shell.Find("Pillar_CentralHall_7_Baseboard"), "Pillar_CentralHall_7_Baseboard must be removed.");
+            Assert.IsNull(shell.Find("Pillar_CentralHall_5"), "Pillar_CentralHall_5 inside Room 102 must be removed.");
+            Assert.IsNull(shell.Find("Pillar_CentralHall_5_Baseboard"), "Pillar_CentralHall_5_Baseboard must be removed.");
+            Assert.IsTrue(IsCapsuleClear(-1.50f, 4.00f), "Former Pillar_CentralHall_7 footprint in Room 101 must be walkable.");
+            Assert.IsTrue(IsCapsuleClear(-5.50f, 4.00f), "Former Pillar_CentralHall_5 footprint in Room 102 must be walkable.");
+
+            // 3. Double-wall FoyerNib in Guest Room 108 removed cleanly
+            Transform r108 = shell.Find($"{BackroomsLevel1Builder.NorthWingM1RootName}/NorthWing_GuestRooms_107_110/Hotel_GuestRoom_108");
+            Assert.IsNotNull(r108, "Hotel_GuestRoom_108 must exist.");
+            Assert.IsNull(r108.Find("Hotel_Room108_FoyerNib"), "Hotel_Room108_FoyerNib double wall must be removed.");
+            Assert.IsNull(r108.Find("Hotel_Room108_FoyerNib_Baseboard"), "Hotel_Room108_FoyerNib_Baseboard must be removed.");
+            Assert.IsTrue(IsCapsuleClear(6.15f, 29.80f), "Former Room 108 double-wall zone must now be open walkable floor.");
+
+            // 4. Upper Bay 2 unfinished threshold edge angle sits proud of UpperElev_Waiting_FloorSlab (zero Z-fighting)
+            Transform bay2EdgeAngle = shell.Find(
+                $"{BackroomsLevel1Builder.UpperPassengerElevatorShaftRootName}/{UpperPassengerElevatorDoorsBuilder.Bay2OpenShaftGroupName}/Bay2UpperLanding_OpenSurround/Bay2UpperLanding_OpenSurround_UnfinishedEdgeAngle");
+            Assert.IsNotNull(bay2EdgeAngle, "Bay2UpperLanding_OpenSurround_UnfinishedEdgeAngle must exist.");
+            Bounds edgeBounds = bay2EdgeAngle.GetComponent<Renderer>().bounds;
+            Assert.GreaterOrEqual(edgeBounds.max.y, UpperElevatorApproachBuilder.GalleryFloorY + 0.003f,
+                "Upper Bay 2 edge angle top face must sit proud above -46.400 floor slab (no coplanar Z-fighting).");
+            Assert.GreaterOrEqual(edgeBounds.min.x, UpperPassengerElevatorShaftBuilder.BackingWallMinX + 0.001f,
+                "Upper Bay 2 edge angle must sit strictly East of X=+3.150 shaft face (no coplanar edge Z-fighting or shaft intrusion).");
+        }
     }
 }

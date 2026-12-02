@@ -705,7 +705,7 @@ namespace MyVirtualCommunity.Editor
             CreateWallSegment("Wall_SWPortal_EastS", shellRoot.transform, new Vector2(-12.5f, -12.0f), new Vector2(-12.5f, -9.2f), 0.22f, visualMats.WallPlaster, baseboardMat);
             CreateWallSegment("Wall_SWPortal_North", shellRoot.transform, new Vector2(-20.0f, -4.0f), new Vector2(-15.5f, -4.0f), 0.22f, visualMats.WallPlaster, baseboardMat);
 
-            // --- 13 REINFORCED-CONCRETE STRUCTURAL COLUMNS (Preserved Structural Grid) ---
+            // --- REINFORCED-CONCRETE STRUCTURAL COLUMNS (Preserved Structural Grid) ---
             float[] pillarXs = new float[] { -9.5f, -5.5f, -1.5f, 2.5f };
             float[] pillarZs = new float[] { -1.8f, 1.4f, 4.0f };
             int pIdx = 0;
@@ -714,6 +714,9 @@ namespace MyVirtualCommunity.Editor
                 for (int iz = 0; iz < pillarZs.Length; iz++)
                 {
                     if (ix == 3 && iz == 0) continue;
+                    // Retired per user architectural review (2026-12-01): remove freestanding pillars inside
+                    // Guest Room 102 (Pillar_CentralHall_5 at -5.5, 4.0) and Guest Room 101 (Pillar_CentralHall_7 at -1.5, 4.0).
+                    if ((ix == 1 || ix == 2) && iz == 2) { pIdx++; continue; }
                     string pName = (ix == 2 && iz == 1) ? "Pillar_CentralHall_Phone" : $"Pillar_CentralHall_{pIdx++}";
                     CreatePillar(pName, shellRoot.transform, pillarXs[ix], pillarZs[iz], 0.68f, columnMat, baseboardMat);
                 }
@@ -847,8 +850,9 @@ namespace MyVirtualCommunity.Editor
             BuildSealedNotebook(artifactsRoot.transform, new Vector3(9.80f, BaseY + 0.04f, 10.60f), Quaternion.Euler(0f, 128f, 0f),
                 agedLeatherMat, porcelainMat, antiqueBrassMat, darkMahoganyMat);
 
-            // 3. Unwired Service Intercom mounted on Pillar_CentralHall_Phone (-1.5, +1.4) facing East (+X)
-            BuildServiceIntercom(artifactsRoot.transform, new Vector3(-1.12f, BaseY + 1.42f, 1.40f), Quaternion.Euler(0f, 180f, 0f),
+            // 3. Unwired Service Intercom mounted on the West interior face of Hotel_Reception_PilasterE
+            //    (X=14.03 face, facing West -X across the Reception alcove at eye/chest height BaseY + 1.42).
+            BuildServiceIntercom(artifactsRoot.transform, new Vector3(13.990f, BaseY + 1.42f, 11.15f), Quaternion.identity,
                 safeGunmetalMat, aluminumMat, obsidianMat, antiqueBrassMat, safeLedAmberMat);
 
             // 4. Unsourced Signal Monitor on rolling AV cart in West Niche (-18.9, -1.6)
@@ -1082,7 +1086,7 @@ namespace MyVirtualCommunity.Editor
             BuildSealedNotebook(artifactsRoot, new Vector3(9.80f, BaseY + 0.04f, 10.60f), Quaternion.Euler(0f, 128f, 0f),
                 agedLeatherMat, porcelainMat, antiqueBrassMat, darkMahoganyMat);
 
-            BuildServiceIntercom(artifactsRoot, new Vector3(-1.12f, BaseY + 1.42f, 1.40f), Quaternion.Euler(0f, 180f, 0f),
+            BuildServiceIntercom(artifactsRoot, new Vector3(13.990f, BaseY + 1.42f, 11.15f), Quaternion.identity,
                 safeGunmetalMat, aluminumMat, obsidianMat, antiqueBrassMat, safeLedAmberMat);
 
             BuildSignalMonitor(artifactsRoot, new Vector3(-18.88f, BaseY + 0.68f, -1.60f), Quaternion.Euler(0f, 90f, 0f),
@@ -1708,7 +1712,7 @@ namespace MyVirtualCommunity.Editor
 
             RemanenciaVisualMaterials mats = EnsureRemanenciaVisualAssets();
 
-            // 1. Remove ONLY the 19 explicitly identified obsolete legacy maze walls (+ their 19 baseboards)
+            // 1. Remove obsolete legacy maze walls (+ baseboards) and freestanding interior pillars retired from Rooms 101 & 102
             var obsoleteWalls = new List<GameObject>();
             for (int i = 0; i < shellRoot.childCount; i++)
             {
@@ -1717,7 +1721,9 @@ namespace MyVirtualCommunity.Editor
                 string baseName = n.EndsWith("_Baseboard", StringComparison.Ordinal)
                     ? n.Substring(0, n.Length - "_Baseboard".Length)
                     : n;
-                if (ObsoleteLegacyMazeWallNames.Contains(baseName))
+                if (ObsoleteLegacyMazeWallNames.Contains(baseName) ||
+                    baseName == "Pillar_CentralHall_5" ||
+                    baseName == "Pillar_CentralHall_7")
                 {
                     obsoleteWalls.Add(child.gameObject);
                 }
@@ -2460,11 +2466,15 @@ namespace MyVirtualCommunity.Editor
                 thickness: wallT, wallMat: mats.WallPlaster, baseMat: mats.BaseboardConcrete, trimMat: mats.IndustrialMetal,
                 plaqueMat: mats.RoomPlaqueMats[7], plaqueX: 6.45f, corridorOnSouthSide: true);
             EnsureHotelWallSegment(r108, "Hotel_Room108_WestPartyWall", new Vector2(3.2f, 28.8f), new Vector2(3.2f, 34.0f), wallT, mats.WallPlaster, mats.BaseboardConcrete);
-            // West bathroom bay + entry foyer sightline nib
+            // West bathroom bay (Room 108 FoyerNib at X=6.15 retired on 2026-12-01 to eliminate double-wall gap)
             EnsureHotelWallSegment(r108, "Hotel_Room108_BathWallN", new Vector2(3.28f, 31.6f), new Vector2(5.4f, 31.6f), 0.16f, mats.WallConcrete, mats.BaseboardConcrete);
             EnsureHotelWallSegment(r108, "Hotel_Room108_BathWallE", new Vector2(5.4f, 28.8f), new Vector2(5.4f, 29.8f), 0.16f, mats.WallConcrete, mats.BaseboardConcrete);
             EnsureHotelWallSegment(r108, "Hotel_Room108_BathWallEN", new Vector2(5.4f, 30.9f), new Vector2(5.4f, 31.6f), 0.16f, mats.WallConcrete, mats.BaseboardConcrete);
-            EnsureHotelWallSegment(r108, "Hotel_Room108_FoyerNib", new Vector2(6.15f, 28.8f), new Vector2(6.15f, 30.4f), 0.16f, mats.WallPlaster, mats.BaseboardConcrete);
+            foreach (string retired108Part in new[] { "Hotel_Room108_FoyerNib", "Hotel_Room108_FoyerNib_Baseboard" })
+            {
+                Transform stale108 = r108.Find(retired108Part);
+                if (stale108 != null) UnityEngine.Object.DestroyImmediate(stale108.gameObject);
+            }
 
             // --- GUEST ROOM 109 (North-West-Center Interconnecting Suite: X = -3.6..+3.2, Z = +28.8..+34.0) ---
             Transform r109 = EnsureHotelSubgroup(guestRooms, "Hotel_GuestRoom_109");
@@ -7036,7 +7046,7 @@ namespace MyVirtualCommunity.Editor
 
             bool ok = hasHotelStructure &&
                       retainedWallCount == 15 &&
-                      pillarCount == 13 &&
+                      pillarCount == 11 &&
                       missingVoidCount == 0 &&
                       crookedHatchCount == 0 &&
                       fixtureCount == 24 &&
@@ -8669,24 +8679,68 @@ namespace MyVirtualCommunity.Editor
             r.transform.position = pos;
             r.transform.rotation = rot;
 
-            GameObject housing = CreateBox("Intercom_SteelHousing", r.transform, Vector3.zero, new Vector3(0.09f, 0.28f, 0.20f), steelMat, keepCollider: false);
+            // 1. Heavy steel wall-mounting backplate seated firmly against concrete pilaster (+X = +0.045) + 4 corner bolts
+            CreateBox("Intercom_MountBackplate", r.transform, new Vector3(0.036f, 0f, 0f), new Vector3(0.018f, 0.340f, 0.250f), obsidianMat, keepCollider: false);
+            float[] boltYs = { 0.148f, -0.148f };
+            float[] boltZs = { -0.104f, 0.104f };
+            int boltIdx = 0;
+            for (int by = 0; by < boltYs.Length; by++)
+            {
+                for (int bz = 0; bz < boltZs.Length; bz++)
+                {
+                    CreateBox($"Intercom_MountBolt_{boltIdx++}", r.transform,
+                        new Vector3(0.023f, boltYs[by], boltZs[bz]), new Vector3(0.012f, 0.016f, 0.016f), aluminumMat, keepCollider: false);
+                }
+            }
+
+            // 2. Main brushed gunmetal housing + top protective visor hood (carries trigger collider & descriptor)
+            GameObject housing = CreateBox("Intercom_SteelHousing", r.transform, new Vector3(-0.004f, 0f, 0f), new Vector3(0.082f, 0.300f, 0.210f), steelMat, keepCollider: false);
             BoxCollider col = housing.AddComponent<BoxCollider>();
-            col.size = new Vector3(2.2f, 1.4f, 1.4f);
+            col.size = new Vector3(2.4f, 1.4f, 1.4f);
             col.isTrigger = true;
             AttachDesc(housing, ProgressionIds.ArtifactServiceIntercom,
                 "Intercomunicador de Servicio sin Línea",
                 "Unwired Service Intercom",
-                "Caja de intercomunicación municipal fijada a la columna con el ducto eléctrico cortado. Aunque no existe tendido conectado, el altavoz emite breves chasquidos de portadora en los pasillos vacíos.",
-                "Municipal-style wall intercom box bolted to the column with its conduit sheared off. Though no line is connected, the speaker emits brief carrier clicks across the empty halls.",
+                "Caja de intercomunicación de servicio fijada a la pilastra de recepción con el ducto eléctrico cortado. Aunque no existe tendido conectado, el altavoz emite breves chasquidos de portadora en el vestíbulo vacío.",
+                "Hotel service intercom box bolted to the reception pilaster with its conduit sheared off. Though no line is connected, the speaker emits brief carrier clicks across the empty lobby.",
                 new Color(0.75f, 0.80f, 0.90f));
 
-            CreateBox("Intercom_FacePlate", r.transform, new Vector3(-0.048f, 0f, 0f), new Vector3(0.012f, 0.24f, 0.17f), aluminumMat, keepCollider: false);
-            CreateBox("Intercom_GrilleSlat_1", r.transform, new Vector3(-0.056f, 0.075f, 0f), new Vector3(0.008f, 0.014f, 0.12f), obsidianMat, keepCollider: false);
-            CreateBox("Intercom_GrilleSlat_2", r.transform, new Vector3(-0.056f, 0.048f, 0f), new Vector3(0.008f, 0.014f, 0.12f), obsidianMat, keepCollider: false);
-            CreateBox("Intercom_GrilleSlat_3", r.transform, new Vector3(-0.056f, 0.021f, 0f), new Vector3(0.008f, 0.014f, 0.12f), obsidianMat, keepCollider: false);
-            CreateBox("Intercom_CallButton", r.transform, new Vector3(-0.058f, -0.055f, 0.028f), new Vector3(0.016f, 0.032f, 0.032f), brassMat, keepCollider: false);
-            CreateBox("Intercom_StatusLamp", r.transform, new Vector3(-0.058f, -0.055f, -0.042f), new Vector3(0.012f, 0.020f, 0.020f), ledMat, keepCollider: false);
-            CreateBox("Intercom_CutConduitStub", r.transform, new Vector3(-0.010f, -0.20f, 0f), new Vector3(0.026f, 0.14f, 0.026f), aluminumMat, keepCollider: false);
+            CreateBox("Intercom_TopVisor", r.transform, new Vector3(-0.024f, 0.153f, 0f), new Vector3(0.068f, 0.012f, 0.216f), steelMat, keepCollider: false);
+
+            // 3. Recessed front bezel gasket + brushed aluminum control faceplate
+            CreateBox("Intercom_FrontBezel", r.transform, new Vector3(-0.044f, 0f, 0f), new Vector3(0.008f, 0.278f, 0.192f), obsidianMat, keepCollider: false);
+            CreateBox("Intercom_FacePlate", r.transform, new Vector3(-0.049f, 0f, 0f), new Vector3(0.010f, 0.264f, 0.178f), aluminumMat, keepCollider: false);
+
+            // 4. Engraved brass header plate + recessed 5-slat speaker/microphone grille cavity
+            CreateBox("Intercom_HeaderPlate", r.transform, new Vector3(-0.055f, 0.108f, 0f), new Vector3(0.006f, 0.022f, 0.126f), brassMat, keepCollider: false);
+            CreateBox("Intercom_GrilleBacking", r.transform, new Vector3(-0.054f, 0.036f, 0f), new Vector3(0.006f, 0.098f, 0.142f), obsidianMat, keepCollider: false);
+            float[] slatYs = { 0.072f, 0.054f, 0.036f, 0.018f, 0.000f };
+            for (int s = 0; s < slatYs.Length; s++)
+            {
+                CreateBox($"Intercom_GrilleSlat_{s + 1}", r.transform,
+                    new Vector3(-0.058f, slatYs[s], 0f), new Vector3(0.006f, 0.008f, 0.132f), steelMat, keepCollider: false);
+            }
+
+            // 5. Lower push-to-talk control deck: divider bar, mic pickup port, collared brass call button & amber carrier lamp
+            CreateBox("Intercom_DeckDivider", r.transform, new Vector3(-0.055f, -0.028f, 0f), new Vector3(0.006f, 0.008f, 0.162f), obsidianMat, keepCollider: false);
+
+            // Microphone pickup port (South/left side of lower deck)
+            CreateBox("Intercom_MicPortBezel", r.transform, new Vector3(-0.056f, -0.076f, -0.054f), new Vector3(0.008f, 0.042f, 0.042f), steelMat, keepCollider: false);
+            CreateBox("Intercom_MicPortMesh", r.transform, new Vector3(-0.060f, -0.076f, -0.054f), new Vector3(0.006f, 0.028f, 0.028f), obsidianMat, keepCollider: false);
+
+            // Tactile push-to-talk brass button with protective collar (center of lower deck — ready for Phase 3 interaction)
+            CreateBox("Intercom_CallButtonCollar", r.transform, new Vector3(-0.057f, -0.076f, 0.002f), new Vector3(0.010f, 0.048f, 0.048f), steelMat, keepCollider: false);
+            CreateBox("Intercom_CallButton", r.transform, new Vector3(-0.064f, -0.076f, 0.002f), new Vector3(0.016f, 0.032f, 0.032f), brassMat, keepCollider: false);
+
+            // Glowing amber carrier/power indicator jewel inside dark bezel ring (North/right side of lower deck)
+            CreateBox("Intercom_StatusLampBezel", r.transform, new Vector3(-0.056f, -0.076f, 0.056f), new Vector3(0.008f, 0.030f, 0.030f), obsidianMat, keepCollider: false);
+            CreateBox("Intercom_StatusLamp", r.transform, new Vector3(-0.061f, -0.076f, 0.056f), new Vector3(0.010f, 0.018f, 0.018f), ledMat, keepCollider: false);
+
+            // 6. Exposed lower conduit coupling + sheared aluminum stub + two subtle cut wire ends
+            CreateBox("Intercom_ConduitCoupling", r.transform, new Vector3(0.008f, -0.158f, 0f), new Vector3(0.036f, 0.024f, 0.036f), steelMat, keepCollider: false);
+            CreateBox("Intercom_CutConduitStub", r.transform, new Vector3(0.008f, -0.228f, 0f), new Vector3(0.024f, 0.132f, 0.024f), aluminumMat, keepCollider: false);
+            CreateBox("Intercom_CutWire_A", r.transform, new Vector3(0.005f, -0.304f, -0.005f), new Vector3(0.006f, 0.028f, 0.006f), brassMat, keepCollider: false);
+            CreateBox("Intercom_CutWire_B", r.transform, new Vector3(0.011f, -0.301f, 0.005f), new Vector3(0.006f, 0.022f, 0.006f), obsidianMat, keepCollider: false);
         }
 
         private static void BuildSignalMonitor(Transform parent, Vector3 pos, Quaternion rot,

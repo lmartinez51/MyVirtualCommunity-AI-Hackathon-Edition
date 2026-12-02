@@ -286,12 +286,14 @@ namespace MyVirtualCommunity.Editor
                     concreteMat, keepCollider: true, isStatic: true);
             }
 
-            // Unfinished threshold lip flush at floor edge strictly East of X = +3.150 (never protrudes into shaft!)
+            // Unfinished threshold lip seated 4mm proud above floorElevationY and 2mm East of X=+3.150
+            // (eliminates top-face & shaft-edge coplanar Z-fighting against UpperElev_Waiting_FloorSlab
+            // while never intruding into the open Bay 2 shaft X < +3.150).
             if (trimMetalMat != null)
             {
                 EnsureBox(landingGroup, $"{groupName}_UnfinishedEdgeAngle",
-                    new Vector3(wallMinX + 0.025f, floorElevationY - 0.015f, (Bay2PortalMinZ + Bay2PortalMaxZ) * 0.5f),
-                    new Vector3(0.050f, 0.030f, Bay2PortalMaxZ - Bay2PortalMinZ),
+                    new Vector3(wallMinX + 0.027f, floorElevationY - 0.011f, (Bay2PortalMinZ + Bay2PortalMaxZ) * 0.5f),
+                    new Vector3(0.050f, 0.030f, (Bay2PortalMaxZ - Bay2PortalMinZ) - 0.004f),
                     trimMetalMat, keepCollider: false, isStatic: true);
             }
 

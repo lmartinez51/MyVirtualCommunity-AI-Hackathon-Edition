@@ -72,8 +72,8 @@ namespace MyVirtualCommunity.Editor
 
             Assert.AreEqual(15, wallCount, "Expected exactly 15 retained structural perimeter/vault/portal/utility walls under Backrooms_Architecture.");
             Assert.AreEqual(15, wallBaseboardCount, "Expected exactly 15 retained wall baseboards.");
-            Assert.AreEqual(13, pillarCount, "Expected exactly 13 structural columns.");
-            Assert.AreEqual(13, pillarBaseboardCount, "Expected exactly 13 column baseboards.");
+            Assert.AreEqual(11, pillarCount, "Expected exactly 11 structural columns (Room 101 & 102 freestanding pillars retired).");
+            Assert.AreEqual(11, pillarBaseboardCount, "Expected exactly 11 column baseboards.");
             Assert.AreEqual(0, missingVoidCount, "Ceiling holes were sealed 2026-11-30: no missing-tile voids must remain.");
             Assert.AreEqual(0, crookedHatchCount, "Ceiling holes were sealed 2026-11-30: no crooked falling panels must remain.");
             Assert.IsNotNull(shell.Find(BackroomsLevel1Builder.HotelArchitectureRootName),
@@ -152,7 +152,7 @@ namespace MyVirtualCommunity.Editor
             Assert.Greater(concreteWalls, 0, "Expected unfinished formwork concrete walls.");
             Assert.Greater(plasterWalls, 0, "Expected weathered plaster/terracotta partition walls for architectural variation.");
             Assert.AreEqual(15, concreteWalls + plasterWalls);
-            Assert.AreEqual(13, concreteColumns);
+            Assert.AreEqual(11, concreteColumns);
             Assert.AreEqual(0, metalHatches, "Ceiling holes were sealed 2026-11-30: no crooked hatch panels must remain.");
 
             // Runtime atmosphere palette must be cool-neutral concrete haze (not yellow-brown)

@@ -254,20 +254,77 @@ namespace MyVirtualCommunity.Client.World
             }
         }
 
-        // Curated wall-free open spots across the 40m x 24m Backrooms Level 1 maze (deliberately FAR from the NE exit door!)
-        private static readonly Vector2[] RandomCeilingDropZonesXZ = new Vector2[]
+        /// <summary>
+        /// Curated drop target inside the expanded Remanencia hotel (Ground Floor South/Main,
+        /// North Wing M1, and First Floor upper galleries/elevator lobby). Every zone guarantees
+        /// a solid walkable floor below and a sealed overhead ceiling above so the player physically
+        /// no-clips out of a solid ceiling regardless of which floor they land on.
+        /// </summary>
+        public readonly struct CeilingDropZone
         {
-            new Vector2(-7.5f,  2.7f),  // Central Pillared Hall NW
-            new Vector2(-3.5f, -0.2f),  // Central Pillared Hall Center
-            new Vector2( 0.5f,  2.7f),  // Central Pillared Hall SE
-            new Vector2( 3.8f,  8.2f),  // North Quiet Corridor West
-            new Vector2( 9.8f,  7.2f),  // North Quiet Corridor Mid
-            new Vector2(12.6f,  3.0f),  // East Wing Hall North
-            new Vector2(17.2f, -1.5f),  // East Wing Corridor South
-            new Vector2( 4.5f, -8.2f),  // South-Center Investigation Corridor
-            new Vector2(-3.8f, -8.5f),  // South-West Labyrinth Passage
-            new Vector2(-14.5f, 0.8f),  // West Corridor Mid
+            public readonly string ZoneName;
+            public readonly float X;
+            public readonly float Z;
+            public readonly float FloorY;
+            public readonly float CeilingDropStartY;
+
+            public CeilingDropZone(string zoneName, float x, float z, float floorY, float ceilingDropStartY)
+            {
+                ZoneName = zoneName;
+                X = x;
+                Z = z;
+                FloorY = floorY;
+                CeilingDropStartY = ceilingDropStartY;
+            }
+        }
+
+        public const float GroundFloorY = -50.00f;
+        public const float GroundFloorCeilingDropStartY = -47.92f; // Feet +2.08m above floor, 0.77m below -47.15m soffit
+        public const float FirstFloorY = -46.40f;
+        public const float FirstFloorCeilingDropStartY = -44.32f;  // Feet +2.08m above floor, 0.77m below -43.55m soffit
+
+        // Curated wall-free, sealed-ceiling drop spots across the entire expanded Remanencia hotel.
+        // Strictly excludes Room 111-B (Ground Floor X > 16, Z > 12), NE arrival vestibule (X > 15, Z > 7),
+        // Bay 2 open elevator shaft, NW Service Staircase, and Courtyard open skylight well (X in [-5,5], Z in [18,26]).
+        public static readonly CeilingDropZone[] CeilingDropZones = new CeilingDropZone[]
+        {
+            // --- Ground Floor: South / Main Hotel & Guest Rooms 101-106 ---
+            new CeilingDropZone("GF_MainCorridor_Center",      -3.50f, -0.20f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("GF_MainCorridor_West",        -7.20f,  0.00f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("GF_EastLobby_South",          13.40f, -1.60f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("GF_Room101_Main",             -2.20f,  9.20f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("GF_Room102_Main",             -5.40f,  9.20f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("GF_Room103_Main",             16.80f, -9.20f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("GF_Room104_Main",             10.60f, -9.20f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("GF_Room105_Main",              4.60f, -8.50f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("GF_Room106_Main",             -3.20f, -8.20f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("GF_ServiceWing_West",        -14.20f, -1.20f, GroundFloorY, GroundFloorCeilingDropStartY),
+
+            // --- Ground Floor: North Wing M1 (strictly outside courtyard open skylight well & Room 111-B) ---
+            new CeilingDropZone("NWing_SouthPromenade",         0.00f, 15.60f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("NWing_WestArcade",            -6.80f, 21.80f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("NWing_EastArcade",             6.60f, 21.80f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("NWing_MaintenanceCorridor",  -11.20f, 21.00f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("NWing_BanquetHall",           12.10f, 20.60f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("NWing_NorthCorridor_Mid",      2.40f, 27.40f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("NWing_Room107_Main",          11.60f, 32.00f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("NWing_Room108_Main",           7.60f, 32.20f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("NWing_Room109_Main",          -1.60f, 31.80f, GroundFloorY, GroundFloorCeilingDropStartY),
+            new CeilingDropZone("NWing_Room110_Main",          -5.60f, 31.40f, GroundFloorY, GroundFloorCeilingDropStartY),
+
+            // --- First Floor: North Upper Gallery, East Approach Corridor, Vestibule & Upper Elevator Lobby ---
+            new CeilingDropZone("F1_NorthUpperGallery_West",   -4.20f, 31.30f, FirstFloorY,  FirstFloorCeilingDropStartY),
+            new CeilingDropZone("F1_NorthUpperGallery_Mid",     3.40f, 31.30f, FirstFloorY,  FirstFloorCeilingDropStartY),
+            new CeilingDropZone("F1_NorthUpperGallery_East",   11.80f, 31.30f, FirstFloorY,  FirstFloorCeilingDropStartY),
+            new CeilingDropZone("F1_UpperEastCorridor",         7.20f, 20.60f, FirstFloorY,  FirstFloorCeilingDropStartY),
+            new CeilingDropZone("F1_UpperTransitionVestibule",  5.90f, 10.60f, FirstFloorY,  FirstFloorCeilingDropStartY),
+            new CeilingDropZone("F1_UpperElevatorWaitingLobby", 4.80f,  6.80f, FirstFloorY,  FirstFloorCeilingDropStartY),
         };
+
+        private int lastDropZoneIndex = -1;
+        private CeilingDropZone lastSelectedDropZone = new CeilingDropZone(
+            "GF_MainCorridor_Center", -3.50f, -0.20f, GroundFloorY, GroundFloorCeilingDropStartY);
+        public CeilingDropZone LastSelectedDropZone => lastSelectedDropZone;
 
         private AudioSource dropAudioSource;
         private AudioClip noClipGlitchClip;
@@ -414,13 +471,14 @@ namespace MyVirtualCommunity.Client.World
             }
             Physics.SyncTransforms();
 
-            // 5. Pick a random verified wall-free drop zone far from the NE exit door + random disorienting yaw
-            Vector2 dropXZ = PickRandomSafeDropZoneXZ();
+            // 5. Pick a random verified multi-floor drop zone (wall-free, solid floor, sealed ceiling) + disorienting yaw
+            CeilingDropZone dropZone = PickRandomSafeDropZone();
+            lastSelectedDropZone = dropZone;
             float randomYaw = UnityEngine.Random.Range(0f, 360f);
-            const float floorY = -50.00f;
-            const float ceilingDropStartY = -47.92f; // Feet ~2.08m above damp carpet, dropping right out of ceiling!
+            float floorY = dropZone.FloorY;
+            float ceilingDropStartY = dropZone.CeilingDropStartY; // Feet ~2.08m above floor, dropping right out of sealed ceiling!
 
-            TeleportPlayer(new Vector3(dropXZ.x, ceilingDropStartY, dropXZ.y), Quaternion.Euler(0f, randomYaw, 0f));
+            TeleportPlayer(new Vector3(dropZone.X, ceilingDropStartY, dropZone.Z), Quaternion.Euler(0f, randomYaw, 0f));
 
             // 6. Snap visibility open as player physically falls out of the ceiling!
             Camera cam = cachedPlayerTransform != null ? cachedPlayerTransform.GetComponentInChildren<Camera>() : null;
@@ -430,29 +488,33 @@ namespace MyVirtualCommunity.Client.World
 
             // Fast reveal into mid-air free-fall
             fadeAlpha = 0f;
+            float landingY = floorY + 0.04f;
             float currentY = ceilingDropStartY;
             float fallVel = -4.2f;
+            float fallElapsed = 0f;
             const float fallGravity = 22.0f;
+            const float maxFallDuration = 2.0f;
 
             if (cachedPlayerCC != null) cachedPlayerCC.enabled = false;
-            while (currentY > floorY + 0.04f)
+            while (currentY > landingY + 0.001f && fallElapsed < maxFallDuration)
             {
                 float dt = Mathf.Min(Time.unscaledDeltaTime, 0.04f);
+                fallElapsed += dt;
                 fallVel -= fallGravity * dt;
-                currentY = Mathf.Max(floorY + 0.04f, currentY + fallVel * dt);
+                currentY = Mathf.Max(landingY, currentY + fallVel * dt);
                 if (cachedPlayerTransform != null)
                 {
-                    cachedPlayerTransform.position = new Vector3(dropXZ.x, currentY, dropXZ.y);
+                    cachedPlayerTransform.position = new Vector3(dropZone.X, currentY, dropZone.Z);
                 }
                 if (camT != null)
                 {
-                    float progress = Mathf.InverseLerp(ceilingDropStartY, floorY + 0.04f, currentY);
+                    float progress = Mathf.InverseLerp(ceilingDropStartY, landingY, currentY);
                     camT.localRotation = Quaternion.Euler(Mathf.Lerp(26f, 44f, progress), 0f, rollDir * Mathf.Lerp(5f, 15f, progress));
                 }
                 yield return null;
             }
 
-            // 7. Heavy damp-carpet impact thud + disoriented camera jolt & recovery
+            // 7. Heavy impact thud + disoriented camera jolt & recovery
             if (carpetThudClip != null && dropAudioSource != null)
             {
                 dropAudioSource.PlayOneShot(carpetThudClip, 0.85f);
@@ -460,7 +522,7 @@ namespace MyVirtualCommunity.Client.World
 
             if (cachedPlayerTransform != null)
             {
-                cachedPlayerTransform.position = new Vector3(dropXZ.x, floorY + 0.04f, dropXZ.y);
+                cachedPlayerTransform.position = new Vector3(dropZone.X, landingY, dropZone.Z);
             }
             Physics.SyncTransforms();
             if (cachedPlayerCC != null) cachedPlayerCC.enabled = true;
@@ -493,23 +555,88 @@ namespace MyVirtualCommunity.Client.World
             isTransitioning = false;
         }
 
-        private Vector2 PickRandomSafeDropZoneXZ()
+        /// <summary>
+        /// Verifies that a ceiling drop zone is physically safe in the loaded hotel scene:
+        /// 1. Player standing capsule (r = 0.42m, h = 2.04m) is clear of walls, pillars, and props.
+        /// 2. A solid walkable floor collider exists within +-0.08m of zone.FloorY.
+        /// 3. A solid sealed overhead ceiling exists within [2.40m, 3.30m] above zone.FloorY.
+        /// </summary>
+        public static bool IsDropZonePhysicallySafe(CeilingDropZone zone, out string failureReason)
         {
-            // Shuffle candidate list and verify capsule clearance against Backrooms walls/pillars/furniture
-            int count = RandomCeilingDropZonesXZ.Length;
+            Vector3 pBot = new Vector3(zone.X, zone.FloorY + 0.45f, zone.Z);
+            Vector3 pTop = new Vector3(zone.X, zone.FloorY + 1.65f, zone.Z);
+            if (Physics.CheckCapsule(pBot, pTop, 0.42f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                failureReason = "Capsule clearance obstructed by wall/pillar/prop.";
+                return false;
+            }
+
+            Vector3 floorRayOrigin = new Vector3(zone.X, zone.FloorY + 0.80f, zone.Z);
+            if (!Physics.Raycast(floorRayOrigin, Vector3.down, out RaycastHit floorHit, 1.20f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                failureReason = "No walkable floor collider detected beneath drop zone.";
+                return false;
+            }
+
+            if (Mathf.Abs(floorHit.point.y - zone.FloorY) > 0.08f)
+            {
+                failureReason = $"Floor elevation mismatch: hit Y={floorHit.point.y:F3}, expected Y={zone.FloorY:F3} ({floorHit.collider.name}).";
+                return false;
+            }
+
+            Vector3 ceilRayOrigin = new Vector3(zone.X, zone.FloorY + 1.20f, zone.Z);
+            if (!Physics.Raycast(ceilRayOrigin, Vector3.up, out RaycastHit ceilHit, 2.20f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                failureReason = "No sealed overhead ceiling collider detected (possible open skylight/void).";
+                return false;
+            }
+
+            float clearHeadroom = ceilHit.point.y - zone.FloorY;
+            if (clearHeadroom < 2.40f || clearHeadroom > 3.30f)
+            {
+                failureReason = $"Unexpected ceiling headroom {clearHeadroom:F3}m (hit {ceilHit.collider.name} at Y={ceilHit.point.y:F3}).";
+                return false;
+            }
+
+            failureReason = null;
+            return true;
+        }
+
+        private CeilingDropZone PickRandomSafeDropZone()
+        {
+            int count = CeilingDropZones.Length;
             int startIdx = UnityEngine.Random.Range(0, count);
+            if (count > 1 && startIdx == lastDropZoneIndex)
+            {
+                startIdx = (startIdx + 1) % count;
+            }
+
+            // First pass: prefer any physically verified zone different from the immediately preceding drop
             for (int offset = 0; offset < count; offset++)
             {
-                Vector2 c = RandomCeilingDropZonesXZ[(startIdx + offset) % count];
-                Vector3 pBot = new Vector3(c.x, -49.55f, c.y);
-                Vector3 pTop = new Vector3(c.x, -48.35f, c.y);
-                if (!Physics.CheckCapsule(pBot, pTop, 0.42f))
+                int idx = (startIdx + offset) % count;
+                if (count > 1 && idx == lastDropZoneIndex) continue;
+
+                CeilingDropZone candidate = CeilingDropZones[idx];
+                if (IsDropZonePhysicallySafe(candidate, out _))
                 {
-                    return c;
+                    lastDropZoneIndex = idx;
+                    return candidate;
                 }
             }
-            // Guaranteed open fallback in Central Pillared Hall
-            return new Vector2(-3.5f, -0.2f);
+
+            // Second pass: allow previous zone if it was the only one available
+            if (lastDropZoneIndex >= 0 && lastDropZoneIndex < count &&
+                IsDropZonePhysicallySafe(CeilingDropZones[lastDropZoneIndex], out _))
+            {
+                return CeilingDropZones[lastDropZoneIndex];
+            }
+
+            // Guaranteed open fallback in Ground Floor Main Corridor Center
+            lastDropZoneIndex = 0;
+            return CeilingDropZones[0];
         }
 
         private static AudioClip CreateNoClipGlitchClip()
