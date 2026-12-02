@@ -144,6 +144,28 @@ namespace MyVirtualCommunity.Editor
             Assert.IsNotNull(f1.Find("NWStair_F1_Riser_10"));
             Assert.IsNotNull(f2.Find("NWStair_F2_Riser_20"));
 
+            // Verify staircase visual/structural polish invariants (zero floating handrails, closed F1 spine,
+            // zero MidLanding_UnderWall/Slab overlap, and retired incoherent NorthFrame removed)
+            Assert.IsNull(GameObject.Find("NorthWing_FutureAnchor_NorthFrameW"), "Obsolete NW stairwell wall frame must be removed.");
+            Assert.IsNull(GameObject.Find("NorthWing_FutureAnchor_NorthFrameE"), "Obsolete NW stairwell wall frame must be removed.");
+            Assert.IsNull(GameObject.Find("NorthWing_FutureAnchor_NorthFrameTop"), "Obsolete NW stairwell wall frame must be removed.");
+
+            Renderer spineF1Ren = stairRoot.Find("NWStair_GuardrailsAndHandrails/NWStair_CenterParapet_Flight1")?.GetComponent<Renderer>();
+            Assert.IsNotNull(spineF1Ren, "Flight 1 center concrete spine wall must exist.");
+            Assert.AreEqual(NorthwestServiceStaircaseBuilder.LowerFloorY, spineF1Ren.bounds.min.y, 0.01f,
+                "Flight 1 center concrete spine wall must close completely down to LowerFloorY.");
+
+            Renderer underWallRen = stairRoot.Find("NWStair_IntermediateLanding/NWStair_MidLanding_UnderWall")?.GetComponent<Renderer>();
+            Assert.IsNotNull(underWallRen);
+            Assert.LessOrEqual(underWallRen.bounds.max.y, NorthwestServiceStaircaseBuilder.IntermediateLandingY - 0.195f,
+                "MidLanding_UnderWall must stop beneath MidLanding_Slab soffit to prevent Z-fighting.");
+
+            Transform railsGroup = stairRoot.Find("NWStair_GuardrailsAndHandrails");
+            Assert.IsNotNull(railsGroup.Find("NWStair_Handrail_F1_NorthWall_FlangeA"), "Flight 1 North wall handrail must have wall anchor flange.");
+            Assert.IsNotNull(railsGroup.Find("NWStair_Handrail_F1_NorthWall_BracketFlange_01"), "Flight 1 North wall handrail must have wall mounting brackets.");
+            Assert.IsNotNull(railsGroup.Find("NWStair_Handrail_F1_CenterSide_BracketFlange_01"), "Flight 1 center wall handrail must have wall mounting brackets.");
+            Assert.IsNotNull(railsGroup.Find("NWStair_Handrail_MidLanding_WestWall_BracketFlange_01"), "Mid-landing West wall handrail must have wall mounting brackets.");
+
             // Verify physical landing slab top elevations
             Collider midCol = stairRoot.Find("NWStair_IntermediateLanding/NWStair_MidLanding_Slab")?.GetComponent<Collider>();
             Collider upCol = stairRoot.Find("NWStair_UpperLandingShell/NWStair_UpperLanding_FloorSlab")?.GetComponent<Collider>();

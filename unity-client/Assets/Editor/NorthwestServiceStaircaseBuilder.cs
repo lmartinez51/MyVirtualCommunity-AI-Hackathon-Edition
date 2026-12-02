@@ -70,23 +70,30 @@ namespace MyVirtualCommunity.Editor
         public const float UpperLandingDepth = ClearMaxX - FlightsEastX;         // 1.99f
 
         // Horizontal Z partitions inside ClearMinZ..ClearMaxZ (4.96m total):
-        //   Flight 1 (Lower, climbing East -> West): Z in [32.02, 33.78] = 1.76m masonry (1.64m clear inside rails)
-        //   Center concrete parapet divider:         Z in [31.82, 32.02] = 0.20m
-        //   Flight 2 (Upper, climbing West -> East): Z in [30.06, 31.82] = 1.76m masonry (1.64m clear inside rails)
-        //   South lower soffit clearance slot:       Z in [28.91, 30.06] = 1.15m
-        public const float Flight1MinZ = 32.02f;
-        public const float Flight1MaxZ = 33.78f;
-        public const float Flight2MinZ = 30.06f;
-        public const float Flight2MaxZ = 31.82f;
+        //   Flight 1 (Lower, climbing East -> West): Z in [32.015, 33.865] = 1.85m masonry (flush to North wall, zero 9cm gap)
+        //   Center concrete parapet divider:         Z in [31.83,  32.01]  = 0.18m
+        //   Flight 2 (Upper, climbing West -> East): Z in [30.055, 31.825] = 1.77m masonry
+        //   South lower soffit clearance slot:       Z in [28.91,  30.05]  = 1.14m
+        public const float Flight1MinZ = 32.015f;
+        public const float Flight1MaxZ = 33.865f;
+        public const float Flight2MinZ = 30.055f;
+        public const float Flight2MaxZ = 31.825f;
         public const float FlightMasonryWidth = 1.76f;
-        public const float HandrailInset = 0.06f;
-        public const float FlightClearWidth = FlightMasonryWidth - (2f * HandrailInset); // 1.64f (>= 1.45f)
+        public const float Flight1MasonryWidth = Flight1MaxZ - Flight1MinZ;      // 1.85f
+        public const float Flight2MasonryWidth = Flight2MaxZ - Flight2MinZ;      // 1.77f
+        public const float HandrailInset = 0.085f;
+        public const float FlightClearWidth = Flight2MasonryWidth - (2f * HandrailInset); // 1.60f (>= 1.45f)
         public const float CenterParapetZ = 31.92f;
         public const float CenterParapetThickness = 0.18f;
         public const float SouthParapetZ = 29.97f;
         public const float SouthParapetThickness = 0.16f;
         public const float ParapetHeight = 1.05f;
         public const float StairWaistThickness = 0.16f;
+
+        public const string CenterSpineF1MeshPath = "Assets/Meshes/Remanencia/Staircase/M_Remanencia_NWStair_CenterSpineF1.asset";
+        public const string CenterParapetF2MeshPath = "Assets/Meshes/Remanencia/Staircase/M_Remanencia_NWStair_ParapetF2_Center.asset";
+        public const string SouthParapetF2MeshPath = "Assets/Meshes/Remanencia/Staircase/M_Remanencia_NWStair_ParapetF2_South.asset";
+        public const string F2SoffitMeshPath = "Assets/Meshes/Remanencia/Staircase/M_Remanencia_NWStair_F2_Soffit.asset";
 
         // Trimmed NorthWing_CeilingSlab_North bounds (preserving fileID=582163591 east of X = -9.60)
         public const float TrimmedCeilingNorthCenterX = 3.35f;                   // X in [-9.60, +16.30]
@@ -158,6 +165,23 @@ namespace MyVirtualCommunity.Editor
 
             // 1. Trim existing NorthWing_CeilingSlab_North in-place (preserving its GameObject/Transform/BoxCollider fileIDs)
             TrimNorthCeilingSlabInPlace(m1Root);
+
+            // 1b. Remove retired ground-floor NorthWing_FutureAnchor_NorthFrameW/E/Top that intersected
+            //     Flight 1 steps & wall handrail and caused corner Z-fighting on the North stairwell wall.
+            Transform housekeeping = m1Root.Find("NorthWing_HousekeepingCore");
+            if (housekeeping != null)
+            {
+                foreach (string staleName in new[]
+                {
+                    "NorthWing_FutureAnchor_NorthFrameW",
+                    "NorthWing_FutureAnchor_NorthFrameE",
+                    "NorthWing_FutureAnchor_NorthFrameTop"
+                })
+                {
+                    Transform stale = housekeeping.Find(staleName);
+                    if (stale != null) UnityEngine.Object.DestroyImmediate(stale.gameObject);
+                }
+            }
 
             // 2. Build/update dedicated Hotel_NorthwestServiceStaircase root cleanly and idempotently
             Transform stairRoot = EnsureSubgroup(shell, RootName);
@@ -236,28 +260,33 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(-12.95f, ceilCenterY, 27.455f), Quaternion.identity,
                 new Vector3(6.70f, 0.20f, 2.91f), mats.CeilingSoffit, keepCollider: true);
 
-            // Structural raw-concrete slab reveal curbs framing the exact 6.16m x 4.96m ceiling cutout
+            // Structural raw-concrete slab reveal curbs seated strictly proud of the inner stairwell walls
+            // and strictly above CeilingY (-47.15) so they never Z-fight with PortalTransom or UpperShell walls.
             EnsureBox(group, "NWStair_CeilingEdge_South",
-                new Vector3(-12.79f, BackroomsLevel1Builder.CeilingY + 0.08f, ClearMinZ), Quaternion.identity,
-                new Vector3(6.16f, 0.24f, 0.06f), mats.ColumnConcrete, keepCollider: false);
+                new Vector3(-12.79f, BackroomsLevel1Builder.CeilingY + 0.102f, ClearMinZ + 0.020f), Quaternion.identity,
+                new Vector3(6.152f, 0.20f, 0.036f), mats.ColumnConcrete, keepCollider: false);
             EnsureBox(group, "NWStair_CeilingEdge_East",
-                new Vector3(ClearMaxX, BackroomsLevel1Builder.CeilingY + 0.08f, 31.39f), Quaternion.identity,
-                new Vector3(0.06f, 0.24f, 4.96f), mats.ColumnConcrete, keepCollider: false);
+                new Vector3(ClearMaxX - 0.020f, BackroomsLevel1Builder.CeilingY + 0.102f, 31.409f), Quaternion.identity,
+                new Vector3(0.036f, 0.20f, 4.914f), mats.ColumnConcrete, keepCollider: false);
         }
 
         private static void BuildFlight1Lower(Transform group, StairMaterials mats)
         {
-            float f1CenterZ = (Flight1MinZ + Flight1MaxZ) * 0.5f; // 32.90f
+            float f1CenterZ = (Flight1MinZ + Flight1MaxZ) * 0.5f; // 32.94f
 
-            // Remove obsolete under-mass block if present from an earlier prototype pass
-            Transform legacyUnderMass = group.Find("NWStair_F1_UnderMass");
-            if (legacyUnderMass != null)
+            // Remove obsolete under-mass block & redundant sloped soffit slab (steps are solid to floor,
+            // and the old sloped soffit intersected step side faces causing Z-fighting).
+            foreach (string retired in new[] { "NWStair_F1_UnderMass", "NWStair_F1_SoffitSlab" })
             {
-                UnityEngine.Object.DestroyImmediate(legacyUnderMass.gameObject);
+                Transform stale = group.Find(retired);
+                if (stale != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(stale.gameObject);
+                }
             }
 
             // Visible individual poured-concrete steps 1..9 rising monolithically from LowerFloorY
-            // (closed concrete masonry stair mass: zero under-stair cavity, zero poke-through!)
+            // Exact TreadDepth (0.28m) per step with zero X overlap -> zero side/riser Z-fighting!
             for (int i = 0; i < TreadsPerFlight; i++)
             {
                 float stepTopY = LowerFloorY + (i + 1) * RiserHeight;
@@ -266,34 +295,32 @@ namespace MyVirtualCommunity.Editor
 
                 EnsureBox(group, $"NWStair_F1_Step_{i + 1:00}",
                     new Vector3(stepCenterX, LowerFloorY + stepH * 0.5f, f1CenterZ), Quaternion.identity,
-                    new Vector3(TreadDepth + 0.004f, stepH, FlightMasonryWidth), mats.FloorConcrete, keepCollider: false);
+                    new Vector3(TreadDepth, stepH, Flight1MasonryWidth), mats.FloorConcrete, keepCollider: false);
 
-                // Subtle weathered nosing edge strip along front riser top
+                // Crisp anti-slip nosing strip sitting 4mm proud of tread top and 6mm proud of front riser (zero Z-fighting)
+                float frontRiserX = FlightsEastX - i * TreadDepth;
                 EnsureBox(group, $"NWStair_F1_Nosing_{i + 1:00}",
-                    new Vector3(FlightsEastX - i * TreadDepth - 0.014f, stepTopY - 0.012f, f1CenterZ), Quaternion.identity,
-                    new Vector3(0.032f, 0.026f, FlightMasonryWidth + 0.004f), mats.ColumnConcrete, keepCollider: false);
+                    new Vector3(frontRiserX - 0.012f, stepTopY - 0.008f, f1CenterZ), Quaternion.identity,
+                    new Vector3(0.036f, 0.024f, Flight1MasonryWidth - 0.008f), mats.ColumnConcrete, keepCollider: false);
             }
 
-            // Riser 10 vertical concrete closure face rising from tread 9 (-48.38) to intermediate landing (-48.20)
+            // Riser 10 vertical concrete closure face placed strictly East of MidLanding_Slab (X = -14.22)
+            // and stopping 4mm below IntermediateLandingY so zero coplanar Z-fighting occurs on X=-14.22 or Y=-48.20!
+            float riser10H = RiserHeight - 0.004f;
             EnsureBox(group, "NWStair_F1_Riser_10",
-                new Vector3(MidLandingEastX - 0.02f, IntermediateLandingY - RiserHeight * 0.5f, f1CenterZ), Quaternion.identity,
-                new Vector3(0.04f, RiserHeight, FlightMasonryWidth), mats.ColumnConcrete, keepCollider: false);
+                new Vector3(MidLandingEastX + 0.008f, IntermediateLandingY - 0.004f - riser10H * 0.5f, f1CenterZ), Quaternion.identity,
+                new Vector3(0.016f, riser10H, Flight1MasonryWidth - 0.008f), mats.ColumnConcrete, keepCollider: false);
 
-            // Clean side structural stringer trim tucked below Flight 1
-            PlaceSlopedRampBox(group, "NWStair_F1_SoffitSlab",
-                startPoint: new Vector3(FlightsEastX, LowerFloorY, f1CenterZ),
-                endPoint: new Vector3(MidLandingEastX, IntermediateLandingY - RiserHeight, f1CenterZ),
-                widthZ: FlightMasonryWidth - 0.01f,
-                normalThickness: StairWaistThickness,
-                mat: mats.ColumnConcrete,
-                keepCollider: false,
-                visibleRenderer: true);
+            // Top landing-edge nosing strip matching steps 1..9 seamlessly
+            EnsureBox(group, "NWStair_F1_Nosing_10",
+                new Vector3(MidLandingEastX - 0.006f, IntermediateLandingY - 0.008f, f1CenterZ), Quaternion.identity,
+                new Vector3(0.036f, 0.024f, Flight1MasonryWidth - 0.008f), mats.ColumnConcrete, keepCollider: false);
 
             // Continuous concealed stair-support collider tangent to all 10 step nosings (32.735 deg < 45 deg slopeLimit)
             PlaceSlopedRampBox(group, "NWStair_F1_RampCollider",
                 startPoint: new Vector3(FlightsEastX + TreadDepth, LowerFloorY, f1CenterZ),
                 endPoint: new Vector3(MidLandingEastX, IntermediateLandingY, f1CenterZ),
-                widthZ: FlightMasonryWidth,
+                widthZ: Flight1MasonryWidth,
                 normalThickness: StairWaistThickness,
                 mat: mats.FloorConcrete,
                 keepCollider: true,
@@ -306,24 +333,29 @@ namespace MyVirtualCommunity.Editor
             float midCenterZ = (ClearMinZ + ClearMaxZ) * 0.5f;        // 31.390f
             float midWidthZ = ClearMaxZ - ClearMinZ;                  // 4.960f
 
-            // Walkable concrete intermediate landing slab (Y_top = -48.200)
+            // Walkable concrete intermediate landing slab (Y_top = -48.200, Y_bot = -48.400)
+            // Inset 4mm in Z from outer walls so zero wall Z-fighting occurs while staying 100% walkable.
             EnsureBox(group, "NWStair_MidLanding_Slab",
                 new Vector3(midCenterX, IntermediateLandingY - 0.10f, midCenterZ), Quaternion.identity,
-                new Vector3(MidLandingDepth, 0.20f, midWidthZ), mats.FloorConcrete, keepCollider: true);
+                new Vector3(MidLandingDepth, 0.20f, midWidthZ - 0.008f), mats.FloorConcrete, keepCollider: true);
 
-            // Concrete expansion-joint seam & edge trim
+            // Concrete expansion-joint seam sitting cleanly proud (bottom +1mm, top +5mm above slab -> zero Z-fighting)
             EnsureBox(group, "NWStair_MidLanding_JointSeam",
-                new Vector3(midCenterX, IntermediateLandingY + 0.002f, CenterParapetZ), Quaternion.identity,
-                new Vector3(MidLandingDepth - 0.06f, 0.004f, 0.025f), mats.BaseboardConcrete, keepCollider: false);
+                new Vector3(midCenterX, IntermediateLandingY + 0.003f, CenterParapetZ), Quaternion.identity,
+                new Vector3(MidLandingDepth - 0.08f, 0.004f, 0.025f), mats.BaseboardConcrete, keepCollider: false);
 
-            // Solid concrete masonry closure wall beneath the entire intermediate landing (X = -14.22, Y = -50.00..-48.20)
-            // Completely eliminates the unsafe 1.60m low-headroom under-landing pocket.
+            // Solid concrete masonry closure wall strictly BENEATH the mid-landing slab soffit (Y = -50.00..-48.40, H = 1.60m).
+            // Stopping at Y = -48.40 completely eliminates the horizontal Z-fighting band on X = -14.22 against MidLanding_Slab!
+            float underWallH = (IntermediateLandingY - 0.20f) - LowerFloorY; // 1.60f
             EnsureBox(group, "NWStair_MidLanding_UnderWall",
-                new Vector3(MidLandingEastX - 0.10f, LowerFloorY + 0.90f, midCenterZ), Quaternion.identity,
-                new Vector3(0.20f, 1.80f, midWidthZ), mats.WallConcrete, keepCollider: true);
+                new Vector3(MidLandingEastX - 0.10f, LowerFloorY + underWallH * 0.5f, midCenterZ), Quaternion.identity,
+                new Vector3(0.20f, underWallH, midWidthZ - 0.008f), mats.WallConcrete, keepCollider: true);
+            // Proud baseboard on East face of UnderWall (covers South half up to CenterSpineF1 at Z=31.83 cleanly)
+            float underBaseMinZ = ClearMinZ + 0.012f;
+            float underBaseMaxZ = CenterParapetZ - CenterParapetThickness * 0.5f - 0.002f;
             EnsureBox(group, "NWStair_MidLanding_UnderWall_Baseboard",
-                new Vector3(MidLandingEastX - 0.10f, LowerFloorY + 0.06f, midCenterZ), Quaternion.identity,
-                new Vector3(0.22f, 0.12f, midWidthZ), mats.BaseboardConcrete, keepCollider: false);
+                new Vector3(MidLandingEastX + 0.011f, LowerFloorY + 0.061f, (underBaseMinZ + underBaseMaxZ) * 0.5f), Quaternion.identity,
+                new Vector3(0.022f, 0.12f, underBaseMaxZ - underBaseMinZ), mats.BaseboardConcrete, keepCollider: false);
         }
 
         private static void BuildFlight2Upper(Transform group, StairMaterials mats)
@@ -331,6 +363,7 @@ namespace MyVirtualCommunity.Editor
             float f2CenterZ = (Flight2MinZ + Flight2MaxZ) * 0.5f; // 30.94f
 
             // Visible individual poured-concrete steps 1..9 (global risers 11..19, treads 10..18) + riser 20 at upper landing
+            // Exact TreadDepth (0.28m) per step with zero X overlap -> zero side/riser Z-fighting!
             for (int i = 0; i < TreadsPerFlight; i++)
             {
                 float stepTopY = IntermediateLandingY + (i + 1) * RiserHeight;
@@ -340,33 +373,50 @@ namespace MyVirtualCommunity.Editor
 
                 EnsureBox(group, $"NWStair_F2_Step_{i + 1:00}",
                     new Vector3(stepCenterX, stepBottomY + stepH * 0.5f, f2CenterZ), Quaternion.identity,
-                    new Vector3(TreadDepth + 0.004f, stepH, FlightMasonryWidth), mats.FloorConcrete, keepCollider: false);
+                    new Vector3(TreadDepth, stepH, Flight2MasonryWidth), mats.FloorConcrete, keepCollider: false);
 
+                // Crisp anti-slip nosing strip sitting 4mm proud of tread top and 6mm proud of front riser
+                float frontRiserX = MidLandingEastX + i * TreadDepth;
                 EnsureBox(group, $"NWStair_F2_Nosing_{i + 1:00}",
-                    new Vector3(MidLandingEastX + i * TreadDepth + 0.014f, stepTopY - 0.012f, f2CenterZ), Quaternion.identity,
-                    new Vector3(0.032f, 0.026f, FlightMasonryWidth + 0.004f), mats.ColumnConcrete, keepCollider: false);
+                    new Vector3(frontRiserX + 0.012f, stepTopY - 0.008f, f2CenterZ), Quaternion.identity,
+                    new Vector3(0.036f, 0.024f, Flight2MasonryWidth - 0.008f), mats.ColumnConcrete, keepCollider: false);
             }
 
-            // Riser 20 vertical concrete closure face rising from tread 18 (-46.58) to upper landing (-46.40)
+            // Riser 20 vertical concrete closure face placed strictly West of UpperLanding_FloorSlab (X = -11.70)
+            // and stopping 4mm below UpperLandingY -> zero coplanar Z-fighting on X=-11.70 or Y=-46.40!
+            float riser20H = RiserHeight - 0.004f;
             EnsureBox(group, "NWStair_F2_Riser_20",
-                new Vector3(FlightsEastX + 0.02f, UpperLandingY - RiserHeight * 0.5f, f2CenterZ), Quaternion.identity,
-                new Vector3(0.04f, RiserHeight, FlightMasonryWidth), mats.ColumnConcrete, keepCollider: false);
+                new Vector3(FlightsEastX - 0.008f, UpperLandingY - 0.004f - riser20H * 0.5f, f2CenterZ), Quaternion.identity,
+                new Vector3(0.016f, riser20H, Flight2MasonryWidth - 0.008f), mats.ColumnConcrete, keepCollider: false);
 
-            // Smooth poured-concrete sloped soffit underside of Flight 2 (clean continuous slab flush with step undersides)
-            PlaceSlopedRampBox(group, "NWStair_F2_SoffitSlab",
-                startPoint: new Vector3(MidLandingEastX, IntermediateLandingY - 0.02f, f2CenterZ),
-                endPoint: new Vector3(FlightsEastX, UpperLandingY - 0.18f, f2CenterZ),
-                widthZ: FlightMasonryWidth + 0.01f,
-                normalThickness: 0.19f,
-                mat: mats.ColumnConcrete,
-                keepCollider: false,
-                visibleRenderer: true);
+            // Upper landing-edge nosing strip matching steps 1..9 seamlessly
+            EnsureBox(group, "NWStair_F2_Nosing_20",
+                new Vector3(FlightsEastX + 0.006f, UpperLandingY - 0.008f, f2CenterZ), Quaternion.identity,
+                new Vector3(0.036f, 0.024f, Flight2MasonryWidth - 0.008f), mats.ColumnConcrete, keepCollider: false);
+
+            // Smooth poured-concrete sloped soffit underside of Flight 2 as a vertical-ended extruded prism
+            // (eliminates the tilted-end 10cm notch at MidLanding_Slab & matches extruded parapet undersides exactly!)
+            float midX = (MidLandingEastX + FlightsEastX) * 0.5f;
+            float halfRun = (FlightsEastX - MidLandingEastX) * 0.5f;
+            Mesh f2SoffitMesh = EnsureExtrudedPrismMeshAsset(
+                F2SoffitMeshPath,
+                new[]
+                {
+                    new Vector2(-halfRun, 1.58f), // world Y = -48.42 (flush with MidLanding_Slab soffit & F2 parapets)
+                    new Vector2( halfRun, 3.20f), // world Y = -46.80 (flush with F2 parapets)
+                    new Vector2( halfRun, 3.42f), // world Y = -46.58 (tucked under Step 9 / UpperLanding)
+                    new Vector2(-halfRun, 1.80f)  // world Y = -48.20 (flush with MidLanding top)
+                },
+                Flight2MasonryWidth - 0.008f);
+            EnsureExtrudedPrismObject(group, "NWStair_F2_SoffitSlab",
+                new Vector3(midX, LowerFloorY, f2CenterZ),
+                f2SoffitMesh, mats.ColumnConcrete, keepCollider: false);
 
             // Continuous concealed stair-support collider tangent to all 10 upper step nosings (32.735 deg)
             PlaceSlopedRampBox(group, "NWStair_F2_RampCollider",
                 startPoint: new Vector3(MidLandingEastX - TreadDepth, IntermediateLandingY, f2CenterZ),
                 endPoint: new Vector3(FlightsEastX, UpperLandingY, f2CenterZ),
-                widthZ: FlightMasonryWidth,
+                widthZ: Flight2MasonryWidth,
                 normalThickness: StairWaistThickness,
                 mat: mats.FloorConcrete,
                 keepCollider: true,
@@ -375,106 +425,213 @@ namespace MyVirtualCommunity.Editor
 
         private static void BuildGuardrailsAndHandrails(Transform group, StairMaterials mats)
         {
-            // 1. Center Concrete Stairwell Spine / Parapet Wall between Flight 1 & Flight 2 (Z = 31.92)
-            //    Terminated cleanly into vertical concrete newel posts so zero slanted overhang pokes onto landings.
-            PlaceSlopedRampBox(group, "NWStair_CenterParapet_Flight1",
-                startPoint: new Vector3(FlightsEastX - 0.06f, LowerFloorY + ParapetHeight + 0.14f, CenterParapetZ),
-                endPoint: new Vector3(MidLandingEastX + 0.06f, IntermediateLandingY + ParapetHeight - 0.04f, CenterParapetZ),
-                widthZ: CenterParapetThickness,
-                normalThickness: 0.96f,
-                mat: mats.ColumnConcrete,
-                keepCollider: true,
-                visibleRenderer: true);
+            // Clear any obsolete guardrail/handrail children cleanly so re-migration stays 100% deterministic & idempotent
+            for (int i = group.childCount - 1; i >= 0; i--)
+            {
+                UnityEngine.Object.DestroyImmediate(group.GetChild(i).gameObject);
+            }
 
-            // Lower Flight 1 vertical concrete start newel at X = -11.74, Z = 31.92 (anchors bottom of Flight 1 cleanly on LowerFloorY)
+            float midX = (MidLandingEastX + FlightsEastX) * 0.5f; // -12.96f
+            float halfRun = (FlightsEastX - MidLandingEastX) * 0.5f; // 1.26f
+            // Exact intersection of F1 parapet top line y1_top(x) and F2 soffit underside line y2_bot(x)
+            const float xCrossLocal = -0.324f; // world X = -13.284f
+            const float yCrossLocal = 2.1816f; // world Y = -47.8184f
+            const float ySoffitW = 1.58f;      // world Y = -48.42f
+            const float ySoffitE = 3.20f;      // world Y = -46.80f
+
+            // 1. Solid monolithic Center Concrete Spine Wall for Flight 1 (closed all the way down to LowerFloorY!)
+            //    Eliminates the incomplete gap under the lower flight AND stops strictly along F2's soffit underside
+            //    so zero coplanar overlap/Z-fighting occurs with NWStair_CenterParapet_Flight2!
+            Mesh centerSpineF1Mesh = EnsureExtrudedPrismMeshAsset(
+                CenterSpineF1MeshPath,
+                new[]
+                {
+                    new Vector2(-halfRun, 0.00f),
+                    new Vector2( halfRun, 0.00f),
+                    new Vector2( halfRun, ParapetHeight),
+                    new Vector2(xCrossLocal, yCrossLocal),
+                    new Vector2(-halfRun, ySoffitW)
+                },
+                CenterParapetThickness);
+            EnsureExtrudedPrismObject(group, "NWStair_CenterParapet_Flight1",
+                new Vector3(midX, LowerFloorY, CenterParapetZ),
+                centerSpineF1Mesh, mats.ColumnConcrete, keepCollider: true);
+
+            // Proud baseboard skirt along the South face of the Flight 1 Center Spine Wall (joins MidLanding_UnderWall baseboard)
+            EnsureBox(group, "NWStair_CenterSpine_F1_Baseboard",
+                new Vector3(midX + 0.004f, LowerFloorY + 0.061f, CenterParapetZ - CenterParapetThickness * 0.5f - 0.011f),
+                Quaternion.identity,
+                new Vector3(FlightHorizontalRun - 0.012f, 0.12f, 0.022f), mats.BaseboardConcrete, keepCollider: false);
+
+            // 2. Extruded concrete Center Parapet Wall for Flight 2 (clean vertical ends meeting West & UpperEast newels)
+            Vector2[] f2ParapetProfile =
+            {
+                new Vector2(-halfRun, ySoffitW),
+                new Vector2( halfRun, ySoffitE),
+                new Vector2( halfRun, TotalVerticalRise + ParapetHeight),
+                new Vector2(-halfRun, (IntermediateLandingY - LowerFloorY) + ParapetHeight)
+            };
+            Mesh centerParapetF2Mesh = EnsureExtrudedPrismMeshAsset(
+                CenterParapetF2MeshPath, f2ParapetProfile, CenterParapetThickness);
+            EnsureExtrudedPrismObject(group, "NWStair_CenterParapet_Flight2",
+                new Vector3(midX, LowerFloorY, CenterParapetZ),
+                centerParapetF2Mesh, mats.ColumnConcrete, keepCollider: true);
+
+            // 3. Extruded concrete South Parapet Wall along Flight 2 (Z = 29.97, clean vertical ends, zero overhang)
+            Mesh southParapetF2Mesh = EnsureExtrudedPrismMeshAsset(
+                SouthParapetF2MeshPath, f2ParapetProfile, SouthParapetThickness);
+            EnsureExtrudedPrismObject(group, "NWStair_SouthParapet_Flight2",
+                new Vector3(midX, LowerFloorY, SouthParapetZ),
+                southParapetF2Mesh, mats.ColumnConcrete, keepCollider: true);
+
+            // 4. Vertical concrete newel posts cleanly abutting (never overlapping!) the extruded parapets
+            //    Flight 1 East start newel (flush widthZ = CenterParapetThickness so wall handrail flanges sit flush)
             EnsureBox(group, "NWStair_CenterNewel_Flight1Start",
-                new Vector3(FlightsEastX - 0.04f, LowerFloorY + 0.58f, CenterParapetZ), Quaternion.identity,
-                new Vector3(0.22f, 1.16f, CenterParapetThickness + 0.02f), mats.ColumnConcrete, keepCollider: true);
+                new Vector3(FlightsEastX + 0.11f, LowerFloorY + ParapetHeight * 0.5f, CenterParapetZ), Quaternion.identity,
+                new Vector3(0.22f, ParapetHeight, CenterParapetThickness), mats.ColumnConcrete, keepCollider: true);
+            EnsureBox(group, "NWStair_CenterNewel_Flight1Start_Cap",
+                new Vector3(FlightsEastX + 0.11f, LowerFloorY + ParapetHeight + 0.018f, CenterParapetZ), Quaternion.identity,
+                new Vector3(0.25f, 0.036f, CenterParapetThickness + 0.04f), mats.BaseboardConcrete, keepCollider: false);
 
-            PlaceSlopedRampBox(group, "NWStair_CenterParapet_Flight2",
-                startPoint: new Vector3(MidLandingEastX + 0.04f, IntermediateLandingY + ParapetHeight + 0.04f, CenterParapetZ),
-                endPoint: new Vector3(FlightsEastX - 0.08f, UpperLandingY + ParapetHeight - 0.05f, CenterParapetZ),
-                widthZ: CenterParapetThickness,
-                normalThickness: 0.98f,
-                mat: mats.ColumnConcrete,
-                keepCollider: true,
-                visibleRenderer: true);
-
-            // Concrete center newel pillars at West turn (MidLanding) and East Upper Landing arrival
+            //    MidLanding West center newel (flush widthZ = CenterParapetThickness -> seamless concrete spine)
             EnsureBox(group, "NWStair_CenterNewel_West",
-                new Vector3(MidLandingEastX, IntermediateLandingY + ParapetHeight * 0.5f, CenterParapetZ), Quaternion.identity,
-                new Vector3(0.24f, ParapetHeight, CenterParapetThickness + 0.04f), mats.ColumnConcrete, keepCollider: true);
+                new Vector3(MidLandingEastX - 0.11f, IntermediateLandingY + ParapetHeight * 0.5f, CenterParapetZ), Quaternion.identity,
+                new Vector3(0.22f, ParapetHeight, CenterParapetThickness), mats.ColumnConcrete, keepCollider: true);
+
+            //    MidLanding West South corner newel (X in [-14.40, -14.22], Y in [-48.20, -47.15], Z = 29.97)
+            EnsureBox(group, "NWStair_SouthNewel_MidWest",
+                new Vector3(MidLandingEastX - 0.09f, IntermediateLandingY + ParapetHeight * 0.5f, SouthParapetZ), Quaternion.identity,
+                new Vector3(0.18f, ParapetHeight, SouthParapetThickness), mats.ColumnConcrete, keepCollider: true);
+
+            //    Upper Landing East arrival newels (X in [-11.70, -11.50], Y in [-46.40, -45.35])
             EnsureBox(group, "NWStair_CenterNewel_UpperEast",
-                new Vector3(FlightsEastX - 0.08f, UpperLandingY + ParapetHeight * 0.5f, CenterParapetZ), Quaternion.identity,
-                new Vector3(0.20f, ParapetHeight, CenterParapetThickness + 0.04f), mats.ColumnConcrete, keepCollider: true);
-
-            // 2. South Sloped Concrete Parapet Wall along Flight 2 (Z = 29.97) — prevents any fall off South edge
-            PlaceSlopedRampBox(group, "NWStair_SouthParapet_Flight2",
-                startPoint: new Vector3(MidLandingEastX + 0.04f, IntermediateLandingY + ParapetHeight + 0.04f, SouthParapetZ),
-                endPoint: new Vector3(FlightsEastX - 0.08f, UpperLandingY + ParapetHeight - 0.05f, SouthParapetZ),
-                widthZ: SouthParapetThickness,
-                normalThickness: 0.98f,
-                mat: mats.ColumnConcrete,
-                keepCollider: true,
-                visibleRenderer: true);
+                new Vector3(FlightsEastX + 0.10f, UpperLandingY + ParapetHeight * 0.5f, CenterParapetZ), Quaternion.identity,
+                new Vector3(0.20f, ParapetHeight, CenterParapetThickness), mats.ColumnConcrete, keepCollider: true);
             EnsureBox(group, "NWStair_SouthNewel_UpperEast",
-                new Vector3(FlightsEastX - 0.08f, UpperLandingY + ParapetHeight * 0.5f, SouthParapetZ), Quaternion.identity,
-                new Vector3(0.20f, ParapetHeight, SouthParapetThickness + 0.04f), mats.ColumnConcrete, keepCollider: true);
+                new Vector3(FlightsEastX + 0.10f, UpperLandingY + ParapetHeight * 0.5f, SouthParapetZ), Quaternion.identity,
+                new Vector3(0.20f, ParapetHeight, SouthParapetThickness), mats.ColumnConcrete, keepCollider: true);
 
-            // 3. Intermediate Landing East Edge Guard Parapet south of Flight 2 (X = -14.22, Z in [28.91, 30.06])
+            // 5. Intermediate & Upper Landing Guard Parapets trimmed cleanly between newels & outer walls (ZERO overlap!)
+            float southGuardMinZ = ClearMinZ + 0.004f;
+            float southGuardMaxZ = SouthParapetZ - SouthParapetThickness * 0.5f; // 29.89f
+            float southGuardLenZ = southGuardMaxZ - southGuardMinZ;
+            float southGuardCenterZ = (southGuardMinZ + southGuardMaxZ) * 0.5f;
+
             EnsureBox(group, "NWStair_MidLanding_SouthGuardParapet",
-                new Vector3(MidLandingEastX - 0.08f, IntermediateLandingY + ParapetHeight * 0.5f, 29.485f), Quaternion.identity,
-                new Vector3(0.16f, ParapetHeight, 1.15f), mats.ColumnConcrete, keepCollider: true);
+                new Vector3(MidLandingEastX - 0.09f, IntermediateLandingY + ParapetHeight * 0.5f, southGuardCenterZ), Quaternion.identity,
+                new Vector3(0.16f, ParapetHeight, southGuardLenZ), mats.ColumnConcrete, keepCollider: true);
 
-            // 4. Upper Landing West Edge Guard Parapets (X = -11.78, Y in [-46.40, -45.35])
-            //    Leaves ONLY Flight 2 entrance (Z in [30.06, 31.82]) open.
+            float upperNorthMinZ = CenterParapetZ + CenterParapetThickness * 0.5f; // 32.01f
+            float upperNorthMaxZ = ClearMaxZ - 0.004f;
+            float upperNorthLenZ = upperNorthMaxZ - upperNorthMinZ;
+            float upperNorthCenterZ = (upperNorthMinZ + upperNorthMaxZ) * 0.5f;
+
             EnsureBox(group, "NWStair_UpperLanding_NorthGuardParapet",
-                new Vector3(FlightsEastX - 0.08f, UpperLandingY + ParapetHeight * 0.5f, 32.845f), Quaternion.identity,
-                new Vector3(0.16f, ParapetHeight, 2.05f), mats.ColumnConcrete, keepCollider: true);
+                new Vector3(FlightsEastX + 0.10f, UpperLandingY + ParapetHeight * 0.5f, upperNorthCenterZ), Quaternion.identity,
+                new Vector3(0.16f, ParapetHeight, upperNorthLenZ), mats.ColumnConcrete, keepCollider: true);
             EnsureBox(group, "NWStair_UpperLanding_SouthGuardParapet",
-                new Vector3(FlightsEastX - 0.08f, UpperLandingY + ParapetHeight * 0.5f, 29.485f), Quaternion.identity,
-                new Vector3(0.16f, ParapetHeight, 1.15f), mats.ColumnConcrete, keepCollider: true);
+                new Vector3(FlightsEastX + 0.10f, UpperLandingY + ParapetHeight * 0.5f, southGuardCenterZ), Quaternion.identity,
+                new Vector3(0.16f, ParapetHeight, southGuardLenZ), mats.ColumnConcrete, keepCollider: true);
 
-            // 5. Restrained Continuous Dark-Steel Handrails (non-colliding visuals, hotel IndustrialMetal)
-            //    Flight 1 North wall rail (Z = 33.78) & Center parapet rail (Z = 32.04)
-            PlaceHandrailSpan(group, "NWStair_Handrail_F1_NorthWall",
-                new Vector3(FlightsEastX + 0.10f, LowerFloorY + 0.94f, Flight1MaxZ - 0.02f),
-                new Vector3(MidLandingEastX - 0.06f, IntermediateLandingY + 0.94f, Flight1MaxZ - 0.02f),
-                mats.IndustrialMetal);
-            PlaceHandrailSpan(group, "NWStair_Handrail_F1_CenterSide",
-                new Vector3(FlightsEastX + 0.10f, LowerFloorY + 1.07f, CenterParapetZ),
-                new Vector3(MidLandingEastX, IntermediateLandingY + 1.07f, CenterParapetZ),
-                mats.IndustrialMetal);
+            // 6. Real Cylindrical Dark-Steel Handrails with Wall Brackets, End Returns & Stanchion Posts (ZERO floating!)
+            Mesh pipeMesh = AssetDatabase.LoadAssetAtPath<Mesh>(BackroomsLevel1Builder.PipeCylinderMeshPath);
 
-            //    Intermediate landing West wall rail & South guard cap rail
-            PlaceHandrailSpan(group, "NWStair_Handrail_MidLanding_WestWall",
-                new Vector3(ClearMinX + 0.07f, IntermediateLandingY + 0.94f, Flight2MinZ + 0.08f),
-                new Vector3(ClearMinX + 0.07f, IntermediateLandingY + 0.94f, Flight1MaxZ - 0.08f),
-                mats.IndustrialMetal);
-            PlaceHandrailSpan(group, "NWStair_Handrail_MidLanding_SouthCap",
-                new Vector3(MidLandingEastX - 0.08f, IntermediateLandingY + ParapetHeight + 0.025f, ClearMinZ + 0.04f),
-                new Vector3(MidLandingEastX - 0.08f, IntermediateLandingY + ParapetHeight + 0.025f, Flight2MinZ),
-                mats.IndustrialMetal);
+            //    6a. Flight 1 North Wall handrail (Z = 33.795, wall face Z = 33.87, 3 intermediate L-brackets + 2 wall returns)
+            const float wallStandOff = 0.075f;
+            const float f1RailHeight = 0.92f;
+            PlaceWallMountedHandrail(group, "NWStair_Handrail_F1_NorthWall",
+                new Vector3(FlightsEastX + 0.06f, LowerFloorY + f1RailHeight, ClearMaxZ - wallStandOff),
+                new Vector3(MidLandingEastX - 0.06f, IntermediateLandingY + f1RailHeight, ClearMaxZ - wallStandOff),
+                wallNormal: Vector3.back,
+                wallOffsetDist: wallStandOff,
+                pipeMesh: pipeMesh,
+                metalMat: mats.IndustrialMetal,
+                intermediateBrackets: 3);
 
-            //    Flight 2 Center parapet cap rail & South parapet cap rail
-            PlaceHandrailSpan(group, "NWStair_Handrail_F2_CenterCap",
-                new Vector3(MidLandingEastX - 0.10f, IntermediateLandingY + ParapetHeight + 0.025f, CenterParapetZ),
-                new Vector3(FlightsEastX, UpperLandingY + ParapetHeight + 0.025f, CenterParapetZ),
-                mats.IndustrialMetal);
-            PlaceHandrailSpan(group, "NWStair_Handrail_F2_SouthCap",
-                new Vector3(MidLandingEastX - 0.10f, IntermediateLandingY + ParapetHeight + 0.025f, SouthParapetZ),
-                new Vector3(FlightsEastX, UpperLandingY + ParapetHeight + 0.025f, SouthParapetZ),
-                mats.IndustrialMetal);
+            //    6b. Flight 1 Center Spine Wall handrail (mounted cleanly on the North face of the Center Spine wall
+            //        at Z = 32.085, anchored to CenterNewel_Flight1Start, CenterSpineF1 & CenterNewel_West — zero clipping!)
+            float centerNorthWallZ = CenterParapetZ + CenterParapetThickness * 0.5f; // 32.01f
+            PlaceWallMountedHandrail(group, "NWStair_Handrail_F1_CenterSide",
+                new Vector3(FlightsEastX + 0.06f, LowerFloorY + f1RailHeight, centerNorthWallZ + wallStandOff),
+                new Vector3(MidLandingEastX - 0.06f, IntermediateLandingY + f1RailHeight, centerNorthWallZ + wallStandOff),
+                wallNormal: Vector3.forward,
+                wallOffsetDist: wallStandOff,
+                pipeMesh: pipeMesh,
+                metalMat: mats.IndustrialMetal,
+                intermediateBrackets: 3);
 
-            //    Upper landing North & South parapet cap rails
-            PlaceHandrailSpan(group, "NWStair_Handrail_UpperLanding_NorthCap",
-                new Vector3(FlightsEastX - 0.08f, UpperLandingY + ParapetHeight + 0.025f, Flight2MaxZ),
-                new Vector3(FlightsEastX - 0.08f, UpperLandingY + ParapetHeight + 0.025f, ClearMaxZ - 0.04f),
-                mats.IndustrialMetal);
-            PlaceHandrailSpan(group, "NWStair_Handrail_UpperLanding_SouthCap",
-                new Vector3(FlightsEastX - 0.08f, UpperLandingY + ParapetHeight + 0.025f, ClearMinZ + 0.04f),
-                new Vector3(FlightsEastX - 0.08f, UpperLandingY + ParapetHeight + 0.025f, Flight2MinZ),
-                mats.IndustrialMetal);
+            //    6c. Intermediate Landing West Wall handrail (X = -15.795, wall face X = -15.87, 3 brackets + 2 returns)
+            PlaceWallMountedHandrail(group, "NWStair_Handrail_MidLanding_WestWall",
+                new Vector3(ClearMinX + wallStandOff, IntermediateLandingY + f1RailHeight, Flight2MinZ + 0.14f),
+                new Vector3(ClearMinX + wallStandOff, IntermediateLandingY + f1RailHeight, Flight1MaxZ - 0.14f),
+                wallNormal: Vector3.right,
+                wallOffsetDist: wallStandOff,
+                pipeMesh: pipeMesh,
+                metalMat: mats.IndustrialMetal,
+                intermediateBrackets: 3);
+
+            //    6d. Parapet-mounted tubular steel guardrails on vertical stanchion posts + steel base plates (+0.090m above parapet)
+            const float stanchionH = 0.090f;
+            float midCapY = IntermediateLandingY + ParapetHeight + stanchionH;
+            float upperCapY = UpperLandingY + ParapetHeight + stanchionH;
+
+            // Mid-Landing South guard cap rail (returns into South wall at Z = 28.91 -> corner post at SouthNewel_MidWest)
+            PlaceParapetMountedHandrail(group, "NWStair_Handrail_MidLanding_SouthCap",
+                new Vector3(MidLandingEastX - 0.09f, midCapY, ClearMinZ + 0.06f),
+                new Vector3(MidLandingEastX - 0.09f, midCapY, SouthParapetZ),
+                stanchionH, pipeMesh, mats.IndustrialMetal, stanchionCount: 2,
+                wallReturnStart: new Vector3(MidLandingEastX - 0.09f, midCapY, ClearMinZ + 0.005f),
+                wallReturnStartNormal: Vector3.forward);
+
+            // Flight 2 Center parapet cap rail (level stub over West newel -> sloped span -> level stub over UpperEast newel)
+            PlaceTubeSegment(group, "NWStair_Handrail_F2_CenterStubW",
+                new Vector3(MidLandingEastX - 0.11f, midCapY, CenterParapetZ),
+                new Vector3(MidLandingEastX, midCapY, CenterParapetZ),
+                0.040f, pipeMesh, mats.IndustrialMetal);
+            PlaceParapetMountedHandrail(group, "NWStair_Handrail_F2_CenterCap",
+                new Vector3(MidLandingEastX, midCapY, CenterParapetZ),
+                new Vector3(FlightsEastX, upperCapY, CenterParapetZ),
+                stanchionH, pipeMesh, mats.IndustrialMetal, stanchionCount: 3);
+            PlaceTubeSegment(group, "NWStair_Handrail_F2_CenterStubE",
+                new Vector3(FlightsEastX, upperCapY, CenterParapetZ),
+                new Vector3(FlightsEastX + 0.10f, upperCapY, CenterParapetZ),
+                0.040f, pipeMesh, mats.IndustrialMetal);
+            PlaceStanchionPost(group, "NWStair_Handrail_F2_CenterNewelPostW",
+                new Vector3(MidLandingEastX - 0.11f, midCapY, CenterParapetZ), stanchionH, pipeMesh, mats.IndustrialMetal);
+            PlaceStanchionPost(group, "NWStair_Handrail_F2_CenterNewelPostE",
+                new Vector3(FlightsEastX + 0.10f, upperCapY, CenterParapetZ), stanchionH, pipeMesh, mats.IndustrialMetal);
+
+            // Flight 2 South parapet cap rail (level stub over MidWest newel -> sloped span -> level stub over UpperEast newel)
+            PlaceTubeSegment(group, "NWStair_Handrail_F2_SouthStubW",
+                new Vector3(MidLandingEastX - 0.09f, midCapY, SouthParapetZ),
+                new Vector3(MidLandingEastX, midCapY, SouthParapetZ),
+                0.040f, pipeMesh, mats.IndustrialMetal);
+            PlaceParapetMountedHandrail(group, "NWStair_Handrail_F2_SouthCap",
+                new Vector3(MidLandingEastX, midCapY, SouthParapetZ),
+                new Vector3(FlightsEastX, upperCapY, SouthParapetZ),
+                stanchionH, pipeMesh, mats.IndustrialMetal, stanchionCount: 3);
+            PlaceTubeSegment(group, "NWStair_Handrail_F2_SouthStubE",
+                new Vector3(FlightsEastX, upperCapY, SouthParapetZ),
+                new Vector3(FlightsEastX + 0.10f, upperCapY, SouthParapetZ),
+                0.040f, pipeMesh, mats.IndustrialMetal);
+            PlaceStanchionPost(group, "NWStair_Handrail_F2_SouthNewelPostW",
+                new Vector3(MidLandingEastX - 0.09f, midCapY, SouthParapetZ), stanchionH, pipeMesh, mats.IndustrialMetal);
+            PlaceStanchionPost(group, "NWStair_Handrail_F2_SouthNewelPostE",
+                new Vector3(FlightsEastX + 0.10f, upperCapY, SouthParapetZ), stanchionH, pipeMesh, mats.IndustrialMetal);
+
+            // Upper Landing North & South parapet cap rails (joining corner newel posts cleanly + returning into outer walls)
+            PlaceParapetMountedHandrail(group, "NWStair_Handrail_UpperLanding_NorthCap",
+                new Vector3(FlightsEastX + 0.10f, upperCapY, CenterParapetZ),
+                new Vector3(FlightsEastX + 0.10f, upperCapY, ClearMaxZ - 0.06f),
+                stanchionH, pipeMesh, mats.IndustrialMetal, stanchionCount: 3,
+                wallReturnEnd: new Vector3(FlightsEastX + 0.10f, upperCapY, ClearMaxZ - 0.005f),
+                wallReturnEndNormal: Vector3.back);
+            PlaceParapetMountedHandrail(group, "NWStair_Handrail_UpperLanding_SouthCap",
+                new Vector3(FlightsEastX + 0.10f, upperCapY, ClearMinZ + 0.06f),
+                new Vector3(FlightsEastX + 0.10f, upperCapY, SouthParapetZ),
+                stanchionH, pipeMesh, mats.IndustrialMetal, stanchionCount: 2,
+                wallReturnStart: new Vector3(FlightsEastX + 0.10f, upperCapY, ClearMinZ + 0.005f),
+                wallReturnStartNormal: Vector3.forward);
         }
 
         private static void BuildUpperLandingShell(Transform group, StairMaterials mats)
@@ -483,17 +640,18 @@ namespace MyVirtualCommunity.Editor
             float bayCenterZ = (ClearMinZ + ClearMaxZ) * 0.5f;        // 31.390f
             float bayWidthZ = ClearMaxZ - ClearMinZ;                  // 4.960f
 
-            // 1. Walkable concrete Upper Landing floor slab (X in [-11.70, -9.71], Z in [28.91, 33.87], Y_top = -46.40)
+            // 1. Walkable concrete Upper Landing floor slab (X in [-11.70, -9.71], Z in [28.914, 33.866], Y_top = -46.40)
             EnsureBox(group, "NWStair_UpperLanding_FloorSlab",
                 new Vector3(upperCenterX, UpperLandingY - UpperSlabThickness * 0.5f, bayCenterZ), Quaternion.identity,
-                new Vector3(UpperLandingDepth, UpperSlabThickness, bayWidthZ), mats.FloorConcrete, keepCollider: true);
+                new Vector3(UpperLandingDepth, UpperSlabThickness, bayWidthZ - 0.008f), mats.FloorConcrete, keepCollider: true);
 
-            // Concrete expansion-joint detail on upper landing floor
+            // Concrete expansion-joint detail sitting cleanly proud (bottom +1mm, top +5mm -> zero floor Z-fighting)
             EnsureBox(group, "NWStair_UpperLanding_FloorJoint",
-                new Vector3(upperCenterX, UpperLandingY + 0.002f, CenterParapetZ), Quaternion.identity,
+                new Vector3(upperCenterX, UpperLandingY + 0.003f, CenterParapetZ), Quaternion.identity,
                 new Vector3(UpperLandingDepth - 0.08f, 0.004f, 0.025f), mats.BaseboardConcrete, keepCollider: false);
 
-            // 2. Sealed Upper Stairwell & Landing Perimeter Walls (extending seamlessly from Y = -47.15 to -43.55, height 3.60m)
+            // 2. Sealed Upper Stairwell & Landing Perimeter Walls (Y = -47.15..-43.55, height 3.60m)
+            //    Trimmed strictly without corner overlap so zero vertical corner Z-fighting occurs.
             float wallBotY = BackroomsLevel1Builder.CeilingY;         // -47.15f
             float wallH = UpperCeilingSoffitY - wallBotY;             // 3.60f
             float wallMidY = wallBotY + wallH * 0.5f;                 // -45.35f
@@ -504,29 +662,33 @@ namespace MyVirtualCommunity.Editor
                                         group.parent.parent != null &&
                                         group.parent.parent.Find(BackroomsLevel1Builder.NorthUpperGalleryRootName) != null;
 
+            // West wall spans strictly between South wall inner face (28.91) and North wall inner face (33.87)
             EnsureBox(group, "NWStair_UpperShell_WallWest",
-                new Vector3(EnvelopeMinX, wallMidY, 31.40f), Quaternion.identity,
-                new Vector3(0.26f, wallH, 5.46f), mats.WallConcrete, keepCollider: true);
+                new Vector3(EnvelopeMinX, wallMidY, bayCenterZ), Quaternion.identity,
+                new Vector3(0.26f, wallH, bayWidthZ), mats.WallConcrete, keepCollider: true);
             EnsureBox(group, "NWStair_UpperShell_WallEast",
                 new Vector3(EnvelopeMaxX, wallMidY, hasNorthUpperGallery ? NorthUpperGalleryBuilder.TrimmedEastWallSouthCenterZ : 31.40f), Quaternion.identity,
                 new Vector3(0.22f, wallH, hasNorthUpperGallery ? NorthUpperGalleryBuilder.TrimmedEastWallSouthLengthZ : 5.46f), mats.WallConcrete, keepCollider: true);
+            // North & South walls span from West outer face (-16.13) to East inner face (-9.71) -> zero overlap at all 4 corners!
+            float nsWallLenX = ClearMaxX - (EnvelopeMinX - 0.13f); // 6.42f
+            float nsWallCenterX = (EnvelopeMinX - 0.13f + ClearMaxX) * 0.5f; // -12.92f
             EnsureBox(group, "NWStair_UpperShell_WallNorth",
-                new Vector3(-12.80f, wallMidY, EnvelopeMaxZ), Quaternion.identity,
-                new Vector3(6.66f, wallH, 0.26f), mats.WallConcrete, keepCollider: true);
+                new Vector3(nsWallCenterX, wallMidY, EnvelopeMaxZ), Quaternion.identity,
+                new Vector3(nsWallLenX, wallH, 0.26f), mats.WallConcrete, keepCollider: true);
             EnsureBox(group, "NWStair_UpperShell_WallSouth",
-                new Vector3(-12.80f, wallMidY, EnvelopeMinZ), Quaternion.identity,
-                new Vector3(6.66f, wallH, 0.22f), mats.WallConcrete, keepCollider: true);
+                new Vector3(nsWallCenterX, wallMidY, EnvelopeMinZ), Quaternion.identity,
+                new Vector3(nsWallLenX, wallH, 0.22f), mats.WallConcrete, keepCollider: true);
 
-            // Upper landing concrete baseboards (non-colliding)
+            // Upper landing concrete baseboards trimmed cleanly clear of East/North/South corner overlap
             EnsureBox(group, "NWStair_UpperShell_BaseboardEast",
-                new Vector3(ClearMaxX - 0.01f, UpperLandingY + 0.06f, hasNorthUpperGallery ? NorthUpperGalleryBuilder.TrimmedEastBaseboardSouthCenterZ : bayCenterZ), Quaternion.identity,
-                new Vector3(0.03f, 0.12f, hasNorthUpperGallery ? NorthUpperGalleryBuilder.TrimmedEastBaseboardSouthLengthZ : bayWidthZ), mats.BaseboardConcrete, keepCollider: false);
+                new Vector3(ClearMaxX - 0.015f, UpperLandingY + 0.061f, hasNorthUpperGallery ? NorthUpperGalleryBuilder.TrimmedEastBaseboardSouthCenterZ : bayCenterZ), Quaternion.identity,
+                new Vector3(0.03f, 0.12f, hasNorthUpperGallery ? NorthUpperGalleryBuilder.TrimmedEastBaseboardSouthLengthZ : bayWidthZ - 0.06f), mats.BaseboardConcrete, keepCollider: false);
             EnsureBox(group, "NWStair_UpperShell_BaseboardNorth",
-                new Vector3(upperCenterX, UpperLandingY + 0.06f, ClearMaxZ - 0.01f), Quaternion.identity,
-                new Vector3(UpperLandingDepth, 0.12f, 0.03f), mats.BaseboardConcrete, keepCollider: false);
+                new Vector3(upperCenterX - 0.016f, UpperLandingY + 0.061f, ClearMaxZ - 0.015f), Quaternion.identity,
+                new Vector3(UpperLandingDepth - 0.036f, 0.12f, 0.03f), mats.BaseboardConcrete, keepCollider: false);
             EnsureBox(group, "NWStair_UpperShell_BaseboardSouth",
-                new Vector3(upperCenterX, UpperLandingY + 0.06f, ClearMinZ + 0.01f), Quaternion.identity,
-                new Vector3(UpperLandingDepth, 0.12f, 0.03f), mats.BaseboardConcrete, keepCollider: false);
+                new Vector3(upperCenterX - 0.016f, UpperLandingY + 0.061f, ClearMinZ + 0.015f), Quaternion.identity,
+                new Vector3(UpperLandingDepth - 0.036f, 0.12f, 0.03f), mats.BaseboardConcrete, keepCollider: false);
 
             // 3. Solid Sealed Upper Ceiling Slab (Y in [-43.55, -43.35], 2.85m clear height above UpperLandingY)
             EnsureBox(group, "NWStair_UpperShell_CeilingSlab",
@@ -535,28 +697,28 @@ namespace MyVirtualCommunity.Editor
 
             // Overhead raw-concrete transfer beam separating stairwell shaft from upper landing bay
             EnsureBox(group, "NWStair_UpperShell_CeilingBeam",
-                new Vector3(FlightsEastX, UpperCeilingSoffitY - 0.14f, bayCenterZ), Quaternion.identity,
-                new Vector3(0.26f, 0.28f, bayWidthZ), mats.ColumnConcrete, keepCollider: false);
+                new Vector3(FlightsEastX, UpperCeilingSoffitY - 0.141f, bayCenterZ), Quaternion.identity,
+                new Vector3(0.26f, 0.28f, bayWidthZ - 0.008f), mats.ColumnConcrete, keepCollider: false);
 
-            // 4. Unfinished Sealed Continuation Architecture (non-colliding concrete frames backed by 100% solid walls)
-            //    East wall sealed future-corridor recess frame (X = -9.74, Z in [30.20, 32.40])
+            // 4. Unfinished Sealed Continuation Architecture (non-colliding concrete frames, jambs trimmed strictly
+            //    beneath header bottom at +2.24m so zero corner Z-fighting occurs while keeping 2.04m x 2.24m clear opening)
             EnsureBox(group, "NWStair_UpperShell_SealedEastFrameS",
-                new Vector3(ClearMaxX - 0.035f, UpperLandingY + 1.18f, 30.20f), Quaternion.identity,
-                new Vector3(0.07f, 2.36f, 0.16f), mats.ColumnConcrete, keepCollider: false);
+                new Vector3(ClearMaxX - 0.035f, UpperLandingY + 1.12f, 30.20f), Quaternion.identity,
+                new Vector3(0.07f, 2.24f, 0.16f), mats.ColumnConcrete, keepCollider: false);
             EnsureBox(group, "NWStair_UpperShell_SealedEastFrameN",
-                new Vector3(ClearMaxX - 0.035f, UpperLandingY + 1.18f, 32.40f), Quaternion.identity,
-                new Vector3(0.07f, 2.36f, 0.16f), mats.ColumnConcrete, keepCollider: false);
+                new Vector3(ClearMaxX - 0.035f, UpperLandingY + 1.12f, 32.40f), Quaternion.identity,
+                new Vector3(0.07f, 2.24f, 0.16f), mats.ColumnConcrete, keepCollider: false);
             EnsureBox(group, "NWStair_UpperShell_SealedEastFrameTop",
                 new Vector3(ClearMaxX - 0.035f, UpperLandingY + 2.32f, 31.30f), Quaternion.identity,
                 new Vector3(0.07f, 0.16f, 2.36f), mats.ColumnConcrete, keepCollider: false);
 
-            //    North wall sealed continuation relief frame aligned over NorthWing_FutureAnchor_NorthFrame
+            //    North wall sealed continuation relief frame (jambs trimmed cleanly beneath header at +2.24m)
             EnsureBox(group, "NWStair_UpperShell_SealedNorthFrameW",
-                new Vector3(-11.45f, UpperLandingY + 1.18f, ClearMaxZ - 0.035f), Quaternion.identity,
-                new Vector3(0.16f, 2.36f, 0.07f), mats.ColumnConcrete, keepCollider: false);
+                new Vector3(-11.45f, UpperLandingY + 1.12f, ClearMaxZ - 0.035f), Quaternion.identity,
+                new Vector3(0.16f, 2.24f, 0.07f), mats.ColumnConcrete, keepCollider: false);
             EnsureBox(group, "NWStair_UpperShell_SealedNorthFrameE",
-                new Vector3(-9.95f, UpperLandingY + 1.18f, ClearMaxZ - 0.035f), Quaternion.identity,
-                new Vector3(0.16f, 2.36f, 0.07f), mats.ColumnConcrete, keepCollider: false);
+                new Vector3(-9.95f, UpperLandingY + 1.12f, ClearMaxZ - 0.035f), Quaternion.identity,
+                new Vector3(0.16f, 2.24f, 0.07f), mats.ColumnConcrete, keepCollider: false);
             EnsureBox(group, "NWStair_UpperShell_SealedNorthFrameTop",
                 new Vector3(-10.70f, UpperLandingY + 2.32f, ClearMaxZ - 0.035f), Quaternion.identity,
                 new Vector3(1.66f, 0.16f, 0.07f), mats.ColumnConcrete, keepCollider: false);
@@ -625,15 +787,325 @@ namespace MyVirtualCommunity.Editor
             }
         }
 
-        private static void PlaceHandrailSpan(Transform parent, string name, Vector3 a, Vector3 b, Material metalMat)
+        private static Mesh EnsureExtrudedPrismMeshAsset(string assetPath, Vector2[] ccwPolygon, float thicknessZ)
+        {
+            string dir = Path.GetDirectoryName(assetPath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                string fullDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", dir));
+                Directory.CreateDirectory(fullDir);
+            }
+
+            Mesh built = BuildExtrudedPrismMesh(Path.GetFileNameWithoutExtension(assetPath), ccwPolygon, thicknessZ);
+            Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            if (existing != null)
+            {
+                existing.Clear();
+                existing.name = built.name;
+                existing.vertices = built.vertices;
+                existing.normals = built.normals;
+                existing.uv = built.uv;
+                existing.triangles = built.triangles;
+                existing.RecalculateBounds();
+                EditorUtility.SetDirty(existing);
+                UnityEngine.Object.DestroyImmediate(built);
+                return existing;
+            }
+
+            AssetDatabase.CreateAsset(built, assetPath);
+            return built;
+        }
+
+        private static Mesh BuildExtrudedPrismMesh(string meshName, Vector2[] ccwPoly, float thicknessZ)
+        {
+            int n = ccwPoly.Length;
+            float halfZ = thicknessZ * 0.5f;
+            var verts = new System.Collections.Generic.List<Vector3>(n * 6);
+            var norms = new System.Collections.Generic.List<Vector3>(n * 6);
+            var uvs = new System.Collections.Generic.List<Vector2>(n * 6);
+            var tris = new System.Collections.Generic.List<int>((n - 2) * 6 + n * 6);
+
+            // Front face (+Z, outward normal Vector3.forward)
+            int frontStart = verts.Count;
+            for (int i = 0; i < n; i++)
+            {
+                verts.Add(new Vector3(ccwPoly[i].x, ccwPoly[i].y, halfZ));
+                norms.Add(Vector3.forward);
+                uvs.Add(new Vector2(ccwPoly[i].x * 0.5f, ccwPoly[i].y * 0.5f));
+            }
+            for (int i = 1; i < n - 1; i++)
+            {
+                tris.Add(frontStart);
+                tris.Add(frontStart + i);
+                tris.Add(frontStart + i + 1);
+            }
+
+            // Back face (-Z, outward normal Vector3.back)
+            int backStart = verts.Count;
+            for (int i = 0; i < n; i++)
+            {
+                verts.Add(new Vector3(ccwPoly[i].x, ccwPoly[i].y, -halfZ));
+                norms.Add(Vector3.back);
+                uvs.Add(new Vector2(-ccwPoly[i].x * 0.5f, ccwPoly[i].y * 0.5f));
+            }
+            for (int i = 1; i < n - 1; i++)
+            {
+                tris.Add(backStart);
+                tris.Add(backStart + i + 1);
+                tris.Add(backStart + i);
+            }
+
+            // Perimeter side quads (each edge p0 -> p1 with exact outward normal (+dy, -dx, 0))
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 p0 = ccwPoly[i];
+                Vector2 p1 = ccwPoly[(i + 1) % n];
+                Vector2 edge = p1 - p0;
+                float edgeLen = edge.magnitude;
+                Vector3 outN = new Vector3(edge.y, -edge.x, 0f).normalized;
+
+                int q = verts.Count;
+                verts.Add(new Vector3(p0.x, p0.y,  halfZ));
+                verts.Add(new Vector3(p0.x, p0.y, -halfZ));
+                verts.Add(new Vector3(p1.x, p1.y, -halfZ));
+                verts.Add(new Vector3(p1.x, p1.y,  halfZ));
+                for (int k = 0; k < 4; k++) norms.Add(outN);
+                uvs.Add(new Vector2(0f, 0f));
+                uvs.Add(new Vector2(thicknessZ * 0.5f, 0f));
+                uvs.Add(new Vector2(thicknessZ * 0.5f, edgeLen * 0.5f));
+                uvs.Add(new Vector2(0f, edgeLen * 0.5f));
+
+                tris.Add(q);
+                tris.Add(q + 1);
+                tris.Add(q + 2);
+                tris.Add(q);
+                tris.Add(q + 2);
+                tris.Add(q + 3);
+            }
+
+            Mesh m = new Mesh { name = meshName };
+            m.SetVertices(verts);
+            m.SetNormals(norms);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateBounds();
+            return m;
+        }
+
+        private static GameObject EnsureExtrudedPrismObject(
+            Transform parent,
+            string name,
+            Vector3 worldPos,
+            Mesh mesh,
+            Material mat,
+            bool keepCollider)
+        {
+            Transform existing = parent.Find(name);
+            GameObject go;
+            if (existing != null)
+            {
+                go = existing.gameObject;
+            }
+            else
+            {
+                go = new GameObject(name);
+                go.transform.SetParent(parent, false);
+            }
+
+            go.transform.position = worldPos;
+            go.transform.rotation = Quaternion.identity;
+            go.transform.localScale = Vector3.one;
+            go.isStatic = true;
+
+            MeshFilter mf = go.GetComponent<MeshFilter>();
+            if (mf == null) mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+
+            MeshRenderer mr = go.GetComponent<MeshRenderer>();
+            if (mr == null) mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            mr.enabled = true;
+
+            BoxCollider oldBox = go.GetComponent<BoxCollider>();
+            if (oldBox != null) UnityEngine.Object.DestroyImmediate(oldBox);
+
+            MeshCollider mc = go.GetComponent<MeshCollider>();
+            if (keepCollider)
+            {
+                if (mc == null) mc = go.AddComponent<MeshCollider>();
+                mc.sharedMesh = mesh;
+                mc.convex = true;
+                mc.enabled = true;
+                mc.isTrigger = false;
+            }
+            else if (mc != null)
+            {
+                UnityEngine.Object.DestroyImmediate(mc);
+            }
+
+            return go;
+        }
+
+        private static GameObject PlaceTubeSegment(
+            Transform parent,
+            string name,
+            Vector3 a,
+            Vector3 b,
+            float diameter,
+            Mesh pipeMesh,
+            Material metalMat)
         {
             Vector3 delta = b - a;
             float len = delta.magnitude;
-            if (len < 0.01f) return;
+            if (len < 0.005f) return null;
 
             Vector3 mid = (a + b) * 0.5f;
-            Quaternion rot = Quaternion.LookRotation(delta.normalized, Vector3.up);
-            EnsureBox(parent, name, mid, rot, new Vector3(0.042f, 0.042f, len), metalMat, keepCollider: false);
+            if (pipeMesh == null)
+            {
+                Quaternion qBox = Quaternion.LookRotation(delta.normalized, Vector3.up);
+                return EnsureBox(parent, name, mid, qBox, new Vector3(diameter, diameter, len), metalMat, keepCollider: false);
+            }
+
+            Transform existing = parent.Find(name);
+            GameObject go = existing != null ? existing.gameObject : new GameObject(name);
+            if (existing == null) go.transform.SetParent(parent, false);
+
+            go.transform.position = mid;
+            go.transform.rotation = Quaternion.FromToRotation(Vector3.up, delta.normalized);
+            go.transform.localScale = new Vector3(diameter, len, diameter);
+            go.isStatic = true;
+
+            MeshFilter mf = go.GetComponent<MeshFilter>();
+            if (mf == null) mf = go.AddComponent<MeshFilter>();
+            mf.sharedMesh = pipeMesh;
+
+            MeshRenderer mr = go.GetComponent<MeshRenderer>();
+            if (mr == null) mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = metalMat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            mr.enabled = true;
+
+            Collider col = go.GetComponent<Collider>();
+            if (col != null) UnityEngine.Object.DestroyImmediate(col);
+
+            return go;
+        }
+
+        private static void PlaceWallFlangePlate(
+            Transform parent,
+            string name,
+            Vector3 wallContactPos,
+            Vector3 wallNormal,
+            Material metalMat)
+        {
+            Quaternion rot = Quaternion.LookRotation(wallNormal, Vector3.up);
+            EnsureBox(parent, name, wallContactPos + wallNormal * 0.005f, rot,
+                new Vector3(0.072f, 0.072f, 0.010f), metalMat, keepCollider: false);
+        }
+
+        private static void PlaceWallMountedHandrail(
+            Transform parent,
+            string namePrefix,
+            Vector3 a,
+            Vector3 b,
+            Vector3 wallNormal,
+            float wallOffsetDist,
+            Mesh pipeMesh,
+            Material metalMat,
+            int intermediateBrackets)
+        {
+            const float railDiameter = 0.038f;
+            const float bracketDiameter = 0.018f;
+            const float dropY = 0.055f;
+
+            // Main continuous cylindrical handrail bar
+            PlaceTubeSegment(parent, namePrefix, a, b, railDiameter, pipeMesh, metalMat);
+
+            // End 90-degree horizontal wall returns + wall mounting flanges (zero floating ends!)
+            Vector3 wallA = a - wallNormal * wallOffsetDist;
+            Vector3 wallB = b - wallNormal * wallOffsetDist;
+            PlaceTubeSegment(parent, $"{namePrefix}_ReturnA", a, wallA, railDiameter * 0.88f, pipeMesh, metalMat);
+            PlaceWallFlangePlate(parent, $"{namePrefix}_FlangeA", wallA, wallNormal, metalMat);
+            PlaceTubeSegment(parent, $"{namePrefix}_ReturnB", b, wallB, railDiameter * 0.88f, pipeMesh, metalMat);
+            PlaceWallFlangePlate(parent, $"{namePrefix}_FlangeB", wallB, wallNormal, metalMat);
+
+            // Evenly spaced architectural L-brackets (wall flange -> horizontal standoff -> vertical cradle neck)
+            for (int i = 1; i <= intermediateBrackets; i++)
+            {
+                float t = (float)i / (intermediateBrackets + 1);
+                Vector3 railPt = Vector3.Lerp(a, b, t);
+                Vector3 elbowPt = railPt - Vector3.up * dropY;
+                Vector3 wallPt = elbowPt - wallNormal * wallOffsetDist;
+
+                PlaceWallFlangePlate(parent, $"{namePrefix}_BracketFlange_{i:00}", wallPt, wallNormal, metalMat);
+                PlaceTubeSegment(parent, $"{namePrefix}_BracketArm_{i:00}", wallPt, elbowPt, bracketDiameter, pipeMesh, metalMat);
+                PlaceTubeSegment(parent, $"{namePrefix}_BracketNeck_{i:00}", elbowPt, railPt, bracketDiameter, pipeMesh, metalMat);
+            }
+        }
+
+        private static void PlaceStanchionPost(
+            Transform parent,
+            string namePrefix,
+            Vector3 railCenterPos,
+            float stanchionHeight,
+            Mesh pipeMesh,
+            Material metalMat,
+            Quaternion? basePlateRot = null)
+        {
+            Vector3 basePos = railCenterPos - Vector3.up * stanchionHeight;
+            Quaternion plateRot = basePlateRot ?? Quaternion.identity;
+            Vector3 plateUp = plateRot * Vector3.up;
+            PlaceTubeSegment(parent, $"{namePrefix}_Stem", basePos, railCenterPos, 0.022f, pipeMesh, metalMat);
+            EnsureBox(parent, $"{namePrefix}_BasePlate",
+                basePos + plateUp * 0.005f, plateRot,
+                new Vector3(0.072f, 0.010f, 0.072f), metalMat, keepCollider: false);
+        }
+
+        private static void PlaceParapetMountedHandrail(
+            Transform parent,
+            string namePrefix,
+            Vector3 a,
+            Vector3 b,
+            float stanchionHeight,
+            Mesh pipeMesh,
+            Material metalMat,
+            int stanchionCount,
+            Vector3? wallReturnStart = null,
+            Vector3? wallReturnStartNormal = null,
+            Vector3? wallReturnEnd = null,
+            Vector3? wallReturnEndNormal = null)
+        {
+            const float railDiameter = 0.040f;
+            PlaceTubeSegment(parent, namePrefix, a, b, railDiameter, pipeMesh, metalMat);
+
+            if (wallReturnStart.HasValue && wallReturnStartNormal.HasValue)
+            {
+                PlaceTubeSegment(parent, $"{namePrefix}_WallReturnStart", a, wallReturnStart.Value, railDiameter * 0.88f, pipeMesh, metalMat);
+                PlaceWallFlangePlate(parent, $"{namePrefix}_WallFlangeStart", wallReturnStart.Value, wallReturnStartNormal.Value, metalMat);
+            }
+            if (wallReturnEnd.HasValue && wallReturnEndNormal.HasValue)
+            {
+                PlaceTubeSegment(parent, $"{namePrefix}_WallReturnEnd", b, wallReturnEnd.Value, railDiameter * 0.88f, pipeMesh, metalMat);
+                PlaceWallFlangePlate(parent, $"{namePrefix}_WallFlangeEnd", wallReturnEnd.Value, wallReturnEndNormal.Value, metalMat);
+            }
+
+            Vector3 spanDelta = b - a;
+            Quaternion plateRot = Quaternion.identity;
+            if (Mathf.Abs(spanDelta.y) > 0.01f && Mathf.Abs(spanDelta.x) > 0.01f)
+            {
+                float slopeDeg = Mathf.Atan2(spanDelta.y, spanDelta.x) * Mathf.Rad2Deg;
+                plateRot = Quaternion.Euler(0f, 0f, slopeDeg);
+            }
+
+            for (int i = 0; i < stanchionCount; i++)
+            {
+                float t = stanchionCount == 1 ? 0.5f : Mathf.Lerp(0.16f, 0.84f, (float)i / (stanchionCount - 1));
+                Vector3 pt = Vector3.Lerp(a, b, t);
+                PlaceStanchionPost(parent, $"{namePrefix}_Post_{i + 1:00}", pt, stanchionHeight, pipeMesh, metalMat, plateRot);
+            }
         }
 
         private static Transform EnsureSubgroup(Transform parent, string name)

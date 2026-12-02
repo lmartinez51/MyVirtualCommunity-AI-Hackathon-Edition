@@ -2338,10 +2338,18 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(-9.64f, BaseY + 1.15f, 28.8f), Quaternion.identity,
                 new Vector3(0.055f, 2.30f, 0.30f), mats.IndustrialMetal, keepCollider: false);
 
-            // Sealed Future North Expansion Anchor (Z = +34.0 inside NW Landing, X = -14.2..-11.4)
-            EnsureHotelBox(housekeeping, "NorthWing_FutureAnchor_NorthFrameW", new Vector3(-14.2f, BaseY + 1.25f, 33.84f), Quaternion.identity, new Vector3(0.18f, 2.50f, 0.08f), mats.ColumnConcrete, keepCollider: false);
-            EnsureHotelBox(housekeeping, "NorthWing_FutureAnchor_NorthFrameE", new Vector3(-11.4f, BaseY + 1.25f, 33.84f), Quaternion.identity, new Vector3(0.18f, 2.50f, 0.08f), mats.ColumnConcrete, keepCollider: false);
-            EnsureHotelBox(housekeeping, "NorthWing_FutureAnchor_NorthFrameTop", new Vector3(-12.8f, BaseY + 2.46f, 33.84f), Quaternion.identity, new Vector3(2.98f, 0.18f, 0.08f), mats.ColumnConcrete, keepCollider: false);
+            // Retired per user review (2026-12-01): old NW FutureAnchor_NorthFrameW/E/Top intersected
+            // Flight 1 of the Northwest Service Staircase and caused wall Z-fighting — ensure removed.
+            foreach (string retiredNorthFrame in new[]
+            {
+                "NorthWing_FutureAnchor_NorthFrameW",
+                "NorthWing_FutureAnchor_NorthFrameE",
+                "NorthWing_FutureAnchor_NorthFrameTop"
+            })
+            {
+                Transform staleFrame = housekeeping.Find(retiredNorthFrame);
+                if (staleFrame != null) UnityEngine.Object.DestroyImmediate(staleFrame.gameObject);
+            }
 
             // Sealed Future West Expansion Anchor (X = -16.0 inside Utility Room, Z = +19.4..+22.0)
             EnsureHotelBox(housekeeping, "NorthWing_FutureAnchor_WestFrameS", new Vector3(-15.84f, BaseY + 1.25f, 19.4f), Quaternion.identity, new Vector3(0.08f, 2.50f, 0.18f), mats.ColumnConcrete, keepCollider: false);
