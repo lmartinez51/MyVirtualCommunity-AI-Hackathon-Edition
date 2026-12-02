@@ -72,7 +72,7 @@ Reproduces the historic downtown binational corridor of **Avenida Benito Juárez
 
 ## 5. Layer D — Remanencia — Nivel 0: Hotel de las Palomas *(Legacy Scene `BackroomsLevel1Scene.unity`)*
 
-**Status:** `CONFIRMED` — Independent Unity scene (`BackroomsLevel1Scene.unity`), physically constructed, playable, accessible, interactive, connected to Main Reality via two entry routes and one exit route. Public-facing identity is now **Remanencia — Nivel 0: Hotel de las Palomas** (see [Remanencia — Nivel 0 Creative Design Brief](REMANENCIA_LEVEL_0_CREATIVE_DESIGN_BRIEF.md)); visual/material redesign from the legacy yellow-corridor prototype remains scheduled for subsequent increments.
+**Status:** `CONFIRMED` — Independent Unity scene (`BackroomsLevel1Scene.unity`), physically constructed, playable, accessible, interactive, connected to Main Reality via two entry routes and one exit route. Public-facing identity is now **Remanencia — Nivel 0: Hotel de las Palomas** (see [Remanencia — Nivel 0 Creative Design Brief](remanencia/nivel-0/design/REMANENCIA_LEVEL_0_CREATIVE_DESIGN_BRIEF.md)); visual/material redesign from the legacy yellow-corridor prototype remains scheduled for subsequent increments.
 
 ### Verified Architecture (`BackroomsLevel1Builder.cs`, `SecretRoomDimensionVaultController.cs`, `BackroomsExitDoorTrigger.cs`)
 - **Dimensions & Placement:** `40 m × 24 m` (`960 m²`) playable liminal shell positioned at `Y = -50.00 m` (`2.85 m` clear height), matching the footprint of the south urban block between Av. Benito Juárez and C. Ignacio Mariscal.

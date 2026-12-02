@@ -170,7 +170,7 @@ Three distinct spatial architectures were evaluated against the verified coordin
   2. Player finds an anomalous opening in the sealed North concrete anchor frame leading to `111-B`.
 - **Risks & Limitations:**
   - **Blueprint Contradiction:** `Hotel_Evidence_UnfinishedProjectPlan` explicitly draws the red-ink phantom corridor & room on the **EAST** side (`x > 216`, `X > +16.0`), NOT the Northwest! Placing 111-B in the NW creates an unnecessary disconnect from Evidence 01.
-  - **Vertical Reserve Conflict:** C1 consumes the **NW Future Stairwell Reserve Landing** (`docs/REMANENCIA_LEVEL_0_EXPANSION_AND_VERTICAL_ACCESS_PLAN.md`), complicating future vertical stairwell construction.
+  - **Vertical Reserve Conflict:** C1 consumes the **NW Future Stairwell Reserve Landing** (`docs/remanencia/nivel-0/design/REMANENCIA_LEVEL_0_EXPANSION_AND_VERTICAL_ACCESS_PLAN.md`), complicating future vertical stairwell construction.
   - **Elevator Constraint:** C3 would prematurely entangle Elevators A & B before their multi-floor vertical roles are approved.
 - **Estimated Implementation Complexity:** **Moderate (C1)** to **High (C3 — breaks elevator independence).**
 
