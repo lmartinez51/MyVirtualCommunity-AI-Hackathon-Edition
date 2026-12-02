@@ -387,7 +387,9 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(innerCenterX, GalleryCeilingSoffitY - 0.12f, GalleryClearMaxZ - 0.14f), Quaternion.identity,
                 new Vector3(GalleryClearLengthX - 0.40f, 0.04f, 0.04f), mats.IndustrialMetal, keepCollider: false);
 
-            // 4. Four restrained emissive-only utility strip fixtures (ZERO Unity Light components; preserves exact 18-light budget)
+            // 4. Four industrial utility strip fixtures (abandoned-hotel 4-state rhythm:
+            //    0 = Empty Holder, 1 = Short-Circuit (backed by reassigned Point Light), 2 = Dead Tube, 3 = Steady)
+            Material fluorOff = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.FluorOffMatPath) ?? mats.IndustrialMetal;
             float[] stripXs = { -6.00f, -1.80f, 3.80f, 11.80f };
             for (int i = 0; i < stripXs.Length; i++)
             {
@@ -395,9 +397,20 @@ namespace MyVirtualCommunity.Editor
                 EnsureBox(group, $"NUGallery_StripBackplate_{i}",
                     new Vector3(sx, GalleryCeilingSoffitY - 0.025f, PortalCenterZ), Quaternion.identity,
                     new Vector3(1.42f, 0.04f, 0.14f), mats.IndustrialMetal, keepCollider: false);
-                EnsureBox(group, $"NUGallery_StripTube_{i}",
+                Material tubeMat = i == 2 ? fluorOff : mats.UtilityWarmOn;
+                GameObject tubeGo = EnsureBox(group, $"NUGallery_StripTube_{i}",
                     new Vector3(sx, GalleryCeilingSoffitY - 0.055f, PortalCenterZ), Quaternion.identity,
-                    new Vector3(1.32f, 0.035f, 0.065f), mats.UtilityWarmOn, keepCollider: false);
+                    new Vector3(1.32f, 0.035f, 0.065f), tubeMat, keepCollider: false);
+                if (i == 0)
+                {
+                    MeshRenderer mr = tubeGo.GetComponent<MeshRenderer>();
+                    if (mr != null) mr.enabled = false;
+                    Vector3 tp = tubeGo.transform.position + new Vector3(0f, 0.010f, 0f);
+                    EnsureBox(group, "NUGallery_StripTube_0_SocketA", tp - new Vector3(0.65f, 0f, 0f), Quaternion.identity,
+                        new Vector3(0.040f, 0.055f, 0.085f), mats.IndustrialMetal, keepCollider: false);
+                    EnsureBox(group, "NUGallery_StripTube_0_SocketB", tp + new Vector3(0.65f, 0f, 0f), Quaternion.identity,
+                        new Vector3(0.040f, 0.055f, 0.085f), mats.IndustrialMetal, keepCollider: false);
+                }
             }
         }
 

@@ -622,13 +622,20 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(fragCenterX, FloorY + 0.002f, FragmentCenterZ), Quaternion.identity,
                 new Vector3(FragmentLengthX - 0.24f, 0.004f, 0.028f), mats.BaseboardConcrete, keepCollider: false);
 
-            // One restrained emissive-only ceiling utility strip (ZERO Unity Light component -> preserves exact 18-light budget!)
+            // One stripped empty ceiling lamp holder (backplate + empty end-sockets, missing tube so exterior window light dominates)
             EnsureBox(group, "EastOverhang_StripBackplate",
                 new Vector3(fragCenterX - 0.58f, FragmentCeilingSoffitY - 0.025f, FragmentCenterZ), Quaternion.identity,
                 new Vector3(0.140f, 0.040f, 1.380f), mats.IndustrialMetal, keepCollider: false);
-            EnsureBox(group, "EastOverhang_StripTube",
+            GameObject overhangTube = EnsureBox(group, "EastOverhang_StripTube",
                 new Vector3(fragCenterX - 0.58f, FragmentCeilingSoffitY - 0.055f, FragmentCenterZ), Quaternion.identity,
                 new Vector3(0.065f, 0.035f, 1.280f), mats.UtilityWarmOn, keepCollider: false);
+            MeshRenderer overhangMr = overhangTube.GetComponent<MeshRenderer>();
+            if (overhangMr != null) overhangMr.enabled = false;
+            Vector3 otp = overhangTube.transform.position + new Vector3(0f, 0.010f, 0f);
+            EnsureBox(group, "EastOverhang_StripTube_SocketA", otp - new Vector3(0f, 0f, 0.65f), Quaternion.identity,
+                new Vector3(0.085f, 0.055f, 0.040f), mats.IndustrialMetal, keepCollider: false);
+            EnsureBox(group, "EastOverhang_StripTube_SocketB", otp + new Vector3(0f, 0f, 0.65f), Quaternion.identity,
+                new Vector3(0.085f, 0.055f, 0.040f), mats.IndustrialMetal, keepCollider: false);
         }
 
         private static Transform EnsureSubgroup(Transform parent, string name)

@@ -171,10 +171,20 @@ namespace MyVirtualCommunity.Editor
             GameObject root = FindRoot(scene, "BackroomsLevel1_Root");
             Transform lightsRoot = root.transform.Find("Backrooms_FluorescentLights");
 
-            Assert.AreEqual(24, lightsRoot.childCount, "Expected exactly 24 industrial ceiling fixtures.");
+            int groundPanels = 0;
+            for (int i = 0; i < lightsRoot.childCount; i++)
+            {
+                if (lightsRoot.GetChild(i).name.StartsWith("Backrooms_FluorPanel_", System.StringComparison.Ordinal))
+                {
+                    groundPanels++;
+                }
+            }
+            Assert.AreEqual(24, groundPanels, "Expected exactly 24 ground-floor industrial ceiling fixtures.");
+            Transform upperNorthLights = lightsRoot.Find("Backrooms_UpperAndNorthAtmosphereLights");
+            Assert.IsNotNull(upperNorthLights, "Reassigned upper-floor & North Wing lighting subgroup must exist.");
 
             Light[] fixtureLights = lightsRoot.GetComponentsInChildren<Light>(includeInactive: true);
-            Assert.AreEqual(16, fixtureLights.Length, "Fixture point-light count must remain exactly 16.");
+            Assert.AreEqual(16, fixtureLights.Length, "Fixture point-light count (12 ground + 4 reassigned upper/North) must remain exactly 16.");
 
             Light[] allLights = root.GetComponentsInChildren<Light>(includeInactive: true);
             Assert.AreEqual(18, allLights.Length, "Total scene light count (16 fixtures + portal + signal monitor) must remain 18.");
@@ -185,11 +195,21 @@ namespace MyVirtualCommunity.Editor
             }
 
             BackroomsAmbientFlicker[] flickers = lightsRoot.GetComponentsInChildren<BackroomsAmbientFlicker>(includeInactive: true);
-            Assert.AreEqual(5, flickers.Length, "All 5 existing BackroomsAmbientFlicker controllers must remain preserved.");
+            Assert.AreEqual(12, flickers.Length, "Expected all 12 abandoned-hotel BackroomsAmbientFlicker controllers (ballast + short-circuit + emissive proxies).");
+            int shortCircuitCount = 0;
             foreach (BackroomsAmbientFlicker fl in flickers)
             {
-                Assert.IsNotNull(fl.targetLight, $"Flicker on '{fl.gameObject.name}' must retain targetLight.");
                 Assert.IsNotNull(fl.panelRenderer, $"Flicker on '{fl.gameObject.name}' must retain panelRenderer.");
+                if (fl.mode == BackroomsAmbientFlicker.FlickerMode.ShortCircuit) shortCircuitCount++;
+            }
+            Assert.GreaterOrEqual(shortCircuitCount, 5, "Expected at least 5 ShortCircuit intermittent-fault fixtures across the hotel.");
+
+            // Verify stripped empty lamp holders have disabled tube/bulb renderers while retaining their socket housings
+            foreach (int emptyIdx in new[] { 6, 11, 17, 20, 23 })
+            {
+                Transform ep = lightsRoot.Find($"Backrooms_FluorPanel_{emptyIdx}");
+                Assert.IsNotNull(ep);
+                Assert.IsFalse(ep.GetComponent<MeshRenderer>().enabled, $"Empty holder fixture #{emptyIdx} must hide its tube/bulb mesh.");
             }
 
             // Confirm fixtures are re-themed away from old 1.22 x 0.58 office troffers

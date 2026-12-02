@@ -533,30 +533,31 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(3.250f, wallMidY, backingCenterZ), Quaternion.identity,
                 new Vector3(0.200f, wallH, backingWidthZ), mats.ColumnConcrete, keepCollider: true);
 
-            // Three concrete facade piers & header proud to X = +3.410 (matching lower core piers S / Mid / N)
-            // creating two symmetrical 0.060m-deep architectural bay recesses at Bay 1 (Z=+5.75) & Bay 2 (Z=+7.85).
-            // Z-fighting fix (2026-12-01): terminate CorePierS/Mid/N cleanly at PlaceholderHeaderBottomY (-44.200)
-            // so their East face (X=+3.410) never overlaps coplanarly with UpperElev_Waiting_CoreHeader above.
+            // Three concrete facade piers & header proud to X = +3.410 (matching lower core piers S / Mid / N).
+            // Z-fighting fix (2026-12-01): recess pier/header edges 5mm behind the 07.24 perimeter jambs & headers
+            // (Z=5.060 / 6.440..7.160 / 8.540 and Y=-44.195) so zero coplanar overlap occurs against the Bay 1/Bay 2 frames
+            // while preserving the exact 1.370m x 2.200m clear aperture!
             const float pierMinX = 3.350f;
             const float pierMaxX = WaitingMinX; // +3.410f
             const float pierCenterX = (pierMinX + pierMaxX) * 0.5f; // +3.380f
             const float pierDepthX = pierMaxX - pierMinX;           //  0.060f
-            float pierH = PlaceholderHeaderBottomY - SlabBottomY;   //  2.400f (-46.600 .. -44.200)
-            float pierMidY = (SlabBottomY + PlaceholderHeaderBottomY) * 0.5f;
+            float pierTopY = PlaceholderHeaderBottomY + 0.005f;     // -44.195f (tucked 5mm behind FrameHeader)
+            float pierH = pierTopY - SlabBottomY;
+            float pierMidY = (SlabBottomY + pierTopY) * 0.5f;
 
             EnsureBox(group, "UpperElev_Waiting_CorePierS",
-                new Vector3(pierCenterX, pierMidY, (WaitingMinZ + 5.065f) * 0.5f), Quaternion.identity,
-                new Vector3(pierDepthX, pierH, 5.065f - WaitingMinZ), mats.ColumnConcrete, keepCollider: true);
+                new Vector3(pierCenterX, pierMidY, (WaitingMinZ + 5.060f) * 0.5f), Quaternion.identity,
+                new Vector3(pierDepthX, pierH, 5.060f - WaitingMinZ), mats.ColumnConcrete, keepCollider: true);
             EnsureBox(group, "UpperElev_Waiting_CorePierMid",
                 new Vector3(pierCenterX, pierMidY, WaitingCenterZ), Quaternion.identity,
-                new Vector3(pierDepthX, pierH, 7.165f - 6.435f), mats.ColumnConcrete, keepCollider: true);
+                new Vector3(pierDepthX, pierH, 7.160f - 6.440f), mats.ColumnConcrete, keepCollider: true);
             EnsureBox(group, "UpperElev_Waiting_CorePierN",
-                new Vector3(pierCenterX, pierMidY, (8.535f + WaitingMaxZ) * 0.5f), Quaternion.identity,
-                new Vector3(pierDepthX, pierH, WaitingMaxZ - 8.535f), mats.ColumnConcrete, keepCollider: true);
+                new Vector3(pierCenterX, pierMidY, (8.540f + WaitingMaxZ) * 0.5f), Quaternion.identity,
+                new Vector3(pierDepthX, pierH, WaitingMaxZ - 8.540f), mats.ColumnConcrete, keepCollider: true);
 
-            float coreHeaderH = CeilingSoffitY - PlaceholderHeaderBottomY; // 0.650f
+            float coreHeaderH = CeilingSoffitY - pierTopY;
             EnsureBox(group, "UpperElev_Waiting_CoreHeader",
-                new Vector3(pierCenterX, PlaceholderHeaderBottomY + coreHeaderH * 0.5f, WaitingCenterZ), Quaternion.identity,
+                new Vector3(pierCenterX, pierTopY + coreHeaderH * 0.5f, WaitingCenterZ), Quaternion.identity,
                 new Vector3(pierDepthX, coreHeaderH, WaitingWidthZ), mats.ColumnConcrete, keepCollider: true);
 
             // Concrete corner columns framing the weathered plaster East & South walls + centered overhead ceiling beam

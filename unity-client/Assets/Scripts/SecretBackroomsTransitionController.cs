@@ -33,8 +33,9 @@ namespace MyVirtualCommunity.Client.World
         public const string BackroomsSceneName = "BackroomsLevel1Scene";
 
         // Remanencia — Nivel 0 (Hotel de las Palomas) enclosed unfinished-concrete atmosphere palette
-        public static readonly Color RemanenciaLevel0AmbientLight = new Color(0.29f, 0.31f, 0.33f);
-        public static readonly Color RemanenciaLevel0FogColor = new Color(0.16f, 0.175f, 0.19f);
+        // Tuned ~34% darker (2026-12-01) for authentic abandoned-hotel contrast while preserving readability.
+        public static readonly Color RemanenciaLevel0AmbientLight = new Color(0.19f, 0.205f, 0.22f);
+        public static readonly Color RemanenciaLevel0FogColor = new Color(0.105f, 0.115f, 0.13f);
         public const float RemanenciaLevel0FogDensity = 0.028f;
         // Suppress outdoor skybox cubemap IBL reflections inside the enclosed hotel so metallic door frames,
         // mullions, and floor joints do not catch bright grazing-angle sky-white Fresnel rim lines.

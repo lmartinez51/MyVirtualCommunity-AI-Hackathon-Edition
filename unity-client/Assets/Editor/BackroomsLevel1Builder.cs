@@ -249,6 +249,15 @@ namespace MyVirtualCommunity.Editor
             CagedUtility
         }
 
+        private enum FixtureCondition
+        {
+            Steady,
+            BallastFlicker,
+            ShortCircuit,
+            DeadTube,
+            EmptyHolder
+        }
+
         private struct RemanenciaVisualMaterials
         {
             public Material WallConcrete;
@@ -285,39 +294,44 @@ namespace MyVirtualCommunity.Editor
             public Material ElevatorPitStain;
         }
 
-        private static readonly (float x, float z, bool lit, bool spawnLight, bool flicker, float intensity, IndustrialFixtureStyle style)[] CanonicalFixtures = new[]
+        // Abandoned-hotel lighting redesign (2026-12-01):
+        // 4 coherent fixture states (Steady, BallastFlicker, ShortCircuit, DeadTube, EmptyHolder),
+        // localized Point Light ranges (6.8..7.8m) & ~35% overall dimming, freeing 4 Point Lights
+        // (#6, #10, #17, #21) to illuminate North Wing Maintenance, NW Staircase, 1st-Floor Gallery & Upper Elevators
+        // while maintaining the exact 16-fixture-light / 18-total-light (0 shadow) VRAM budget.
+        private static readonly (float x, float z, FixtureCondition condition, bool spawnLight, float intensity, float range, IndustrialFixtureStyle style)[] CanonicalFixtures = new[]
         {
             // North Row (Z = +8.8m)
-            ( 16.5f,  8.8f, true,  true,  false, 1.22f, IndustrialFixtureStyle.LinearStrip),  // 0: NE Arrival Vestibule
-            ( 10.2f,  8.8f, false, false, false, 0.00f, IndustrialFixtureStyle.LinearStrip),  // 1: NE Baffle Corridor (dead tube since pilot A4 — stolen bulb, FluorOff)
-            (  4.65f, 6.80f, true, true,  false, 1.32f, IndustrialFixtureStyle.CagedUtility), // 2: Elevator Waiting Lobby (warm work light centered on Bay 1 & Bay 2)
-            ( -5.2f,  8.8f, true,  true,  true,  1.05f, IndustrialFixtureStyle.HoodedStrip),  // 3: N-Center Specimen Vitrine Room (flicker)
-            (-11.0f,  8.8f, false, false, false, 0.00f, IndustrialFixtureStyle.LinearStrip),  // 4: Dead tube before NW Vault
-            (-16.5f,  8.6f, true,  true,  false, 1.20f, IndustrialFixtureStyle.HoodedStrip),  // 5: NW Level-Omega Vault Safe Room
+            ( 16.5f,  8.8f, FixtureCondition.Steady,         true,  0.96f, 7.8f, IndustrialFixtureStyle.LinearStrip),  // 0: NE Arrival Vestibule (wayfinding anchor)
+            ( 10.2f,  8.8f, FixtureCondition.DeadTube,       false, 0.00f, 0.0f, IndustrialFixtureStyle.LinearStrip),  // 1: NE Baffle Corridor (dead tube since pilot A4 — FluorOff)
+            (  4.65f, 6.80f, FixtureCondition.Steady,        true,  1.04f, 7.6f, IndustrialFixtureStyle.CagedUtility), // 2: Elevator Waiting Lobby (warm work light on Bay 1 & Bay 2)
+            ( -5.2f,  8.8f, FixtureCondition.ShortCircuit,   true,  0.88f, 7.2f, IndustrialFixtureStyle.HoodedStrip),  // 3: N-Center Room (intermittent short-circuiting tube)
+            (-11.0f,  8.8f, FixtureCondition.DeadTube,       false, 0.00f, 0.0f, IndustrialFixtureStyle.LinearStrip),  // 4: Dead tube before NW Vault
+            (-16.5f,  8.6f, FixtureCondition.BallastFlicker, true,  0.92f, 7.4f, IndustrialFixtureStyle.HoodedStrip),  // 5: NW Level-Omega Vault Safe Room (unstable ballast)
 
             // Upper-Central Row (Z = +2.8m)
-            ( 16.5f,  2.2f, true,  true,  false, 1.12f, IndustrialFixtureStyle.LinearStrip),  // 6: East Corridor
-            ( 12.5f,  2.2f, true,  false, true,  0.00f, IndustrialFixtureStyle.HoodedStrip),  // 7: FM Radio Hall strip
-            (  5.5f,  2.8f, true,  true,  false, 1.18f, IndustrialFixtureStyle.LinearStrip),  // 8: Central Pillared Hall East
-            ( -1.5f,  2.8f, true,  true,  true,  1.12f, IndustrialFixtureStyle.LinearStrip),  // 9: Central Pillared Hall Center (flicker)
-            ( -8.5f,  2.8f, true,  true,  false, 1.15f, IndustrialFixtureStyle.LinearStrip),  // 10: Central Pillared Hall West
-            (-15.5f,  2.4f, false, false, false, 0.00f, IndustrialFixtureStyle.LinearStrip),  // 11: Dead tube in West Corridor
+            ( 16.5f,  2.2f, FixtureCondition.EmptyHolder,    false, 0.00f, 0.0f, IndustrialFixtureStyle.LinearStrip),  // 6: East Corridor (stripped empty lamp holder; light reassigned)
+            ( 12.5f,  2.2f, FixtureCondition.BallastFlicker, false, 0.00f, 0.0f, IndustrialFixtureStyle.HoodedStrip),  // 7: FM Radio Hall strip (emissive-only ballast flicker)
+            (  5.5f,  2.8f, FixtureCondition.Steady,         true,  0.94f, 7.6f, IndustrialFixtureStyle.LinearStrip),  // 8: Central Pillared Hall East (reception/corridor anchor)
+            ( -1.5f,  2.8f, FixtureCondition.ShortCircuit,   true,  0.90f, 7.4f, IndustrialFixtureStyle.LinearStrip),  // 9: Central Pillared Hall Center (intermittent short-circuit)
+            ( -8.5f,  2.8f, FixtureCondition.DeadTube,       false, 0.00f, 0.0f, IndustrialFixtureStyle.LinearStrip),  // 10: Central Pillared Hall West (dead tube; light reassigned)
+            (-15.5f,  2.4f, FixtureCondition.EmptyHolder,    false, 0.00f, 0.0f, IndustrialFixtureStyle.LinearStrip),  // 11: West Corridor (stripped empty lamp holder)
 
             // Lower-Central Row (Z = -2.4m)
-            ( 17.5f, -2.4f, true,  false, false, 0.00f, IndustrialFixtureStyle.HoodedStrip),  // 12: Far East Corridor
-            (  7.2f, -2.6f, true,  true,  false, 1.15f, IndustrialFixtureStyle.CagedUtility), // 13: Lone Workstation Recess (warm work light)
-            (  0.5f, -2.2f, true,  true,  false, 1.12f, IndustrialFixtureStyle.LinearStrip),  // 14: Central-South Hall
-            ( -6.8f, -2.4f, true,  true,  true,  1.05f, IndustrialFixtureStyle.HoodedStrip),  // 15: West-Central Hall (flicker)
-            (-14.5f, -1.6f, true,  true,  false, 0.98f, IndustrialFixtureStyle.CagedUtility), // 16: West Signal Monitor Niche (warm work light)
+            ( 17.5f, -2.4f, FixtureCondition.DeadTube,       false, 0.00f, 0.0f, IndustrialFixtureStyle.HoodedStrip),  // 12: Far East Corridor (dead tube)
+            (  7.2f, -2.6f, FixtureCondition.Steady,         true,  0.92f, 7.2f, IndustrialFixtureStyle.CagedUtility), // 13: Lone Workstation Recess (warm work light)
+            (  0.5f, -2.2f, FixtureCondition.Steady,         true,  0.88f, 7.2f, IndustrialFixtureStyle.LinearStrip),  // 14: Central-South Hall (wayfinding pool)
+            ( -6.8f, -2.4f, FixtureCondition.BallastFlicker, true,  0.86f, 7.2f, IndustrialFixtureStyle.HoodedStrip),  // 15: West-Central Hall (unstable ballast)
+            (-14.5f, -1.6f, FixtureCondition.Steady,         true,  0.80f, 6.8f, IndustrialFixtureStyle.CagedUtility), // 16: West Signal Monitor Niche (dim warm work light)
 
             // South Row (Z = -8.4m)
-            ( 15.5f, -8.4f, true,  true,  false, 1.10f, IndustrialFixtureStyle.CagedUtility), // 17: SE Corridor (warm work light)
-            ( 11.2f, -8.4f, false, false, false, 0.00f, IndustrialFixtureStyle.LinearStrip),  // 18: Dead tube between SE & S-Center
-            (  4.0f, -8.4f, true,  true,  false, 1.22f, IndustrialFixtureStyle.HoodedStrip),  // 19: S-Center Evidence Corkboard & Thermal Printer
-            ( -3.5f, -8.4f, true,  false, false, 0.00f, IndustrialFixtureStyle.LinearStrip),  // 20: South Labyrinth East
-            ( -9.5f, -8.4f, true,  true,  true,  1.02f, IndustrialFixtureStyle.CagedUtility), // 21: SW Labyrinth Custody Case & Border Clock (flicker, warm)
-            (-16.5f, -8.2f, true,  true,  true,  0.76f, IndustrialFixtureStyle.CagedUtility), // 22: Far SW Dimensional Passage Chamber (dim warm flicker)
-            (-16.5f, -5.2f, false, false, false, 0.00f, IndustrialFixtureStyle.LinearStrip),  // 23: Dead tube at Portal Threshold
+            ( 15.5f, -8.4f, FixtureCondition.EmptyHolder,    false, 0.00f, 0.0f, IndustrialFixtureStyle.CagedUtility), // 17: SE Corridor (empty wire cage & socket, missing bulb; light reassigned)
+            ( 11.2f, -8.4f, FixtureCondition.DeadTube,       false, 0.00f, 0.0f, IndustrialFixtureStyle.LinearStrip),  // 18: Dead tube between SE & S-Center
+            (  4.0f, -8.4f, FixtureCondition.Steady,         true,  0.98f, 7.6f, IndustrialFixtureStyle.HoodedStrip),  // 19: S-Center Evidence Corkboard (readable anchor)
+            ( -3.5f, -8.4f, FixtureCondition.EmptyHolder,    false, 0.00f, 0.0f, IndustrialFixtureStyle.LinearStrip),  // 20: South Labyrinth East (stripped empty lamp holder)
+            ( -9.5f, -8.4f, FixtureCondition.DeadTube,       false, 0.00f, 0.0f, IndustrialFixtureStyle.CagedUtility), // 21: SW Labyrinth (dead caged bulb; light reassigned)
+            (-16.5f, -8.2f, FixtureCondition.ShortCircuit,   true,  0.68f, 6.8f, IndustrialFixtureStyle.CagedUtility), // 22: Far SW Dimensional Passage Chamber (eerie short-circuiting warm bulb)
+            (-16.5f, -5.2f, FixtureCondition.EmptyHolder,    false, 0.00f, 0.0f, IndustrialFixtureStyle.LinearStrip),  // 23: Portal Threshold (stripped empty lamp holder)
         };
 
         private static readonly Color CoolIndustrialLightColor = new Color(0.84f, 0.90f, 0.95f);
@@ -721,37 +735,18 @@ namespace MyVirtualCommunity.Editor
             for (int i = 0; i < CanonicalFixtures.Length; i++)
             {
                 var fx = CanonicalFixtures[i];
+                bool isLit = fx.condition == FixtureCondition.Steady ||
+                             fx.condition == FixtureCondition.BallastFlicker ||
+                             fx.condition == FixtureCondition.ShortCircuit;
                 GameObject panel = CreateBox($"Backrooms_FluorPanel_{i}", lightsRoot.transform,
                     new Vector3(fx.x, CeilingY - 0.072f, fx.z), new Vector3(1.36f, 0.046f, 0.068f),
-                    fx.lit ? fluorOnMat : fluorOffMat, keepCollider: false);
+                    isLit ? fluorOnMat : fluorOffMat, keepCollider: false);
                 CreateBox($"Backrooms_FluorFrame_{i}", panel.transform,
                     new Vector3(0f, 1.12f, 0f), new Vector3(1.05f, 0.85f, 1.65f), industrialMetalMat, keepCollider: false);
 
-                if (fx.lit && fx.spawnLight)
-                {
-                    GameObject lGo = new GameObject($"Backrooms_FluorLight_{i}");
-                    lGo.transform.SetParent(panel.transform, false);
-                    lGo.transform.localPosition = new Vector3(0f, -2.4f, 0f);
-                    Light l = lGo.AddComponent<Light>();
-                    l.type = LightType.Point;
-                    l.color = fx.style == IndustrialFixtureStyle.CagedUtility ? WarmUtilityLightColor : CoolIndustrialLightColor;
-                    l.intensity = fx.intensity;
-                    l.range = 10.2f;
-                    l.shadows = LightShadows.None;
-
-                    if (fx.flicker)
-                    {
-                        var fl = panel.AddComponent<BackroomsAmbientFlicker>();
-                        fl.targetLight = l;
-                        fl.panelRenderer = panel.GetComponent<Renderer>();
-                        fl.baseIntensity = fx.intensity;
-                        fl.flickerStrength = 0.26f;
-                        fl.phaseOffset = i * 1.7f;
-                    }
-                }
-
                 ApplyIndustrialFixtureStyling(panel.transform, i, fx, visualMats);
             }
+            BuildOrUpdateUpperAndNorthAtmosphereLighting(root.transform, lightsRoot.transform, visualMats);
 
             // =========================================================================
             // 4. ARRIVAL SPAWN POINT & DOUBLE METAL EXIT DOOR (NE CORNER — AV. JUÁREZ SIDE!)
@@ -1211,7 +1206,7 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            // 3. Migrate all 24 existing ceiling fixtures & 16 point lights in place (preserving GameObjects, lights & 5 flicker controllers)
+            // 3. Migrate all 24 existing ground-floor ceiling fixtures + 4 reassigned upper/North Point Lights & flicker proxies
             for (int i = 0; i < CanonicalFixtures.Length; i++)
             {
                 Transform panelTf = lightsRoot.Find($"Backrooms_FluorPanel_{i}");
@@ -1221,6 +1216,7 @@ namespace MyVirtualCommunity.Editor
                 }
                 ApplyIndustrialFixtureStyling(panelTf, i, CanonicalFixtures[i], mats);
             }
+            BuildOrUpdateUpperAndNorthAtmosphereLighting(root.transform, lightsRoot, mats);
         }
 
         private static void ApplyWallSurfaceVariation(Transform shellRoot, Material concreteWallMat, Material plasterWallMat)
@@ -1241,11 +1237,16 @@ namespace MyVirtualCommunity.Editor
         private static void ApplyIndustrialFixtureStyling(
             Transform panelTf,
             int fixtureIndex,
-            (float x, float z, bool lit, bool spawnLight, bool flicker, float intensity, IndustrialFixtureStyle style) fx,
+            (float x, float z, FixtureCondition condition, bool spawnLight, float intensity, float range, IndustrialFixtureStyle style) fx,
             RemanenciaVisualMaterials mats)
         {
+            bool isLit = fx.condition == FixtureCondition.Steady ||
+                         fx.condition == FixtureCondition.BallastFlicker ||
+                         fx.condition == FixtureCondition.ShortCircuit;
+            bool isEmptyHolder = fx.condition == FixtureCondition.EmptyHolder;
+
             Material emitterMat;
-            if (!fx.lit)
+            if (!isLit)
             {
                 emitterMat = mats.FluorOff;
             }
@@ -1268,6 +1269,8 @@ namespace MyVirtualCommunity.Editor
                 panelTf.localRotation = Quaternion.identity;
                 panelTf.localScale = new Vector3(1.36f, 0.046f, 0.068f);
                 SetSharedMatPreservingRendererSettings(panelTf.gameObject, emitterMat);
+                MeshRenderer tubeRen = panelTf.GetComponent<MeshRenderer>();
+                if (tubeRen != null) tubeRen.enabled = !isEmptyHolder;
 
                 if (frameTf != null)
                 {
@@ -1277,9 +1280,19 @@ namespace MyVirtualCommunity.Editor
                     SetSharedMatPreservingRendererSettings(frameTf.gameObject, mats.IndustrialMetal);
                 }
 
-                DestroyStaleFixtureChildrenExcept(panelTf, "Remanencia_EndSocket_L", "Remanencia_EndSocket_R");
-                EnsureFixtureDetailChild(panelTf, "Remanencia_EndSocket_L", new Vector3(-0.505f, 0.25f, 0f), new Vector3(0.028f, 1.55f, 1.40f), mats.IndustrialMetal);
-                EnsureFixtureDetailChild(panelTf, "Remanencia_EndSocket_R", new Vector3( 0.505f, 0.25f, 0f), new Vector3(0.028f, 1.55f, 1.40f), mats.IndustrialMetal);
+                if (isEmptyHolder)
+                {
+                    DestroyStaleFixtureChildrenExcept(panelTf, "Remanencia_EndSocket_L", "Remanencia_EndSocket_R", "Remanencia_EmptyWireStub");
+                    EnsureFixtureDetailChild(panelTf, "Remanencia_EndSocket_L", new Vector3(-0.485f, 0.25f, 0f), new Vector3(0.032f, 1.65f, 1.45f), mats.IndustrialMetal);
+                    EnsureFixtureDetailChild(panelTf, "Remanencia_EndSocket_R", new Vector3( 0.485f, 0.25f, 0f), new Vector3(0.032f, 1.65f, 1.45f), mats.IndustrialMetal);
+                    EnsureFixtureDetailChild(panelTf, "Remanencia_EmptyWireStub", new Vector3(0.18f, 0.35f, 0.15f), new Vector3(0.14f, 0.24f, 0.22f), mats.BaseboardConcrete);
+                }
+                else
+                {
+                    DestroyStaleFixtureChildrenExcept(panelTf, "Remanencia_EndSocket_L", "Remanencia_EndSocket_R");
+                    EnsureFixtureDetailChild(panelTf, "Remanencia_EndSocket_L", new Vector3(-0.505f, 0.25f, 0f), new Vector3(0.028f, 1.55f, 1.40f), mats.IndustrialMetal);
+                    EnsureFixtureDetailChild(panelTf, "Remanencia_EndSocket_R", new Vector3( 0.505f, 0.25f, 0f), new Vector3(0.028f, 1.55f, 1.40f), mats.IndustrialMetal);
+                }
 
                 if (lightTf != null)
                 {
@@ -1292,6 +1305,8 @@ namespace MyVirtualCommunity.Editor
                 panelTf.localRotation = Quaternion.identity;
                 panelTf.localScale = new Vector3(1.32f, 0.048f, 0.14f);
                 SetSharedMatPreservingRendererSettings(panelTf.gameObject, emitterMat);
+                MeshRenderer tubeRen = panelTf.GetComponent<MeshRenderer>();
+                if (tubeRen != null) tubeRen.enabled = !isEmptyHolder;
 
                 if (frameTf != null)
                 {
@@ -1316,6 +1331,8 @@ namespace MyVirtualCommunity.Editor
                 panelTf.localRotation = Quaternion.identity;
                 panelTf.localScale = new Vector3(0.17f, 0.17f, 0.17f);
                 SetSharedMatPreservingRendererSettings(panelTf.gameObject, emitterMat);
+                MeshRenderer bulbRen = panelTf.GetComponent<MeshRenderer>();
+                if (bulbRen != null) bulbRen.enabled = !isEmptyHolder;
 
                 if (frameTf != null)
                 {
@@ -1325,9 +1342,19 @@ namespace MyVirtualCommunity.Editor
                     SetSharedMatPreservingRendererSettings(frameTf.gameObject, mats.IndustrialMetal);
                 }
 
-                DestroyStaleFixtureChildrenExcept(panelTf, "Remanencia_CageGuard_A", "Remanencia_CageGuard_B");
-                EnsureFixtureDetailChild(panelTf, "Remanencia_CageGuard_A", new Vector3(0f, -0.04f, 0f), new Vector3(1.26f, 1.22f, 0.14f), mats.IndustrialMetal);
-                EnsureFixtureDetailChild(panelTf, "Remanencia_CageGuard_B", new Vector3(0f, -0.04f, 0f), new Vector3(0.14f, 1.22f, 1.26f), mats.IndustrialMetal);
+                if (isEmptyHolder)
+                {
+                    DestroyStaleFixtureChildrenExcept(panelTf, "Remanencia_CageGuard_A", "Remanencia_CageGuard_B", "Remanencia_EmptyBulbSocket");
+                    EnsureFixtureDetailChild(panelTf, "Remanencia_CageGuard_A", new Vector3(0f, -0.04f, 0f), new Vector3(1.26f, 1.22f, 0.14f), mats.IndustrialMetal);
+                    EnsureFixtureDetailChild(panelTf, "Remanencia_CageGuard_B", new Vector3(0f, -0.04f, 0f), new Vector3(0.14f, 1.22f, 1.26f), mats.IndustrialMetal);
+                    EnsureFixtureDetailChild(panelTf, "Remanencia_EmptyBulbSocket", new Vector3(0f, 0.36f, 0f), new Vector3(0.42f, 0.36f, 0.42f), mats.BaseboardConcrete);
+                }
+                else
+                {
+                    DestroyStaleFixtureChildrenExcept(panelTf, "Remanencia_CageGuard_A", "Remanencia_CageGuard_B");
+                    EnsureFixtureDetailChild(panelTf, "Remanencia_CageGuard_A", new Vector3(0f, -0.04f, 0f), new Vector3(1.26f, 1.22f, 0.14f), mats.IndustrialMetal);
+                    EnsureFixtureDetailChild(panelTf, "Remanencia_CageGuard_B", new Vector3(0f, -0.04f, 0f), new Vector3(0.14f, 1.22f, 1.26f), mats.IndustrialMetal);
+                }
 
                 if (lightTf != null)
                 {
@@ -1335,36 +1362,246 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            // Retune existing point light without creating or removing Light components or enabling shadows
-            if (lightTf != null)
+            // Synchronize Point Light presence & localized abandoned-hotel tuning (zero shadows)
+            Light activeLight = null;
+            if (isLit && fx.spawnLight)
             {
-                Light l = lightTf.GetComponent<Light>();
-                if (l != null)
+                if (lightTf == null)
                 {
-                    l.type = LightType.Point;
-                    l.color = fx.style == IndustrialFixtureStyle.CagedUtility ? WarmUtilityLightColor : CoolIndustrialLightColor;
-                    l.intensity = fx.intensity;
-                    l.range = 10.2f;
-                    l.shadows = LightShadows.None;
+                    GameObject lGo = new GameObject($"Backrooms_FluorLight_{fixtureIndex}");
+                    lGo.transform.SetParent(panelTf, false);
+                    lGo.transform.localPosition = fx.style == IndustrialFixtureStyle.CagedUtility
+                        ? new Vector3(0f, -0.95f, 0f)
+                        : (fx.style == IndustrialFixtureStyle.HoodedStrip ? new Vector3(0f, -2.40f, 0f) : new Vector3(0f, -2.60f, 0f));
+                    lightTf = lGo.transform;
                 }
+                activeLight = lightTf.GetComponent<Light>();
+                if (activeLight == null) activeLight = lightTf.gameObject.AddComponent<Light>();
+                activeLight.type = LightType.Point;
+                activeLight.color = fx.style == IndustrialFixtureStyle.CagedUtility ? WarmUtilityLightColor : CoolIndustrialLightColor;
+                activeLight.intensity = fx.intensity;
+                activeLight.range = fx.range > 0.1f ? fx.range : 7.4f;
+                activeLight.shadows = LightShadows.None;
+            }
+            else if (lightTf != null)
+            {
+                // Freed ground-floor Point Lights (#6, #10, #17, #21) are reassigned to North Wing & 1st Floor
+                UnityEngine.Object.DestroyImmediate(lightTf.gameObject);
             }
 
-            // Preserve existing BackroomsAmbientFlicker assignment and sync baseIntensity to retuned light
+            // Synchronize BackroomsAmbientFlicker mode (UnstableBallast / ShortCircuit) or remove if steady/off
             BackroomsAmbientFlicker flickerComp = panelTf.GetComponent<BackroomsAmbientFlicker>();
-            if (flickerComp != null)
+            if (fx.condition == FixtureCondition.BallastFlicker || fx.condition == FixtureCondition.ShortCircuit)
             {
+                if (flickerComp == null) flickerComp = panelTf.gameObject.AddComponent<BackroomsAmbientFlicker>();
+                flickerComp.targetLight = activeLight;
+                flickerComp.panelRenderer = panelTf.GetComponent<Renderer>();
                 flickerComp.baseIntensity = fx.intensity;
+                flickerComp.phaseOffset = fixtureIndex * 1.93f;
+                if (fx.condition == FixtureCondition.ShortCircuit)
+                {
+                    flickerComp.mode = BackroomsAmbientFlicker.FlickerMode.ShortCircuit;
+                    flickerComp.flickerStrength = 0.85f;
+                    flickerComp.cycleDuration = 6.8f + (fixtureIndex % 3) * 1.4f;
+                }
+                else
+                {
+                    flickerComp.mode = BackroomsAmbientFlicker.FlickerMode.UnstableBallast;
+                    flickerComp.flickerStrength = 0.58f;
+                    flickerComp.cycleDuration = 7.5f;
+                }
+            }
+            else if (flickerComp != null)
+            {
+                UnityEngine.Object.DestroyImmediate(flickerComp);
             }
         }
 
-        private static void DestroyStaleFixtureChildrenExcept(Transform parent, string keepA, string keepB)
+        private static void BuildOrUpdateUpperAndNorthAtmosphereLighting(
+            Transform root,
+            Transform lightsRoot,
+            RemanenciaVisualMaterials mats)
+        {
+            Transform sub = lightsRoot.Find("Backrooms_UpperAndNorthAtmosphereLights");
+            if (sub == null)
+            {
+                GameObject go = new GameObject("Backrooms_UpperAndNorthAtmosphereLights");
+                go.transform.SetParent(lightsRoot, false);
+                go.transform.localPosition = Vector3.zero;
+                go.transform.localRotation = Quaternion.identity;
+                go.transform.localScale = Vector3.one;
+                sub = go.transform;
+            }
+            else
+            {
+                for (int i = sub.childCount - 1; i >= 0; i--)
+                {
+                    UnityEngine.Object.DestroyImmediate(sub.GetChild(i).gameObject);
+                }
+            }
+
+            Transform shellRoot = root.Find("Backrooms_Architecture");
+
+            // Resolve strip tube renderers across North Wing, Room 111-B, NW Staircase & 1st Floor
+            Renderer FindRenderer(string relativeUnderShell)
+            {
+                Transform t = shellRoot != null ? shellRoot.Find(relativeUnderShell) : null;
+                return t != null ? t.GetComponent<Renderer>() : null;
+            }
+
+            // Apply 4-state visual dressing to North Wing M1, Upper Gallery & East Overhang strips in-place
+            // (matches NorthWingM1, NorthUpperGalleryBuilder & EastOverhangBuilder for strict idempotency)
+            if (shellRoot != null)
+            {
+                Transform nwDetails = shellRoot.Find($"{NorthWingM1RootName}/NorthWing_ConstructionDetails");
+                if (nwDetails != null)
+                {
+                    BuildOrUpdateNorthWingFixtures(nwDetails, mats);
+                }
+
+                Transform galDetails = shellRoot.Find($"{NorthUpperGalleryRootName}/NUGallery_Details");
+                if (galDetails != null)
+                {
+                    ApplyStripEmptyHolderInPlace(galDetails, "NUGallery_StripTube_0", isNS: false, mats.IndustrialMetal);
+                    Transform tube2 = galDetails.Find("NUGallery_StripTube_2");
+                    if (tube2 != null)
+                    {
+                        SetSharedMatPreservingRendererSettings(tube2.gameObject, mats.FluorOff);
+                        MeshRenderer mr2 = tube2.GetComponent<MeshRenderer>();
+                        if (mr2 != null) mr2.enabled = true;
+                    }
+                }
+
+                Transform overhangDetails = shellRoot.Find($"{EastOverhangRootName}/EastOverhang_InteriorDetails");
+                if (overhangDetails != null)
+                {
+                    ApplyStripEmptyHolderInPlace(overhangDetails, "EastOverhang_StripTube", isNS: true, mats.IndustrialMetal);
+                }
+            }
+
+            // --- 4 Reassigned Real Point Lights (keeps exact 16 fixture lights / 18 total scene lights, 0 shadows!) ---
+            // 1. North Wing Maintenance Corridor (short-circuiting warm strip near mycelium & maintenance log)
+            CreateReassignedAtmosphereLight(sub, "Backrooms_ReassignedLight_NorthMaintCorr",
+                new Vector3(-10.30f, CeilingY - 0.35f, 21.00f), WarmUtilityLightColor, 0.88f, 7.8f,
+                panelRen: FindRenderer($"{NorthWingM1RootName}/NorthWing_ConstructionDetails/NorthWing_FixtureStrip_ServiceCorr"),
+                flickerMode: BackroomsAmbientFlicker.FlickerMode.ShortCircuit,
+                flickerStrength: 0.88f, cycleDuration: 7.4f, phaseOffset: 2.3f);
+
+            // 2. Northwest Service Staircase Upper Landing (steady warm anchor illuminating stairwell & upper landing)
+            CreateReassignedAtmosphereLight(sub, "Backrooms_ReassignedLight_NWStairUpper",
+                new Vector3(-10.70f, -43.82f, 31.39f), WarmUtilityLightColor, 0.86f, 7.8f,
+                panelRen: null, flickerMode: null, flickerStrength: 0f, cycleDuration: 0f, phaseOffset: 0f);
+
+            // 3. 1st Floor North Upper Gallery (short-circuiting warm strip casting dynamic flashes along the corridor!)
+            CreateReassignedAtmosphereLight(sub, "Backrooms_ReassignedLight_UpperGalleryShort",
+                new Vector3(-1.80f, -43.82f, 31.30f), WarmUtilityLightColor, 0.90f, 8.4f,
+                panelRen: FindRenderer($"{NorthUpperGalleryRootName}/NUGallery_Details/NUGallery_StripTube_1"),
+                flickerMode: BackroomsAmbientFlicker.FlickerMode.ShortCircuit,
+                flickerStrength: 0.90f, cycleDuration: 8.2f, phaseOffset: 4.1f);
+
+            // 4. 1st Floor Upper Elevator Waiting Lobby (steady warm anchor over 1st-floor elevators & extinguisher)
+            CreateReassignedAtmosphereLight(sub, "Backrooms_ReassignedLight_UpperElevLobby",
+                new Vector3(4.65f, -43.82f, 6.80f), WarmUtilityLightColor, 0.90f, 7.8f,
+                panelRen: null, flickerMode: null, flickerStrength: 0f, cycleDuration: 0f, phaseOffset: 0f);
+
+            // --- 4 Emissive-Only Flicker Proxies (ZERO Unity Lights, keeps upper/North roots MonoBehaviour-free!) ---
+            CreateEmissiveFlickerProxy(sub, "Backrooms_FlickerProxy_NorthWestArcadeN",
+                FindRenderer($"{NorthWingM1RootName}/NorthWing_ConstructionDetails/NorthWing_FixtureStrip_WestArcadeN"),
+                BackroomsAmbientFlicker.FlickerMode.UnstableBallast, 0.62f, 7.0f, 1.1f);
+
+            CreateEmissiveFlickerProxy(sub, "Backrooms_FlickerProxy_Room111BEastCorr",
+                FindRenderer($"{HotelRoom111BRootName}/Room111B_EastCorridor/Room111B_EastCorr_FixtureStrip"),
+                BackroomsAmbientFlicker.FlickerMode.BallastDip, 0.42f, 6.5f, 3.7f);
+
+            CreateEmissiveFlickerProxy(sub, "Backrooms_FlickerProxy_NWStairShaft",
+                FindRenderer($"{NorthwestServiceStaircaseRootName}/NWStair_UpperLandingShell/NWStair_ShaftWall_StripTube"),
+                BackroomsAmbientFlicker.FlickerMode.UnstableBallast, 0.55f, 7.2f, 5.4f);
+
+            CreateEmissiveFlickerProxy(sub, "Backrooms_FlickerProxy_UpperElevVestibule",
+                FindRenderer($"{UpperElevatorApproachRootName}/UpperElevatorApproach_LightingDetails/UpperElev_Vestibule_Strip_Tube"),
+                BackroomsAmbientFlicker.FlickerMode.UnstableBallast, 0.60f, 6.8f, 6.9f);
+        }
+
+        private static void ApplyStripEmptyHolderInPlace(Transform group, string tubeName, bool isNS, Material metalMat)
+        {
+            Transform tube = group.Find(tubeName);
+            if (tube == null) return;
+            MeshRenderer mr = tube.GetComponent<MeshRenderer>();
+            if (mr != null) mr.enabled = false;
+            Vector3 p = tube.position + new Vector3(0f, 0.010f, 0f);
+            Vector3 offset = isNS ? new Vector3(0f, 0f, 0.65f) : new Vector3(0.65f, 0f, 0f);
+            Vector3 sockScale = isNS ? new Vector3(0.085f, 0.055f, 0.040f) : new Vector3(0.040f, 0.055f, 0.085f);
+            EnsureHotelBox(group, $"{tubeName}_SocketA", p - offset, Quaternion.identity, sockScale, metalMat, keepCollider: false);
+            EnsureHotelBox(group, $"{tubeName}_SocketB", p + offset, Quaternion.identity, sockScale, metalMat, keepCollider: false);
+        }
+
+        private static void CreateReassignedAtmosphereLight(
+            Transform parent,
+            string name,
+            Vector3 worldPos,
+            Color color,
+            float intensity,
+            float range,
+            Renderer panelRen,
+            BackroomsAmbientFlicker.FlickerMode? flickerMode,
+            float flickerStrength,
+            float cycleDuration,
+            float phaseOffset)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = worldPos;
+            Light l = go.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.color = color;
+            l.intensity = intensity;
+            l.range = range;
+            l.shadows = LightShadows.None;
+
+            if (flickerMode.HasValue && panelRen != null)
+            {
+                BackroomsAmbientFlicker fl = go.AddComponent<BackroomsAmbientFlicker>();
+                fl.targetLight = l;
+                fl.panelRenderer = panelRen;
+                fl.baseIntensity = intensity;
+                fl.mode = flickerMode.Value;
+                fl.flickerStrength = flickerStrength;
+                fl.cycleDuration = cycleDuration;
+                fl.phaseOffset = phaseOffset;
+            }
+        }
+
+        private static void CreateEmissiveFlickerProxy(
+            Transform parent,
+            string name,
+            Renderer panelRen,
+            BackroomsAmbientFlicker.FlickerMode mode,
+            float flickerStrength,
+            float cycleDuration,
+            float phaseOffset)
+        {
+            if (panelRen == null) return;
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = panelRen.transform.position;
+            BackroomsAmbientFlicker fl = go.AddComponent<BackroomsAmbientFlicker>();
+            fl.targetLight = null;
+            fl.panelRenderer = panelRen;
+            fl.baseIntensity = 0f;
+            fl.mode = mode;
+            fl.flickerStrength = flickerStrength;
+            fl.cycleDuration = cycleDuration;
+            fl.phaseOffset = phaseOffset;
+        }
+
+        private static void DestroyStaleFixtureChildrenExcept(Transform parent, string keepA, string keepB, string keepC = null)
         {
             var stale = new List<GameObject>();
             for (int i = 0; i < parent.childCount; i++)
             {
                 Transform c = parent.GetChild(i);
                 if (c.name.StartsWith("Remanencia_", StringComparison.Ordinal) &&
-                    c.name != keepA && c.name != keepB)
+                    c.name != keepA && c.name != keepB && (keepC == null || c.name != keepC))
                 {
                     stale.Add(c.gameObject);
                 }
@@ -2363,17 +2600,8 @@ namespace MyVirtualCommunity.Editor
             // =========================================================================
             Transform details = EnsureHotelSubgroup(m1Root, "NorthWing_ConstructionDetails");
 
-            // 10 emissive-only industrial ceiling fixtures (ZERO Light components -> preserves exact 18-light VRAM budget!)
-            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_SouthPromE",   new Vector3(  2.0f, CeilingY - 0.07f, 16.5f), Quaternion.identity,                lit: true,  warm: false, mats);
-            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_SouthPromW",   new Vector3( -5.4f, CeilingY - 0.07f, 16.5f), Quaternion.identity,                lit: true,  warm: false, mats);
-            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_EastArcadeS",  new Vector3(  6.6f, CeilingY - 0.07f, 19.8f), Quaternion.Euler(0f, 90f, 0f),      lit: true,  warm: false, mats);
-            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_EastArcadeN",  new Vector3(  6.6f, CeilingY - 0.07f, 24.2f), Quaternion.Euler(0f, 90f, 0f),      lit: false, warm: false, mats);
-            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_WestArcadeS",  new Vector3( -6.8f, CeilingY - 0.07f, 19.8f), Quaternion.Euler(0f, 90f, 0f),      lit: true,  warm: false, mats);
-            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_WestArcadeN",  new Vector3( -6.8f, CeilingY - 0.07f, 24.2f), Quaternion.Euler(0f, 90f, 0f),      lit: true,  warm: true,  mats);
-            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_NorthCorrE",   new Vector3(  6.4f, CeilingY - 0.07f, 27.4f), Quaternion.identity,                lit: true,  warm: false, mats);
-            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_NorthCorrW",   new Vector3( -2.4f, CeilingY - 0.07f, 27.4f), Quaternion.identity,                lit: true,  warm: false, mats);
-            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_BanquetCenter",new Vector3( 12.1f, CeilingY - 0.07f, 20.6f), Quaternion.Euler(0f, 90f, 0f),      lit: true,  warm: true,  mats);
-            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_ServiceCorr",  new Vector3(-10.3f, CeilingY - 0.07f, 21.0f), Quaternion.Euler(0f, 90f, 0f),      lit: true,  warm: true,  mats);
+            // 10 industrial ceiling fixtures across North Wing M1 (4-state abandoned-hotel distribution)
+            BuildOrUpdateNorthWingFixtures(details, mats);
 
             // Overhead galvanized cable tray running along Maintenance Access Corridor & North Guest Corridor
             EnsureHotelBox(details, "NorthWing_Infra_ServiceCableTray",
@@ -2485,12 +2713,52 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(thickness + 0.05f, 0.055f, doorWidth + 0.08f), trimMat, keepCollider: false);
         }
 
-        private static void EnsureNorthWingEmissiveFixture(
-            Transform parent, string name, Vector3 pos, Quaternion rot, bool lit, bool warm, RemanenciaVisualMaterials mats)
+        private static void BuildOrUpdateNorthWingFixtures(Transform details, RemanenciaVisualMaterials mats)
         {
-            Material tubeMat = !lit ? mats.FluorOff : (warm ? mats.UtilityWarmOn : mats.FluorOn);
-            EnsureHotelBox(parent, name, pos, rot, new Vector3(1.36f, 0.046f, 0.068f), tubeMat, keepCollider: false);
+            // 10 industrial ceiling fixtures across North Wing M1 (4-state abandoned-hotel distribution:
+            // 3 steady, 2 flickering/short-circuit via Backrooms_UpperAndNorthAtmosphereLights, 2 dead tubes, 3 empty holders)
+            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_SouthPromE",   new Vector3(  2.0f, CeilingY - 0.07f, 16.5f), Quaternion.identity,           FixtureCondition.EmptyHolder,    warm: false, mats);
+            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_SouthPromW",   new Vector3( -5.4f, CeilingY - 0.07f, 16.5f), Quaternion.identity,           FixtureCondition.Steady,         warm: false, mats);
+            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_EastArcadeS",  new Vector3(  6.6f, CeilingY - 0.07f, 19.8f), Quaternion.Euler(0f, 90f, 0f), FixtureCondition.Steady,         warm: false, mats);
+            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_EastArcadeN",  new Vector3(  6.6f, CeilingY - 0.07f, 24.2f), Quaternion.Euler(0f, 90f, 0f), FixtureCondition.DeadTube,       warm: false, mats);
+            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_WestArcadeS",  new Vector3( -6.8f, CeilingY - 0.07f, 19.8f), Quaternion.Euler(0f, 90f, 0f), FixtureCondition.EmptyHolder,    warm: false, mats);
+            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_WestArcadeN",  new Vector3( -6.8f, CeilingY - 0.07f, 24.2f), Quaternion.Euler(0f, 90f, 0f), FixtureCondition.BallastFlicker, warm: true,  mats);
+            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_NorthCorrE",   new Vector3(  6.4f, CeilingY - 0.07f, 27.4f), Quaternion.identity,           FixtureCondition.Steady,         warm: false, mats);
+            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_NorthCorrW",   new Vector3( -2.4f, CeilingY - 0.07f, 27.4f), Quaternion.identity,           FixtureCondition.DeadTube,       warm: false, mats);
+            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_BanquetCenter",new Vector3( 12.1f, CeilingY - 0.07f, 20.6f), Quaternion.Euler(0f, 90f, 0f), FixtureCondition.EmptyHolder,    warm: true,  mats);
+            EnsureNorthWingEmissiveFixture(details, "NorthWing_FixtureStrip_ServiceCorr",  new Vector3(-10.3f, CeilingY - 0.07f, 21.0f), Quaternion.Euler(0f, 90f, 0f), FixtureCondition.ShortCircuit,   warm: true,  mats);
+        }
+
+        private static void EnsureNorthWingEmissiveFixture(
+            Transform parent, string name, Vector3 pos, Quaternion rot, FixtureCondition condition, bool warm, RemanenciaVisualMaterials mats)
+        {
+            bool isLit = condition == FixtureCondition.Steady ||
+                         condition == FixtureCondition.BallastFlicker ||
+                         condition == FixtureCondition.ShortCircuit;
+            bool isEmpty = condition == FixtureCondition.EmptyHolder;
+            Material tubeMat = !isLit ? mats.FluorOff : (warm ? mats.UtilityWarmOn : mats.FluorOn);
+
+            GameObject tube = EnsureHotelBox(parent, name, pos, rot, new Vector3(1.36f, 0.046f, 0.068f), tubeMat, keepCollider: false);
+            MeshRenderer mr = tube.GetComponent<MeshRenderer>();
+            if (mr != null) mr.enabled = !isEmpty;
+
             EnsureHotelBox(parent, name + "_Housing", pos + new Vector3(0f, 0.042f, 0f), rot, new Vector3(1.44f, 0.040f, 0.115f), mats.IndustrialMetal, keepCollider: false);
+
+            if (isEmpty)
+            {
+                Vector3 axis = rot * Vector3.right;
+                EnsureHotelBox(parent, name + "_SocketL", pos - axis * 0.66f + new Vector3(0f, 0.012f, 0f), rot, new Vector3(0.042f, 0.056f, 0.088f), mats.IndustrialMetal, keepCollider: false);
+                EnsureHotelBox(parent, name + "_SocketR", pos + axis * 0.66f + new Vector3(0f, 0.012f, 0f), rot, new Vector3(0.042f, 0.056f, 0.088f), mats.IndustrialMetal, keepCollider: false);
+                EnsureHotelBox(parent, name + "_LooseWire", pos + axis * 0.22f + new Vector3(0f, 0.016f, 0f), rot, new Vector3(0.18f, 0.012f, 0.014f), mats.BaseboardConcrete, keepCollider: false);
+            }
+            else
+            {
+                foreach (string suffix in new[] { "_SocketL", "_SocketR", "_LooseWire" })
+                {
+                    Transform stale = parent.Find(name + suffix);
+                    if (stale != null) UnityEngine.Object.DestroyImmediate(stale.gameObject);
+                }
+            }
         }
 
         /// <summary>
@@ -6749,7 +7017,14 @@ namespace MyVirtualCommunity.Editor
                 else if (n == "Backrooms_CrookedCeilingTile") crookedHatchCount++;
             }
 
-            int fixtureCount = lights.childCount;
+            int fixtureCount = 0;
+            for (int i = 0; i < lights.childCount; i++)
+            {
+                if (lights.GetChild(i).name.StartsWith("Backrooms_FluorPanel_", StringComparison.Ordinal))
+                {
+                    fixtureCount++;
+                }
+            }
             Light[] fixtureLights = lights.GetComponentsInChildren<Light>(includeInactive: true);
             BackroomsAmbientFlicker[] flickers = lights.GetComponentsInChildren<BackroomsAmbientFlicker>(includeInactive: true);
             Light[] allLights = root.GetComponentsInChildren<Light>(includeInactive: true);
@@ -6766,7 +7041,7 @@ namespace MyVirtualCommunity.Editor
                       crookedHatchCount == 0 &&
                       fixtureCount == 24 &&
                       fixtureLights.Length == 16 &&
-                      flickers.Length == 5 &&
+                      flickers.Length >= 5 &&
                       shadowCastingLights == 0 &&
                       artifacts.Find("SecretRoom_HeavyVaultSafe") != null &&
                       artifacts.Find("Portal_DimensionalMirror_Root") != null;
