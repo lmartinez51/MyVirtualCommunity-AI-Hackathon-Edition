@@ -244,13 +244,14 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(3.400f, FloorY + 0.080f, Bay1CenterZ + 0.345f), Quaternion.identity,
                 new Vector3(0.004f, 0.140f, 0.660f), mats.IndustrialMetal, keepCollider: false);
 
-            // Complete fitted oxidized-steel perimeter surround jambs, top header, inner track reveal & flush sill
+            // Complete fitted oxidized-steel perimeter surround jambs, top header, inner track reveal & flush sill.
+            // Jambs terminate cleanly at HeaderBottomY to prevent coplanar corner Z-fighting with FrameHeader.
             EnsureBox(frameGroup, "UpperElevBay1_FrameJambS",
-                new Vector3(3.396f, bayMidY + 0.020f, Bay1CenterZ - halfW - 0.032f), Quaternion.identity,
-                new Vector3(0.092f, ApertureClearHeightY + 0.040f, 0.064f), mats.IndustrialMetal, keepCollider: true);
+                new Vector3(3.396f, bayMidY, Bay1CenterZ - halfW - 0.032f), Quaternion.identity,
+                new Vector3(0.092f, ApertureClearHeightY, 0.064f), mats.IndustrialMetal, keepCollider: true);
             EnsureBox(frameGroup, "UpperElevBay1_FrameJambN",
-                new Vector3(3.396f, bayMidY + 0.020f, Bay1CenterZ + halfW + 0.032f), Quaternion.identity,
-                new Vector3(0.092f, ApertureClearHeightY + 0.040f, 0.064f), mats.IndustrialMetal, keepCollider: true);
+                new Vector3(3.396f, bayMidY, Bay1CenterZ + halfW + 0.032f), Quaternion.identity,
+                new Vector3(0.092f, ApertureClearHeightY, 0.064f), mats.IndustrialMetal, keepCollider: true);
             EnsureBox(frameGroup, "UpperElevBay1_FrameHeader",
                 new Vector3(3.396f, HeaderBottomY + 0.040f, Bay1CenterZ), Quaternion.identity,
                 new Vector3(0.092f, 0.080f, ApertureClearWidthZ + 0.128f), mats.IndustrialMetal, keepCollider: true);
@@ -270,13 +271,14 @@ namespace MyVirtualCommunity.Editor
             float halfW = ApertureClearWidthZ * 0.5f;             // 0.685f
             float bayMidY = FloorY + ApertureClearHeightY * 0.5f; // -45.300f
 
-            // Exposed cast-concrete perimeter jambs & header (distinct from Bay 1's fitted dark-steel surround)
+            // Exposed cast-concrete perimeter jambs & header (distinct from Bay 1's fitted dark-steel surround).
+            // Jambs terminate cleanly at HeaderBottomY to prevent coplanar corner Z-fighting with ConcreteHeader.
             EnsureBox(frameGroup, "UpperElevBay2_ConcreteJambS",
-                new Vector3(3.392f, bayMidY + 0.020f, Bay2CenterZ - halfW - 0.032f), Quaternion.identity,
-                new Vector3(0.084f, ApertureClearHeightY + 0.040f, 0.064f), mats.ColumnConcrete, keepCollider: true);
+                new Vector3(3.392f, bayMidY, Bay2CenterZ - halfW - 0.032f), Quaternion.identity,
+                new Vector3(0.084f, ApertureClearHeightY, 0.064f), mats.ColumnConcrete, keepCollider: true);
             EnsureBox(frameGroup, "UpperElevBay2_ConcreteJambN",
-                new Vector3(3.392f, bayMidY + 0.020f, Bay2CenterZ + halfW + 0.032f), Quaternion.identity,
-                new Vector3(0.084f, ApertureClearHeightY + 0.040f, 0.064f), mats.ColumnConcrete, keepCollider: true);
+                new Vector3(3.392f, bayMidY, Bay2CenterZ + halfW + 0.032f), Quaternion.identity,
+                new Vector3(0.084f, ApertureClearHeightY, 0.064f), mats.ColumnConcrete, keepCollider: true);
             EnsureBox(frameGroup, "UpperElevBay2_ConcreteHeader",
                 new Vector3(3.392f, HeaderBottomY + 0.040f, Bay2CenterZ), Quaternion.identity,
                 new Vector3(0.084f, 0.080f, ApertureClearWidthZ + 0.128f), mats.ColumnConcrete, keepCollider: true);

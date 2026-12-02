@@ -397,15 +397,23 @@ namespace MyVirtualCommunity.Editor
             float graffitiSignForwardDot = Vector3.Dot(graffiti.forward, sign.forward);
             Assert.Greater(graffitiSignForwardDot, 0.999f, $"Graffiti decal must face the player like the RECEPCIÓN sign (forward dot {graffitiSignForwardDot:F4}).");
 
-            // Error audit (2026-11-30): the old extinguisher was a floating red
-            // prism — rebuilt as a real extinguisher mounted on the Room 103 wall.
+            // Relocated & upgraded fire extinguishers (2026-12-01): ground floor mounted cleanly on
+            // Hotel_ElevatorCore_SouthWall (Z=4.20) + matching second unit on 1st-floor elevator lobby East wall (X=6.20).
             Transform propsRoot = root.transform.Find("Backrooms_OrdinaryLiminalProps");
             Assert.IsNotNull(propsRoot, "Backrooms_OrdinaryLiminalProps missing.");
             Transform extinguisher = propsRoot.Find("BackroomsProp_FireExtinguisher");
-            Assert.IsNotNull(extinguisher, "Rebuilt fire extinguisher missing.");
-            Assert.AreEqual(14.55f, extinguisher.position.x, 0.05f, "Extinguisher must stay at X 14.55 (solid Room 103 wall stretch).");
-            Assert.AreEqual(BackroomsLevel1Builder.BaseY + 0.95f, extinguisher.position.y, 0.05f, "Extinguisher must stay at its mounting height.");
-            Assert.AreEqual(-4.19f, extinguisher.position.z, 0.05f, "Extinguisher must be mounted on the Room 103 wall (Z -4.19), not floating at Z -2.2.");
+            Assert.IsNotNull(extinguisher, "Ground-floor fire extinguisher missing.");
+            Assert.AreEqual(2.65f, extinguisher.position.x, 0.05f, "Ground-floor extinguisher must sit on ElevatorCore South wall (X 2.65).");
+            Assert.AreEqual(BackroomsLevel1Builder.BaseY + 1.05f, extinguisher.position.y, 0.05f, "Extinguisher must stay at its mounting height.");
+            Assert.AreEqual(4.09f, extinguisher.position.z, 0.05f, "Ground-floor extinguisher must be mounted flush on ElevatorCore South wall (Z 4.09).");
+            Transform upperExt = propsRoot.Find("BackroomsProp_FireExtinguisher_UpperFloor");
+            Assert.IsNotNull(upperExt, "First-floor fire extinguisher missing.");
+            Assert.AreEqual(6.09f, upperExt.position.x, 0.05f, "First-floor extinguisher must sit flush on Upper Waiting Area East wall (X 6.09).");
+            Assert.AreEqual(-45.35f, upperExt.position.y, 0.05f, "First-floor extinguisher must sit at mounting height Y=-45.35.");
+            Assert.AreEqual(6.80f, upperExt.position.z, 0.05f, "First-floor extinguisher must sit opposite the upper elevators (Z 6.80).");
+            Transform expandedStains = hotelRoot.Find("Hotel_DampStains_Expanded");
+            Assert.IsNotNull(expandedStains, "Expanded hotel damp stains subgroup missing.");
+            Assert.AreEqual(14, expandedStains.childCount, "Expected 14 expanded damp stains across ground and first floors.");
             Transform extBody = extinguisher.Find("FireExtinguisher_Body");
             Assert.IsNotNull(extBody, "Extinguisher must have a cylinder body.");
             MeshFilter extBodyMesh = extBody.GetComponent<MeshFilter>();

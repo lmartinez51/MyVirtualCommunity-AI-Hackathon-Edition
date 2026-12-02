@@ -172,6 +172,26 @@ namespace MyVirtualCommunity.Editor
         public const string SignReceptionMatPath = "Assets/Settings/Remanencia_Sign_Reception.mat";
         public const string SignElevatorsMatPath = "Assets/Settings/Remanencia_Sign_Elevators.mat";
         public const string SignElevatorNoticeMatPath = "Assets/Settings/Remanencia_Sign_ElevatorNotice.mat";
+        public const string ElevatorDoorBrushedTexPath = "Assets/Textures/Environment/T_Remanencia_ElevatorDoor_BrushedSteel.png";
+        public const string ElevatorIndicatorActiveTexPath = "Assets/Textures/Environment/T_Remanencia_ElevatorIndicator_Bay1_PB.png";
+        public const string ElevatorIndicatorActiveMatPath = "Assets/Settings/Remanencia_ElevatorIndicator_Active.mat";
+        public const string ElevatorIndicatorSinServicioTexPath = "Assets/Textures/Environment/T_Remanencia_ElevatorIndicator_SinServicio.png";
+        public const string ElevatorIndicatorSinServicioMatPath = "Assets/Settings/Remanencia_ElevatorIndicator_SinServicio.mat";
+        public const string ElevatorIndicatorNoServiceTexPath = "Assets/Textures/Environment/T_Remanencia_ElevatorIndicator_NoService.png";
+        public const string ElevatorIndicatorNoServiceMatPath = "Assets/Settings/Remanencia_ElevatorIndicator_NoService.mat";
+        public const string ElevatorCallButtonLitMatPath = "Assets/Settings/Remanencia_ElevatorCallButton_Lit.mat";
+        public const string ElevatorHazardStripeTexPath = "Assets/Textures/Environment/T_Remanencia_ElevatorHazardStripe.png";
+        public const string ElevatorHazardStripeMatPath = "Assets/Settings/Remanencia_ElevatorHazardStripe.mat";
+        public const string ElevatorPitStainTexPath = "Assets/Textures/Environment/T_Remanencia_ElevatorPitStain.png";
+        public const string ElevatorPitStainMatPath = "Assets/Settings/Remanencia_ElevatorPitStain.mat";
+        public const string FireExtinguisherSignTexPath = "Assets/Textures/Environment/T_Backrooms_FireExtinguisherSign.png";
+        public const string FireExtinguisherSignMatPath = "Assets/Settings/Backrooms_FireExtinguisherSign.mat";
+        public const string DampStainFloorPoolTexPath = "Assets/Textures/Environment/T_Remanencia_DampStain_FloorPool.png";
+        public const string DampStainFloorPoolMatPath = "Assets/Settings/Remanencia_DampStain_FloorPool.mat";
+        public const string DampStainWallRunoffTexPath = "Assets/Textures/Environment/T_Remanencia_DampStain_WallRunoff.png";
+        public const string DampStainWallRunoffMatPath = "Assets/Settings/Remanencia_DampStain_WallRunoff.mat";
+        public const string DampStainSeepageTexPath = "Assets/Textures/Environment/T_Remanencia_DampStain_Seepage.png";
+        public const string DampStainSeepageMatPath = "Assets/Settings/Remanencia_DampStain_Seepage.mat";
         public const string SignGuestRoomsMatPath = "Assets/Settings/Remanencia_Sign_GuestRooms.mat";
         public const string SignGuestRoomsFacesMatPath = "Assets/Settings/Remanencia_Sign_GuestRoomsFaces.mat";
         public const string SignServiceMatPath = "Assets/Settings/Remanencia_Sign_Service.mat";
@@ -256,6 +276,13 @@ namespace MyVirtualCommunity.Editor
             public Material SignGuestRoomsFaces;
             public Material SignService;
             public Material SignMaintenance;
+            public Material ElevatorIndicatorActive;
+            public Material[] ElevatorFloorIndicators; // Index 0..4 -> PB, 1, 2, 3, 4 (5 total floors)
+            public Material ElevatorIndicatorSinServicio;
+            public Material ElevatorIndicatorNoService;
+            public Material ElevatorCallButtonLit;
+            public Material ElevatorHazardStripe;
+            public Material ElevatorPitStain;
         }
 
         private static readonly (float x, float z, bool lit, bool spawnLight, bool flicker, float intensity, IndustrialFixtureStyle style)[] CanonicalFixtures = new[]
@@ -263,7 +290,7 @@ namespace MyVirtualCommunity.Editor
             // North Row (Z = +8.8m)
             ( 16.5f,  8.8f, true,  true,  false, 1.22f, IndustrialFixtureStyle.LinearStrip),  // 0: NE Arrival Vestibule
             ( 10.2f,  8.8f, false, false, false, 0.00f, IndustrialFixtureStyle.LinearStrip),  // 1: NE Baffle Corridor (dead tube since pilot A4 — stolen bulb, FluorOff)
-            (  4.5f,  8.8f, true,  true,  false, 1.12f, IndustrialFixtureStyle.CagedUtility), // 2: N-East Alcove (warm work light)
+            (  4.65f, 6.80f, true, true,  false, 1.32f, IndustrialFixtureStyle.CagedUtility), // 2: Elevator Waiting Lobby (warm work light centered on Bay 1 & Bay 2)
             ( -5.2f,  8.8f, true,  true,  true,  1.05f, IndustrialFixtureStyle.HoodedStrip),  // 3: N-Center Specimen Vitrine Room (flicker)
             (-11.0f,  8.8f, false, false, false, 0.00f, IndustrialFixtureStyle.LinearStrip),  // 4: Dead tube before NW Vault
             (-16.5f,  8.6f, true,  true,  false, 1.20f, IndustrialFixtureStyle.HoodedStrip),  // 5: NW Level-Omega Vault Safe Room
@@ -325,10 +352,24 @@ namespace MyVirtualCommunity.Editor
                 SignReceptionEs, SignReceptionEn, darkBronzeStyle: true, weatheredIncomplete: true, fadeLastChar: true);
             string signElevatorsTex = EnsureArchitecturalSignTexture(
                 "Assets/Textures/Environment/T_Remanencia_Sign_Elevators.png", 384, 96,
-                SignElevatorsEs, SignElevatorsEn, darkBronzeStyle: false, weatheredIncomplete: false, fadeLastChar: false);
-            string signElevNoticeTex = EnsureArchitecturalSignTexture(
-                "Assets/Textures/Environment/T_Remanencia_Sign_ElevatorNotice.png", 384, 128,
-                SignElevatorNoticeEs, SignElevatorNoticeEn, darkBronzeStyle: false, weatheredIncomplete: true, fadeLastChar: false);
+                SignElevatorsEs, SignElevatorsEn, darkBronzeStyle: true, weatheredIncomplete: true, fadeLastChar: false);
+            string signElevNoticeTex = EnsureElevatorOutOfServiceSignTexture(
+                "Assets/Textures/Environment/T_Remanencia_Sign_ElevatorNotice.png", 384, 144,
+                SignElevatorNoticeEs, SignElevatorNoticeEn);
+            string elevatorDoorTex = EnsureBrushedElevatorSteelTexture(ElevatorDoorBrushedTexPath);
+            string[] floorLabels = { "PB", "1", "2", "3", "4" };
+            string[] floorIndTexPaths = new string[floorLabels.Length];
+            for (int f = 0; f < floorLabels.Length; f++)
+            {
+                string texPath = f == 0
+                    ? ElevatorIndicatorActiveTexPath
+                    : $"Assets/Textures/Environment/T_Remanencia_ElevatorIndicator_Floor_{floorLabels[f]}.png";
+                floorIndTexPaths[f] = EnsureElevatorIndicatorTextTexture(texPath, floorLabels[f], redAlertStyle: false);
+            }
+            string sinServicioTex = EnsureElevatorIndicatorTextTexture(ElevatorIndicatorSinServicioTexPath, "SIN SERVICIO", redAlertStyle: true);
+            string noServiceTex = EnsureElevatorIndicatorTextTexture(ElevatorIndicatorNoServiceTexPath, "NO SERVICE", redAlertStyle: true);
+            string elevHazardTex = EnsureElevatorHazardStripeTexture(ElevatorHazardStripeTexPath);
+            string elevPitStainTex = EnsureElevatorPitStainTexture(ElevatorPitStainTexPath);
             string signGuestRoomsTex = EnsureArchitecturalSignTexture(
                 "Assets/Textures/Environment/T_Remanencia_Sign_GuestRooms.png", 384, 96,
                 SignGuestRoomsEs, SignGuestRoomsEn, darkBronzeStyle: false, weatheredIncomplete: false, fadeLastChar: false);
@@ -353,6 +394,22 @@ namespace MyVirtualCommunity.Editor
             ConfigureSignTextureImporter(signReceptionTex);
             ConfigureSignTextureImporter(signElevatorsTex);
             ConfigureSignTextureImporter(signElevNoticeTex);
+            ConfigureSignTextureImporter(elevatorDoorTex);
+            for (int f = 0; f < floorIndTexPaths.Length; f++)
+            {
+                ConfigureSignTextureImporter(floorIndTexPaths[f]);
+            }
+            ConfigureSignTextureImporter(sinServicioTex);
+            ConfigureSignTextureImporter(noServiceTex);
+            ConfigureArchitecturalTextureImporter(elevHazardTex);
+            if (AssetImporter.GetAtPath(elevPitStainTex) is TextureImporter pitImp)
+            {
+                bool pitChanged = false;
+                if (pitImp.wrapMode != TextureWrapMode.Clamp) { pitImp.wrapMode = TextureWrapMode.Clamp; pitChanged = true; }
+                if (!pitImp.alphaIsTransparency) { pitImp.alphaIsTransparency = true; pitChanged = true; }
+                if (pitImp.maxTextureSize != 256) { pitImp.maxTextureSize = 256; pitChanged = true; }
+                if (pitChanged) pitImp.SaveAndReimport();
+            }
             ConfigureSignTextureImporter(signGuestRoomsTex);
             ConfigureSignTextureImporter(signServiceTex);
             ConfigureSignTextureImporter(signMaintTex);
@@ -369,6 +426,25 @@ namespace MyVirtualCommunity.Editor
                     Vector2.one);
             }
 
+            Material elevatorDoorMetalMat = CreateTexturedMat(
+                ElevatorDoorMetalMatPath, elevatorDoorTex, new Color(0.76f, 0.78f, 0.80f), 0.34f, Vector2.one);
+            if (elevatorDoorMetalMat.HasProperty("_Metallic")) elevatorDoorMetalMat.SetFloat("_Metallic", 0.44f);
+            EditorUtility.SetDirty(elevatorDoorMetalMat);
+
+            Material[] floorIndicatorMats = new Material[floorLabels.Length];
+            for (int f = 0; f < floorLabels.Length; f++)
+            {
+                string matPath = f == 0
+                    ? ElevatorIndicatorActiveMatPath
+                    : $"Assets/Settings/Remanencia_ElevatorIndicator_Floor_{floorLabels[f]}.mat";
+                floorIndicatorMats[f] = CreateEmissiveTexturedMat(
+                    matPath, floorIndTexPaths[f], Color.white, new Color(0.96f, 0.64f, 0.24f) * 1.45f);
+            }
+            Material sinServicioMat = CreateEmissiveTexturedMat(
+                ElevatorIndicatorSinServicioMatPath, sinServicioTex, Color.white, new Color(0.95f, 0.24f, 0.16f) * 1.40f);
+            Material noServiceMat = CreateEmissiveTexturedMat(
+                ElevatorIndicatorNoServiceMatPath, noServiceTex, Color.white, new Color(0.95f, 0.24f, 0.16f) * 1.40f);
+
             var mats = new RemanenciaVisualMaterials
             {
                 WallConcrete = CreateTexturedMat(WallConcreteMatPath, wallTexPath, new Color(0.94f, 0.93f, 0.91f), 0.14f, new Vector2(1.25f, 1.0f)),
@@ -382,7 +458,7 @@ namespace MyVirtualCommunity.Editor
                 UtilityWarmOn = CreateEmissiveMat(UtilityWarmOnMatPath, new Color(0.98f, 0.88f, 0.72f), new Color(0.96f, 0.78f, 0.50f) * 2.15f),
                 IndustrialMetal = CreateColorMat(IndustrialMetalMatPath, new Color(0.26f, 0.27f, 0.28f), 0.24f, 0.48f),
                 CeilingVoid = CreateColorMat(CeilingVoidMatPath, new Color(0.05f, 0.055f, 0.06f), 0.08f, 0.0f),
-                ElevatorDoorMetal = CreateColorMat(ElevatorDoorMetalMatPath, new Color(0.46f, 0.48f, 0.50f), 0.48f, 0.72f),
+                ElevatorDoorMetal = elevatorDoorMetalMat,
                 LightwellDiffuser = CreateEmissiveMat(LightwellDiffuserMatPath, new Color(0.58f, 0.63f, 0.68f), new Color(0.32f, 0.36f, 0.41f) * 1.15f),
                 RoomPlaqueMats = plaqueMats,
                 PipeCopperRust = CreateColorMat(PipeCopperRustMatPath, new Color(0.38f, 0.25f, 0.19f), 0.34f, 0.58f),
@@ -390,12 +466,20 @@ namespace MyVirtualCommunity.Editor
                 AgedCeramicPatch = CreateColorMat(AgedCeramicPatchMatPath, new Color(0.64f, 0.60f, 0.55f), 0.32f, 0.0f),
                 SignHotelName = CreateTexturedMat(SignHotelNameMatPath, signHotelTex, Color.white, 0.26f, Vector2.one),
                 SignReception = CreateTexturedMat(SignReceptionMatPath, signReceptionTex, Color.white, 0.26f, Vector2.one),
-                SignElevators = CreateTexturedMat(SignElevatorsMatPath, signElevatorsTex, Color.white, 0.30f, Vector2.one),
+                SignElevators = CreateTexturedMat(SignElevatorsMatPath, signElevatorsTex, Color.white, 0.26f, Vector2.one),
                 SignElevatorNotice = CreateTexturedMat(SignElevatorNoticeMatPath, signElevNoticeTex, Color.white, 0.24f, Vector2.one),
                 SignGuestRooms = CreateTexturedMat(SignGuestRoomsMatPath, signGuestRoomsTex, Color.white, 0.30f, Vector2.one),
                 SignGuestRoomsFaces = CreateTexturedMat(SignGuestRoomsFacesMatPath, signGuestRoomsTex, Color.white, 0.30f, Vector2.one),
                 SignService = CreateTexturedMat(SignServiceMatPath, signServiceTex, Color.white, 0.24f, Vector2.one),
-                SignMaintenance = CreateTexturedMat(SignMaintenanceMatPath, signMaintTex, Color.white, 0.24f, Vector2.one)
+                SignMaintenance = CreateTexturedMat(SignMaintenanceMatPath, signMaintTex, Color.white, 0.24f, Vector2.one),
+                ElevatorIndicatorActive = floorIndicatorMats[0],
+                ElevatorFloorIndicators = floorIndicatorMats,
+                ElevatorIndicatorSinServicio = sinServicioMat,
+                ElevatorIndicatorNoService = noServiceMat,
+                ElevatorCallButtonLit = CreateEmissiveMat(
+                    ElevatorCallButtonLitMatPath, new Color(0.95f, 0.72f, 0.34f), new Color(0.96f, 0.62f, 0.20f) * 1.35f),
+                ElevatorHazardStripe = CreateTexturedMat(ElevatorHazardStripeMatPath, elevHazardTex, Color.white, 0.18f, new Vector2(1f, 3f)),
+                ElevatorPitStain = CreateAlphaBlendedDecalMat(ElevatorPitStainMatPath, elevPitStainTex, Color.white, 0.16f, 3001)
             };
             // MIRROR FIX (2026-12-01, second visual error): the HABITACIONES sign
             // quads read BACKWARDS in-game even though the cube reads fine. Diagnosis:
@@ -702,11 +786,10 @@ namespace MyVirtualCommunity.Editor
 
             // Wooden step-ladder abandoned in the North-Central Corridor
             CreateStepLadder(propsRoot.transform, new Vector3(9.4f, BaseY, 7.2f), 26f, darkMahoganyMat);
-            // Empty office water cooler jug in the Central Pillared Hall
-            CreateWaterCooler(propsRoot.transform, new Vector3(-11.6f, BaseY, 4.4f), officeBeigeMat, waterBlueMat);
-            // Sparse damp cardboard archive box stacks in distant corners
+            // Water cooler removed per user visual review (2026-12-01).
+            // Sparse damp cardboard archive box stack in far SE corner (the North stack at (2.0, 10.9) that
+            // supported Archive Case 06 was removed alongside Artifact #9 per user review 2026-12-01).
             CreateCardboardStack(propsRoot.transform, new Vector3(18.6f, BaseY, -10.8f), 14f, cardboardMat);
-            CreateCardboardStack(propsRoot.transform, new Vector3(2.0f, BaseY, 10.9f), -9f, cardboardMat);
             // Real fire extinguisher mounted on the Room 103 corridor wall (error audit 2026-11-30:
             // the old red prism floated in mid-air with no wall behind it).
             BuildFireExtinguisher(propsRoot.transform);
@@ -765,61 +848,18 @@ namespace MyVirtualCommunity.Editor
             BuildEvidenceCorkboard(artifactsRoot.transform, new Vector3(4.00f, BaseY + 1.48f, -11.78f), Quaternion.Euler(0f, -90f, 0f),
                 darkMahoganyMat, corkMat, porcelainMat, astrolabeCoreMat, stickyYellowMat, redThreadMat);
 
-            // 2. Shift Clock 03:07 on a narrow wooden pedestal in SE Corridor
-            CreateBox("Clock307_Pedestal", propsRoot.transform, new Vector3(11.40f, BaseY + 0.45f, -11.45f), new Vector3(0.42f, 0.90f, 0.42f), darkMahoganyMat, keepCollider: true);
-            BuildShiftClock0307(artifactsRoot.transform, new Vector3(11.40f, BaseY + 0.98f, -11.45f), Quaternion.Euler(0f, 180f, 0f),
-                safeGunmetalMat, antiqueBrassMat, porcelainMat, obsidianMat);
-
-            // 3. Notebook of Sealed Pages resting on the damp carpet in quiet NE Dead-End Alcove
+            // 2. Notebook of Sealed Pages resting on the damp carpet in quiet NE Dead-End Alcove
             BuildSealedNotebook(artifactsRoot.transform, new Vector3(9.80f, BaseY + 0.04f, 10.60f), Quaternion.Euler(0f, 128f, 0f),
                 agedLeatherMat, porcelainMat, antiqueBrassMat, darkMahoganyMat);
 
-            // 4. Unwired Service Intercom mounted on Pillar_CentralHall_Phone (-1.5, +1.4) facing East (+X)
+            // 3. Unwired Service Intercom mounted on Pillar_CentralHall_Phone (-1.5, +1.4) facing East (+X)
             BuildServiceIntercom(artifactsRoot.transform, new Vector3(-1.12f, BaseY + 1.42f, 1.40f), Quaternion.Euler(0f, 180f, 0f),
                 safeGunmetalMat, aluminumMat, obsidianMat, antiqueBrassMat, safeLedAmberMat);
 
-            // 5. Unsourced Signal Monitor on rolling AV cart in West Niche (-18.9, -1.6)
+            // 4. Unsourced Signal Monitor on rolling AV cart in West Niche (-18.9, -1.6)
             CreateBox("CrtTv_RollingCart", propsRoot.transform, new Vector3(-18.90f, BaseY + 0.34f, -1.60f), new Vector3(0.54f, 0.68f, 0.68f), rackSteelMat, keepCollider: true);
             BuildSignalMonitor(artifactsRoot.transform, new Vector3(-18.88f, BaseY + 0.68f, -1.60f), Quaternion.Euler(0f, 90f, 0f),
                 safeGunmetalMat, crtStaticMat, aluminumMat, obsidianMat);
-
-            // 6. Anomalous Astral Compass on a lone pedestal in Central Pillared Hall (points SW toward Portal!)
-            CreateBox("Compass_SideTable", propsRoot.transform, new Vector3(2.50f, BaseY + 0.42f, -1.40f), new Vector3(0.48f, 0.84f, 0.48f), darkMahoganyMat, keepCollider: true);
-            BuildAnomalousCompass(artifactsRoot.transform, new Vector3(2.50f, BaseY + 0.86f, -1.40f), Quaternion.Euler(0f, -112f, 0f),
-                antiqueBrassMat, astrolabeCoreMat);
-
-            // 7. Specimen Vitrine: Featureless Figure centered inside North-Central Containment Room (-5.2, +10.4)
-            CreateBox("SpecimenVitrine_Pedestal", propsRoot.transform, new Vector3(-5.20f, BaseY + 0.46f, 10.40f), new Vector3(0.54f, 0.92f, 0.48f), darkMahoganyMat, keepCollider: true);
-            BuildSpecimenVitrine(artifactsRoot.transform, new Vector3(-5.20f, BaseY + 0.92f, 10.40f), Quaternion.Euler(0f, 180f, 0f),
-                darkMahoganyMat, vitrineGlassMat, porcelainMat, obsidianMat, antiqueBrassMat);
-
-            // 8. Articulated Wooden Assembly resting on a lone archive crate in West Corridor
-            CreateBox("Archive_WoodenCrate", propsRoot.transform, new Vector3(-11.20f, BaseY + 0.28f, 3.00f), new Vector3(0.54f, 0.56f, 0.54f), cardboardMat, keepCollider: true);
-            BuildArticulatedWoodAssembly(artifactsRoot.transform, new Vector3(-11.20f, BaseY + 0.56f, 3.00f), Quaternion.Euler(0f, 145f, 0f),
-                walnutWoodMat, darkMahoganyMat, antiqueBrassMat);
-
-            // 9. Archive Case 06 resting on archive boxes in Far-North Corridor (+1.85, +10.9)
-            BuildArchiveCase06(artifactsRoot.transform, new Vector3(1.85f, BaseY + 0.92f, 10.90f), Quaternion.Euler(0f, 175f, 0f),
-                rackSteelMat, officeBeigeMat, aluminumMat, obsidianMat);
-
-            // 10. Sealed Custody Case resting on the damp carpet in South-West Labyrinth
-            BuildSealedCustodyCase(artifactsRoot.transform, new Vector3(-8.40f, BaseY + 0.02f, -10.40f), Quaternion.Euler(0f, -25f, 0f),
-                darkMahoganyMat, safeGunmetalMat, rackSteelMat, aluminumMat);
-
-            // 11. Fractured Ceramic Insulator on a dark pedestal in South-West Corridor (-4.0, -10.8)
-            CreateBox("Insulator_Pedestal", propsRoot.transform, new Vector3(-4.00f, BaseY + 0.44f, -10.80f), new Vector3(0.44f, 0.88f, 0.44f), obsidianMat, keepCollider: true);
-            BuildFracturedInsulator(artifactsRoot.transform, new Vector3(-4.00f, BaseY + 0.88f, -10.80f), Quaternion.Euler(0f, 180f, 0f),
-                porcelainMat, obsidianMat, antiqueBrassMat, rackSteelMat);
-
-            // 12. Coordinate Plotting Plate on a low survey table in South-Central Alcove (+6.5, -11.1)
-            CreateBox("Survey_RelicTable", propsRoot.transform, new Vector3(6.50f, BaseY + 0.38f, -11.10f), new Vector3(0.96f, 0.76f, 0.52f), darkMahoganyMat, keepCollider: true);
-            BuildCoordinatePlottingPlate(artifactsRoot.transform, new Vector3(6.50f, BaseY + 0.78f, -11.10f), Quaternion.Euler(0f, 180f, 0f),
-                safeGunmetalMat, antiqueBrassMat, aluminumMat);
-
-            // 13. Paquimé Obsidian & Turquoise Ceremonial Mask on a dark display plinth in West Corridor (-18.8, +2.6)
-            CreateBox("PaquimeMask_Plinth", propsRoot.transform, new Vector3(-19.10f, BaseY + 0.54f, 2.60f), new Vector3(0.42f, 1.08f, 0.42f), obsidianMat, keepCollider: true);
-            BuildPaquimeMask(artifactsRoot.transform, new Vector3(-18.98f, BaseY + 1.22f, 2.60f), Quaternion.Euler(0f, 180f, 0f),
-                obsidianMat, turquoiseGlowMat, antiqueBrassMat);
 
             // --- ZONE NW: LEVEL-OMEGA VAULT SAFE ROOM (X=-20..-12.5, Z=+4.8..+12) ---
             // Heavy Level-Omega Vault Safe ("654321") holding "El Ojo del Umbral" against North wall!
@@ -837,13 +877,6 @@ namespace MyVirtualCommunity.Editor
                 safeLedAmberMat: safeLedAmberMat,
                 astrolabeCoreMat: astrolabeCoreMat,
                 portalRuneVioletMat: portalRuneVioletMat);
-
-            // Relic Table along West Wall of NW Vault Room holding Atlas of Anomalous Geometry & Folded Topology Core
-            CreateBox("NWVault_RelicTable", propsRoot.transform, new Vector3(-19.20f, BaseY + 0.42f, 8.20f), new Vector3(0.68f, 0.84f, 2.20f), darkMahoganyMat, keepCollider: true);
-            BuildAnomalousGeometryAtlas(artifactsRoot.transform, new Vector3(-19.15f, BaseY + 0.84f, 8.75f), Quaternion.Euler(0f, 90f, 0f),
-                rackSteelMat, agedLeatherMat, antiqueBrassMat, aluminumMat, safeLedAmberMat);
-            BuildFoldedTopologyCore(artifactsRoot.transform, new Vector3(-19.15f, BaseY + 0.84f, 7.65f), Quaternion.Euler(0f, 90f, 0f),
-                safeGunmetalMat, porcelainMat, aluminumMat, antiqueBrassMat);
 
             // =========================================================================
             // 8. ZONE SW: FAR DEEP PORTAL CHAMBER (X=-20..-12.5, Z=-12..-4.0) —
@@ -875,6 +908,7 @@ namespace MyVirtualCommunity.Editor
             if (hotelRootForPilot != null)
             {
                 BuildOrUpdateReceptionAmbiencePilot(hotelRootForPilot, visualMats);
+                BuildOrUpdateExpandedDampStains(hotelRootForPilot);
             }
             // A4: lower the uniform ambient so the remaining lamps + entrance light dominate.
             RenderSettings.ambientIntensity = ReceptionAmbienceAmbientIntensity;
@@ -933,14 +967,34 @@ namespace MyVirtualCommunity.Editor
             "Artifact_SealedNotebook",
             "Artifact_ServiceIntercom",
             "Artifact_SignalMonitor_Root",
+            "Artifact_AnomalousCompass",
             "Artifact_SpecimenVitrine",
             "Artifact_ArticulatedWoodAssembly",
             "Artifact_ArchiveCase06",
             "Artifact_SealedCustodyCase",
             "Artifact_FracturedInsulator",
             "Artifact_CoordinatePlottingPlate",
+            "Artifact_PaquimeObsidianMask",
             "Artifact_AnomalousGeometryAtlas",
             "Artifact_FoldedTopologyCore"
+        };
+
+        // Dedicated pedestals/crates/props for retired artifacts + WaterCooler (2026-12-01 user curation)
+        private static readonly HashSet<string> RetiredArtifactSupportPropNames = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Clock307_Pedestal",
+            "Compass_SideTable",
+            "SpecimenVitrine_Pedestal",
+            "DollVitrine_Pedestal",
+            "Archive_WoodenCrate",
+            "Billy_WoodenCrate",
+            "Insulator_Pedestal",
+            "CeramicHand_Pedestal",
+            "Survey_RelicTable",
+            "Ouija_RelicTable",
+            "PaquimeMask_Plinth",
+            "NWVault_RelicTable",
+            "BackroomsProp_WaterCooler"
         };
 
         private static readonly Dictionary<string, string> PedestalRenameMap = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -989,7 +1043,8 @@ namespace MyVirtualCommunity.Editor
             Material safeLedAmberMat = RequireExistingMat("Assets/Settings/West_SecretVault_SafeLedAmber.mat");
             Material crtStaticMat = RequireExistingMat("Assets/Settings/West_SecretVault_CrtStatic.mat");
 
-            // 1. Rename the 4 franchise-named pedestals in-place (preserving their existing fileIDs and transforms)
+            // 1. Rename retained pedestals & remove dedicated supports for the 8 retired artifacts (#2,#6,#7,#8,#9,#12,#13,#14)
+            var retiredProps = new List<GameObject>();
             for (int i = 0; i < propsRoot.childCount; i++)
             {
                 Transform child = propsRoot.GetChild(i);
@@ -997,9 +1052,23 @@ namespace MyVirtualCommunity.Editor
                 {
                     child.gameObject.name = cleanName;
                 }
+                if (RetiredArtifactSupportPropNames.Contains(child.name))
+                {
+                    retiredProps.Add(child.gameObject);
+                }
+                else if (child.name == "BackroomsProp_CardboardStack" &&
+                         Vector2.Distance(new Vector2(child.position.x, child.position.z), new Vector2(2.0f, 10.9f)) < 1.5f)
+                {
+                    // Remove the North corridor cardboard stack that supported Archive Case 06 (#9)
+                    retiredProps.Add(child.gameObject);
+                }
+            }
+            for (int i = 0; i < retiredProps.Count; i++)
+            {
+                UnityEngine.Object.DestroyImmediate(retiredProps[i]);
             }
 
-            // 2. Remove ONLY the 12 retired (or previously migrated) artifact children under Backrooms_DispersedArtifacts
+            // 2. Remove all retired & previously migrated artifact children under Backrooms_DispersedArtifacts
             var toDestroy = new List<GameObject>();
             for (int i = 0; i < artifactsRoot.childCount; i++)
             {
@@ -1014,10 +1083,7 @@ namespace MyVirtualCommunity.Editor
                 UnityEngine.Object.DestroyImmediate(toDestroy[i]);
             }
 
-            // 3. Build the 12 original archival & anomalous artifacts at their exact existing world positions & rotations
-            BuildShiftClock0307(artifactsRoot, new Vector3(11.40f, BaseY + 0.98f, -11.45f), Quaternion.Euler(0f, 180f, 0f),
-                safeGunmetalMat, antiqueBrassMat, porcelainMat, obsidianMat);
-
+            // 3. Rebuild only the 3 active IP-01 artifacts (plus Evidence Corkboard & Vault Astrolabe = 5 total artifacts)
             BuildSealedNotebook(artifactsRoot, new Vector3(9.80f, BaseY + 0.04f, 10.60f), Quaternion.Euler(0f, 128f, 0f),
                 agedLeatherMat, porcelainMat, antiqueBrassMat, darkMahoganyMat);
 
@@ -1026,30 +1092,6 @@ namespace MyVirtualCommunity.Editor
 
             BuildSignalMonitor(artifactsRoot, new Vector3(-18.88f, BaseY + 0.68f, -1.60f), Quaternion.Euler(0f, 90f, 0f),
                 safeGunmetalMat, crtStaticMat, aluminumMat, obsidianMat);
-
-            BuildSpecimenVitrine(artifactsRoot, new Vector3(-5.20f, BaseY + 0.92f, 10.40f), Quaternion.Euler(0f, 180f, 0f),
-                darkMahoganyMat, vitrineGlassMat, porcelainMat, obsidianMat, antiqueBrassMat);
-
-            BuildArticulatedWoodAssembly(artifactsRoot, new Vector3(-11.20f, BaseY + 0.56f, 3.00f), Quaternion.Euler(0f, 145f, 0f),
-                walnutWoodMat, darkMahoganyMat, antiqueBrassMat);
-
-            BuildArchiveCase06(artifactsRoot, new Vector3(1.85f, BaseY + 0.92f, 10.90f), Quaternion.Euler(0f, 175f, 0f),
-                rackSteelMat, officeBeigeMat, aluminumMat, obsidianMat);
-
-            BuildSealedCustodyCase(artifactsRoot, new Vector3(-8.40f, BaseY + 0.02f, -10.40f), Quaternion.Euler(0f, -25f, 0f),
-                darkMahoganyMat, safeGunmetalMat, rackSteelMat, aluminumMat);
-
-            BuildFracturedInsulator(artifactsRoot, new Vector3(-4.00f, BaseY + 0.88f, -10.80f), Quaternion.Euler(0f, 180f, 0f),
-                porcelainMat, obsidianMat, antiqueBrassMat, rackSteelMat);
-
-            BuildCoordinatePlottingPlate(artifactsRoot, new Vector3(6.50f, BaseY + 0.78f, -11.10f), Quaternion.Euler(0f, 180f, 0f),
-                safeGunmetalMat, antiqueBrassMat, aluminumMat);
-
-            BuildAnomalousGeometryAtlas(artifactsRoot, new Vector3(-19.15f, BaseY + 0.84f, 8.75f), Quaternion.Euler(0f, 90f, 0f),
-                rackSteelMat, agedLeatherMat, antiqueBrassMat, aluminumMat, safeLedAmberMat);
-
-            BuildFoldedTopologyCore(artifactsRoot, new Vector3(-19.15f, BaseY + 0.84f, 7.65f), Quaternion.Euler(0f, 90f, 0f),
-                safeGunmetalMat, porcelainMat, aluminumMat, antiqueBrassMat);
         }
 
         private static Material RequireExistingMat(string assetPath)
@@ -1611,24 +1653,33 @@ namespace MyVirtualCommunity.Editor
             EnsureHotelBox(elevGroup, "Hotel_ElevatorCore_FrontHeader",
                 new Vector3(3.28f, CeilingY - 0.325f, 6.80f), Quaternion.identity, new Vector3(0.28f, 0.65f, 5.24f),
                 mats.ColumnConcrete, keepCollider: true);
-            // Dropped concrete Elevator Waiting Lobby soffit framing the waiting bay (X = +3.4..+5.8)
+            // Elevator Waiting Lobby front structural ceiling header beam (X = +5.35, Z = +4.2..+9.4).
+            // Replaces the old 2.40 m cantilevered floating slab that buried Hotel_Sign_ElevatorsHeader,
+            // clipped both IndicatorHousings, and swallowed half of Hotel_Elec_ElevatorJunctionBox.
+            // Keeps the exact GameObject under Hotel_Elevator_Core (preserving the 35-child invariant)
+            // while Hotel_ElevatorLobby_Details adds exposed unfinished steel framing overhead (matching Reception A1).
             EnsureHotelBox(elevGroup, "Hotel_ElevatorLobby_Soffit",
-                new Vector3(4.60f, CeilingY - 0.18f, 6.80f), Quaternion.identity, new Vector3(2.40f, 0.36f, 5.40f),
+                new Vector3(5.35f, CeilingY - 0.12f, 6.80f), Quaternion.identity, new Vector3(0.26f, 0.24f, 5.20f),
                 mats.ColumnConcrete, keepCollider: false);
 
-            BuildOrUpdateElevatorBay(elevGroup, "Hotel_ElevatorBay_1", 5.75f, mats);
-            BuildOrUpdateElevatorBay(elevGroup, "Hotel_ElevatorBay_2", 7.85f, mats);
+            BuildOrUpdateElevatorBay(elevGroup, "Hotel_ElevatorBay_1", 5.75f, mats, isOperationalBay: true);
+            BuildOrUpdateElevatorBay(elevGroup, "Hotel_ElevatorBay_2", 7.85f, mats, isOperationalBay: false);
 
             // Shared central hall-call bezel plate mounted on concrete pier between Bay 1 and Bay 2
+            // Up button glows warm amber to cue the operational Bay 1 elevator ([E] interactable).
             EnsureHotelBox(elevGroup, "Hotel_Elevator_CallPanelPlate",
                 new Vector3(3.43f, BaseY + 1.18f, 6.80f), Quaternion.identity, new Vector3(0.025f, 0.26f, 0.14f),
                 mats.IndustrialMetal, keepCollider: false);
             EnsureHotelBox(elevGroup, "Hotel_Elevator_CallButtonUp",
-                new Vector3(3.448f, BaseY + 1.23f, 6.80f), Quaternion.identity, new Vector3(0.014f, 0.04f, 0.04f),
-                mats.ElevatorDoorMetal, keepCollider: false);
+                new Vector3(3.448f, BaseY + 1.23f, 6.80f), Quaternion.identity, new Vector3(0.014f, 0.042f, 0.042f),
+                mats.ElevatorCallButtonLit, keepCollider: false);
             EnsureHotelBox(elevGroup, "Hotel_Elevator_CallButtonDown",
                 new Vector3(3.448f, BaseY + 1.13f, 6.80f), Quaternion.identity, new Vector3(0.014f, 0.04f, 0.04f),
                 mats.ElevatorDoorMetal, keepCollider: false);
+
+            // Exposed unfinished elevator-lobby ceiling framing + Bay 2 abandoned-shaft storytelling
+            // (placed in sibling subgroup Hotel_ElevatorLobby_Details so Hotel_Elevator_Core keeps 35 children)
+            BuildOrUpdateElevatorLobbyDetails(hotelRootTf, mats);
 
             // =========================================================================
             // D. MAIN DOUBLE-LOADED HOTEL GUEST-ROOM CORRIDOR (X = -9.5..+10.2, Z = -1.8..+1.4)
@@ -2373,9 +2424,9 @@ namespace MyVirtualCommunity.Editor
             EnsureHotelBox(details, "NorthWing_Room108_BathCeramicStrip",
                 new Vector3(3.34f, BaseY + 0.62f, 30.20f), Quaternion.identity,
                 new Vector3(0.025f, 0.92f, 2.30f), mats.AgedCeramicPatch, keepCollider: false);
-            EnsureHotelBox(details, "NorthWing_Room108_LeaningWoodDoorLeaf",
-                new Vector3(6.34f, BaseY + 1.02f, 29.65f), Quaternion.Euler(0f, 0f, -7f),
-                new Vector3(0.045f, 2.04f, 0.88f), mats.UnfinishedWoodDoor, keepCollider: false);
+            // Removed per user review (2026-12-01): hotel guest rooms must have zero door leaves.
+            Transform retiredRoom108Door = details.Find("NorthWing_Room108_LeaningWoodDoorLeaf");
+            if (retiredRoom108Door != null) UnityEngine.Object.DestroyImmediate(retiredRoom108Door.gameObject);
             EnsureExposedDoorHinges(details, "NorthWing_Room110_EmptyHinge",
                 new Vector3(-6.76f, BaseY, 28.88f), mats.IndustrialMetal);
             EnsureDetailedPipeRiser(details, "NorthWing_Room110_ChaseRiser", pipeCylMesh,
@@ -5523,12 +5574,14 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(1.10f, 0.24f, 0.008f), mats.ColumnConcrete, keepCollider: false);
 
             // Elevator Area Identification facing East (+X) — does NOT modify any elevator door or shaft GameObject
+            // Now 100% uncovered above both bays after retiring the cantilevered soffit slab.
             EnsureHotelBox(signGroup, "Hotel_Sign_ElevatorsHeader",
-                new Vector3(3.435f, BaseY + 2.68f, 6.80f), Quaternion.Euler(0f, 90f, 0f),
-                new Vector3(1.56f, 0.22f, 0.020f), mats.SignElevators, keepCollider: false);
-            EnsureHotelBox(signGroup, "Hotel_Sign_ElevatorNotice",
-                new Vector3(3.435f, BaseY + 0.88f, 6.80f), Quaternion.Euler(0f, 90f, 0f),
-                new Vector3(0.36f, 0.16f, 0.016f), mats.SignElevatorNotice, keepCollider: false);
+                new Vector3(3.435f, BaseY + 2.66f, 6.80f), Quaternion.Euler(0f, 90f, 0f),
+                new Vector3(1.68f, 0.24f, 0.024f), mats.SignElevators, keepCollider: false);
+            // Retired per user visual review (2026-12-01): Bay 2's status is now communicated directly
+            // by its straightened overhead alternating LED display ("SIN SERVICIO" / "NO SERVICE").
+            Transform retiredNotice = signGroup.Find("Hotel_Sign_ElevatorNotice");
+            if (retiredNotice != null) UnityEngine.Object.DestroyImmediate(retiredNotice.gameObject);
 
             // Guest-Room Corridor Wayfinding mounted on Lobby-to-Corridor transition beam facing East (+X)
             EnsureHotelBox(signGroup, "Hotel_Sign_GuestRoomsWayfinding",
@@ -5646,9 +5699,9 @@ namespace MyVirtualCommunity.Editor
             EnsureHotelBox(plumbGroup, "Hotel_Plumb_WestUtilityRiser",
                 new Vector3(-19.76f, BaseY + ClearHeight * 0.5f, 4.46f), Quaternion.identity,
                 new Vector3(0.09f, ClearHeight, 0.09f), mats.PipeCopperRust, keepCollider: false);
-            EnsureHotelBox(plumbGroup, "Hotel_Plumb_ServiceAccessPanel",
-                new Vector3(-12.36f, BaseY + 1.12f, -2.50f), Quaternion.identity,
-                new Vector3(0.03f, 0.44f, 0.44f), mats.IndustrialMetal, keepCollider: false);
+            // Removed per user visual review (2026-12-01): floated in mid-air at (-12.36, -2.50) with no wall behind it.
+            Transform retiredAccessPanel = plumbGroup.Find("Hotel_Plumb_ServiceAccessPanel");
+            if (retiredAccessPanel != null) UnityEngine.Object.DestroyImmediate(retiredAccessPanel.gameObject);
 
             // Flush service floor drains (non-colliding floor grates)
             EnsureHotelBox(plumbGroup, "Hotel_Plumb_FloorDrain_ServiceN",
@@ -5688,10 +5741,9 @@ namespace MyVirtualCommunity.Editor
             // =========================================================================
             Transform roomsGroup = EnsureHotelSubgroup(envRoot, "Hotel_Room_Variations");
 
-            // Room 101: Static unfinished door leaf swung open inside against East foyer wall + partial ceramic bath band + plumbing & drain
-            EnsureHotelBox(roomsGroup, "Hotel_Room101_StaticDoorLeaf",
-                new Vector3(0.46f, BaseY + 1.09f, 2.02f), Quaternion.Euler(0f, 104f, 0f),
-                new Vector3(0.96f, 2.18f, 0.045f), mats.UnfinishedWoodDoor, keepCollider: false);
+            // Room 101: Room door leaf removed per user review (2026-12-01); keep exposed hinges, ceramic bath band, plumbing & drain
+            Transform retiredRoom101Door = roomsGroup.Find("Hotel_Room101_StaticDoorLeaf");
+            if (retiredRoom101Door != null) UnityEngine.Object.DestroyImmediate(retiredRoom101Door.gameObject);
             EnsureExposedDoorHinges(roomsGroup, "Hotel_Room101_Hinge", new Vector3(0.24f, BaseY, 1.48f), mats.IndustrialMetal);
             EnsureHotelBox(roomsGroup, "Hotel_Room101_BathTileStrip",
                 new Vector3(0.87f, BaseY + 0.56f, 5.70f), Quaternion.identity,
@@ -5721,10 +5773,9 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(-8.45f, BaseY + 0.004f, 6.00f), Quaternion.identity,
                 new Vector3(0.18f, 0.008f, 0.18f), mats.IndustrialMetal, keepCollider: false);
 
-            // Room 103: Static unfinished door leaf swung open inside + partial ceramic floor tile strip & bath drain
-            EnsureHotelBox(roomsGroup, "Hotel_Room103_StaticDoorLeaf",
-                new Vector3(16.82f, BaseY + 1.09f, -5.02f), Quaternion.Euler(0f, -104f, 0f),
-                new Vector3(0.96f, 2.18f, 0.045f), mats.UnfinishedWoodDoor, keepCollider: false);
+            // Room 103: Room door leaf removed per user review (2026-12-01); keep exposed hinges, ceramic floor tile strip & bath drain
+            Transform retiredRoom103Door = roomsGroup.Find("Hotel_Room103_StaticDoorLeaf");
+            if (retiredRoom103Door != null) UnityEngine.Object.DestroyImmediate(retiredRoom103Door.gameObject);
             EnsureExposedDoorHinges(roomsGroup, "Hotel_Room103_Hinge", new Vector3(16.58f, BaseY, -4.48f), mats.IndustrialMetal);
             EnsureHotelBox(roomsGroup, "Hotel_Room103_BathTileFloorPatch",
                 new Vector3(13.60f, BaseY + 0.004f, -5.80f), Quaternion.identity,
@@ -5748,10 +5799,9 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(7.94f, BaseY + 0.42f, -8.80f), Quaternion.identity,
                 new Vector3(0.035f, 0.14f, 0.11f), mats.IndustrialMetal, keepCollider: false);
 
-            // Room 105: Static unfinished door leaf swung open inside against East foyer wall + ceiling foyer soffit beam & junction box
-            EnsureHotelBox(roomsGroup, "Hotel_Room105_StaticDoorLeaf",
-                new Vector3(4.92f, BaseY + 1.09f, -2.42f), Quaternion.Euler(0f, -106f, 0f),
-                new Vector3(0.96f, 2.18f, 0.045f), mats.UnfinishedWoodDoor, keepCollider: false);
+            // Room 105: Room door leaf removed per user review (2026-12-01); keep exposed hinges, ceiling soffit beam & junction box
+            Transform retiredRoom105Door = roomsGroup.Find("Hotel_Room105_StaticDoorLeaf");
+            if (retiredRoom105Door != null) UnityEngine.Object.DestroyImmediate(retiredRoom105Door.gameObject);
             EnsureExposedDoorHinges(roomsGroup, "Hotel_Room105_Hinge", new Vector3(4.68f, BaseY, -1.88f), mats.IndustrialMetal);
             EnsureHotelBox(roomsGroup, "Hotel_Room105_FoyerSoffitHeader",
                 new Vector3(4.25f, CeilingY - 0.14f, -4.40f), Quaternion.identity,
@@ -5796,7 +5846,8 @@ namespace MyVirtualCommunity.Editor
             EnsureHotelBox(parent, name + "_Cap", pos + new Vector3(0f, -0.09f, 0f), Quaternion.identity, new Vector3(0.042f, 0.036f, 0.042f), mats.IndustrialMetal, keepCollider: false);
         }
 
-        private static void BuildOrUpdateElevatorBay(Transform elevGroup, string bayPrefix, float centerZ, RemanenciaVisualMaterials mats)
+        private static void BuildOrUpdateElevatorBay(
+            Transform elevGroup, string bayPrefix, float centerZ, RemanenciaVisualMaterials mats, bool isOperationalBay)
         {
             // Recessed closed bi-parting metal elevator door leaves (solid colliders meeting flush at centerZ -> zero gap, zero fall hazard)
             EnsureHotelBox(elevGroup, $"{bayPrefix}_DoorLeafS",
@@ -5822,12 +5873,121 @@ namespace MyVirtualCommunity.Editor
             EnsureHotelBox(elevGroup, $"{bayPrefix}_FloorSill",
                 new Vector3(3.30f, BaseY + 0.012f, centerZ), Quaternion.identity, new Vector3(0.30f, 0.024f, 1.54f),
                 mats.IndustrialMetal, keepCollider: false);
+            // Both indicator housings are straight and level; Bay 1 displays live cabin floor ("PB", "1".."4"),
+            // while Bay 2 displays alternating "SIN SERVICIO" / "NO SERVICE" LED alerts.
             EnsureHotelBox(elevGroup, $"{bayPrefix}_IndicatorHousing",
-                new Vector3(3.43f, BaseY + 2.46f, centerZ), Quaternion.identity, new Vector3(0.04f, 0.16f, 0.56f),
+                new Vector3(3.43f, BaseY + 2.45f, centerZ), Quaternion.identity, new Vector3(0.04f, 0.16f, 0.56f),
                 mats.IndustrialMetal, keepCollider: false);
-            EnsureHotelBox(elevGroup, $"{bayPrefix}_IndicatorStrip",
-                new Vector3(3.455f, BaseY + 2.46f, centerZ), Quaternion.identity, new Vector3(0.012f, 0.06f, 0.44f),
+
+            // Orient cube +Z face toward +X (East lobby) so the LED textures render upright & non-mirrored.
+            Material initialStripMat = isOperationalBay ? mats.ElevatorIndicatorActive : mats.ElevatorIndicatorSinServicio;
+            GameObject stripGo = EnsureHotelBox(elevGroup, $"{bayPrefix}_IndicatorStrip",
+                new Vector3(3.455f, BaseY + 2.45f, centerZ), Quaternion.Euler(0f, 90f, 0f), new Vector3(0.44f, 0.07f, 0.012f),
+                initialStripMat, keepCollider: false);
+
+            RemanenciaElevatorIndicatorController indCtrl = stripGo.GetComponent<RemanenciaElevatorIndicatorController>();
+            if (indCtrl == null) indCtrl = stripGo.AddComponent<RemanenciaElevatorIndicatorController>();
+            indCtrl.targetRenderer = stripGo.GetComponent<Renderer>();
+            if (isOperationalBay)
+            {
+                indCtrl.mode = ElevatorIndicatorMode.LiveFloorTracking;
+                indCtrl.cabinRootSearchName = UpperPassengerElevatorCabinRootName;
+                Transform archRoot = elevGroup.parent != null ? elevGroup.parent.parent : null;
+                indCtrl.trackedCabinRoot = archRoot != null ? archRoot.Find(UpperPassengerElevatorCabinRootName) : null;
+                indCtrl.floorElevationsY = new float[] { -50.000f, -46.440f, -42.880f, -39.320f, -35.760f };
+                indCtrl.floorMaterials = mats.ElevatorFloorIndicators;
+                indCtrl.sinServicioMaterial = null;
+                indCtrl.noServiceMaterial = null;
+            }
+            else
+            {
+                indCtrl.mode = ElevatorIndicatorMode.OutOfServiceAlternating;
+                indCtrl.trackedCabinRoot = null;
+                indCtrl.floorMaterials = null;
+                indCtrl.sinServicioMaterial = mats.ElevatorIndicatorSinServicio;
+                indCtrl.noServiceMaterial = mats.ElevatorIndicatorNoService;
+                indCtrl.alternateIntervalSeconds = 3.0f;
+            }
+            indCtrl.ApplyImmediate();
+        }
+
+        // Visual-only architectural framing & storytelling for the Elevator Waiting Lobby and abandoned Bay 2 shaft.
+        // Lives in sibling subgroup Hotel_ElevatorLobby_Details under Hotel_GroundFloor_Architecture so
+        // Hotel_Elevator_Core preserves its exact 35-child invariant and Bay 2 stays 100% collider-free.
+        private static void BuildOrUpdateElevatorLobbyDetails(Transform hotelRootTf, RemanenciaVisualMaterials mats)
+        {
+            Transform grp = EnsureHotelSubgroup(hotelRootTf, "Hotel_ElevatorLobby_Details");
+
+            // 1. Exposed unfinished steel ceiling structure bridging the front header beam (X=5.35) to the core (X=3.40),
+            //    matching Reception A1's exposed-construction aesthetic while staying strictly clear of Fixture #2 (X=4.65, Z=6.80),
+            //    Hotel_Sign_ElevatorsHeader (X=3.435, Y=2.66), and Hotel_Elec_ElevatorJunctionBox (Z=9.05).
+            EnsureHotelBox(grp, "ElevatorLobby_SteelJoist_West",
+                new Vector3(4.02f, CeilingY - 0.09f, 6.80f), Quaternion.identity, new Vector3(0.09f, 0.14f, 5.16f),
+                mats.IndustrialMetal, keepCollider: false);
+            EnsureHotelBox(grp, "ElevatorLobby_SteelJoist_East",
+                new Vector3(5.05f, CeilingY - 0.09f, 6.80f), Quaternion.identity, new Vector3(0.09f, 0.14f, 5.16f),
+                mats.IndustrialMetal, keepCollider: false);
+            EnsureHotelBox(grp, "ElevatorLobby_TieBeam_South",
+                new Vector3(4.36f, CeilingY - 0.09f, 4.30f), Quaternion.identity, new Vector3(1.92f, 0.14f, 0.10f),
+                mats.IndustrialMetal, keepCollider: false);
+            EnsureHotelBox(grp, "ElevatorLobby_TieBeam_North",
+                new Vector3(4.36f, CeilingY - 0.09f, 9.30f), Quaternion.identity, new Vector3(1.92f, 0.14f, 0.10f),
+                mats.IndustrialMetal, keepCollider: false);
+            // Galvanized ceiling conduit tray running N-S between the west joist and the hanging utility lamp
+            EnsureHotelBox(grp, "ElevatorLobby_CeilingCableTray",
+                new Vector3(4.24f, CeilingY - 0.15f, 6.80f), Quaternion.identity, new Vector3(0.18f, 0.035f, 4.86f),
+                mats.IndustrialMetal, keepCollider: false);
+            float[] hangerZs = { 4.80f, 6.80f, 8.80f };
+            for (int i = 0; i < hangerZs.Length; i++)
+            {
+                EnsureHotelBox(grp, $"ElevatorLobby_TrayHanger_{i}",
+                    new Vector3(4.24f, CeilingY - 0.075f, hangerZs[i]), Quaternion.identity, new Vector3(0.03f, 0.15f, 0.03f),
+                    mats.IndustrialMetal, keepCollider: false);
+            }
+
+            // 2. Brushed-metal bezel trim framing the central hall-call plate + machined sill track grooves
+            EnsureHotelBox(grp, "ElevatorLobby_CallPanelBezel",
+                new Vector3(3.426f, BaseY + 1.18f, 6.80f), Quaternion.identity, new Vector3(0.014f, 0.29f, 0.17f),
+                mats.ElevatorDoorMetal, keepCollider: false);
+            EnsureHotelBox(grp, "ElevatorBay1_SillTrackGrooveA",
+                new Vector3(3.26f, BaseY + 0.025f, 5.75f), Quaternion.identity, new Vector3(0.016f, 0.003f, 1.46f),
                 mats.CeilingVoid, keepCollider: false);
+            EnsureHotelBox(grp, "ElevatorBay1_SillTrackGrooveB",
+                new Vector3(3.33f, BaseY + 0.025f, 5.75f), Quaternion.identity, new Vector3(0.016f, 0.003f, 1.46f),
+                mats.CeilingVoid, keepCollider: false);
+            EnsureHotelBox(grp, "ElevatorBay2_SillTrackGroove",
+                new Vector3(3.24f, BaseY + 0.025f, 7.85f), Quaternion.identity, new Vector3(0.022f, 0.003f, 1.44f),
+                mats.CeilingVoid, keepCollider: false);
+
+            // 3. Bay 2 abandoned unfinished shaft storytelling (100% visual, keepCollider: false, zero traversal obstruction)
+            // Weathered black/ochre hazard strip along the open Bay 2 threshold sill
+            EnsureHotelBox(grp, "ElevatorBay2_ThresholdHazardStrip",
+                new Vector3(3.36f, BaseY + 0.026f, 7.85f), Quaternion.identity, new Vector3(0.14f, 0.003f, 1.42f),
+                mats.ElevatorHazardStripe, keepCollider: false);
+
+            // Oil/grease & construction-dust decal on Bay 2 pit floor
+            Mesh decalQuad = EnsureEcologyMeshAsset(DecalQuadMeshPath, BuildProceduralDecalQuadMesh);
+            EnsureOrganicMeshObject(grp, "ElevatorBay2_PitGreaseStain", decalQuad, mats.ElevatorPitStain,
+                new Vector3(2.14f, BaseY + 0.004f, 7.98f), Quaternion.Euler(90f, 14f, 0f), new Vector3(1.55f, 1.65f, 1f));
+
+            // Twin hydraulic pit buffers tucked flush against Bay 2's west rear wall (X=1.42, clear of primary shaft zone)
+            Mesh pipeCylMesh = EnsureEcologyMeshAsset(PipeCylinderMeshPath, BuildProceduralPipeCylinderMesh);
+            float[] bufferZs = { 7.42f, 8.28f };
+            for (int i = 0; i < bufferZs.Length; i++)
+            {
+                float bz = bufferZs[i];
+                EnsureHotelBox(grp, $"ElevatorBay2_PitBufferBase_{i}",
+                    new Vector3(1.42f, BaseY + 0.018f, bz), Quaternion.identity, new Vector3(0.24f, 0.036f, 0.24f),
+                    mats.IndustrialMetal, keepCollider: false);
+                EnsureOrganicMeshObject(grp, $"ElevatorBay2_PitBufferSpring_{i}", pipeCylMesh, mats.PipeCopperRust,
+                    new Vector3(1.42f, BaseY + 0.16f, bz), Quaternion.identity, new Vector3(0.095f, 0.26f, 0.095f));
+                EnsureOrganicMeshObject(grp, $"ElevatorBay2_PitBufferCap_{i}", pipeCylMesh, mats.CeilingVoid,
+                    new Vector3(1.42f, BaseY + 0.30f, bz), Quaternion.identity, new Vector3(0.115f, 0.045f, 0.115f));
+            }
+
+            // Retired per user visual review (2026-12-01): remove torn caution tape from Bay 2 frame.
+            Transform retiredTape = grp.Find("ElevatorBay2_TornCautionTapeN");
+            if (retiredTape != null) UnityEngine.Object.DestroyImmediate(retiredTape.gameObject);
         }
 
         private static Transform EnsureHotelSubgroup(Transform parent, string groupName)
@@ -6115,6 +6275,230 @@ namespace MyVirtualCommunity.Editor
         }
 
 
+        private static string EnsureBrushedElevatorSteelTexture(string assetPath)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+            const int w = 256, h = 512;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+
+            for (int y = 0; y < h; y++)
+            {
+                float ny = (float)y / h;
+                // Subtle chest-height hand-wear & lower kick-scuff gradients
+                float chestWear = Mathf.Exp(-Mathf.Pow((ny - 0.52f) / 0.14f, 2f)) * 0.035f;
+                float kickDark = ny < 0.14f ? (0.14f - ny) * 0.42f : 0f;
+
+                for (int x = 0; x < w; x++)
+                {
+                    float nx = (float)x / w;
+                    // Vertical brushed stainless steel grain
+                    float streak = (PeriodicHash(x, y / 10, w, h / 10 + 1, 7103) - 0.5f) * 0.07f;
+                    float fine = (PeriodicHash(x, y, w, h, 7127) - 0.5f) * 0.025f;
+                    float smudge = (PeriodicFbm(nx, ny, 4, 4, 3, 7151) - 0.5f) * 0.07f;
+
+                    float v = 0.56f + streak + fine + smudge - chestWear - kickDark;
+
+                    // Crisp dark rubber astragal / bevel edges along left & right leaf borders so telescopic leaves read clearly
+                    bool outerAstragal = x < 7 || x >= w - 7;
+                    bool innerBevel = (x >= 7 && x < 11) || (x >= w - 11 && x < w - 7);
+                    bool topBotTrim = y < 6 || y >= h - 6;
+                    if (outerAstragal) v = 0.14f + fine;
+                    else if (innerBevel) v += 0.06f;
+                    else if (topBotTrim) v *= 0.65f;
+
+                    tex.SetPixel(x, y, new Color(
+                        Mathf.Clamp01(v * 0.96f),
+                        Mathf.Clamp01(v * 0.99f),
+                        Mathf.Clamp01(v * 1.03f)));
+                }
+            }
+
+            tex.Apply();
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
+            UnityEngine.Object.DestroyImmediate(tex);
+            return assetPath;
+        }
+
+        private static string EnsureElevatorOutOfServiceSignTexture(string assetPath, int w, int h, string line1, string line2)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+
+            Color bg = new Color(0.15f, 0.155f, 0.165f);
+            Color borderCol = new Color(0.42f, 0.43f, 0.44f);
+            Color warnBand = new Color(0.56f, 0.21f, 0.14f); // weathered industrial rust-red warning band
+            Color inkMain = new Color(0.92f, 0.90f, 0.84f);
+            Color inkSub = new Color(0.76f, 0.75f, 0.72f);
+            Color arrowCol = new Color(0.88f, 0.56f, 0.20f);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    bool border = x < 5 || x >= w - 5 || y < 5 || y >= h - 5;
+                    bool topWarn = !border && (y >= h - 22 || y < 18);
+                    float grain = (PeriodicHash(x, y, w, h, 8317) - 0.5f) * 0.055f;
+                    float wear = PeriodicFbm((float)x / w, (float)y / h, 5, 3, 3, 8353);
+                    float dust = wear > 0.64f ? (wear - 0.64f) * 0.18f : 0f;
+
+                    Color c = border ? borderCol : (topWarn ? warnBand : bg);
+                    // Diagonal hazard scuffs on top/bottom warning bars
+                    if (topWarn && ((x + y) / 14) % 2 == 0)
+                    {
+                        c = Color.Lerp(c, new Color(0.16f, 0.14f, 0.13f), 0.55f);
+                    }
+                    tex.SetPixel(x, y, new Color(
+                        Mathf.Clamp01(c.r + grain + dust),
+                        Mathf.Clamp01(c.g + grain + dust),
+                        Mathf.Clamp01(c.b + grain + dust)));
+                }
+            }
+
+            // Text block slightly left-shifted to make room for a bold right-pointing arrow toward Bay 2
+            int textRegionW = w - 62;
+            DrawBitmapTextCentered(tex, textRegionW, h, line1, h / 2 + 8, 3, inkMain, fadeLastChar: false);
+            DrawBitmapTextCentered(tex, textRegionW, h, line2, h / 2 - 22, 2, inkSub, fadeLastChar: false);
+
+            // Crisp right-pointing directional arrow ("->") on the right side pointing directly toward Bay 2
+            int ax0 = w - 54;
+            int axTip = w - 16;
+            int ayMid = h / 2;
+            for (int y = ayMid - 22; y <= ayMid + 22; y++)
+            {
+                for (int x = ax0; x <= axTip; x++)
+                {
+                    bool shaft = x < axTip - 16 && Mathf.Abs(y - ayMid) <= 5;
+                    int dxFromTip = axTip - x;
+                    bool head = x >= axTip - 20 && Mathf.Abs(y - ayMid) <= dxFromTip;
+                    if (shaft || head)
+                    {
+                        tex.SetPixel(x, y, arrowCol);
+                    }
+                }
+            }
+
+            tex.Apply();
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
+            UnityEngine.Object.DestroyImmediate(tex);
+            return assetPath;
+        }
+
+        private static string EnsureElevatorIndicatorTextTexture(string assetPath, string text, bool redAlertStyle)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+            const int w = 320, h = 64;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+
+            Color glassBg = new Color(0.05f, 0.042f, 0.04f);
+            Color ledOffGrid = redAlertStyle ? new Color(0.11f, 0.055f, 0.05f) : new Color(0.09f, 0.075f, 0.055f);
+            Color ledColor = redAlertStyle ? new Color(1.00f, 0.30f, 0.20f) : new Color(1.00f, 0.72f, 0.28f);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    bool dotGrid = (x % 6 == 2) && (y % 6 == 2) && x > 10 && x < w - 10 && y > 6 && y < h - 6;
+                    tex.SetPixel(x, y, dotGrid ? ledOffGrid : glassBg);
+                }
+            }
+
+            // Auto-scale crisp 5x7 dot-matrix LED text to fit comfortably with generous margins
+            int charCount = Mathf.Max(1, text.Length);
+            int scale = Mathf.Clamp((w - 28) / (charCount * 6), 2, 5);
+            int startY = (h - 7 * scale) / 2;
+            DrawBitmapTextCentered(tex, w, h, text, startY, scale, ledColor, fadeLastChar: false);
+
+            tex.Apply();
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
+            UnityEngine.Object.DestroyImmediate(tex);
+            return assetPath;
+        }
+
+        private static string EnsureElevatorHazardStripeTexture(string assetPath)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+            const int w = 256, h = 64;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+
+            Color ochre = new Color(0.58f, 0.44f, 0.14f); // dusty muted construction yellow-ochre
+            Color dark = new Color(0.11f, 0.11f, 0.12f);
+            Color dustCol = new Color(0.32f, 0.31f, 0.29f);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    bool yellowStripe = (((x + y * 2) / 32) % 2) == 0;
+                    float grime = PeriodicFbm((float)x / w, (float)y / h, 6, 3, 3, 9109);
+                    float grain = (PeriodicHash(x, y, w, h, 9133) - 0.5f) * 0.06f;
+                    Color c = yellowStripe ? ochre : dark;
+                    if (grime > 0.56f) c = Color.Lerp(c, dustCol, (grime - 0.56f) * 1.45f);
+                    tex.SetPixel(x, y, new Color(
+                        Mathf.Clamp01(c.r + grain),
+                        Mathf.Clamp01(c.g + grain),
+                        Mathf.Clamp01(c.b + grain)));
+                }
+            }
+
+            tex.Apply();
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
+            UnityEngine.Object.DestroyImmediate(tex);
+            return assetPath;
+        }
+
+        private static string EnsureElevatorPitStainTexture(string assetPath)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+            const int w = 256, h = 256;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+
+            for (int y = 0; y < h; y++)
+            {
+                float ny = ((float)y / h - 0.5f) * 2f;
+                for (int x = 0; x < w; x++)
+                {
+                    float nx = ((float)x / w - 0.5f) * 2f;
+                    float dist = Mathf.Sqrt(nx * nx * 1.1f + ny * ny * 0.9f);
+                    float n = PeriodicFbm((float)x / w, (float)y / h, 5, 5, 4, 9419);
+                    float mask = Mathf.Clamp01((0.92f - dist + (n - 0.5f) * 0.55f) * 1.4f);
+                    float oilCore = Mathf.Clamp01((0.48f - dist + (n - 0.5f) * 0.35f) * 2.0f);
+                    float alpha = Mathf.Clamp01(mask * 0.52f + oilCore * 0.26f);
+                    Color c = Color.Lerp(new Color(0.18f, 0.17f, 0.15f, alpha), new Color(0.06f, 0.06f, 0.065f, alpha), oilCore);
+                    tex.SetPixel(x, y, c);
+                }
+            }
+
+            tex.Apply();
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
+            UnityEngine.Object.DestroyImmediate(tex);
+            return assetPath;
+        }
+
         private static bool ContainsSpanishAccent(string text)
         {
             if (string.IsNullOrEmpty(text)) return false;
@@ -6210,7 +6594,10 @@ namespace MyVirtualCommunity.Editor
                 case 'T': return new[] { "11111", "00100", "00100", "00100", "00100", "00100", "00100" };
                 case 'U': return new[] { "10001", "10001", "10001", "10001", "10001", "10001", "01110" };
                 case 'V': return new[] { "10001", "10001", "10001", "10001", "10001", "01010", "00100" };
+                case 'W': return new[] { "10001", "10001", "10001", "10101", "10101", "11011", "10001" };
+                case 'X': return new[] { "10001", "10001", "01010", "00100", "01010", "10001", "10001" };
                 case 'Y': return new[] { "10001", "10001", "01010", "00100", "00100", "00100", "00100" };
+                case 'Z': return new[] { "11111", "00001", "00010", "00100", "01000", "10000", "11111" };
                 case '0': return new[] { "01110", "10001", "10011", "10101", "11001", "10001", "01110" };
                 case '1': return new[] { "00100", "01100", "00100", "00100", "00100", "00100", "01110" };
                 case '6': return new[] { "01110", "10000", "11110", "10001", "10001", "10001", "01110" };
@@ -6759,20 +7146,21 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            // Error audit (2026-11-30): the old fire extinguisher was a floating red
-            // prism — destroy it and rebuild the real one mounted on the Room 103
-            // wall. Destroy + rebuild keeps the migrate idempotent (same object
-            // count on re-runs).
+            // Rebuild both upgraded fire extinguishers (ground floor elevator-core south wall +
+            // 1st-floor elevator waiting lobby east wall). Destroy + rebuild keeps migrate idempotent.
             Transform propsRoot = root.transform.Find("Backrooms_OrdinaryLiminalProps");
             if (propsRoot != null)
             {
                 Transform oldExtinguisher = propsRoot.Find("BackroomsProp_FireExtinguisher");
                 if (oldExtinguisher != null) UnityEngine.Object.DestroyImmediate(oldExtinguisher.gameObject);
+                Transform oldUpperExt = propsRoot.Find("BackroomsProp_FireExtinguisher_UpperFloor");
+                if (oldUpperExt != null) UnityEngine.Object.DestroyImmediate(oldUpperExt.gameObject);
                 BuildFireExtinguisher(propsRoot);
             }
 
             RemanenciaVisualMaterials mats = EnsureRemanenciaVisualAssets();
             BuildOrUpdateReceptionAmbiencePilot(hotelRoot, mats);
+            BuildOrUpdateExpandedDampStains(hotelRoot);
 
             // A4: lower the uniform ambient so the remaining lamps + entrance light dominate.
             RenderSettings.ambientIntensity = ReceptionAmbienceAmbientIntensity;
@@ -6974,8 +7362,10 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(5.1f, BaseY + 0.003f, 9.9f), Quaternion.Euler(-90f, 30f, 0f), new Vector3(1.8f, 1.3f, 1f));
             EnsureOrganicMeshObject(pilotRoot, "PilotFeatherMass_Reception", decalQuad, featherMat,
                 new Vector3(10.8f, BaseY + 0.004f, 10.6f), Quaternion.Euler(-90f, 8f, 0f), new Vector3(3.4f, 2.2f, 1f));
-            EnsureOrganicMeshObject(pilotRoot, "PilotFeatherMass_NorthApron", decalQuad, featherMat,
-                new Vector3(5.6f, BaseY + 0.004f, 10.5f), Quaternion.Euler(-90f, -14f, 0f), new Vector3(1.5f, 1.1f, 1f));
+            // Removed per user visual review (2026-12-01): remove yellowish floor mass beside the elevator damp stain
+            // while keeping the adjacent damp stain (PilotFloorDust_ElevatorApron) untouched.
+            Transform retiredNorthFeather = pilotRoot.Find("PilotFeatherMass_NorthApron");
+            if (retiredNorthFeather != null) UnityEngine.Object.DestroyImmediate(retiredNorthFeather.gameObject);
             // Fine rubble chips near the feather mass.
             EnsureHotelBox(pilotRoot, "PilotRubble_A",
                 new Vector3(10.2f, BaseY + 0.04f, 11.2f), Quaternion.Euler(0f, 24f, 0f), new Vector3(0.09f, 0.08f, 0.11f),
@@ -7310,49 +7700,361 @@ namespace MyVirtualCommunity.Editor
         // yaw 180 deg to face the same player). No pre-flip on the label texture.
         private static void BuildFireExtinguisher(Transform parent)
         {
-            Material redMat = CreateColorMat(FireExtinguisherRedMatPath, new Color(0.62f, 0.08f, 0.08f), 0.35f, 0.15f);
-            Material hoseMat = CreateColorMat(FireExtinguisherHoseMatPath, new Color(0.05f, 0.05f, 0.06f), 0.6f, 0.0f);
-            Material steelMat = CreateColorMat(FireExtinguisherSteelMatPath, new Color(0.25f, 0.25f, 0.27f), 0.4f, 0.6f);
-            Material brassMat = CreateColorMat(FireExtinguisherBrassMatPath, new Color(0.78f, 0.61f, 0.24f), 0.4f, 0.7f);
-            Material gaugeMat = CreateColorMat(FireExtinguisherGaugeMatPath, new Color(0.94f, 0.94f, 0.94f), 0.3f, 0.0f);
+            Material redMat = CreateColorMat(FireExtinguisherRedMatPath, new Color(0.68f, 0.08f, 0.08f), 0.42f, 0.22f);
+            Material hoseMat = CreateColorMat(FireExtinguisherHoseMatPath, new Color(0.06f, 0.06f, 0.07f), 0.35f, 0.0f);
+            Material steelMat = CreateColorMat(FireExtinguisherSteelMatPath, new Color(0.28f, 0.29f, 0.31f), 0.40f, 0.55f);
+            Material brassMat = CreateColorMat(FireExtinguisherBrassMatPath, new Color(0.78f, 0.61f, 0.24f), 0.44f, 0.68f);
+            Material gaugeMat = CreateColorMat(FireExtinguisherGaugeMatPath, new Color(0.94f, 0.94f, 0.94f), 0.30f, 0.0f);
             string labelTexPath = EnsureExtinguisherLabelTexture(ExtinguisherLabelTexPath);
+            string signTexPath = EnsureExtinguisherWallSignTexture(FireExtinguisherSignTexPath);
             AssetDatabase.Refresh();
+            ConfigureSignTextureImporter(signTexPath);
             Material labelMat = CreateTexturedMat(ExtinguisherLabelMatPath, labelTexPath, Color.white, 0.35f, Vector2.one);
+            Material signMat = CreateTexturedMat(FireExtinguisherSignMatPath, signTexPath, Color.white, 0.24f, Vector2.one);
 
-            GameObject g = new GameObject("BackroomsProp_FireExtinguisher");
+            // 1. Ground-floor fire extinguisher: relocated out of the cramped Room 103 corner onto the
+            //    prominent South concrete wall of Hotel_ElevatorCore_SouthWall (face at Z=+4.200),
+            //    facing South (-Z) directly toward the lobby / guest-corridor junction.
+            BuildFireExtinguisherInstance(
+                parent, "BackroomsProp_FireExtinguisher",
+                new Vector3(2.65f, BaseY + 1.05f, 4.09f), Quaternion.Euler(0f, 180f, 0f),
+                redMat, hoseMat, steelMat, brassMat, gaugeMat, labelMat, signMat);
+
+            // 2. First-floor fire extinguisher: mounted on the East wall of UpperElevatorApproach_WaitingArea
+            //    (inner face X=+6.200) directly opposite the elevators at Z=+6.800, facing West (-X).
+            BuildFireExtinguisherInstance(
+                parent, "BackroomsProp_FireExtinguisher_UpperFloor",
+                new Vector3(6.09f, -45.35f, 6.80f), Quaternion.Euler(0f, -90f, 0f),
+                redMat, hoseMat, steelMat, brassMat, gaugeMat, labelMat, signMat);
+        }
+
+        private static void BuildFireExtinguisherInstance(
+            Transform parent, string rootName, Vector3 worldPos, Quaternion worldRot,
+            Material redMat, Material hoseMat, Material steelMat, Material brassMat,
+            Material gaugeMat, Material labelMat, Material signMat)
+        {
+            GameObject g = new GameObject(rootName);
             g.transform.SetParent(parent, false);
-            g.transform.position = new Vector3(14.55f, BaseY + 0.95f, -4.19f);
+            g.transform.position = worldPos;
+            g.transform.rotation = worldRot;
 
-            // Wall bracket: spans exactly from the wall face (local Z -0.10 -> world -4.29) to the cylinder back.
-            CreateBox("FireExtinguisher_Bracket", g.transform, new Vector3(0f, 0f, -0.085f), new Vector3(0.10f, 0.30f, 0.03f), steelMat, keepCollider: false);
-            // Red cylinder body (Unity cylinder: height 2, diameter 1 -> scale (0.14, 0.21, 0.14) = Ø 0.14, 0.42 tall).
+            // Red/white safety sign mounted flush on the wall directly above the extinguisher (local Z = -0.106)
+            CreateBox("FireExtinguisher_WallSign", g.transform, new Vector3(0f, 0.45f, -0.105f), new Vector3(0.20f, 0.14f, 0.010f), signMat, keepCollider: false);
+
+            // Heavy steel wall bracket backplate + bottom support shelf + retention collar strap wrapping cylinder
+            CreateBox("FireExtinguisher_Bracket", g.transform, new Vector3(0f, -0.02f, -0.098f), new Vector3(0.075f, 0.36f, 0.024f), steelMat, keepCollider: false);
+            CreateBox("FireExtinguisher_BracketShelf", g.transform, new Vector3(0f, -0.225f, -0.045f), new Vector3(0.11f, 0.016f, 0.11f), steelMat, keepCollider: false);
+            CreatePrimitivePart(g.transform, "FireExtinguisher_StrapClamp", PrimitiveType.Cylinder,
+                new Vector3(0f, 0.04f, -0.005f), new Vector3(0.156f, 0.014f, 0.156f), Quaternion.identity, steelMat);
+
+            // Protective black rubber bottom skirt + glossy red main steel cylinder + smooth domed shoulder
+            CreatePrimitivePart(g.transform, "FireExtinguisher_BaseSkirt", PrimitiveType.Cylinder,
+                new Vector3(0f, -0.205f, 0f), new Vector3(0.150f, 0.020f, 0.150f), Quaternion.identity, hoseMat);
             CreatePrimitivePart(g.transform, "FireExtinguisher_Body", PrimitiveType.Cylinder,
-                new Vector3(0f, 0f, 0f), new Vector3(0.14f, 0.21f, 0.14f), Quaternion.identity, redMat);
-            // Domed top.
+                new Vector3(0f, 0f, 0f), new Vector3(0.146f, 0.205f, 0.146f), Quaternion.identity, redMat);
             CreatePrimitivePart(g.transform, "FireExtinguisher_Dome", PrimitiveType.Sphere,
-                new Vector3(0f, 0.21f, 0f), new Vector3(0.14f, 0.06f, 0.14f), Quaternion.identity, redMat);
-            // Neck + brass valve.
+                new Vector3(0f, 0.205f, 0f), new Vector3(0.146f, 0.088f, 0.146f), Quaternion.identity, redMat);
+
+            // Threaded steel collar + machined brass valve block + safety pin with pull-ring
             CreatePrimitivePart(g.transform, "FireExtinguisher_Neck", PrimitiveType.Cylinder,
-                new Vector3(0f, 0.235f, 0f), new Vector3(0.04f, 0.025f, 0.04f), Quaternion.identity, steelMat);
-            CreateBox("FireExtinguisher_Valve", g.transform, new Vector3(0f, 0.26f, 0f), new Vector3(0.06f, 0.04f, 0.06f), brassMat, keepCollider: false);
-            // Carry handle + squeeze lever.
-            CreateBox("FireExtinguisher_Handle", g.transform, new Vector3(0f, 0.295f, 0f), new Vector3(0.12f, 0.015f, 0.03f), steelMat, keepCollider: false);
-            GameObject lever = CreateBox("FireExtinguisher_Lever", g.transform, new Vector3(0.01f, 0.275f, 0f), new Vector3(0.11f, 0.012f, 0.025f), steelMat, keepCollider: false);
-            lever.transform.localRotation = Quaternion.Euler(0f, 0f, -18f);
-            // Black hose down the east side of the body + connector + nozzle.
-            CreatePrimitivePart(g.transform, "FireExtinguisher_Hose", PrimitiveType.Cylinder,
-                new Vector3(0.075f, -0.05f, 0f), new Vector3(0.02f, 0.15f, 0.02f), Quaternion.identity, hoseMat);
+                new Vector3(0f, 0.248f, 0f), new Vector3(0.046f, 0.024f, 0.046f), Quaternion.identity, steelMat);
+            CreateBox("FireExtinguisher_Valve", g.transform, new Vector3(0f, 0.278f, 0f), new Vector3(0.058f, 0.044f, 0.056f), brassMat, keepCollider: false);
+            CreatePrimitivePart(g.transform, "FireExtinguisher_SafetyPinRing", PrimitiveType.Cylinder,
+                new Vector3(-0.042f, 0.285f, 0.012f), new Vector3(0.026f, 0.004f, 0.026f), Quaternion.Euler(90f, 0f, 0f), brassMat);
+
+            // Ergonomic carry handle + angled squeeze trigger lever
+            CreateBox("FireExtinguisher_Handle", g.transform, new Vector3(-0.048f, 0.284f, 0f), new Vector3(0.115f, 0.014f, 0.028f), steelMat, keepCollider: false);
+            GameObject lever = CreateBox("FireExtinguisher_Lever", g.transform, new Vector3(-0.044f, 0.314f, 0f), new Vector3(0.125f, 0.013f, 0.024f), steelMat, keepCollider: false);
+            lever.transform.localRotation = Quaternion.Euler(0f, 0f, -19f);
+
+            // Articulated black discharge hose from brass valve -> elbow -> side drop -> retaining clip -> flared nozzle horn
             CreatePrimitivePart(g.transform, "FireExtinguisher_HoseConnector", PrimitiveType.Cylinder,
-                new Vector3(0.0375f, 0.10f, 0f), new Vector3(0.02f, 0.0375f, 0.02f), Quaternion.Euler(0f, 0f, 90f), hoseMat);
+                new Vector3(0.046f, 0.272f, 0f), new Vector3(0.024f, 0.028f, 0.024f), Quaternion.Euler(0f, 0f, 90f), brassMat);
+            CreatePrimitivePart(g.transform, "FireExtinguisher_HoseBendTop", PrimitiveType.Cylinder,
+                new Vector3(0.076f, 0.238f, 0.004f), new Vector3(0.022f, 0.048f, 0.022f), Quaternion.Euler(0f, 0f, 28f), hoseMat);
+            CreatePrimitivePart(g.transform, "FireExtinguisher_Hose", PrimitiveType.Cylinder,
+                new Vector3(0.088f, 0.045f, 0.008f), new Vector3(0.022f, 0.165f, 0.022f), Quaternion.Euler(0f, 0f, 2f), hoseMat);
+            CreateBox("FireExtinguisher_HoseClip", g.transform, new Vector3(0.082f, -0.08f, 0.006f), new Vector3(0.032f, 0.022f, 0.034f), steelMat, keepCollider: false);
             CreatePrimitivePart(g.transform, "FireExtinguisher_Nozzle", PrimitiveType.Cylinder,
-                new Vector3(0.075f, -0.22f, 0.01f), new Vector3(0.03f, 0.03f, 0.03f), Quaternion.Euler(12f, 0f, 0f), hoseMat);
-            // Pressure gauge: white disc on the upper body + red needle.
+                new Vector3(0.086f, -0.145f, 0.012f), new Vector3(0.028f, 0.040f, 0.028f), Quaternion.Euler(8f, 0f, 0f), hoseMat);
+            CreatePrimitivePart(g.transform, "FireExtinguisher_NozzleHorn", PrimitiveType.Cylinder,
+                new Vector3(0.086f, -0.195f, 0.018f), new Vector3(0.044f, 0.028f, 0.044f), Quaternion.Euler(8f, 0f, 0f), hoseMat);
+
+            // Recessed pressure gauge on valve front (steel bezel + white dial + red needle)
+            CreatePrimitivePart(g.transform, "FireExtinguisher_GaugeBezel", PrimitiveType.Cylinder,
+                new Vector3(0f, 0.278f, 0.030f), new Vector3(0.046f, 0.008f, 0.046f), Quaternion.Euler(90f, 0f, 0f), steelMat);
             CreatePrimitivePart(g.transform, "FireExtinguisher_Gauge", PrimitiveType.Cylinder,
-                new Vector3(0f, 0.18f, 0.074f), new Vector3(0.05f, 0.006f, 0.05f), Quaternion.Euler(90f, 0f, 0f), gaugeMat);
-            CreateBox("FireExtinguisher_GaugeNeedle", g.transform, new Vector3(0.008f, 0.185f, 0.082f), new Vector3(0.004f, 0.02f, 0.002f), redMat, keepCollider: false);
-            // Printed label on the south face of the body (identity rotation: the
-            // cube's readable +Z face points south toward the lobby/player).
-            CreateBox("FireExtinguisher_Label", g.transform, new Vector3(0f, 0f, 0.071f), new Vector3(0.10f, 0.16f, 0.006f), labelMat, keepCollider: false);
+                new Vector3(0f, 0.278f, 0.034f), new Vector3(0.038f, 0.005f, 0.038f), Quaternion.Euler(90f, 0f, 0f), gaugeMat);
+            CreateBox("FireExtinguisher_GaugeNeedle", g.transform, new Vector3(0.005f, 0.281f, 0.038f), new Vector3(0.003f, 0.016f, 0.002f), redMat, keepCollider: false);
+
+            // Printed front safety/inspection label (local +Z faces outward toward the player)
+            CreateBox("FireExtinguisher_Label", g.transform, new Vector3(0f, -0.01f, 0.074f), new Vector3(0.105f, 0.175f, 0.006f), labelMat, keepCollider: false);
+        }
+
+        private static string EnsureExtinguisherWallSignTexture(string assetPath)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+            const int w = 256, h = 192;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+
+            Color redBg = new Color(0.66f, 0.09f, 0.09f);
+            Color whiteCol = new Color(0.92f, 0.91f, 0.88f);
+            Color grimeCol = new Color(0.26f, 0.22f, 0.20f);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    bool outerBorder = x < 8 || x >= w - 8 || y < 8 || y >= h - 8;
+                    bool innerFrame = !outerBorder && (x < 14 || x >= w - 14 || y < 14 || y >= h - 14);
+                    bool bottomBand = !outerBorder && !innerFrame && y < 62;
+                    Color c = outerBorder ? redBg : (innerFrame ? whiteCol : (bottomBand ? whiteCol : redBg));
+                    float n = PeriodicFbm((float)x / w, (float)y / h, 4, 4, 3, 6211);
+                    float grain = (PeriodicHash(x, y, w, h, 6229) - 0.5f) * 0.04f;
+                    if (n > 0.66f) c = Color.Lerp(c, grimeCol, (n - 0.66f) * 0.75f);
+                    tex.SetPixel(x, y, new Color(
+                        Mathf.Clamp01(c.r + grain),
+                        Mathf.Clamp01(c.g + grain),
+                        Mathf.Clamp01(c.b + grain)));
+                }
+            }
+
+            // Crisp fire extinguisher pictogram in the upper red zone (rounded shoulder, valve/levers, curved hose & flared horn)
+            for (int y = 74; y < 164; y++)
+            {
+                for (int x = 96; x < 166; x++)
+                {
+                    bool bodyRect = x >= 112 && x < 140 && y >= 76 && y < 124;
+                    float dx = (x - 125.5f) / 14.0f;
+                    float dy = (y - 123.5f) / 11.0f;
+                    bool dome = y >= 123 && (dx * dx + dy * dy) <= 1.0f;
+                    bool neck = x >= 121 && x < 131 && y >= 133 && y < 144;
+                    bool upperLever = x >= 125 && x < 149 && y >= 145 && y < 151;
+                    bool carryHandle = x >= 125 && x < 146 && y >= 139 && y < 143;
+                    bool valveBlock = x >= 118 && x < 132 && y >= 141 && y < 150;
+                    // Hose arcing from left of valve down to flared diffuser horn
+                    bool hoseTop = x >= 104 && x < 120 && y >= 142 && y < 147;
+                    bool hoseDrop = x >= 102 && x < 107 && y >= 112 && y < 145;
+                    bool hoseHorn = y >= 98 && y < 114 && Mathf.Abs(x - 104.5f) <= (2.5f + (114 - y) * 0.25f);
+                    // Subtle right-side pressure band cutout on body for crisp readability
+                    bool bodyLabelCut = x >= 117 && x < 135 && y >= 96 && y < 114;
+                    if (((bodyRect || dome) && !bodyLabelCut) || neck || upperLever || carryHandle || valveBlock || hoseTop || hoseDrop || hoseHorn)
+                    {
+                        tex.SetPixel(x, y, whiteCol);
+                    }
+                }
+            }
+
+            DrawBitmapTextCentered(tex, w, h, "EXTINTOR", 26, 3, redBg, fadeLastChar: false);
+
+            tex.Apply();
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
+            UnityEngine.Object.DestroyImmediate(tex);
+            return assetPath;
+        }
+
+        // Expanded coherent damp stains across the entire hotel (ground-floor rooms/corridors/service,
+        // North Wing M1 near vegetation & fungi without obstructing them, and 1st-floor gallery & elevator lobby).
+        private static void BuildOrUpdateExpandedDampStains(Transform hotelRoot)
+        {
+            string poolTex = EnsureDampStainFloorPoolTexture(DampStainFloorPoolTexPath);
+            string runoffTex = EnsureDampStainWallRunoffTexture(DampStainWallRunoffTexPath);
+            string seepageTex = EnsureDampStainSeepageTexture(DampStainSeepageTexPath);
+            AssetDatabase.Refresh();
+            ConfigureAlphaDecalTextureImporter(poolTex);
+            ConfigureAlphaDecalTextureImporter(runoffTex);
+            ConfigureAlphaDecalTextureImporter(seepageTex);
+
+            Material poolMat = CreateAlphaBlendedDecalMat(DampStainFloorPoolMatPath, poolTex, Color.white, 0.24f, renderQueue: 3001);
+            Material runoffMat = CreateAlphaBlendedDecalMat(DampStainWallRunoffMatPath, runoffTex, Color.white, 0.16f, renderQueue: 3001);
+            Material seepageMat = CreateAlphaBlendedDecalMat(DampStainSeepageMatPath, seepageTex, Color.white, 0.14f, renderQueue: 3001);
+
+            Mesh decalQuad = AssetDatabase.LoadAssetAtPath<Mesh>(DecalQuadMeshPath)
+                ?? EnsureEcologyMeshAsset(DecalQuadMeshPath, BuildProceduralDecalQuadMesh);
+
+            Transform stainRoot = EnsureHotelSubgroup(hotelRoot, "Hotel_DampStains_Expanded");
+
+            // --- A. Ground-floor guest rooms & main corridor (near bath pipes & drains) ---
+            // 1. Room 101 bath east wall runoff right behind Hotel_Room101_BathPipeRiser (X=0.84, Z=6.72)
+            EnsureOrganicMeshObject(stainRoot, "DampStain_01_Room101_BathPipeWall", decalQuad, runoffMat,
+                new Vector3(0.886f, BaseY + 1.38f, 6.72f), Quaternion.Euler(0f, -90f, 0f), new Vector3(1.15f, 2.10f, 1f));
+            // 2. Room 102 bath floor pool around Hotel_Room102_BathFloorDrain (-8.45, 6.00)
+            EnsureOrganicMeshObject(stainRoot, "DampStain_02_Room102_BathDrainFloor", decalQuad, poolMat,
+                new Vector3(-8.42f, BaseY + 0.003f, 6.08f), Quaternion.Euler(-90f, 22f, 0f), new Vector3(1.75f, 1.45f, 1f));
+            // 3. Room 103 bath west wall seepage beside Hotel_Room103_BathPipeStub (12.76, -5.50)
+            EnsureOrganicMeshObject(stainRoot, "DampStain_03_Room103_BathPipeWall", decalQuad, seepageMat,
+                new Vector3(12.715f, BaseY + 0.68f, -5.45f), Quaternion.Euler(0f, 90f, 0f), new Vector3(1.50f, 1.25f, 1f));
+            // 4. Room 106 bath floor seepage near Hotel_Room106_BathPipeRiserA (1.24, -4.85)
+            EnsureOrganicMeshObject(stainRoot, "DampStain_04_Room106_BathFloor", decalQuad, poolMat,
+                new Vector3(0.52f, BaseY + 0.003f, -4.65f), Quaternion.Euler(-90f, -35f, 0f), new Vector3(1.60f, 1.25f, 1f));
+            // 5. Main guest-room corridor floor leak stain near midpoint
+            EnsureOrganicMeshObject(stainRoot, "DampStain_05_GuestCorridor_MidFloor", decalQuad, poolMat,
+                new Vector3(-2.40f, BaseY + 0.003f, -0.35f), Quaternion.Euler(-90f, 14f, 0f), new Vector3(2.05f, 1.35f, 1f));
+
+            // --- B. Ground-floor service wing (near risers & floor drain) ---
+            // 6. North service corridor wall runoff behind Hotel_Plumb_NorthServiceRiserA/B (-12.14, 11.74)
+            EnsureOrganicMeshObject(stainRoot, "DampStain_06_ServiceNorth_RiserWall", decalQuad, runoffMat,
+                new Vector3(-12.14f, BaseY + 1.48f, 11.84f), Quaternion.Euler(0f, 180f, 0f), new Vector3(1.30f, 2.25f, 1f));
+            // 7. SW service hall floor pool near Hotel_Plumb_FloorDrain_ServiceSW (-8.20, -5.80)
+            EnsureOrganicMeshObject(stainRoot, "DampStain_07_ServiceSW_DrainFloor", decalQuad, poolMat,
+                new Vector3(-7.85f, BaseY + 0.003f, -6.10f), Quaternion.Euler(-90f, 48f, 0f), new Vector3(2.15f, 1.55f, 1f));
+
+            // --- C. North Wing M1 (near courtyard vegetation, maintenance mycelium, utility fungi & Room 107) ---
+            // 8. Courtyard floor rainwater seepage beside SW pier & plinth vegetation (does not cover roots/leaves)
+            EnsureOrganicMeshObject(stainRoot, "DampStain_08_Courtyard_VegetationPool", decalQuad, poolMat,
+                new Vector3(-2.10f, BaseY + 0.003f, 21.15f), Quaternion.Euler(-90f, -18f, 0f), new Vector3(2.25f, 1.75f, 1f));
+            // 9. Maintenance corridor wall runoff above the mycelial colony (X=-8.714, Z=21.65, well clear of Z=22.45 doc)
+            EnsureOrganicMeshObject(stainRoot, "DampStain_09_MaintCorridor_MyceliumWall", decalQuad, runoffMat,
+                new Vector3(-8.714f, BaseY + 1.72f, 21.65f), Quaternion.Euler(0f, -90f, 0f), new Vector3(1.25f, 1.95f, 1f));
+            // 10. Utility room floor moisture patch adjacent to fungal colonies (offset East so fungi stay 100% clear)
+            EnsureOrganicMeshObject(stainRoot, "DampStain_10_UtilityRoom_FungiFloor", decalQuad, seepageMat,
+                new Vector3(-14.35f, BaseY + 0.003f, 18.85f), Quaternion.Euler(-90f, 36f, 0f), new Vector3(1.90f, 1.50f, 1f));
+            // 11. Room 107 bath floor pool near NorthWing_Room107_BathDrain (14.80, 30.20)
+            EnsureOrganicMeshObject(stainRoot, "DampStain_11_Room107_BathFloor", decalQuad, poolMat,
+                new Vector3(14.95f, BaseY + 0.003f, 30.55f), Quaternion.Euler(-90f, -28f, 0f), new Vector3(1.65f, 1.35f, 1f));
+
+            // --- D. First Floor (NorthUpperGallery & UpperElevatorApproach, Y = -46.400) ---
+            const float upperFloorY = -46.400f;
+            // 12. North Upper Gallery floor roof-leak pool
+            EnsureOrganicMeshObject(stainRoot, "DampStain_12_UpperGallery_FloorSeep", decalQuad, poolMat,
+                new Vector3(2.40f, upperFloorY + 0.004f, 31.10f), Quaternion.Euler(-90f, 19f, 0f), new Vector3(2.10f, 1.45f, 1f));
+            // 13. North Upper Gallery north wall vertical roof-seepage runoff (inner face Z = +32.800)
+            EnsureOrganicMeshObject(stainRoot, "DampStain_13_UpperGallery_NorthWallRunoff", decalQuad, runoffMat,
+                new Vector3(-2.80f, upperFloorY + 1.52f, 32.794f), Quaternion.Euler(0f, 180f, 0f), new Vector3(1.45f, 2.20f, 1f));
+            // 14. First-floor elevator waiting lobby south wall rising-damp seepage (inner face Z = +4.200)
+            EnsureOrganicMeshObject(stainRoot, "DampStain_14_UpperElevLobby_SouthWall", decalQuad, seepageMat,
+                new Vector3(4.65f, upperFloorY + 0.82f, 4.206f), Quaternion.Euler(0f, 0f, 0f), new Vector3(1.80f, 1.40f, 1f));
+        }
+
+        private static string EnsureDampStainFloorPoolTexture(string assetPath)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+            const int w = 256, h = 256;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+
+            for (int y = 0; y < h; y++)
+            {
+                float ny = ((float)y / h - 0.5f) * 2f;
+                for (int x = 0; x < w; x++)
+                {
+                    float nx = ((float)x / w - 0.5f) * 2f;
+                    float dist = Mathf.Sqrt(nx * nx * 0.92f + ny * ny * 1.15f);
+                    float fbm = PeriodicFbm((float)x / w, (float)y / h, 5, 5, 4, 4111);
+                    float fine = PeriodicFbm((float)x / w, (float)y / h, 11, 11, 3, 4157);
+                    float warpedDist = dist - (fbm - 0.5f) * 0.58f - (fine - 0.5f) * 0.16f;
+
+                    float outerMask = Mathf.Clamp01((0.88f - warpedDist) * 2.2f);
+                    float darkCore = Mathf.Clamp01((0.52f - warpedDist) * 2.4f);
+                    // Subtle pale mineral / efflorescence tide-ring around the dried pool perimeter
+                    float tideRing = Mathf.Exp(-Mathf.Pow((warpedDist - 0.72f) / 0.085f, 2f)) * outerMask;
+
+                    Color dampDark = new Color(0.085f, 0.090f, 0.088f);
+                    Color dampMid = new Color(0.16f, 0.165f, 0.155f);
+                    Color mineralRim = new Color(0.40f, 0.39f, 0.36f);
+
+                    Color c = Color.Lerp(dampMid, dampDark, darkCore);
+                    c = Color.Lerp(c, mineralRim, tideRing * 0.42f);
+                    float alpha = Mathf.Clamp01(outerMask * 0.46f + darkCore * 0.28f + tideRing * 0.14f);
+                    tex.SetPixel(x, y, new Color(c.r, c.g, c.b, alpha));
+                }
+            }
+
+            tex.Apply();
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
+            UnityEngine.Object.DestroyImmediate(tex);
+            return assetPath;
+        }
+
+        private static string EnsureDampStainWallRunoffTexture(string assetPath)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+            const int w = 256, h = 256;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+
+            for (int y = 0; y < h; y++)
+            {
+                float v = (float)y / h; // 1 = top (ceiling/pipe), 0 = bottom
+                for (int x = 0; x < w; x++)
+                {
+                    float u = (float)x / w;
+                    float dx = Mathf.Abs(u - 0.5f) * 2f;
+                    // Vertical drip streaks stretched along Y
+                    float streak = PeriodicFbm(u * 1.4f, v * 0.25f, 8, 3, 4, 4327);
+                    float blotch = PeriodicFbm(u, v, 5, 5, 4, 4391);
+
+                    // Wider soak near top (v -> 1), tapering into irregular vertical fingers downward
+                    float halfWidth = Mathf.Lerp(0.18f, 0.78f, Mathf.Pow(v, 0.75f)) + (streak - 0.5f) * 0.36f;
+                    float horizMask = Mathf.Clamp01((halfWidth - dx) * 3.0f);
+                    float topFade = Mathf.Clamp01((1.0f - v) * 8.0f);
+                    float botFade = Mathf.Clamp01((v - 0.06f + (streak - 0.5f) * 0.28f) * 3.2f);
+                    float finger = Mathf.Clamp01((streak - 0.38f) * 2.5f);
+
+                    float density = horizMask * topFade * botFade * (0.55f + 0.45f * finger + (blotch - 0.5f) * 0.3f);
+                    float alpha = Mathf.Clamp01(density * 0.62f);
+
+                    Color c = Color.Lerp(new Color(0.17f, 0.165f, 0.15f), new Color(0.08f, 0.085f, 0.08f), Mathf.Clamp01(density * 1.3f));
+                    tex.SetPixel(x, y, new Color(c.r, c.g, c.b, alpha));
+                }
+            }
+
+            tex.Apply();
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
+            UnityEngine.Object.DestroyImmediate(tex);
+            return assetPath;
+        }
+
+        private static string EnsureDampStainSeepageTexture(string assetPath)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+            const int w = 256, h = 256;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+
+            for (int y = 0; y < h; y++)
+            {
+                float v = (float)y / h;
+                float ny = (v - 0.42f) * 2f;
+                for (int x = 0; x < w; x++)
+                {
+                    float u = (float)x / w;
+                    float nx = (u - 0.5f) * 2f;
+                    float n1 = PeriodicFbm(u, v, 4, 4, 4, 4621);
+                    float n2 = PeriodicFbm(u, v, 9, 9, 3, 4663);
+
+                    float dist = Mathf.Sqrt(nx * nx * 0.85f + ny * ny * 1.25f) - (n1 - 0.5f) * 0.62f;
+                    float mask = Mathf.Clamp01((0.84f - dist) * 2.1f);
+                    float mottle = Mathf.Clamp01(0.55f + (n2 - 0.5f) * 0.9f);
+                    float alpha = Mathf.Clamp01(mask * mottle * 0.62f);
+
+                    // Subtle olive-grey / damp concrete tint for capillary moisture near fungi & baseboards
+                    Color c = Color.Lerp(new Color(0.15f, 0.16f, 0.14f), new Color(0.08f, 0.09f, 0.08f), Mathf.Clamp01(mask * 1.2f));
+                    tex.SetPixel(x, y, new Color(c.r, c.g, c.b, alpha));
+                }
+            }
+
+            tex.Apply();
+            byte[] pngBytes = tex.EncodeToPNG();
+            if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))
+            {
+                File.WriteAllBytes(fullPath, pngBytes);
+            }
+            UnityEngine.Object.DestroyImmediate(tex);
+            return assetPath;
         }
 
         private static void CreateCardboardStack(Transform parent, Vector3 pos, float yaw, Material boxMat)

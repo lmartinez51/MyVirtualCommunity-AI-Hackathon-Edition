@@ -359,7 +359,7 @@ namespace MyVirtualCommunity.Editor
             // Protected lower core (exact 35 children), adjacent fixtures, uncut floor, 07.24 facades, Lightwell, Room 111-B, schemaVersion=1, BorderCorridorScene
             Assert.AreEqual(35, GameObject.Find("Hotel_Elevator_Core").transform.childCount);
             Assert.IsNotNull(GameObject.Find("Hotel_Sign_ElevatorsHeader"));
-            Assert.IsNotNull(GameObject.Find("Hotel_Sign_ElevatorNotice"));
+            Assert.IsNull(GameObject.Find("Hotel_Sign_ElevatorNotice"));
             Assert.IsNotNull(GameObject.Find("Hotel_Elec_ElevatorJunctionBox"));
             Assert.IsNotNull(GameObject.Find("Hotel_Elec_ElevatorConduitRun"));
             Assert.IsNotNull(GameObject.Find("Hotel_Lobby_Beam_West"));

@@ -459,15 +459,17 @@ namespace MyVirtualCommunity.Editor
             float intMidX = (InteriorMinX + InteriorMaxX) * 0.5f; // +2.160f
             float intMidZ = (InteriorMinZ + InteriorMaxZ) * 0.5f; // +5.590f
 
-            // Helper to build all 5 flush strata along a wall plane with solid BoxColliders on the finished interior plane
+            // Helper to build all 5 flush strata along a wall plane with solid BoxColliders on the finished interior plane.
+            // Brushed-steel architectural elevator cabin finish (dark industrial steel kickplate/baseboard +
+            // vertical brushed stainless upper panels + dark metal crown trim) replacing the old plaster/wood look.
             void BuildWallStrata(string prefix, Vector3 baseCenter, bool alongZ, float span)
             {
                 (string suffix, float y0, float y1, Material mat)[] bands =
                 {
-                    ("Baseboard", -49.960f, -49.840f, mats.BaseboardConcrete),
-                    ("Wainscot",  -49.840f, -48.940f, mats.UnfinishedWoodDoor),
+                    ("Baseboard", -49.960f, -49.840f, mats.IndustrialMetal),
+                    ("Wainscot",  -49.840f, -48.940f, mats.IndustrialMetal),
                     ("ChairRail", -48.940f, -48.905f, mats.IndustrialMetal),
-                    ("UpperWall", -48.905f, -47.780f, mats.PlasterWall),
+                    ("UpperWall", -48.905f, -47.780f, mats.ElevatorDoorMetal),
                     ("CrownTrim", -47.780f, -47.720f, mats.IndustrialMetal)
                 };
 
@@ -492,17 +494,37 @@ namespace MyVirtualCommunity.Editor
                 westChairRail.localScale = new Vector3(0.011f, 0.035f, intD);
             }
 
-            // Recessed subtle metal handrail bar flush at West wall wainscot top (X in [1.372, 1.380], zero intrusion past +1.380!)
+            // Brushed-steel handrail bars recessed flush across all 3 cabin walls (West, South, North; zero intrusion into clear interior!)
             EnsureBox(group, "Cabin_Handrail_West",
                 new Vector3(InteriorMinX - 0.004f, -48.9225f, intMidZ),
-                new Vector3(0.008f, 0.026f, intD - 0.240f),
+                new Vector3(0.008f, 0.028f, intD - 0.220f),
                 mats.ElevatorDoorMetal, keepCollider: false, isStatic: false);
 
-            // South side wall finish strata (Z in [4.665, 4.680])
+            // South side wall finish strata (Z in [4.665, 4.680]) + flush brushed-steel handrail
             BuildWallStrata("Cabin_FinishSouth", new Vector3(intMidX, 0f, InteriorMinZ - finishT * 0.5f), alongZ: false, span: intW);
+            Transform southChairRail = group.Find("Cabin_FinishSouth_ChairRail");
+            if (southChairRail != null)
+            {
+                southChairRail.position = new Vector3(intMidX, -48.9225f, InteriorMinZ - 0.0095f);
+                southChairRail.localScale = new Vector3(intW, 0.035f, 0.011f);
+            }
+            EnsureBox(group, "Cabin_Handrail_South",
+                new Vector3(intMidX, -48.9225f, InteriorMinZ - 0.004f),
+                new Vector3(intW - 0.220f, 0.028f, 0.008f),
+                mats.ElevatorDoorMetal, keepCollider: false, isStatic: false);
 
-            // North side wall finish strata (Z in [6.500, 6.515])
+            // North side wall finish strata (Z in [6.500, 6.515]) + flush brushed-steel handrail
             BuildWallStrata("Cabin_FinishNorth", new Vector3(intMidX, 0f, InteriorMaxZ + finishT * 0.5f), alongZ: false, span: intW);
+            Transform northChairRail = group.Find("Cabin_FinishNorth_ChairRail");
+            if (northChairRail != null)
+            {
+                northChairRail.position = new Vector3(intMidX, -48.9225f, InteriorMaxZ + 0.0095f);
+                northChairRail.localScale = new Vector3(intW, 0.035f, 0.011f);
+            }
+            EnsureBox(group, "Cabin_Handrail_North",
+                new Vector3(intMidX, -48.9225f, InteriorMaxZ + 0.004f),
+                new Vector3(intW - 0.220f, 0.028f, 0.008f),
+                mats.ElevatorDoorMetal, keepCollider: false, isStatic: false);
 
             // East South interior return finish skin (X in [2.942, 2.946], flush with Cabin_EastReturnSouth at 2.946)
             // + Blank non-interactive future control-panel mounting surface (X in [2.940, 2.942], ZERO buttons/scripts/Z-fighting!)
@@ -534,19 +556,19 @@ namespace MyVirtualCommunity.Editor
             EnsureBox(group, "Cabin_CeilingFrame_W",
                 new Vector3((InteriorMinX + diffMinX) * 0.5f, soffitMidY, intMidZ),
                 new Vector3(diffMinX - InteriorMinX, soffitT, intD),
-                mats.PlasterWall, keepCollider: false, isStatic: false);
+                mats.IndustrialMetal, keepCollider: false, isStatic: false);
             EnsureBox(group, "Cabin_CeilingFrame_E",
                 new Vector3((diffMaxX + InteriorMaxX) * 0.5f, soffitMidY, intMidZ),
                 new Vector3(InteriorMaxX - diffMaxX, soffitT, intD),
-                mats.PlasterWall, keepCollider: false, isStatic: false);
+                mats.IndustrialMetal, keepCollider: false, isStatic: false);
             EnsureBox(group, "Cabin_CeilingFrame_S",
                 new Vector3((diffMinX + diffMaxX) * 0.5f, soffitMidY, (InteriorMinZ + diffMinZ) * 0.5f),
                 new Vector3(diffMaxX - diffMinX, soffitT, diffMinZ - InteriorMinZ),
-                mats.PlasterWall, keepCollider: false, isStatic: false);
+                mats.IndustrialMetal, keepCollider: false, isStatic: false);
             EnsureBox(group, "Cabin_CeilingFrame_N",
                 new Vector3((diffMinX + diffMaxX) * 0.5f, soffitMidY, (diffMaxZ + InteriorMaxZ) * 0.5f),
                 new Vector3(diffMaxX - diffMinX, soffitT, InteriorMaxZ - diffMaxZ),
-                mats.PlasterWall, keepCollider: false, isStatic: false);
+                mats.IndustrialMetal, keepCollider: false, isStatic: false);
 
             // Simple recessed emissive-only ceiling diffuser (UtilityWarmOn; ZERO Unity Light component!)
             EnsureBox(group, "Cabin_CeilingDiffuser",

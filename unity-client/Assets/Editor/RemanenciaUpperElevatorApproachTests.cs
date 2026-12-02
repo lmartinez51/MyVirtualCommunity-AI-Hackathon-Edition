@@ -354,7 +354,7 @@ namespace MyVirtualCommunity.Editor
             Transform elevCore = GameObject.Find("Hotel_Elevator_Core").transform;
             Assert.AreEqual(35, elevCore.childCount, "Hotel_Elevator_Core must retain all 35 untouched children.");
             Assert.IsNotNull(GameObject.Find("Hotel_Sign_ElevatorsHeader"));
-            Assert.IsNotNull(GameObject.Find("Hotel_Sign_ElevatorNotice"));
+            Assert.IsNull(GameObject.Find("Hotel_Sign_ElevatorNotice"));
             Assert.IsNotNull(GameObject.Find("Hotel_Elec_ElevatorJunctionBox"));
             Assert.IsNotNull(GameObject.Find("Hotel_Elec_ElevatorConduitRun"));
             Assert.IsNotNull(GameObject.Find("Hotel_Lobby_Beam_West"));

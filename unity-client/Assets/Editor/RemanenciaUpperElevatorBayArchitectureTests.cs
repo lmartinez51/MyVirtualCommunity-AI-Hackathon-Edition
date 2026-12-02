@@ -269,7 +269,7 @@ namespace MyVirtualCommunity.Editor
             // 34-44. All lower Elevator Core 35 children, 5 adjacent fixtures, all upper structures, 10 Lightwell objects, Room 111-B, 18 lights, BorderCorridorScene
             Assert.AreEqual(35, GameObject.Find("Hotel_Elevator_Core").transform.childCount);
             Assert.IsNotNull(GameObject.Find("Hotel_Sign_ElevatorsHeader"));
-            Assert.IsNotNull(GameObject.Find("Hotel_Sign_ElevatorNotice"));
+            Assert.IsNull(GameObject.Find("Hotel_Sign_ElevatorNotice"));
             Assert.IsNotNull(GameObject.Find("Hotel_Elec_ElevatorJunctionBox"));
             Assert.IsNotNull(GameObject.Find("Hotel_Elec_ElevatorConduitRun"));
             Assert.IsNotNull(GameObject.Find("Hotel_Lobby_Beam_West"));

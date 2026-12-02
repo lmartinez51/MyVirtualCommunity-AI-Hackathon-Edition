@@ -55,6 +55,10 @@ namespace MyVirtualCommunity.Editor
             public Material IndustrialMetal;
             public Material ColumnConcrete;
             public Material CeilingSoffit;
+            public Material ElevatorCallButtonLit;
+            public Material[] ElevatorFloorIndicators;
+            public Material ElevatorIndicatorSinServicio;
+            public Material ElevatorIndicatorNoService;
         }
 
         [MenuItem("My Virtual Community/Remanencia/Migrate 07.29 Bay 1 Doors & Bay 2 Open Shaft")]
@@ -121,8 +125,8 @@ namespace MyVirtualCommunity.Editor
             // 1B. Build Lower Landing Doors + Threshold Plate + Returns
             RemanenciaElevatorDoorAssembly lowerAsm = BuildLowerLandingDoors(doorsRoot, mats);
 
-            // 1C. Build Upper Landing Doors (Locked in 07.29) + Sill Extension + Returns
-            RemanenciaElevatorDoorAssembly upperAsm = BuildUpperLandingDoors(doorsRoot, mats);
+            // 1C. Build Upper Landing Doors (Locked in 07.29) + Sill Extension + Returns + Upper Bay 1 LED Display
+            RemanenciaElevatorDoorAssembly upperAsm = BuildUpperLandingDoors(doorsRoot, cabinRoot, mats);
 
             // 1D. Wire Bay 1 Door Controller (explicit references — NEVER touches Bay 2!)
             RemanenciaElevatorDoorController controller = doorsRoot.GetComponent<RemanenciaElevatorDoorController>();
@@ -159,6 +163,30 @@ namespace MyVirtualCommunity.Editor
             // PART 2: BAY 2 PERMANENTLY OPEN UNFINISHED SHAFT (NO CABIN, NO DOORS)
             // =================================================================
             BuildBay2PermanentlyOpenShaft(shaftRoot, elevCoreGo.transform, approachRoot, mats);
+
+            // Upper Bay 2 Alternating LED Indicator ("SIN SERVICIO" / "NO SERVICE" — exact same design & timing as Planta Baja)
+            // Lives under doorsRoot (not shaftRoot) so shaftRoot preserves its 0-MonoBehaviour static structural invariant.
+            Transform upperIndGrp = EnsureSubgroup(doorsRoot, "UpperLanding_Bay2Indicator", isStatic: false);
+            const float upperBay2IndY = UpperElevatorApproachBuilder.GalleryFloorY + 2.450f; // -43.950f
+            EnsureBox(upperIndGrp, "UpperBay2_IndicatorHousing",
+                new Vector3(3.430f, upperBay2IndY, 7.850f),
+                new Vector3(0.040f, 0.160f, 0.560f),
+                mats.IndustrialMetal, keepCollider: false, isStatic: true);
+            GameObject upperBay2Strip = EnsureBox(upperIndGrp, "UpperBay2_IndicatorStrip",
+                new Vector3(3.455f, upperBay2IndY, 7.850f),
+                new Vector3(0.440f, 0.070f, 0.012f),
+                mats.ElevatorIndicatorSinServicio, keepCollider: false, isStatic: false);
+            upperBay2Strip.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            RemanenciaElevatorIndicatorController bay2IndCtrl = upperBay2Strip.GetComponent<RemanenciaElevatorIndicatorController>();
+            if (bay2IndCtrl == null) bay2IndCtrl = upperBay2Strip.AddComponent<RemanenciaElevatorIndicatorController>();
+            bay2IndCtrl.mode = ElevatorIndicatorMode.OutOfServiceAlternating;
+            bay2IndCtrl.targetRenderer = upperBay2Strip.GetComponent<Renderer>();
+            bay2IndCtrl.trackedCabinRoot = null;
+            bay2IndCtrl.floorMaterials = null;
+            bay2IndCtrl.sinServicioMaterial = mats.ElevatorIndicatorSinServicio;
+            bay2IndCtrl.noServiceMaterial = mats.ElevatorIndicatorNoService;
+            bay2IndCtrl.alternateIntervalSeconds = 3.0f;
+            bay2IndCtrl.ApplyImmediate();
 
             Physics.SyncTransforms();
         }
@@ -357,7 +385,7 @@ namespace MyVirtualCommunity.Editor
             return asm;
         }
 
-        private static RemanenciaElevatorDoorAssembly BuildUpperLandingDoors(Transform doorsRoot, DoorMaterials mats)
+        private static RemanenciaElevatorDoorAssembly BuildUpperLandingDoors(Transform doorsRoot, Transform cabinRoot, DoorMaterials mats)
         {
             Transform grp = EnsureSubgroup(doorsRoot, "Bay1Doors_UpperLanding", isStatic: false);
             const float doorMinY = -46.400f;
@@ -401,14 +429,41 @@ namespace MyVirtualCommunity.Editor
 
             // Restrained Upper Bay 1 Down-Call Panel (07.30): mounted flush on UpperElev_Waiting_CorePierMid East face
             // (X=+3.410) strictly on Bay 1's South side (Z=+6.620, 1.180m above upper floor -46.400; zero Bay 2 overlap!)
+            EnsureBox(grp, "UpperBay1_CallPanelBezel",
+                new Vector3(3.418f, -45.220f, 6.620f),
+                new Vector3(0.014f, 0.270f, 0.150f),
+                mats.ElevatorDoorMetal, keepCollider: false, isStatic: true);
             EnsureBox(grp, "UpperBay1_CallPanelPlate",
                 new Vector3(3.422f, -45.220f, 6.620f),
                 new Vector3(0.024f, 0.240f, 0.120f),
                 mats.IndustrialMetal, keepCollider: false, isStatic: true);
             EnsureBox(grp, "UpperBay1_CallButtonDown",
                 new Vector3(3.438f, -45.220f, 6.620f),
-                new Vector3(0.008f, 0.040f, 0.040f),
-                mats.ElevatorDoorMetal, keepCollider: false, isStatic: true);
+                new Vector3(0.010f, 0.042f, 0.042f),
+                mats.ElevatorCallButtonLit, keepCollider: false, isStatic: true);
+
+            // Upper Bay 1 Live Floor LED Indicator (exact same housing, colors & dynamic 5-floor tracking as Planta Baja)
+            const float upperIndY = UpperElevatorApproachBuilder.GalleryFloorY + 2.450f; // -43.950f
+            EnsureBox(grp, "UpperBay1_IndicatorHousing",
+                new Vector3(3.430f, upperIndY, 5.750f),
+                new Vector3(0.040f, 0.160f, 0.560f),
+                mats.IndustrialMetal, keepCollider: false, isStatic: true);
+            GameObject upperBay1Strip = EnsureBox(grp, "UpperBay1_IndicatorStrip",
+                new Vector3(3.455f, upperIndY, 5.750f),
+                new Vector3(0.440f, 0.070f, 0.012f),
+                mats.ElevatorFloorIndicators[0], keepCollider: false, isStatic: false);
+            upperBay1Strip.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            RemanenciaElevatorIndicatorController bay1IndCtrl = upperBay1Strip.GetComponent<RemanenciaElevatorIndicatorController>();
+            if (bay1IndCtrl == null) bay1IndCtrl = upperBay1Strip.AddComponent<RemanenciaElevatorIndicatorController>();
+            bay1IndCtrl.mode = ElevatorIndicatorMode.LiveFloorTracking;
+            bay1IndCtrl.targetRenderer = upperBay1Strip.GetComponent<Renderer>();
+            bay1IndCtrl.trackedCabinRoot = cabinRoot;
+            bay1IndCtrl.cabinRootSearchName = BackroomsLevel1Builder.UpperPassengerElevatorCabinRootName;
+            bay1IndCtrl.floorElevationsY = new float[] { -50.000f, -46.440f, -42.880f, -39.320f, -35.760f };
+            bay1IndCtrl.floorMaterials = mats.ElevatorFloorIndicators;
+            bay1IndCtrl.sinServicioMaterial = null;
+            bay1IndCtrl.noServiceMaterial = null;
+            bay1IndCtrl.ApplyImmediate();
 
             RemanenciaElevatorDoorAssembly asm = grp.GetComponent<RemanenciaElevatorDoorAssembly>();
             if (asm == null) asm = grp.gameObject.AddComponent<RemanenciaElevatorDoorAssembly>();
@@ -719,16 +774,36 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(1.440f, -49.940f, 8.920f),
                 new Vector3(0.260f, 0.120f, 0.260f),
                 mats.IndustrialMetal, keepCollider: false, isStatic: true);
+
+            // Clean up any previous UpperBay2_Indicator* placed under shaftRoot (now under doorsRoot/UpperLanding_Bay2Indicator)
+            Transform oldIndH = details.Find("UpperBay2_IndicatorHousing");
+            if (oldIndH != null) UnityEngine.Object.DestroyImmediate(oldIndH.gameObject);
+            Transform oldIndS = details.Find("UpperBay2_IndicatorStrip");
+            if (oldIndS != null) UnityEngine.Object.DestroyImmediate(oldIndS.gameObject);
         }
 
         private static DoorMaterials LoadExistingMaterials()
         {
+            string[] floorLabels = { "PB", "1", "2", "3", "4" };
+            Material[] floorMats = new Material[floorLabels.Length];
+            for (int i = 0; i < floorLabels.Length; i++)
+            {
+                string matPath = i == 0
+                    ? BackroomsLevel1Builder.ElevatorIndicatorActiveMatPath
+                    : $"Assets/Settings/Remanencia_ElevatorIndicator_Floor_{floorLabels[i]}.mat";
+                floorMats[i] = LoadRequiredMat(matPath);
+            }
+
             return new DoorMaterials
             {
                 ElevatorDoorMetal = LoadRequiredMat(BackroomsLevel1Builder.ElevatorDoorMetalMatPath),
                 IndustrialMetal = LoadRequiredMat(BackroomsLevel1Builder.IndustrialMetalMatPath),
                 ColumnConcrete = LoadRequiredMat(BackroomsLevel1Builder.ColumnConcreteMatPath),
-                CeilingSoffit = LoadRequiredMat(BackroomsLevel1Builder.CeilingSoffitMatPath)
+                CeilingSoffit = LoadRequiredMat(BackroomsLevel1Builder.CeilingSoffitMatPath),
+                ElevatorCallButtonLit = LoadRequiredMat(BackroomsLevel1Builder.ElevatorCallButtonLitMatPath),
+                ElevatorFloorIndicators = floorMats,
+                ElevatorIndicatorSinServicio = LoadRequiredMat(BackroomsLevel1Builder.ElevatorIndicatorSinServicioMatPath),
+                ElevatorIndicatorNoService = LoadRequiredMat(BackroomsLevel1Builder.ElevatorIndicatorNoServiceMatPath)
             };
         }
 

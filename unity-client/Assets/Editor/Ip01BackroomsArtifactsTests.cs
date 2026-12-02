@@ -75,18 +75,24 @@ namespace MyVirtualCommunity.Editor
 
         private static readonly (string GameObjectName, string ArtifactId)[] ExpectedReplacementArtifacts =
         {
-            ("Artifact_ShiftClock0307", ProgressionIds.ArtifactShiftClock0307),
             ("Artifact_SealedNotebook", ProgressionIds.ArtifactSealedNotebook),
             ("Artifact_ServiceIntercom", ProgressionIds.ArtifactServiceIntercom),
-            ("Artifact_SignalMonitor_Root", ProgressionIds.ArtifactSignalMonitor),
-            ("Artifact_SpecimenVitrine", ProgressionIds.ArtifactSpecimenVitrine),
-            ("Artifact_ArticulatedWoodAssembly", ProgressionIds.ArtifactArticulatedWoodAssembly),
-            ("Artifact_ArchiveCase06", ProgressionIds.ArtifactArchiveCase06),
-            ("Artifact_SealedCustodyCase", ProgressionIds.ArtifactSealedCustodyCase),
-            ("Artifact_FracturedInsulator", ProgressionIds.ArtifactFracturedInsulator),
-            ("Artifact_CoordinatePlottingPlate", ProgressionIds.ArtifactCoordinatePlottingPlate),
-            ("Artifact_AnomalousGeometryAtlas", ProgressionIds.ArtifactAnomalousGeometryAtlas),
-            ("Artifact_FoldedTopologyCore", ProgressionIds.ArtifactFoldedTopologyCore)
+            ("Artifact_SignalMonitor_Root", ProgressionIds.ArtifactSignalMonitor)
+        };
+
+        private static readonly string[] RetiredCuratedArtifactRoots =
+        {
+            "Artifact_ShiftClock0307",
+            "Artifact_AnomalousCompass",
+            "Artifact_SpecimenVitrine",
+            "Artifact_ArticulatedWoodAssembly",
+            "Artifact_ArchiveCase06",
+            "Artifact_SealedCustodyCase",
+            "Artifact_FracturedInsulator",
+            "Artifact_CoordinatePlottingPlate",
+            "Artifact_PaquimeObsidianMask",
+            "Artifact_AnomalousGeometryAtlas",
+            "Artifact_FoldedTopologyCore"
         };
 
         [SetUp]
@@ -136,7 +142,7 @@ namespace MyVirtualCommunity.Editor
                 descriptors.AddRange(root.GetComponentsInChildren<SecretContainmentArtifactDescriptor>(includeInactive: true));
             }
 
-            Assert.GreaterOrEqual(descriptors.Count, 24, "Expected all dispersed artifacts, vault/portal descriptors, and Reality-Bridge props.");
+            Assert.GreaterOrEqual(descriptors.Count, 13, "Expected all retained artifacts, vault/portal descriptors, and Reality-Bridge props.");
 
             foreach (SecretContainmentArtifactDescriptor desc in descriptors)
             {
@@ -188,11 +194,20 @@ namespace MyVirtualCommunity.Editor
                 Assert.IsTrue(col.isTrigger, $"Inspection collider on '{desc.gameObject.name}' must be a trigger.");
             }
 
-            // Confirm the 4 renamed pedestals exist and no retired franchise pedestal names remain
-            Assert.IsNotNull(propsRoot.Find("SpecimenVitrine_Pedestal"));
-            Assert.IsNotNull(propsRoot.Find("Archive_WoodenCrate"));
-            Assert.IsNotNull(propsRoot.Find("Insulator_Pedestal"));
-            Assert.IsNotNull(propsRoot.Find("Survey_RelicTable"));
+            // Confirm all 11 user-curated retired artifacts, their dedicated supports, and WaterCooler are gone
+            foreach (string retiredRoot in RetiredCuratedArtifactRoots)
+            {
+                Assert.IsNull(artifactsRoot.Find(retiredRoot), $"Retired artifact '{retiredRoot}' must not remain in scene.");
+            }
+            Assert.IsNull(propsRoot.Find("Clock307_Pedestal"));
+            Assert.IsNull(propsRoot.Find("Compass_SideTable"));
+            Assert.IsNull(propsRoot.Find("SpecimenVitrine_Pedestal"));
+            Assert.IsNull(propsRoot.Find("Archive_WoodenCrate"));
+            Assert.IsNull(propsRoot.Find("Insulator_Pedestal"));
+            Assert.IsNull(propsRoot.Find("Survey_RelicTable"));
+            Assert.IsNull(propsRoot.Find("PaquimeMask_Plinth"));
+            Assert.IsNull(propsRoot.Find("NWVault_RelicTable"));
+            Assert.IsNull(propsRoot.Find("BackroomsProp_WaterCooler"));
 
             Assert.IsNull(propsRoot.Find("DollVitrine_Pedestal"));
             Assert.IsNull(propsRoot.Find("Billy_WoodenCrate"));
@@ -218,10 +233,10 @@ namespace MyVirtualCommunity.Editor
             Assert.IsNotNull(root.transform.Find("Backrooms_ExitDoor_ToStreet"));
             Assert.AreEqual(8, realityRoot.childCount, "All 8 Reality-Bridge props (out of scope for IP-01) must remain intact.");
 
-            // Preserved original artifacts
+            // Preserved original artifacts (Paquimé mask & compass retired per user curation 2026-12-01)
             AssertDescriptorPresent(artifactsRoot, "Artifact_EvidenceCorkboard", ProgressionIds.ArtifactEvidenceBoardPdn00);
-            AssertDescriptorPresent(artifactsRoot, "Artifact_PaquimeObsidianMask", "artifact:mascara-paquime");
-            AssertDescriptorPresent(artifactsRoot, "Artifact_AnomalousCompass", "artifact:brujula-astral");
+            Assert.IsNull(artifactsRoot.Find("Artifact_PaquimeObsidianMask"));
+            Assert.IsNull(artifactsRoot.Find("Artifact_AnomalousCompass"));
 
             // Level-Omega Vault Safe ("654321") + El Ojo del Umbral + El Umbral de Lasser
             Transform safeTf = artifactsRoot.Find("SecretRoom_HeavyVaultSafe");

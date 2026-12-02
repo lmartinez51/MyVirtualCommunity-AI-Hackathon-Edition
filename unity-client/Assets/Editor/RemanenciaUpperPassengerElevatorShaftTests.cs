@@ -336,7 +336,7 @@ namespace MyVirtualCommunity.Editor
             // Untouched Hotel_Elevator_Core (exact 35 children) & 5 adjacent fixtures
             Assert.AreEqual(35, GameObject.Find("Hotel_Elevator_Core").transform.childCount);
             Assert.IsNotNull(GameObject.Find("Hotel_Sign_ElevatorsHeader"));
-            Assert.IsNotNull(GameObject.Find("Hotel_Sign_ElevatorNotice"));
+            Assert.IsNull(GameObject.Find("Hotel_Sign_ElevatorNotice"));
             Assert.IsNotNull(GameObject.Find("Hotel_Elec_ElevatorJunctionBox"));
             Assert.IsNotNull(GameObject.Find("Hotel_Elec_ElevatorConduitRun"));
             Assert.IsNotNull(GameObject.Find("Hotel_Lobby_Beam_West"));

@@ -39,7 +39,6 @@ namespace MyVirtualCommunity.Editor
                 ("Hotel_Sign_EntranceMarquee",     new Vector2(15.8f,  7.0f), new Vector2(16.8f, 10.6f), BackroomsLevel1Builder.SignHotelNameMatPath),
                 ("Hotel_Sign_ReceptionBackdrop",   new Vector2( 7.6f, 11.4f), new Vector2(14.0f, 12.0f), BackroomsLevel1Builder.SignReceptionMatPath),
                 ("Hotel_Sign_ElevatorsHeader",     new Vector2( 3.0f,  5.0f), new Vector2( 3.8f,  8.6f), BackroomsLevel1Builder.SignElevatorsMatPath),
-                ("Hotel_Sign_ElevatorNotice",      new Vector2( 3.0f,  6.2f), new Vector2( 3.8f,  7.4f), BackroomsLevel1Builder.SignElevatorNoticeMatPath),
                 ("Hotel_Sign_GuestRoomsWayfinding",new Vector2( 9.8f, -1.6f), new Vector2(10.8f,  1.2f), BackroomsLevel1Builder.SignGuestRoomsMatPath),
                 ("Hotel_Sign_ServiceWing",         new Vector2(-9.8f, -1.6f), new Vector2(-8.8f,  1.2f), BackroomsLevel1Builder.SignServiceMatPath),
                 ("Hotel_Sign_SWMaintenance",       new Vector2(-8.6f, -2.1f), new Vector2(-6.2f, -1.3f), BackroomsLevel1Builder.SignMaintenanceMatPath)
@@ -73,10 +72,10 @@ namespace MyVirtualCommunity.Editor
             Assert.AreEqual("MAINTENANCE AREA", BackroomsLevel1Builder.SignMaintenanceEn);
 
             // Confirm zero duplicate signage GameObjects under Hotel_Identity_Signage.
-            // 12 = the 10 original objects + the 2 double-sided GuestRooms faces
-            // (EastFace/WestFace, error-audit fix c4c57ac) that make the sign
-            // legible from both the lobby and the corridor.
-            Assert.AreEqual(12, signGroup.childCount, "Expected exactly 12 signage/bracket/outline objects with zero duplicates.");
+            // 11 = 12 previous objects minus Hotel_Sign_ElevatorNotice (retired 2026-12-01 in favor
+            // of Bay 2's alternating "SIN SERVICIO" / "NO SERVICE" overhead LED indicator).
+            Assert.IsNull(signGroup.Find("Hotel_Sign_ElevatorNotice"), "Hotel_Sign_ElevatorNotice was retired in favor of Bay 2's alternating LED display.");
+            Assert.AreEqual(11, signGroup.childCount, "Expected exactly 11 signage/bracket/outline objects with zero duplicates.");
 
             // Second visual error (2026-12-01): the HABITACIONES quads read
             // mirrored from both sides — the shared procedural decal quad's UVs
@@ -243,7 +242,6 @@ namespace MyVirtualCommunity.Editor
                 ("Hotel_Sign_EntranceMarquee",      Vector3.right),
                 ("Hotel_Sign_ReceptionBackdrop",    Vector3.back),
                 ("Hotel_Sign_ElevatorsHeader",      Vector3.right),
-                ("Hotel_Sign_ElevatorNotice",       Vector3.right),
                 ("Hotel_Sign_GuestRoomsWayfinding", Vector3.right),
                 ("Hotel_Sign_ServiceWing",          Vector3.right),
                 ("Hotel_Sign_SWMaintenance",        Vector3.forward),
