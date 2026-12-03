@@ -75,9 +75,7 @@ namespace MyVirtualCommunity.Editor
 
         private static readonly (string GameObjectName, string ArtifactId)[] ExpectedReplacementArtifacts =
         {
-            ("Artifact_SealedNotebook", ProgressionIds.ArtifactSealedNotebook),
-            ("Artifact_ServiceIntercom", ProgressionIds.ArtifactServiceIntercom),
-            ("Artifact_SignalMonitor_Root", ProgressionIds.ArtifactSignalMonitor)
+            ("Artifact_ServiceIntercom", ProgressionIds.ArtifactServiceIntercom)
         };
 
         private static readonly string[] RetiredCuratedArtifactRoots =
@@ -142,7 +140,7 @@ namespace MyVirtualCommunity.Editor
                 descriptors.AddRange(root.GetComponentsInChildren<SecretContainmentArtifactDescriptor>(includeInactive: true));
             }
 
-            Assert.GreaterOrEqual(descriptors.Count, 13, "Expected all retained artifacts, vault/portal descriptors, and Reality-Bridge props.");
+            Assert.GreaterOrEqual(descriptors.Count, 5, "Expected retained narrative clues, intercom, and protected candidate props.");
 
             foreach (SecretContainmentArtifactDescriptor desc in descriptors)
             {
@@ -231,26 +229,17 @@ namespace MyVirtualCommunity.Editor
             Assert.IsNotNull(root.transform.Find("Backrooms_Architecture/Backrooms_Floor"));
             Assert.IsNotNull(root.transform.Find("Backrooms_SpawnPoint"));
             Assert.IsNotNull(root.transform.Find("Backrooms_ExitDoor_ToStreet"));
-            Assert.AreEqual(8, realityRoot.childCount, "All 8 Reality-Bridge props (out of scope for IP-01) must remain intact.");
+            Assert.AreEqual(6, realityRoot.childCount, "Protected & neutralized Reality-Bridge props (Alexa & BorderClockTerminal retired in 07.35) must match.");
 
-            // Preserved original artifacts (Paquimé mask & compass retired per user curation 2026-12-01)
-            AssertDescriptorPresent(artifactsRoot, "Artifact_EvidenceCorkboard", ProgressionIds.ArtifactEvidenceBoardPdn00);
+            // Retired in 07.35: PDN-00 Corkboard, Level-Omega Vault Safe, Ojo del Umbral, Lasser Portal, Sealed Notebook, Signal Monitor
+            Assert.IsNull(artifactsRoot.Find("Artifact_EvidenceCorkboard"), "Evidence Board PDN-00 retired in 07.35.");
+            Assert.IsNull(artifactsRoot.Find("Artifact_SealedNotebook"), "Sealed Notebook retired in 07.35.");
+            Assert.IsNull(artifactsRoot.Find("Artifact_SignalMonitor_Root"), "Signal Monitor retired in 07.35.");
             Assert.IsNull(artifactsRoot.Find("Artifact_PaquimeObsidianMask"));
             Assert.IsNull(artifactsRoot.Find("Artifact_AnomalousCompass"));
-
-            // Level-Omega Vault Safe ("654321") + El Ojo del Umbral + El Umbral de Lasser
-            Transform safeTf = artifactsRoot.Find("SecretRoom_HeavyVaultSafe");
-            Assert.IsNotNull(safeTf, "Level-Omega Vault Safe must remain intact.");
-            SecretKeypadDoorController safeCtrl = safeTf.GetComponent<SecretKeypadDoorController>();
-            Assert.IsNotNull(safeCtrl);
-            Assert.AreEqual(ProgressionIds.SafeBackroomsOmegaVault, safeCtrl.doorId);
-            Assert.AreEqual("654321", safeCtrl.activeAccessCode);
-            AssertDescriptorPresent(safeTf, "VaultSafe_AstrolabeKeystone", ProgressionIds.ArtifactOjoDelUmbral);
-
-            Transform portalTf = artifactsRoot.Find("Portal_DimensionalMirror_Root");
-            Assert.IsNotNull(portalTf, "El Umbral de Lasser portal must remain intact.");
-            AssertDescriptorPresent(portalTf, "Portal_MirrorSurface", ProgressionIds.PortalUmbralDeLasser);
-            AssertDescriptorPresent(portalTf, "Portal_KeystoneSocket_Root/Portal_KeystoneSocket_Trigger", ProgressionIds.PortalCuencaOctagonal);
+            Assert.IsNull(artifactsRoot.Find("SecretRoom_HeavyVaultSafe"), "Level-Omega Vault Safe retired in 07.35.");
+            Assert.IsNull(artifactsRoot.Find("Portal_DimensionalMirror_Root"), "El Umbral de Lasser portal retired in 07.35.");
+            Assert.IsNotNull(artifactsRoot.Find("Artifact_ServiceIntercom"), "Reception service intercom must remain intact.");
         }
 
         [Test]

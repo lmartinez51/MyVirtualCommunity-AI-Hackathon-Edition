@@ -207,10 +207,9 @@ namespace MyVirtualCommunity.Editor
             Assert.IsNotNull(bay1S.GetComponent<BoxCollider>());
             Assert.IsNotNull(bay2N.GetComponent<BoxCollider>());
 
-            // IP-05 branded objects replaced: the Diario iPad is retired, the newspaper
-            // pedestal stands in its place (approved in Unity 2026-11-30)
+            // 07.35: Alexa retired; newspaper pedestal & neutralized laptop workstation remain
             Transform reality = root.transform.Find("Backrooms_RealityBridgeObjects");
-            Assert.IsNotNull(reality.Find("RealityBridge_AlexaCornerStand"));
+            Assert.IsNull(reality.Find("RealityBridge_AlexaCornerStand"));
             Assert.IsNotNull(reality.Find("RealityBridge_UmbralFronterizoPedestal"));
             Assert.IsNull(reality.Find("RealityBridge_DiarioJuarezIpad"));
             Assert.IsNotNull(reality.Find("RealityBridge_LaptopWorkstation"));

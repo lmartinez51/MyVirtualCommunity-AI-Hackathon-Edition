@@ -48,21 +48,13 @@ Each beat below explicitly separates **`[EXISTING NOW]` (`CONFIRMED`)** from **`
   - **Remaining IP Replacement (`IP-03` visual redesign / `IP-05`):** Transform the legacy yellow-wallpaper/mustard-carpet surfaces, lighting, and Manhole #1 transition into the unfinished northern Mexican architecture of *Hotel de las Palomas* (`IP-03`), and replace trademarked consumer/newspaper Reality-Bridge props (`IP-05`) with generic or original diegetic devices.
   - Wire at least **1–2 Reality-Bridge props** (such as the Juárez telemetry wall monitor or thermal printer) to display deterministic local World Core clock/corridor state offline so the "living world beyond reality" theme pays off diegetically.
 
-### Beat 5 — Evidence Board & Level-Ω Safe Puzzle
-- **`[EXISTING NOW]`:** Inspecting **Evidence Corkboard PDN-00** (South-Central alcove) reveals the reverse code `654321`; entering `654321` on the **Level-Ω Vault Safe** (NW room) swings open the safe door.
+### Beat 5 — Hotel de las Palomas Interior Investigation & Retired Reality Bridge Legacy (`07.35`)
+- **`[EXISTING NOW]`:** Inside *Remanencia — Nivel 0* (*Hotel de las Palomas*), the player explores the unfinished ground & upper hotel floors, discovers the 4 architectural narrative clues (plan, room register, maintenance log, Cobalt-60 rumor), the *El Umbral Fronterizo* newspaper, the reception service intercom, the payphone candidate, the blocked entry-only door, and ecological/microfauna formations. Former Reality Bridge vault/portal objects (**PDN-00 corkboard**, `654321` **Level-Ω safe**, ***El Ojo del Umbral***, and ***El Umbral de Lasser***) were retired in `07.35`.
 - **`[PROPOSED FOR SLICE]`:**
-  - Record the Evidence Board clue automatically in the player's **Discovery Journal** so players do not have to memorize codes across dark corridors.
-  - Ensure all Evidence Board notes and visual graphics are IP-clean and legible in-world without relying solely on raw IMGUI popups.
+  - Advance the *Hotel de las Palomas* entity direction and eventual permission-to-exit progression (not yet implemented).
 
-### Beat 6 — Discovery of *El Ojo del Umbral*
-- **`[EXISTING NOW]`:** Player picks up the rotating obsidian-and-brass **Dimensional Astrolabe Keystone (*El Ojo del Umbral*)** from inside the open safe (`TryTakeAstrolabeFromSafe()`).
-- **`[PROPOSED FOR SLICE]`:**
-  - Promote *El Ojo del Umbral* from a transient boolean to a **persistent key-item inventory entry** with an audiovisual pickup beat and subtle guidance toward the SW chamber (complementing the *Anomalous Astral Compass* already pointing SW).
-
-### Beat 7 — Activation of *El Umbral de Lasser*
-- **`[EXISTING NOW]`:** Placing *El Ojo del Umbral* into `portal:cuenca-octagonal` in the far SW chamber retracts the containment chains, activates the cyan vortex shader/spinning rings, and updates the HUD banner (`SecretRoomDimensionVaultController.cs`). **No scene transition occurs.**
-- **`[PROPOSED FOR SLICE]`:**
-  - Enhance the visual activation with a dramatic audiovisual crescendo (harmonic resonance, light pulse, camera micro-shake, updated journal revelation entry) so activating the portal feels like an unmistakable climax — while remaining honest that the realm beyond *El Umbral de Lasser* is reserved for the full commercial game.
+### Beat 6 & Beat 7 — Legacy Safe Relic & Dimensional Portal *(RETIRED IN `07.35`)*
+- **`[RETIRED]`:** The former *El Ojo del Umbral* pickup and *El Umbral de Lasser* portal activation mechanics were removed from active gameplay in `07.35`. Historical save IDs remain readable in schema v1 progression saves.
 
 ### Beat 8 — Satisfying Proposed Slice Ending
 - **`[EXISTING NOW]`:** None. Player can only remove the astrolabe or walk back to the NE exit door and return to Av. Juárez with all Backrooms state reset.

@@ -1376,18 +1376,13 @@ namespace MyVirtualCommunity.Client.World
 
                         // Scope-gated artifact & environmental clue inspection (protected by solid-obstacle maxSolidDist!)
                         var art = c.GetComponentInParent<SecretContainmentArtifactDescriptor>();
-                        if (art != null && hits[i].distance < bestArtDist)
+                        if (art != null && !ProgressionIds.IsRetiredRealityBridgeEvidence(art.artifactId) && hits[i].distance < bestArtDist)
                         {
                             bool scopeAllowed = art.inspectionScope == ArtifactInspectionScope.UndergroundSewer
                                 ? inUndergroundSewer
                                 : isInsideSecretRoom;
                             if (scopeAllowed)
                             {
-                                if (art.artifactId == "artifact:ojo-del-umbral" &&
-                                    cachedDimensionVault != null && !cachedDimensionVault.IsSafeOpen)
-                                {
-                                    continue;
-                                }
                                 bestArtDist = hits[i].distance;
                                 currentAimedArtifact = art;
                             }
@@ -1422,6 +1417,7 @@ namespace MyVirtualCommunity.Client.World
 
             if (currentAimedArtifact != null &&
                 !string.IsNullOrEmpty(currentAimedArtifact.artifactId) &&
+                !ProgressionIds.IsRetiredRealityBridgeEvidence(currentAimedArtifact.artifactId) &&
                 currentAimedArtifact.artifactId != lastRecordedArtifactId)
             {
                 lastRecordedArtifactId = currentAimedArtifact.artifactId;
@@ -8718,80 +8714,8 @@ namespace MyVirtualCommunity.Client.World
 
         private bool TryHandleSecretVaultKeystoneOrPortalInteraction(SecretContainmentArtifactDescriptor explicitArtifact = null)
         {
-            if (cachedDimensionVault == null)
-            {
-                cachedDimensionVault = FindFirstObjectByType<SecretRoomDimensionVaultController>();
-            }
-            if (cachedDimensionVault == null) return false;
-
-            bool isEs = currentLanguage == "es";
-            SecretContainmentArtifactDescriptor art = explicitArtifact != null ? explicitArtifact : currentAimedArtifact;
-
-            // 1. Pick up "El Ojo del Umbral" (Dimensional Astrolabe Keystone) from inside the open Vault Safe
-            bool aimingAtAstrolabe = art != null && art.artifactId == "artifact:ojo-del-umbral";
-            bool nearSafeAstrolabe = cachedDimensionVault.IsSafeOpen &&
-                                     !cachedDimensionVault.HasAstrolabeInInventory &&
-                                     !cachedDimensionVault.IsPortalActivated &&
-                                     Vector2.Distance(
-                                         new Vector2(transform.position.x, transform.position.z),
-                                         new Vector2(cachedDimensionVault.safeAstrolabeAnchor.x, cachedDimensionVault.safeAstrolabeAnchor.z)) <= 1.25f;
-
-            if (aimingAtAstrolabe || (art == null && nearSafeAstrolabe && currentNearbyKeypadDoor == null))
-            {
-                if (cachedDimensionVault.TryTakeAstrolabeFromSafe())
-                {
-                    ShowInteractionFeedback(
-                        isEs
-                            ? "★ Reliquia obtenida: El Ojo del Umbral — Colócalo en la Cuenca Octagonal del Espejo-Portal."
-                            : "★ Relic acquired: The Eye of the Threshold — Place it in the Portal's Octagonal Socket.",
-                        new Color(0.32f, 0.94f, 1.0f),
-                        4.2f);
-                    return true;
-                }
-            }
-
-            // 2. Insert or remove "El Ojo del Umbral" in the Octagonal Socket on the Back-Wall Dimensional Mirror-Portal
-            bool aimingAtPortalOrSocket = art != null &&
-                                          (art.artifactId == "portal:cuenca-octagonal" || art.artifactId == "portal:umbral-de-lasser");
-            if (aimingAtPortalOrSocket)
-            {
-                if (cachedDimensionVault.HasAstrolabeInInventory || cachedDimensionVault.IsPortalActivated)
-                {
-                    if (cachedDimensionVault.TryToggleAstrolabeInPortalSocket())
-                    {
-                        if (cachedDimensionVault.IsPortalActivated)
-                        {
-                            ShowInteractionFeedback(
-                                isEs
-                                    ? "★ ¡El Ojo del Umbral encajó en la Cuenca Octagonal! Cadenas liberadas — PORTAL DIMENSIONAL ACTIVO."
-                                    : "★ The Eye of the Threshold locked into the Octagonal Socket! Chains released — DIMENSIONAL PORTAL ACTIVE.",
-                                new Color(0.45f, 0.92f, 1.0f),
-                                4.8f);
-                        }
-                        else
-                        {
-                            ShowInteractionFeedback(
-                                isEs
-                                    ? "El Ojo del Umbral retirado — Espejo-Portal sellado nuevamente."
-                                    : "The Eye of the Threshold removed — Mirror-Portal resealed.",
-                                new Color(0.85f, 0.68f, 1.0f),
-                                3.2f);
-                        }
-                        return true;
-                    }
-                }
-                else
-                {
-                    ShowInteractionFeedback(
-                        isEs
-                            ? "La Cuenca Octagonal requiere 'El Ojo del Umbral' (resguardado en la Caja Fuerte Nivel Ω • Pista en el muro de evidencias)."
-                            : "The Octagonal Socket requires 'The Eye of the Threshold' (locked in Level-Ω Vault Safe • Clue on evidence board).",
-                        new Color(1.0f, 0.78f, 0.32f),
-                        4.0f);
-                    return true;
-                }
-            }
-
+            // Implementation 07.35: Legacy Level-Omega safe keystone & Lasser dimensional portal
+            // mechanics are retired and must never execute during active gameplay.
             return false;
         }
 
@@ -8823,50 +8747,6 @@ namespace MyVirtualCommunity.Client.World
                 normal = { textColor = new Color(0.86f, 0.90f, 0.95f) }
             };
             GUILayout.Label(art.GetLore(isEs), loreStyle);
-
-            // Actionable [E] prompt for the Astrolabe Keystone or the Dimensional Portal Socket
-            string actionLine = "";
-            if (cachedDimensionVault != null)
-            {
-                if (art.artifactId == "artifact:ojo-del-umbral" && cachedDimensionVault.IsSafeOpen && !cachedDimensionVault.HasAstrolabeInInventory)
-                {
-                    actionLine = isEs
-                        ? "▶ Presiona [E] o Clic para tomar 'El Ojo del Umbral'"
-                        : "▶ Press [E] or Click to take 'The Eye of the Threshold'";
-                }
-                else if (art.artifactId == "portal:cuenca-octagonal" || art.artifactId == "portal:umbral-de-lasser")
-                {
-                    if (cachedDimensionVault.HasAstrolabeInInventory)
-                    {
-                        actionLine = isEs
-                            ? "▶ Presiona [E] o Clic para colocar 'El Ojo del Umbral' en la Cuenca Octagonal y ABRIR EL PORTAL"
-                            : "▶ Press [E] or Click to insert 'The Eye of the Threshold' into the Octagonal Socket and OPEN THE PORTAL";
-                    }
-                    else if (cachedDimensionVault.IsPortalActivated)
-                    {
-                        actionLine = isEs
-                            ? "★ PORTAL DIMENSIONAL ABIERTO • [E] Retirar El Ojo del Umbral"
-                            : "★ DIMENSIONAL PORTAL OPEN • [E] Remove The Eye of the Threshold";
-                    }
-                    else
-                    {
-                        actionLine = isEs
-                            ? "🔒 Sellado: Requiere 'El Ojo del Umbral' (dentro de la Caja Fuerte Nivel Ω)"
-                            : "🔒 Sealed: Requires 'The Eye of the Threshold' (inside Level-Ω Vault Safe)";
-                    }
-                }
-            }
-
-            if (!string.IsNullOrEmpty(actionLine))
-            {
-                GUIStyle actStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontSize = 12,
-                    fontStyle = FontStyle.Bold,
-                    normal = { textColor = new Color(0.38f, 0.98f, 0.68f) }
-                };
-                GUILayout.Label(actionLine, actStyle);
-            }
 
             GUILayout.EndArea();
         }

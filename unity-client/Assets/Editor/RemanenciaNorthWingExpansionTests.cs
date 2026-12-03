@@ -387,13 +387,13 @@ namespace MyVirtualCommunity.Editor
             Assert.Less(Vector3.Distance(elev.Find("Hotel_ElevatorBay_1_DoorLeafS").position, new Vector3(3.14f, BaseY + 1.10f, 5.38f)), 0.005f);
             Assert.Less(Vector3.Distance(elev.Find("Hotel_ElevatorBay_2_DoorLeafN").position, new Vector3(3.14f, BaseY + 1.10f, 8.22f)), 0.005f);
 
-            // 5. Existing Gameplay Anchors & Progression IDs untouched
+            // 5. Existing Gameplay Anchors & Progression IDs untouched (Safe/Portal/Corkboard retired in 07.35)
             Assert.Less(Vector3.Distance(root.transform.Find("Backrooms_SpawnPoint").position, new Vector3(17.80f, BaseY + 0.06f, 8.80f)), 0.01f);
             Assert.IsNotNull(root.transform.Find("Backrooms_ExitDoor_ToStreet"));
             Transform artifacts = root.transform.Find("Backrooms_DispersedArtifacts");
-            Assert.Less(Vector3.Distance(artifacts.Find("SecretRoom_HeavyVaultSafe").position, new Vector3(-16.40f, BaseY, 11.42f)), 0.02f);
-            Assert.Less(Vector3.Distance(artifacts.Find("Portal_DimensionalMirror_Root").position, new Vector3(-19.70f, BaseY, -8.20f)), 0.02f);
-            Assert.IsNotNull(artifacts.Find("Artifact_EvidenceCorkboard"));
+            Assert.IsNull(artifacts.Find("SecretRoom_HeavyVaultSafe"));
+            Assert.IsNull(artifacts.Find("Portal_DimensionalMirror_Root"));
+            Assert.IsNull(artifacts.Find("Artifact_EvidenceCorkboard"));
             Assert.AreEqual("safe:backrooms-level1-omega-vault", ProgressionIds.SafeBackroomsOmegaVault);
             Assert.AreEqual("milestone:backrooms-entered", ProgressionIds.MilestoneBackroomsEntered);
             Assert.AreEqual("checkpoint:backrooms-entered", ProgressionIds.CheckpointBackroomsEntered);

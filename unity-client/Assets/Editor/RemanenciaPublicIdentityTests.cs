@@ -99,34 +99,9 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            // 1. The Diario iPad was removed entirely by design (Umbral pedestal
-            // corrections, e957bb0) — no Ipad_Chassis descriptor must remain.
+            // 1. Both Diario iPad and legacy Portal_MirrorSurface have been retired (e957bb0 / 07.35)
             Assert.IsNull(ipadDesc, "The Diario iPad was removed by design (e957bb0); no Ipad_Chassis descriptor must remain in BackroomsLevel1Scene.");
-
-            // 2. Portal_MirrorSurface descriptor uses neutral Dimensional Passage terminology (no El Umbral de Lasser / Level 1 -> Level 2)
-            Assert.IsNotNull(portalDesc, "Expected Portal_MirrorSurface descriptor in BackroomsLevel1Scene.");
-            Assert.AreEqual("Pasaje dimensional", portalDesc.titleEs);
-            Assert.AreEqual("Dimensional Passage", portalDesc.titleEn);
-            StringAssert.Contains("Remanencia", portalDesc.loreEs);
-            StringAssert.Contains("Remanencia", portalDesc.loreEn);
-
-            string[] rejectedPortalTerms =
-            {
-                "Umbral de Lasser",
-                "Lasser Threshold",
-                "Nivel 1",
-                "Nivel 2",
-                "Level 1",
-                "Level 2",
-                "Backrooms"
-            };
-            foreach (string term in rejectedPortalTerms)
-            {
-                Assert.IsTrue(portalDesc.titleEs.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0, $"Rejected term '{term}' in portal titleEs.");
-                Assert.IsTrue(portalDesc.titleEn.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0, $"Rejected term '{term}' in portal titleEn.");
-                Assert.IsTrue(portalDesc.loreEs.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0, $"Rejected term '{term}' in portal loreEs.");
-                Assert.IsTrue(portalDesc.loreEn.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0, $"Rejected term '{term}' in portal loreEn.");
-            }
+            Assert.IsNull(portalDesc, "Portal_MirrorSurface was retired in 07.35.");
         }
 
         [Test]

@@ -1083,15 +1083,186 @@ namespace MyVirtualCommunity.Editor
                 UnityEngine.Object.DestroyImmediate(toDestroy[i]);
             }
 
-            // 3. Rebuild only the 3 active IP-01 artifacts (plus Evidence Corkboard & Vault Astrolabe = 5 total artifacts)
-            BuildSealedNotebook(artifactsRoot, new Vector3(9.80f, BaseY + 0.04f, 10.60f), Quaternion.Euler(0f, 128f, 0f),
-                agedLeatherMat, porcelainMat, antiqueBrassMat, darkMahoganyMat);
-
+            // 3. Rebuild only the active reception service intercom (SealedNotebook & SignalMonitor retired in 07.35)
             BuildServiceIntercom(artifactsRoot, new Vector3(13.990f, BaseY + 1.42f, 11.15f), Quaternion.identity,
                 safeGunmetalMat, aluminumMat, obsidianMat, antiqueBrassMat, safeLedAmberMat);
+        }
 
-            BuildSignalMonitor(artifactsRoot, new Vector3(-18.88f, BaseY + 0.68f, -1.60f), Quaternion.Euler(0f, 90f, 0f),
-                safeGunmetalMat, crtStaticMat, aluminumMat, obsidianMat);
+        /// <summary>
+        /// Targeted, idempotent Implementation 07.35 cleanup migration.
+        /// Retires legacy Reality Bridge gameplay elements from the existing BackroomsLevel1Scene.unity
+        /// while preserving protected narrative/hotel/ecology/elevator elements and all 18 Unity Lights.
+        /// Never invokes BuildBackroomsLevel1Scene().
+        /// </summary>
+        [MenuItem("MyVirtualCommunity/Retire Legacy Reality Bridge Mechanics (07.35 In-Place)")]
+        public static void RetireLegacyRealityBridgeMechanicsAndSave()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid())
+            {
+                throw new InvalidOperationException($"Failed to open existing scene at {ScenePath}.");
+            }
+
+            RetireLegacyRealityBridgeMechanicsInOpenScene(scene);
+            AssetDatabase.SaveAssets();
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene, ScenePath))
+            {
+                throw new InvalidOperationException($"Failed to save 07.35 migrated scene at {ScenePath}.");
+            }
+            Debug.Log($"[BackroomsLevel1Builder] 07.35 legacy Reality Bridge retirement completed and saved to {ScenePath}.");
+        }
+
+        public static void RetireLegacyRealityBridgeMechanicsInOpenScene(UnityEngine.SceneManagement.Scene scene)
+        {
+            if (!scene.IsValid() || !string.Equals(scene.path, ScenePath, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    $"07.35 Reality Bridge retirement requires open scene '{ScenePath}', but found '{scene.path}'.");
+            }
+
+            GameObject root = null;
+            foreach (GameObject go in scene.GetRootGameObjects())
+            {
+                if (go.name == "BackroomsLevel1_Root")
+                {
+                    root = go;
+                    break;
+                }
+            }
+            if (root == null)
+            {
+                throw new InvalidOperationException("BackroomsLevel1_Root not found in open scene.");
+            }
+
+            Transform artifactsRoot = root.transform.Find("Backrooms_DispersedArtifacts");
+            Transform realityRoot = root.transform.Find("Backrooms_RealityBridgeObjects");
+            if (artifactsRoot == null || realityRoot == null)
+            {
+                throw new InvalidOperationException("Expected Backrooms_DispersedArtifacts and Backrooms_RealityBridgeObjects under BackroomsLevel1_Root.");
+            }
+
+            // 1. Preserve the 2 non-fixture Light components (SignalMonitor_Glow & Portal_DimensionalRiftLight)
+            //    outside Backrooms_Lights so fixtureLights remains 16 and total scene Light components remains 18,
+            //    with enabled=false so no ghostly cyan/purple glow remains in empty rooms.
+            Transform reserveLights = root.transform.Find("Hotel_ReserveLights");
+            if (reserveLights == null)
+            {
+                var reserveGo = new GameObject("Hotel_ReserveLights");
+                reserveGo.transform.SetParent(root.transform, false);
+                reserveLights = reserveGo.transform;
+            }
+
+            void PreserveRetiredLight(Transform sourceParent, string lightObjName)
+            {
+                if (sourceParent == null) return;
+                Transform lightTf = sourceParent.Find(lightObjName);
+                if (lightTf == null) return;
+                lightTf.SetParent(reserveLights, worldPositionStays: true);
+                Light l = lightTf.GetComponent<Light>();
+                if (l != null)
+                {
+                    l.enabled = false;
+                    l.intensity = 0f;
+                    l.shadows = LightShadows.None;
+                }
+            }
+
+            PreserveRetiredLight(artifactsRoot.Find("Artifact_SignalMonitor_Root"), "SignalMonitor_Glow");
+            PreserveRetiredLight(artifactsRoot.Find("Portal_DimensionalMirror_Root"), "Portal_DimensionalRiftLight");
+
+            // 2. Retire approved legacy hierarchies under Backrooms_DispersedArtifacts & Backrooms_RealityBridgeObjects
+            string[] retiredArtifactRoots =
+            {
+                "Artifact_EvidenceCorkboard",
+                "SecretRoom_HeavyVaultSafe",
+                "Portal_DimensionalMirror_Root",
+                "Artifact_SealedNotebook",
+                "Artifact_SignalMonitor_Root"
+            };
+            foreach (string childName in retiredArtifactRoots)
+            {
+                Transform target = artifactsRoot.Find(childName);
+                if (target != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(target.gameObject);
+                }
+            }
+
+            string[] retiredRealityBridgeRoots =
+            {
+                "RealityBridge_AlexaCornerStand",
+                "RealityBridge_BorderClockTerminal"
+            };
+            foreach (string childName in retiredRealityBridgeRoots)
+            {
+                Transform target = realityRoot.Find(childName);
+                if (target != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(target.gameObject);
+                }
+            }
+
+            // Remove active SecretRoomDimensionVaultController components (attached to BackroomsLevel1_Root or descendants)
+            var vaultControllers = root.GetComponentsInChildren<SecretRoomDimensionVaultController>(includeInactive: true);
+            foreach (var vc in vaultControllers)
+            {
+                if (vc != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(vc);
+                }
+            }
+
+            // 3. Neutralize approved environmental props (keep visual models, placement, and blocking colliders;
+            //    remove Reality Bridge inspection descriptors & oversized trigger colliders)
+            Transform workstation = realityRoot.Find("RealityBridge_LaptopWorkstation");
+            if (workstation != null)
+            {
+                Transform laptopBase = workstation.Find("RealityBridge_Laptop/Laptop_Base");
+                if (laptopBase != null)
+                {
+                    var desc = laptopBase.GetComponent<SecretContainmentArtifactDescriptor>();
+                    if (desc != null) UnityEngine.Object.DestroyImmediate(desc);
+                    var col = laptopBase.GetComponent<BoxCollider>();
+                    if (col != null && col.isTrigger) UnityEngine.Object.DestroyImmediate(col);
+                }
+            }
+
+            Transform fmRadioTable = realityRoot.Find("RealityBridge_FmRadioTable");
+            if (fmRadioTable != null)
+            {
+                Transform radioCabinet = fmRadioTable.Find("FmRadio_Cabinet");
+                if (radioCabinet != null)
+                {
+                    var desc = radioCabinet.GetComponent<SecretContainmentArtifactDescriptor>();
+                    if (desc != null) UnityEngine.Object.DestroyImmediate(desc);
+                    var col = radioCabinet.GetComponent<BoxCollider>();
+                    if (col != null)
+                    {
+                        col.isTrigger = false;
+                        col.center = Vector3.zero;
+                        col.size = Vector3.one;
+                    }
+                }
+            }
+
+            Transform cctvFrame = realityRoot.Find("RealityBridge_CctvPhotoFrame");
+            if (cctvFrame != null)
+            {
+                Transform bezel = cctvFrame.Find("CctvFrame_Bezel");
+                if (bezel != null)
+                {
+                    var desc = bezel.GetComponent<SecretContainmentArtifactDescriptor>();
+                    if (desc != null) UnityEngine.Object.DestroyImmediate(desc);
+                    var col = bezel.GetComponent<BoxCollider>();
+                    if (col != null)
+                    {
+                        col.isTrigger = false;
+                        col.center = Vector3.zero;
+                        col.size = Vector3.one;
+                    }
+                }
+            }
         }
 
         private static Material RequireExistingMat(string assetPath)
@@ -7170,6 +7341,41 @@ namespace MyVirtualCommunity.Editor
                 if (allLights[i].shadows != LightShadows.None) shadowCastingLights++;
             }
 
+            Transform reality = root.transform.Find("Backrooms_RealityBridgeObjects");
+            Transform narrative = root.transform.Find("Hotel_Narrative_Evidence");
+            Transform ecology = root.transform.Find(HotelEarlyEcologyRootName);
+            Transform shoe = root.transform.Find($"{HotelRoom111BGuestInteriorRootName}/Room111B_NorthCorridorDirectory/ElRiman_AbandonedLeftShoe");
+            Transform laptopBase = reality != null ? reality.Find("RealityBridge_LaptopWorkstation/RealityBridge_Laptop/Laptop_Base") : null;
+            Transform radioCab = reality != null ? reality.Find("RealityBridge_FmRadioTable/FmRadio_Cabinet") : null;
+            Transform cctvBezel = reality != null ? reality.Find("RealityBridge_CctvPhotoFrame/CctvFrame_Bezel") : null;
+
+            bool retiredAbsent =
+                artifacts.Find("Artifact_EvidenceCorkboard") == null &&
+                artifacts.Find("SecretRoom_HeavyVaultSafe") == null &&
+                artifacts.Find("Portal_DimensionalMirror_Root") == null &&
+                artifacts.Find("Artifact_SealedNotebook") == null &&
+                artifacts.Find("Artifact_SignalMonitor_Root") == null &&
+                reality != null &&
+                reality.Find("RealityBridge_AlexaCornerStand") == null &&
+                reality.Find("RealityBridge_BorderClockTerminal") == null;
+
+            bool protectedPresent =
+                artifacts.Find("Artifact_ServiceIntercom") != null &&
+                reality != null &&
+                reality.Find("RealityBridge_UmbralFronterizoPedestal") != null &&
+                reality.Find("RealityBridge_PayphoneTerminal") != null &&
+                shoe != null &&
+                narrative != null &&
+                narrative.Find("Hotel_Evidence_UnfinishedProjectPlan") != null &&
+                narrative.Find("Hotel_Evidence_RoomRegistrationRecord") != null &&
+                narrative.Find("Hotel_Evidence_MaintenanceRecord") != null &&
+                narrative.Find("Hotel_Evidence_Cobalt60RumorNote") != null &&
+                ecology != null &&
+                root.transform.Find("Backrooms_ExitDoor_ToStreet") != null &&
+                laptopBase != null && laptopBase.GetComponent<SecretContainmentArtifactDescriptor>() == null &&
+                radioCab != null && radioCab.GetComponent<SecretContainmentArtifactDescriptor>() == null &&
+                cctvBezel != null && cctvBezel.GetComponent<SecretContainmentArtifactDescriptor>() == null;
+
             bool ok = hasHotelStructure &&
                       retainedWallCount == 15 &&
                       pillarCount == 11 &&
@@ -7177,12 +7383,13 @@ namespace MyVirtualCommunity.Editor
                       crookedHatchCount == 0 &&
                       fixtureCount == 24 &&
                       fixtureLights.Length == 16 &&
+                      allLights.Length == 18 &&
                       flickers.Length >= 5 &&
                       shadowCastingLights == 0 &&
-                      artifacts.Find("SecretRoom_HeavyVaultSafe") != null &&
-                      artifacts.Find("Portal_DimensionalMirror_Root") != null;
+                      retiredAbsent &&
+                      protectedPresent;
 
-            Debug.Log($"[BackroomsLevel1Builder] RunVerificationChecks: ok={ok} (hotelStructure={hasHotelStructure}, retainedWalls={retainedWallCount}, pillars={pillarCount}, fixtures={fixtureCount}, fixtureLights={fixtureLights.Length}, flickers={flickers.Length}, shadowLights={shadowCastingLights}).");
+            Debug.Log($"[BackroomsLevel1Builder] RunVerificationChecks: ok={ok} (hotelStructure={hasHotelStructure}, retainedWalls={retainedWallCount}, pillars={pillarCount}, fixtures={fixtureCount}, fixtureLights={fixtureLights.Length}, totalLights={allLights.Length}, flickers={flickers.Length}, shadowLights={shadowCastingLights}, retiredAbsent={retiredAbsent}, protectedPresent={protectedPresent}).");
             return ok;
         }
 

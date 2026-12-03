@@ -170,11 +170,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            // Existing North Wing M1, Elevators, Safe, Portal & RunVerificationChecks intact
+            // Existing North Wing M1, Elevators, retired 07.35 checks & RunVerificationChecks intact
             Assert.IsNotNull(root.transform.Find("Backrooms_Architecture/" + BackroomsLevel1Builder.NorthWingM1RootName));
             Assert.AreEqual(35, GameObject.Find("Hotel_Elevator_Core").transform.childCount);
-            Assert.IsNotNull(root.transform.Find("Backrooms_DispersedArtifacts/SecretRoom_HeavyVaultSafe"));
-            Assert.IsNotNull(root.transform.Find("Backrooms_DispersedArtifacts/Portal_DimensionalMirror_Root"));
+            Assert.IsNull(root.transform.Find("Backrooms_DispersedArtifacts/SecretRoom_HeavyVaultSafe"));
+            Assert.IsNull(root.transform.Find("Backrooms_DispersedArtifacts/Portal_DimensionalMirror_Root"));
             Assert.IsTrue(BackroomsLevel1Builder.RunVerificationChecks());
         }
 

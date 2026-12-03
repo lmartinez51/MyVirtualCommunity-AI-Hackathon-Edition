@@ -37,6 +37,29 @@ namespace MyVirtualCommunity.Client.Progression
                    trimmed == ClueRemanenciaHotelCobaltRumor04;
         }
 
+        /// <summary>
+        /// Legacy Reality Bridge &amp; dimensional-vault evidence IDs retired in 07.35.
+        /// Retained in <see cref="ProgressionIds"/> and <see cref="DiscoveryJournalCatalog"/>
+        /// for backward compatibility with existing schema v1 saves, while prevented from
+        /// being newly acquired through active gameplay.
+        /// </summary>
+        public static bool IsRetiredRealityBridgeEvidence(string evidenceId)
+        {
+            string canonical = CanonicalizeEvidenceId(evidenceId);
+            if (string.IsNullOrEmpty(canonical)) return false;
+            return canonical == ArtifactEvidenceBoardPdn00 ||
+                   canonical == ArtifactOjoDelUmbral ||
+                   canonical == PortalUmbralDeLasser ||
+                   canonical == PortalCuencaOctagonal ||
+                   canonical == ArtifactSealedNotebook ||
+                   canonical == ArtifactSignalMonitor ||
+                   canonical == "reality-bridge:laptop-mystery-terminal" ||
+                   canonical == "reality-bridge:fm-radio-receiver" ||
+                   canonical == "reality-bridge:fideicomiso-cctv-frame" ||
+                   canonical == "reality-bridge:alexa-smart-speaker" ||
+                   canonical == "reality-bridge:juarez-live-telemetry";
+        }
+
         // Existing artifact & portal identifiers (matching BackroomsLevel1Builder)
         public const string ArtifactEvidenceBoardPdn00 = "artifact:muro-evidencias-pdn";
         public const string ArtifactOjoDelUmbral = "artifact:ojo-del-umbral";

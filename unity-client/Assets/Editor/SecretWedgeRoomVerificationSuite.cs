@@ -344,16 +344,15 @@ namespace MyVirtualCommunity.Editor
             }
 
             Check(
-                $"BackroomsLevel1Scene (40x24m real scale, portalDist={spawnToPortalDist:F1}m, desks={deskCount}, chairs={chairCount}) verified: 15 original artifacts, 8 Reality-Bridge props, Safe ('654321'), Astrolabe & far SW Portal",
-                floorRealScale && portalFarFromSpawn && deskCount == 1 && chairCount == 1 &&
-                safeGo != null && portalGo != null && socketGo != null && exitDoorGo != null && spawnGo != null &&
-                crtGo != null && specimenVitrineGo != null && atlasGo != null && insulatorGo != null &&
-                topologyCoreGo != null && custodyCaseGo != null && corkboardGo != null && intercomGo != null &&
-                paquimeMaskGo != null && compassGo != null && shiftClockGo != null && sealedNotebookGo != null &&
-                woodAssemblyGo != null && archiveCaseGo != null && plottingPlateGo != null &&
-                laptopGo != null && fmRadioGo != null && alexaGo != null && umbralGo != null &&
-                borderTermGo != null && payphoneGo != null && cctvFrameGo != null && printerGo != null &&
-                safeRejectsOuterCode && safeAcceptsOwnCode && tookAstrolabe && activatedPortal && brWalkClear
+                $"BackroomsLevel1Scene (40x24m real scale, desks={deskCount}, chairs={chairCount}) verified: 07.35 retired legacy Reality Bridge objects removed cleanly while protected props remain",
+                floorRealScale && deskCount == 1 && chairCount == 1 &&
+                safeGo == null && portalGo == null && socketGo == null &&
+                crtGo == null && corkboardGo == null && sealedNotebookGo == null &&
+                alexaGo == null && borderTermGo == null &&
+                exitDoorGo != null && spawnGo != null && intercomGo != null &&
+                laptopGo != null && fmRadioGo != null && umbralGo != null &&
+                payphoneGo != null && cctvFrameGo != null && printerGo != null &&
+                brWalkClear
             );
 
             // 11. Runtime Physics Guard: verify global Physics.simulationMode == FixedUpdate (never Script!)

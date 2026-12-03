@@ -87,11 +87,11 @@ namespace MyVirtualCommunity.Editor
             Assert.IsNotNull(floorTf.GetComponent<Collider>(), "Floor collider must remain intact.");
             Assert.IsNotNull(ceilingTf.GetComponent<Collider>(), "Ceiling collider must remain intact.");
 
-            // Portal, safe, evidence board, and Reality-Bridge roots preserved
-            Assert.IsNotNull(artifacts.Find("SecretRoom_HeavyVaultSafe"), "Level-Omega Safe must remain intact.");
-            Assert.IsNotNull(artifacts.Find("Portal_DimensionalMirror_Root"), "Dimensional Passage root must remain intact.");
-            Assert.IsNotNull(artifacts.Find("Artifact_EvidenceCorkboard"), "Evidence Board PDN-00 must remain intact.");
-            Assert.AreEqual(8, reality.childCount, "All 8 Reality-Bridge roots must remain intact.");
+            // 07.35 retired legacy vault/portal/board/Alexa/BorderClockTerminal; preserved & neutralized Reality-Bridge props remain
+            Assert.IsNull(artifacts.Find("SecretRoom_HeavyVaultSafe"), "Level-Omega Safe retired in 07.35.");
+            Assert.IsNull(artifacts.Find("Portal_DimensionalMirror_Root"), "Dimensional Passage root retired in 07.35.");
+            Assert.IsNull(artifacts.Find("Artifact_EvidenceCorkboard"), "Evidence Board PDN-00 retired in 07.35.");
+            Assert.AreEqual(6, reality.childCount, "Preserved & neutralized Reality-Bridge props (6 remaining after 07.35 retirement) must match.");
 
             // Progression IDs preserved
             Assert.AreEqual("safe:backrooms-level1-omega-vault", ProgressionIds.SafeBackroomsOmegaVault);
