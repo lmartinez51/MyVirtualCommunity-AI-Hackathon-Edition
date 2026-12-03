@@ -273,6 +273,108 @@ namespace MyVirtualCommunity.Client.Api
 
     #endregion
 
+    #region Peripheral Corridor Character DTOs ("El Riman")
+
+    [Serializable]
+    public class ElRimanWorldStateDto
+    {
+        public string npcId;
+        public string canonicalName;
+        public string presencePhase;
+        public bool isPresentInScene;
+        public bool canInteract;
+        public bool silentBeggingGestureEligible;
+        public bool hasReceivedMoney;
+        public string movementState;
+        public string activityState;
+        public Vector3Dto position;
+        public HeadingDto forwardHeading;
+        public float currentSpeedMps;
+        public float progression;
+        public string currentWaypointId;
+        public string destinationWaypointId;
+        public string activeRouteId;
+        public Vector3Dto activeSegmentEndPosition;
+        public bool isSuspendedByPlayerInteraction;
+        public string suspendedByPlayerId;
+        public float peripheralFadeFactor;
+        public BilingualTextDto activityTitle;
+        public BilingualTextDto activityDescription;
+        public string evaluatedAt;
+        public string timeZone;
+        public string localCivilTime;
+    }
+
+    [Serializable]
+    public class ElRimanStateResponseDto
+    {
+        public bool success;
+        public ElRimanWorldStateDto state;
+        public ApiErrorDto error;
+    }
+
+    [Serializable]
+    public class ElRimanChatProvenanceDto
+    {
+        public string type;
+        public BilingualTextDto marker;
+        public string locationId;
+        public string provider;
+        public bool hasReceivedMoney;
+        public string inquiryCategory;
+    }
+
+    [Serializable]
+    public class ElRimanChatRequestDto
+    {
+        public string playerId;
+        public string message;
+        public string language;
+    }
+
+    [Serializable]
+    public class ElRimanChatResponseDataDto
+    {
+        public string npcId;
+        public string characterName;
+        public string avatar;
+        public BilingualTextDto role;
+        public string text;
+        public string language;
+        public bool hasReceivedMoney;
+        public ElRimanChatProvenanceDto provenance;
+    }
+
+    [Serializable]
+    public class ElRimanChatResponseDto
+    {
+        public bool success;
+        public ElRimanChatResponseDataDto response;
+        public ApiErrorDto error;
+    }
+
+    [Serializable]
+    public class BonanzaSecretSignDto
+    {
+        public string code;
+        public string formattedExchangeRate;
+        public string currencyLabel;
+        public string rotationMode;
+        public string civilDate;
+        public string evaluatedAt;
+        public string timeZone;
+    }
+
+    [Serializable]
+    public class BonanzaSecretSignResponseDto
+    {
+        public bool success;
+        public BonanzaSecretSignDto sign;
+        public ApiErrorDto error;
+    }
+
+    #endregion
+
     #region Grounded Storefront Business Attendants DTOs (Increment 4 & 5.3)
 
     [Serializable]

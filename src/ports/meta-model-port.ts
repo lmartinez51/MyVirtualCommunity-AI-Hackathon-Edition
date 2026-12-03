@@ -8,6 +8,7 @@ import {
   MuseSparkInterpretation,
   SamSegmentationResult,
 } from '../domain/citizen-report.js';
+import { ElRimanConversationTurn } from '../domain/el-riman-character.js';
 
 /**
  * Context provided to the Meta Model for grounded, hallucination-free generation.
@@ -110,6 +111,17 @@ export interface MetaModelResponse {
 }
 
 /**
+ * Context provided to the Meta Model for "El Riman" conversations.
+ */
+export interface ElRimanPromptContext {
+  readonly userMessage: string;
+  readonly language: 'en' | 'es';
+  readonly hasReceivedMoney: boolean;
+  readonly activeCode?: string;
+  readonly history?: readonly ElRimanConversationTurn[];
+}
+
+/**
  * Port contract for Meta Model API integrations.
  * Can be implemented by real Meta Model API (muse-spark-1.3) or test mock adapters.
  */
@@ -123,6 +135,11 @@ export interface MetaModelPort {
    * Generates dialogue for a synthetic community witness grounded in their scenario profile.
    */
   generateWitnessResponse?(context: WitnessPromptContext): Promise<MetaModelResponse>;
+
+  /**
+   * Generates grounded dialogue for peripheral corridor savant "El Riman".
+   */
+  generateElRimanResponse?(context: ElRimanPromptContext): Promise<MetaModelResponse>;
 
   /**
    * Generates natural language guidance for the Border Concierge grounded in official CBP observations.

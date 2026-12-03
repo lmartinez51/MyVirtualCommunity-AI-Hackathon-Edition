@@ -21,3 +21,5 @@ export * from './player-movement.js';
 export * from './npc-interaction-validation.js';
 export * from './border-lane-barriers.js';
 export * from './exchange-rate.js';
+export * from './bonanza-secret-code.js';
+export * from './el-riman-character.js';

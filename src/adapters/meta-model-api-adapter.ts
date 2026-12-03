@@ -4,6 +4,7 @@ import { parseImageStream, recordsOfKind } from '@meta-sam/parser';
 import { buildConciergePrompt } from '../domain/border-concierge.js';
 import { buildWitnessPrompt } from '../domain/synthetic-witness.js';
 import { buildBusinessAttendantPrompt } from '../domain/business-attendant.js';
+import { buildElRimanPromptMessages } from '../domain/el-riman-character.js';
 import {
   BoundingBox,
   IssueCategory,
@@ -22,6 +23,7 @@ import {
   AssistantPromptContext,
   BusinessAttendantPromptContext,
   ConciergePromptContext,
+  ElRimanPromptContext,
   InterpretReportOptions,
   MetaModelPort,
   MetaModelResponse,
@@ -415,6 +417,26 @@ export class MetaModelApiAdapter implements MetaModelPort {
       ],
       { temperature: 0.7, reasoningEffort: 'minimal' }
     );
+  }
+
+  /**
+   * Generates grounded dialogue for peripheral corridor character "El Riman".
+   */
+  public async generateElRimanResponse(
+    context: ElRimanPromptContext
+  ): Promise<MetaModelResponse> {
+    const messages = buildElRimanPromptMessages({
+      userMessage: context.userMessage,
+      language: context.language,
+      hasReceivedMoney: context.hasReceivedMoney,
+      activeCode: context.activeCode,
+      history: context.history,
+    });
+
+    return this.executeChatCompletion(messages, {
+      temperature: 0.55,
+      reasoningEffort: 'minimal',
+    });
   }
 
   /**

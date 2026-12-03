@@ -26,6 +26,7 @@ import {
   LaneBarrierId,
   BarrierPhysicalState,
 } from '../domain/border-lane-barriers.js';
+import { ElRimanWorldStateSnapshot } from '../domain/el-riman-character.js';
 
 /**
  * A coherent point-in-time snapshot of business operational data from the World Core.
@@ -248,4 +249,13 @@ export interface WorldCorePort {
   getNpcInteractionPauseIntervals?(
     npcId?: string
   ): Readonly<Record<string, readonly NpcInteractionPauseInterval[]>>;
+
+  /**
+   * Evaluates deterministic peripheral corridor presence and crutch locomotion for "El Riman".
+   */
+  getElRimanWorldState?(
+    evaluatedAt?: Date | string | number,
+    playerId?: string,
+    hasReceivedMoney?: boolean
+  ): Promise<ElRimanWorldStateSnapshot>;
 }

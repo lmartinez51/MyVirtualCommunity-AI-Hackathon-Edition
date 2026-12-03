@@ -1,5 +1,6 @@
 import { formatDeterministicConciergeResponse } from '../domain/border-concierge.js';
 import { generateDeterministicFallbackResponse } from '../domain/synthetic-witness.js';
+import { generateDeterministicElRimanResponse } from '../domain/el-riman-character.js';
 import {
   classifyAttendantInquiry,
   getDeterministicAttendantResponse,
@@ -18,6 +19,7 @@ import {
   AssistantPromptContext,
   BusinessAttendantPromptContext,
   ConciergePromptContext,
+  ElRimanPromptContext,
   InterpretReportOptions,
   MetaModelPort,
   MetaModelResponse,
@@ -238,6 +240,29 @@ export class MockMetaModelAdapter implements MetaModelPort {
       text: fallbackText,
       model: this.modelName,
       usage: { promptTokens: 60, completionTokens: 35, totalTokens: 95 },
+    };
+  }
+
+  public async generateElRimanResponse(
+    context: ElRimanPromptContext
+  ): Promise<MetaModelResponse> {
+    this.callCount++;
+
+    if (this.shouldFail) {
+      throw this.failureError ?? new Error('Simulated Meta Model API failure');
+    }
+
+    const fallbackText = generateDeterministicElRimanResponse({
+      userMessage: context.userMessage,
+      language: context.language,
+      hasReceivedMoney: context.hasReceivedMoney,
+      activeCode: context.activeCode,
+    });
+
+    return {
+      text: fallbackText,
+      model: this.modelName,
+      usage: { promptTokens: 65, completionTokens: 42, totalTokens: 107 },
     };
   }
 

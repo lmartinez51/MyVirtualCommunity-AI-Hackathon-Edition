@@ -33,12 +33,16 @@ namespace MyVirtualCommunity.Character
         public Transform RightArmRoot { get; private set; }
         public Transform LeftForearm { get; private set; }
         public Transform RightForearm { get; private set; }
+        public Transform LeftHand { get; private set; }
+        public Transform RightHand { get; private set; }
         public Transform LeftLegRoot { get; private set; }
         public Transform RightLegRoot { get; private set; }
         public Transform LeftLowerLeg { get; private set; }
         public Transform RightLowerLeg { get; private set; }
         public Transform LeftFoot { get; private set; }
         public Transform RightFoot { get; private set; }
+        public Transform LeftCrutchPivot { get; private set; }
+        public Transform RightCrutchPivot { get; private set; }
         public BobbleheadConfig CurrentConfig => config;
 
         private readonly List<Mesh> _generatedMeshes = new List<Mesh>();
@@ -88,16 +92,20 @@ namespace MyVirtualCommunity.Character
             Torso = FindChildRecursive(VisualRoot, "Torso");
             HeadHinge = FindChildRecursive(VisualRoot, "Neck");
             Head = FindChildRecursive(VisualRoot, "Head");
-            LeftArmRoot = FindChildRecursive(VisualRoot, "UpperArm_L");
-            RightArmRoot = FindChildRecursive(VisualRoot, "UpperArm_R");
+            LeftArmRoot = FindChildRecursive(VisualRoot, "UpperArm_L") ?? FindChildRecursive(VisualRoot, "Left_Arm_Root");
+            RightArmRoot = FindChildRecursive(VisualRoot, "UpperArm_R") ?? FindChildRecursive(VisualRoot, "Right_Arm_Root");
             LeftForearm = FindChildRecursive(VisualRoot, "Forearm_L");
             RightForearm = FindChildRecursive(VisualRoot, "Forearm_R");
-            LeftLegRoot = FindChildRecursive(VisualRoot, "Thigh_L");
-            RightLegRoot = FindChildRecursive(VisualRoot, "Thigh_R");
+            LeftHand = FindChildRecursive(VisualRoot, "Hand_L");
+            RightHand = FindChildRecursive(VisualRoot, "Hand_R");
+            LeftLegRoot = FindChildRecursive(VisualRoot, "Thigh_L") ?? FindChildRecursive(VisualRoot, "Left_Leg_Root");
+            RightLegRoot = FindChildRecursive(VisualRoot, "Thigh_R") ?? FindChildRecursive(VisualRoot, "Right_Leg_Root");
             LeftLowerLeg = FindChildRecursive(VisualRoot, "Calf_L");
             RightLowerLeg = FindChildRecursive(VisualRoot, "Calf_R");
             LeftFoot = FindChildRecursive(VisualRoot, "Shoe_L");
             RightFoot = FindChildRecursive(VisualRoot, "Shoe_R");
+            LeftCrutchPivot = FindChildRecursive(VisualRoot, "Crutch_Pivot_L");
+            RightCrutchPivot = FindChildRecursive(VisualRoot, "Crutch_Pivot_R");
         }
 
         private Transform FindChildRecursive(Transform parent, string childName)
@@ -131,7 +139,11 @@ namespace MyVirtualCommunity.Character
 
             foreach (var kvp in _materialCache)
             {
-                if (kvp.Value != null) Destroy(kvp.Value);
+                if (kvp.Value != null)
+                {
+                    if (Application.isPlaying) Destroy(kvp.Value);
+                    else DestroyImmediate(kvp.Value);
+                }
             }
             _materialCache.Clear();
         }
@@ -191,6 +203,20 @@ namespace MyVirtualCommunity.Character
                 ? BobbleheadGeometry.CreateAnatomicalPelvisMesh(pelvisRadTop * 0.88f, pelvisRadTop * 0.70f, pelvisRadBot * 0.94f, pelvisRadBot * 0.76f, 0.16f, 8, 24)
                 : BobbleheadGeometry.CreateTaperedCylinder(pelvisRadTop, pelvisRadBot, 0.16f, 18, false, true));
             AttachMeshRenderer(Pelvis.gameObject, pelvisMesh, GetMaterial("Pants", config.pantsColor, 0.12f));
+
+            // Optional weathered former-professor overcoat hem around hips (seamless transition from torso, zero Z-fighting)
+            if (config.hasWeatheredOvercoatSkirt)
+            {
+                var coatSkirt = CreatePart(Pelvis, "Overcoat_Skirt", new Vector3(0f, 0.012f, 0f));
+                var coatSkirtMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(
+                    pelvisRadTop * 1.03f,
+                    pelvisRadBot * 1.15f,
+                    0.215f,
+                    22,
+                    false,
+                    false));
+                AttachMeshRenderer(coatSkirt.gameObject, coatSkirtMesh, GetMaterial("Outerwear", config.outerwearColor, 0.12f));
+            }
 
             // 2. Torso & Upper Clothing (Y: 0.14m from Pelvis) - contoured streetwear jacket silhouette
             Torso = CreatePart(Pelvis, "Torso", new Vector3(0f, 0.14f, 0f));
@@ -268,6 +294,15 @@ namespace MyVirtualCommunity.Character
             // 7. Left & Right Arms
             BuildArm(Torso, true);
             BuildArm(Torso, false);
+
+            // 7b. Optional weathered matte-gray aluminum underarm crutches (hinged cleanly at Torso underarms)
+            LeftCrutchPivot = null;
+            RightCrutchPivot = null;
+            if (config.hasUnderarmCrutches)
+            {
+                BuildUnderarmCrutch(Torso, true);
+                BuildUnderarmCrutch(Torso, false);
+            }
 
             // 8. Left & Right Legs
             BuildLeg(Pelvis, true);
@@ -392,9 +427,10 @@ namespace MyVirtualCommunity.Character
             // Glasses frame (if enabled)
             if (config.hasGlasses)
             {
-                float glassesZ = eyeZ + 0.024f;
+                float glassesZ = config.hasUnderarmCrutches ? (eyeZ + 0.044f) : (eyeZ + 0.024f);
+                float frameRad = config.hasUnderarmCrutches ? 0.068f : 0.054f;
                 var glasses = CreatePart(headParent, "Glasses", new Vector3(0f, eyeY, glassesZ));
-                var glassesMesh = TrackMesh(BobbleheadGeometry.CreateGlassesMesh(eyeX * 2f, 0.054f, 0.012f, 0.22f));
+                var glassesMesh = TrackMesh(BobbleheadGeometry.CreateGlassesMesh(eyeX * 2f, frameRad, 0.013f, 0.24f));
                 AttachMeshRenderer(glasses.gameObject, glassesMesh, GetMaterial("Glasses", config.glassesColor, 0.40f), false);
             }
         }
@@ -428,13 +464,31 @@ namespace MyVirtualCommunity.Character
             }
             else if (config.facialHair == BobbleheadFacialHair.FullBeard)
             {
-                var beard = CreatePart(headParent, "Beard", Vector3.zero);
-                var beardMesh = TrackMesh(BobbleheadGeometry.CreateBeardMesh(0.338f, 0.318f, 0.16f));
-                AttachMeshRenderer(beard.gameObject, beardMesh, facialHairMat, false);
+                if (config.hasUnderarmCrutches)
+                {
+                    float headRx = config.faceShape == BobbleheadFaceShape.Angular ? 0.3366f : (config.faceShape == BobbleheadFaceShape.Oval ? 0.3069f : 0.33f);
+                    float headRy = config.faceShape == BobbleheadFaceShape.Angular ? 0.34475f : (config.faceShape == BobbleheadFaceShape.Oval ? 0.36575f : 0.35f);
+                    float headRz = config.faceShape == BobbleheadFaceShape.Angular ? 0.31465f : 0.31f;
 
-                var mustache = CreatePart(headParent, "Mustache", new Vector3(0f, mouthY + 0.045f, mouthZ + 0.018f + zOffset));
-                var mustacheMesh = TrackMesh(BobbleheadGeometry.CreateMustacheMesh(0.13f, 0.032f, 0.025f));
-                AttachMeshRenderer(mustache.gameObject, mustacheMesh, facialHairMat, false);
+                    var beard = CreatePart(headParent, "Beard", Vector3.zero);
+                    var beardMesh = TrackMesh(BobbleheadGeometry.CreateSculptedFullBeardMesh(headRx, headRy, headRz));
+                    AttachMeshRenderer(beard.gameObject, beardMesh, facialHairMat, false);
+
+                    var mustache = CreatePart(headParent, "Mustache", new Vector3(0f, mouthY + 0.036f, mouthZ + 0.015f + zOffset));
+                    mustache.localScale = new Vector3(1.18f, 1.15f, 1.05f);
+                    var mustacheMesh = TrackMesh(BobbleheadGeometry.CreateMustacheMesh(0.135f, 0.034f, 0.024f));
+                    AttachMeshRenderer(mustache.gameObject, mustacheMesh, facialHairMat, false);
+                }
+                else
+                {
+                    var beard = CreatePart(headParent, "Beard", Vector3.zero);
+                    var beardMesh = TrackMesh(BobbleheadGeometry.CreateBeardMesh(0.338f, 0.318f, 0.16f));
+                    AttachMeshRenderer(beard.gameObject, beardMesh, facialHairMat, false);
+
+                    var mustache = CreatePart(headParent, "Mustache", new Vector3(0f, mouthY + 0.045f, mouthZ + 0.018f + zOffset));
+                    var mustacheMesh = TrackMesh(BobbleheadGeometry.CreateMustacheMesh(0.13f, 0.032f, 0.025f));
+                    AttachMeshRenderer(mustache.gameObject, mustacheMesh, facialHairMat, false);
+                }
             }
         }
 
@@ -446,6 +500,38 @@ namespace MyVirtualCommunity.Character
 
             float earX = config.faceShape == BobbleheadFaceShape.Oval ? 0.310f : (config.faceShape == BobbleheadFaceShape.Angular ? 0.340f : 0.335f);
             float browY = config.faceShape == BobbleheadFaceShape.Oval ? 0.145f : 0.130f;
+
+            // Specialized clean fitted winter beanie + under-beanie temple/nape hair for El Riman
+            // (eliminates hair-base & bang clipping through beanie brim)
+            if (config.hasUnderarmCrutches && config.headwear == BobbleheadHeadwearType.WinterBeanie)
+            {
+                float headRx = config.faceShape == BobbleheadFaceShape.Angular ? 0.3366f : (config.faceShape == BobbleheadFaceShape.Oval ? 0.3069f : 0.33f);
+                float headRy = config.faceShape == BobbleheadFaceShape.Angular ? 0.34475f : (config.faceShape == BobbleheadFaceShape.Oval ? 0.36575f : 0.35f);
+                float headRz = config.faceShape == BobbleheadFaceShape.Angular ? 0.31465f : 0.31f;
+
+                var fittedBeanie = CreatePart(headParent, "Beanie_Cap", Vector3.zero);
+                var fittedBeanieMesh = TrackMesh(BobbleheadGeometry.CreateFittedKnitBeanieMesh(headRx, headRy, headRz));
+                AttachMeshRenderer(fittedBeanie.gameObject, fittedBeanieMesh, headwearMat);
+
+                // Neat salt-and-pepper sideburns emerging directly under the beanie brim into the full beard
+                for (int i = 0; i < 2; i++)
+                {
+                    float sign = i == 0 ? -1f : 1f;
+                    var sideburn = CreatePart(headParent, i == 0 ? "Sideburn_L" : "Sideburn_R",
+                        new Vector3(sign * (headRx * 0.945f), 0.032f, 0.088f),
+                        new Vector3(4f, sign * 15f, 0f));
+                    sideburn.localScale = new Vector3(0.042f, 0.125f, 0.056f);
+                    var sbMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(0.48f, 0.38f, 1.0f, 10, true, true));
+                    AttachMeshRenderer(sideburn.gameObject, sbMesh, hairMat, false);
+                }
+
+                // Subtle nape hair tuck cleanly underneath the back edge of the beanie (no top clipping)
+                var napeTuft = CreatePart(headParent, "Hair_Nape", new Vector3(0f, -0.008f, -headRz * 0.90f), new Vector3(14f, 0f, 0f));
+                napeTuft.localScale = new Vector3(0.24f, 0.055f, 0.055f);
+                var napeMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(0.85f, 0.72f, 1.0f, 14, true, true));
+                AttachMeshRenderer(napeTuft.gameObject, napeMesh, hairMat, false);
+                return;
+            }
 
             // NPC / Elena Morales Exclusive Style (100% isolated from player headwear changes)
             if (config.hairStyle == BobbleheadHairType.AttendantBun)
@@ -700,6 +786,7 @@ namespace MyVirtualCommunity.Character
 
             // Articulated 4-Finger Sculpted Hand with contoured palm
             var hand = CreatePart(forearm, $"Hand{sfx}", new Vector3(0f, -0.105f, 0f));
+            if (isLeft) LeftHand = hand; else RightHand = hand;
             var handMesh = TrackMesh(BobbleheadGeometry.CreateStylizedHand(isLeft));
             AttachMeshRenderer(hand.gameObject, handMesh, skinMat);
 
@@ -708,6 +795,73 @@ namespace MyVirtualCommunity.Character
             var thumb = CreatePart(hand, $"Thumb{sfx}", new Vector3(thumbSign * 0.032f, -0.026f, 0.014f), new Vector3(22f, thumbSign * 18f, -thumbSign * 26f));
             var thumbMesh = TrackMesh(BobbleheadGeometry.CreateSculptedThumbMesh(isLeft));
             AttachMeshRenderer(thumb.gameObject, thumbMesh, skinMat, false);
+        }
+
+        /// <summary>
+        /// Builds a non-coplanar, zero-flickering weathered matte-gray aluminum underarm crutch
+        /// hinged under the torso armpit so it swings in lockstep during crutch gait and stays
+        /// firmly planted under the right armpit when extending the right arm/hand silently.
+        /// </summary>
+        private void BuildUnderarmCrutch(Transform torsoParent, bool isLeft)
+        {
+            float sign = isLeft ? -1f : 1f;
+            string sfx = isLeft ? "_L" : "_R";
+
+            float armSpreadX = config.bodyPresentation == BobbleheadBodyPresentation.Masculine
+                ? 0.248f
+                : (config.bodyPresentation == BobbleheadBodyPresentation.Feminine ? 0.212f : 0.228f);
+
+            // Pivot positioned cleanly tucked beneath the armpit (inboard of the slightly abducted arm so
+            // tubes clear the coat sleeve cleanly with zero clipping and rubber tip rests on Y = 0.00m).
+            var crutchPivot = CreatePart(
+                torsoParent,
+                $"Crutch_Pivot{sfx}",
+                new Vector3(sign * (armSpreadX - 0.044f), 0.058f, 0.004f),
+                new Vector3(-1.5f, 0f, sign * 7.8f));
+            if (isLeft) LeftCrutchPivot = crutchPivot; else RightCrutchPivot = crutchPivot;
+
+            Material aluminumMat = GetMaterial("CrutchAluminum", config.crutchAluminumColor, 0.26f);
+            Material collarMat = GetMaterial("CrutchCollar", config.crutchAluminumColor * 0.68f, 0.22f);
+            Material rubberMat = GetMaterial("CrutchRubber", config.crutchRubberColor, 0.16f);
+
+            // 1. Axillary Rubber Underarm Saddle (compact underarm profile -> zero sleeve poke-through)
+            var pad = CreatePart(crutchPivot, $"Crutch_AxillaryPad{sfx}", new Vector3(0f, -0.014f, 0f), new Vector3(90f, 0f, 0f));
+            var padMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(0.019f, 0.019f, 0.116f, 14, true, true));
+            AttachMeshRenderer(pad.gameObject, padMesh, rubberMat);
+
+            // 2. Parallel Upper Aluminum Side Tubes (Z = +/-0.040m, Y = -0.030m to -0.340m)
+            var upperTubeMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(0.0095f, 0.0095f, 0.310f, 12, true, true));
+            var upperFront = CreatePart(crutchPivot, $"Crutch_UpperTube_Front{sfx}", new Vector3(0f, -0.185f, 0.040f));
+            AttachMeshRenderer(upperFront.gameObject, upperTubeMesh, aluminumMat);
+            var upperBack = CreatePart(crutchPivot, $"Crutch_UpperTube_Back{sfx}", new Vector3(0f, -0.185f, -0.040f));
+            AttachMeshRenderer(upperBack.gameObject, upperTubeMesh, aluminumMat);
+
+            // 3. Handgrip Crossbar (dark worn rubber, Z in [-0.031, +0.031] strictly between side tubes -> zero overlap)
+            var grip = CreatePart(crutchPivot, $"Crutch_Handgrip{sfx}", new Vector3(0f, -0.325f, 0f), new Vector3(90f, 0f, 0f));
+            var gripMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(0.014f, 0.014f, 0.062f, 12, true, true));
+            AttachMeshRenderer(grip.gameObject, gripMesh, rubberMat);
+
+            // 4. Converging Mid Aluminum Struts (Y = -0.340m to -0.485m, narrower radius 0.0088m entering wide collar)
+            var convergeMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(0.0088f, 0.0088f, 0.148f, 12, true, true));
+            var convFront = CreatePart(crutchPivot, $"Crutch_Converge_Front{sfx}", new Vector3(0f, -0.4125f, 0.025f), new Vector3(11.6f, 0f, 0f));
+            AttachMeshRenderer(convFront.gameObject, convergeMesh, aluminumMat);
+            var convBack = CreatePart(crutchPivot, $"Crutch_Converge_Back{sfx}", new Vector3(0f, -0.4125f, -0.025f), new Vector3(-11.6f, 0f, 0f));
+            AttachMeshRenderer(convBack.gameObject, convergeMesh, aluminumMat);
+
+            // 5. Darker Anodized Clamping Collar (radius 0.0185m..0.0165m cleanly shrouds joints -> zero coplanar faces)
+            var collar = CreatePart(crutchPivot, $"Crutch_MergeCollar{sfx}", new Vector3(0f, -0.492f, 0f));
+            var collarMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(0.0185f, 0.0165f, 0.044f, 14, true, true));
+            AttachMeshRenderer(collar.gameObject, collarMesh, collarMat);
+
+            // 6. Single Lower Telescoping Aluminum Shaft (Y = -0.512m to -0.668m, radius 0.0110m)
+            var lowerShaft = CreatePart(crutchPivot, $"Crutch_LowerShaft{sfx}", new Vector3(0f, -0.590f, 0f));
+            var lowerShaftMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(0.0110f, 0.0108f, 0.156f, 12, true, true));
+            AttachMeshRenderer(lowerShaft.gameObject, lowerShaftMesh, aluminumMat);
+
+            // 7. Flared Anti-Slip Rubber Ferrule Tip (Y = -0.668m to -0.704m -> grounded cleanly at Y = 0.00m)
+            var tip = CreatePart(crutchPivot, $"Crutch_RubberTip{sfx}", new Vector3(0f, -0.686f, 0f));
+            var tipMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(0.0155f, 0.0225f, 0.036f, 14, true, true));
+            AttachMeshRenderer(tip.gameObject, tipMesh, rubberMat);
         }
 
         private void BuildLeg(Transform pelvisParent, bool isLeft)
@@ -748,6 +902,30 @@ namespace MyVirtualCommunity.Character
             // Leg Root (hip joint penetrates inside pelvis at Y = 0.50m - 0.01m = 0.49m)
             var legRoot = CreatePart(pelvisParent, $"{prefix}_Leg_Root", new Vector3(sign * legSpreadX, -0.01f, 0f));
             if (isLeft) LeftLegRoot = legRoot; else RightLegRoot = legRoot;
+
+            // Unilateral Left-Leg Amputation variant (El Riman): shortened upper thigh + pinned folded empty trouser cuff, no calf or shoe.
+            if (isLeft && config.hasMissingLeftLeg)
+            {
+                var residualThigh = CreatePart(legRoot, "Thigh_L", new Vector3(0f, -0.072f, 0f));
+                var residualMesh = TrackMesh(BobbleheadGeometry.CreateContouredLimbMesh(
+                    thighRadTop, thighRadBot * 0.90f, 0.155f, 0.004f, 8, 16));
+                AttachMeshRenderer(residualThigh.gameObject, residualMesh, pantsMat);
+
+                // Folded empty trouser cuff tucked up with +4mm radial clearance (zero Z-fighting)
+                var foldedCuff = CreatePart(legRoot, "Folded_TrouserCuff_L", new Vector3(0f, -0.140f, 0.014f), new Vector3(-16f, 0f, 0f));
+                var cuffMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(
+                    thighRadBot * 0.98f, thighRadBot * 0.86f, 0.048f, 14, true, true));
+                AttachMeshRenderer(foldedCuff.gameObject, cuffMesh, GetMaterial("PantsCuff", config.pantsColor * 0.84f, 0.10f));
+
+                // Small matte pewter safety pin / clasp securing the folded trouser cuff cleanly in front
+                var pin = CreatePart(legRoot, "Trouser_Pin_L", new Vector3(0f, -0.126f, thighRadBot * 0.98f + 0.018f), new Vector3(0f, 0f, 90f));
+                var pinMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(0.0045f, 0.0045f, 0.036f, 8, true, true));
+                AttachMeshRenderer(pin.gameObject, pinMesh, GetMaterial("CrutchAluminum", config.crutchAluminumColor, 0.28f), false);
+
+                LeftLowerLeg = null;
+                LeftFoot = null;
+                return;
+            }
 
             // Thigh (contoured trouser leg with rounded hip/knee domes)
             var thigh = CreatePart(legRoot, $"Thigh{sfx}", new Vector3(0f, -0.11f, 0f));
@@ -805,6 +983,51 @@ namespace MyVirtualCommunity.Character
 
         private static Material _defaultMaterialTemplate;
 
+        private static bool IsValidUrpLitMaterial(Material candidate)
+        {
+            if (candidate == null || candidate.shader == null) return false;
+            string sName = candidate.shader.name ?? "";
+            return sName.IndexOf("Universal Render Pipeline/Lit", System.StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static Material ResolveDefaultMaterialTemplate()
+        {
+            if (IsValidUrpLitMaterial(_defaultMaterialTemplate))
+            {
+                return _defaultMaterialTemplate;
+            }
+
+            // 1. Guaranteed serialized URP/Lit template bundled in Resources (prevents magenta shaders in standalone URP builds)
+            Material resMat = Resources.Load<Material>("Materials/URP_Lit_Template");
+            if (IsValidUrpLitMaterial(resMat))
+            {
+                _defaultMaterialTemplate = resMat;
+                return _defaultMaterialTemplate;
+            }
+
+            // 2. Active RenderPipelineAsset defaultMaterial (URP/Lit in Unity 6)
+            var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+            if (rp != null && IsValidUrpLitMaterial(rp.defaultMaterial))
+            {
+                _defaultMaterialTemplate = rp.defaultMaterial;
+                return _defaultMaterialTemplate;
+            }
+
+            // 3. Reuse any valid URP/Lit material already loaded in the active scene
+            var sceneRenderers = FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+            for (int i = 0; i < sceneRenderers.Length; i++)
+            {
+                var sm = sceneRenderers[i] != null ? sceneRenderers[i].sharedMaterial : null;
+                if (IsValidUrpLitMaterial(sm))
+                {
+                    _defaultMaterialTemplate = sm;
+                    return _defaultMaterialTemplate;
+                }
+            }
+
+            return null;
+        }
+
         private Material GetMaterial(string key, Color color, float smoothness = 0.2f)
         {
             string cacheKey = $"{key}_{color.r:F2}_{color.g:F2}_{color.b:F2}_{smoothness:F2}";
@@ -813,21 +1036,10 @@ namespace MyVirtualCommunity.Character
                 return mat;
             }
 
-            if (_defaultMaterialTemplate == null)
+            Material template = ResolveDefaultMaterialTemplate();
+            if (template != null)
             {
-                GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                var r = temp.GetComponent<Renderer>();
-                if (r != null && r.sharedMaterial != null)
-                {
-                    _defaultMaterialTemplate = r.sharedMaterial;
-                }
-                if (Application.isPlaying) Destroy(temp);
-                else DestroyImmediate(temp);
-            }
-
-            if (_defaultMaterialTemplate != null)
-            {
-                mat = new Material(_defaultMaterialTemplate);
+                mat = new Material(template);
             }
             else
             {
@@ -846,8 +1058,10 @@ namespace MyVirtualCommunity.Character
             if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", smoothness);
 
             // Explicitly set metallic to 0.0f for cloth, skin, hair, and headwear to prevent metallic sheen.
-            // Metallic is 0.85f only for gold badge.
-            float metallic = (key == "GoldBadge") ? 0.85f : 0.0f;
+            // Metallic is 0.85f for gold badge, and 0.36f (weathered anodized matte) for aluminum crutches.
+            float metallic = (key == "GoldBadge") ? 0.85f
+                           : (key == "CrutchAluminum" || key == "CrutchCollar") ? 0.36f
+                           : 0.0f;
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
 
             _materialCache[cacheKey] = mat;

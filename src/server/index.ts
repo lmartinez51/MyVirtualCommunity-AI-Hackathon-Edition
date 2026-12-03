@@ -31,6 +31,12 @@ import {
   UnknownWitnessError,
 } from '../application/talk-to-synthetic-witness.js';
 import {
+  InvalidElRimanMessageError,
+  TalkToElRimanUseCase,
+} from '../application/talk-to-el-riman.js';
+import { evaluateElRimanWorldState } from '../domain/el-riman-character.js';
+import { evaluateBonanzaSecretCode } from '../domain/bonanza-secret-code.js';
+import {
   AskBorderConciergeUseCase,
   InvalidConciergeMessageError,
 } from '../application/ask-border-concierge.js';
@@ -88,6 +94,7 @@ export interface AssistantServerOptions {
   readonly archMediaPort?: ArchMediaPort;
   readonly archMediaDir?: string;
   readonly witnessUseCase?: TalkToSyntheticWitnessUseCase;
+  readonly elRimanUseCase?: TalkToElRimanUseCase;
   readonly conciergeUseCase?: AskBorderConciergeUseCase;
   readonly businessAttendantUseCase?: TalkToBusinessAttendantUseCase;
   readonly createDraftUseCase?: CreateCitizenReportDraftUseCase;
@@ -170,6 +177,12 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
   const witnessUseCase =
     options.witnessUseCase ??
     new TalkToSyntheticWitnessUseCase({
+      metaModel,
+    });
+
+  const elRimanUseCase =
+    options.elRimanUseCase ??
+    new TalkToElRimanUseCase({
       metaModel,
     });
 
@@ -1425,6 +1438,140 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
             error: {
               code: 'server-error',
               message: 'Internal server error processing witness conversation.',
+            },
+          });
+          return;
+        }
+      }
+
+      // 8b. GET /api/world/bonanza-sign (Authoritative Hidden Exchange Rate for Dead Cambios Bonanza Sign)
+      if (
+        method === 'GET' &&
+        (pathname === '/api/world/bonanza-sign' || pathname === '/api/bonanza-sign')
+      ) {
+        const atParam = parsedUrl.searchParams.get('at');
+        if (atParam !== null && Number.isNaN(Date.parse(atParam))) {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-evaluation-time', message: `Invalid "at" timestamp: "${atParam}"` },
+          });
+          return;
+        }
+        const evalTime = atParam ?? (await worldCore.getCurrentWorldTime());
+        const sign = evaluateBonanzaSecretCode(evalTime);
+        sendJson(res, 200, {
+          success: true,
+          sign,
+        });
+        return;
+      }
+
+      // 8b-2. GET /api/world/peripheral-npcs/el-riman(/state) (Peripheral Corridor Savant "El Riman" State & Profile)
+      if (
+        method === 'GET' &&
+        (pathname === '/api/world/peripheral-npcs/el-riman' ||
+          pathname === '/api/world/peripheral-npcs/el-riman/state' ||
+          pathname === '/api/peripheral-npcs/el-riman/state')
+      ) {
+        const atParam = parsedUrl.searchParams.get('at');
+        if (atParam !== null && Number.isNaN(Date.parse(atParam))) {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-evaluation-time', message: `Invalid "at" timestamp: "${atParam}"` },
+          });
+          return;
+        }
+        const playerIdParam = parsedUrl.searchParams.get('playerId') ?? DEFAULT_PLAYER_ID;
+        const hasMoney = elRimanUseCase.hasPlayerGivenMoney(playerIdParam);
+        const state =
+          typeof worldCore.getElRimanWorldState === 'function'
+            ? await worldCore.getElRimanWorldState(atParam ?? undefined, playerIdParam, hasMoney)
+            : evaluateElRimanWorldState(
+                atParam ?? (await worldCore.getCurrentWorldTime()),
+                { activePlayerId: playerIdParam, hasReceivedMoney: hasMoney }
+              );
+        sendJson(res, 200, {
+          success: true,
+          profile: elRimanUseCase.getProfile(),
+          state,
+        });
+        return;
+      }
+
+      // 8c. POST /api/world/peripheral-npcs/el-riman/money (Establish / Update Money-Received State for El Riman)
+      if (
+        method === 'POST' &&
+        (pathname === '/api/world/peripheral-npcs/el-riman/money' ||
+          pathname === '/api/peripheral-npcs/el-riman/money')
+      ) {
+        let rawBody: any;
+        try {
+          rawBody = await readBody(req);
+        } catch {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-body', message: 'Request body must be valid JSON' },
+          });
+          return;
+        }
+        const playerId =
+          typeof rawBody?.playerId === 'string' && rawBody.playerId.trim() !== ''
+            ? rawBody.playerId.trim()
+            : DEFAULT_PLAYER_ID;
+        const granted = rawBody?.granted !== false;
+        const hasReceivedMoney = elRimanUseCase.setPlayerGivenMoney(playerId, granted);
+        sendJson(res, 200, {
+          success: true,
+          playerId,
+          hasReceivedMoney,
+        });
+        return;
+      }
+
+      // 8d. POST /api/world/peripheral-npcs/el-riman/chat (Grounded AI Conversations with "El Riman")
+      if (
+        method === 'POST' &&
+        (pathname === '/api/world/peripheral-npcs/el-riman/chat' ||
+          pathname === '/api/peripheral-npcs/el-riman/chat')
+      ) {
+        let rawBody: any;
+        try {
+          rawBody = await readBody(req);
+        } catch {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-body', message: 'Request body must be valid JSON' },
+          });
+          return;
+        }
+
+        const { playerId, message, language } = rawBody ?? {};
+        try {
+          const evalTime = await worldCore.getCurrentWorldTime();
+          const chatResult = await elRimanUseCase.execute({
+            playerId,
+            message,
+            language,
+            evaluatedAt: evalTime,
+          });
+          sendJson(res, 200, {
+            success: true,
+            response: chatResult,
+          });
+          return;
+        } catch (err) {
+          if (err instanceof InvalidElRimanMessageError) {
+            sendJson(res, 400, {
+              success: false,
+              error: { code: 'invalid-message', message: err.message },
+            });
+            return;
+          }
+          sendJson(res, 500, {
+            success: false,
+            error: {
+              code: 'server-error',
+              message: 'Internal server error processing El Riman conversation.',
             },
           });
           return;

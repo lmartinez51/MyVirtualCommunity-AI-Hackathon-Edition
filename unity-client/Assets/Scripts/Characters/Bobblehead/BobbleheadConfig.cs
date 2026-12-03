@@ -103,6 +103,53 @@ namespace MyVirtualCommunity.Character
         public Color backpackColor = new Color(0.18f, 0.20f, 0.24f);
         public bool hasSatchel = false;
         public Color satchelColor = new Color(0.48f, 0.28f, 0.15f);
+        public bool hasMissingLeftLeg = false;
+        public bool hasUnderarmCrutches = false;
+        public Color crutchAluminumColor = new Color(0.53f, 0.55f, 0.57f);
+        public Color crutchRubberColor = new Color(0.16f, 0.17f, 0.19f);
+        public bool hasWeatheredOvercoatSkirt = false;
+
+        public static BobbleheadConfig CreateElRimanConfig()
+        {
+            return new BobbleheadConfig
+            {
+                archetypeId = ArchetypeIdentifier,
+                characterName = "El Riman",
+                totalHeight = 1.73f,
+                headScale = 0.96f,
+                faceShape = BobbleheadFaceShape.Angular,
+                facialHair = BobbleheadFacialHair.FullBeard,
+                bodyPresentation = BobbleheadBodyPresentation.Masculine,
+                skinColor = new Color(0.84f, 0.69f, 0.58f),
+                eyeColor = new Color(0.24f, 0.18f, 0.13f),
+                pupilColor = new Color(0.05f, 0.05f, 0.06f),
+                hairColor = new Color(0.46f, 0.48f, 0.50f),
+                eyebrowColor = new Color(0.40f, 0.42f, 0.44f),
+                lipColor = new Color(0.68f, 0.44f, 0.41f),
+                blushColor = new Color(0.84f, 0.60f, 0.54f, 0.16f),
+                hairStyle = BobbleheadHairType.SidePartedWavy,
+                headwear = BobbleheadHeadwearType.WinterBeanie,
+                headwearColor = new Color(0.21f, 0.23f, 0.25f),
+                headwearAccentColor = new Color(0.34f, 0.35f, 0.37f),
+                outfitType = BobbleheadOutfitType.StreetwearJacket,
+                outerwearColor = new Color(0.28f, 0.31f, 0.30f),
+                innerwearColor = new Color(0.45f, 0.25f, 0.22f),
+                pantsColor = new Color(0.19f, 0.20f, 0.22f),
+                shoeBaseColor = new Color(0.24f, 0.19f, 0.15f),
+                shoeAccentColor = new Color(0.15f, 0.14f, 0.13f),
+                hasNameBadge = false,
+                badgeText = "",
+                hasGlasses = true,
+                glassesColor = new Color(0.30f, 0.32f, 0.35f),
+                hasBackpack = false,
+                hasSatchel = false,
+                hasMissingLeftLeg = true,
+                hasUnderarmCrutches = true,
+                crutchAluminumColor = new Color(0.53f, 0.55f, 0.57f),
+                crutchRubberColor = new Color(0.16f, 0.17f, 0.19f),
+                hasWeatheredOvercoatSkirt = true
+            };
+        }
 
         public static BobbleheadConfig CreatePlayerConfig()
         {
@@ -449,7 +496,12 @@ namespace MyVirtualCommunity.Character
                 hasBackpack = this.hasBackpack,
                 backpackColor = this.backpackColor,
                 hasSatchel = this.hasSatchel,
-                satchelColor = this.satchelColor
+                satchelColor = this.satchelColor,
+                hasMissingLeftLeg = this.hasMissingLeftLeg,
+                hasUnderarmCrutches = this.hasUnderarmCrutches,
+                crutchAluminumColor = this.crutchAluminumColor,
+                crutchRubberColor = this.crutchRubberColor,
+                hasWeatheredOvercoatSkirt = this.hasWeatheredOvercoatSkirt
             };
         }
 

@@ -157,6 +157,39 @@ namespace MyVirtualCommunity.Client.Api
             ));
         }
 
+        /// <summary>
+        /// Calls GET /api/world/peripheral-npcs/el-riman/state for El Riman's deterministic peripheral presence &amp; crutch route.
+        /// </summary>
+        public void GetElRimanState(string playerId, Action<ElRimanStateResponseDto> onSuccess, Action<string> onError)
+        {
+            string endpoint = string.IsNullOrEmpty(playerId)
+                ? "/api/world/peripheral-npcs/el-riman/state"
+                : $"/api/world/peripheral-npcs/el-riman/state?playerId={Uri.EscapeDataString(playerId)}";
+            StartCoroutine(SendGetRequest<ElRimanStateResponseDto>(endpoint, onSuccess, onError));
+        }
+
+        /// <summary>
+        /// Calls POST /api/world/peripheral-npcs/el-riman/chat for grounded AI conversations with El Riman.
+        /// </summary>
+        public void ChatWithElRiman(ElRimanChatRequestDto request, Action<ElRimanChatResponseDto> onSuccess, Action<string> onError)
+        {
+            StartCoroutine(SendPostRequest<ElRimanChatRequestDto, ElRimanChatResponseDto>(
+                "/api/world/peripheral-npcs/el-riman/chat",
+                request,
+                onSuccess,
+                onError
+            ));
+        }
+
+        /// <summary>
+        /// Calls GET /api/world/bonanza-sign to retrieve the authoritative hidden-in-plain-sight
+        /// historical exchange rate shown on the unpowered Cambios Bonanza board.
+        /// </summary>
+        public void GetBonanzaSign(Action<BonanzaSecretSignResponseDto> onSuccess, Action<string> onError)
+        {
+            StartCoroutine(SendGetRequest<BonanzaSecretSignResponseDto>("/api/world/bonanza-sign", onSuccess, onError));
+        }
+
         #endregion
 
         #region Citizen Reporting Endpoints (Increment 5.11)

@@ -60,6 +60,14 @@ import {
   createInitialPlayerState,
 } from '../domain/player-movement.js';
 import {
+  EL_RIMAN_NPC_ID,
+  ElRimanWorldStateSnapshot,
+  buildElRimanActivitySnapshot,
+  buildElRimanInteractionContext,
+  buildElRimanMovementSnapshot,
+  evaluateElRimanWorldState,
+} from '../domain/el-riman-character.js';
+import {
   BorderLaneBarriersRoster,
   BorderLaneBarrierSnapshot,
   LaneBarrierId,
@@ -536,6 +544,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     npcId: string,
     evaluatedAt?: Date | string | number
   ): Promise<NpcActivitySnapshot | null> {
+    if (npcId === EL_RIMAN_NPC_ID) {
+      const state = await this.getElRimanWorldState(evaluatedAt);
+      return buildElRimanActivitySnapshot(state);
+    }
     const profile = NPC_SCHEDULE_ROSTER[npcId];
     if (!profile) return null;
     const effectiveTime =
@@ -596,6 +608,27 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     return Object.freeze(out);
   }
 
+  public async getElRimanWorldState(
+    evaluatedAt?: Date | string | number,
+    playerId: string = DEFAULT_PLAYER_ID,
+    hasReceivedMoney: boolean = false
+  ): Promise<ElRimanWorldStateSnapshot> {
+    const effectiveTime =
+      evaluatedAt !== undefined
+        ? typeof evaluatedAt === 'string'
+          ? evaluatedAt
+          : new Date(evaluatedAt).toISOString()
+        : await this.getCurrentWorldTime();
+    const cleanPlayerId =
+      typeof playerId === 'string' && playerId.trim() !== '' ? playerId.trim() : DEFAULT_PLAYER_ID;
+    const pauseList = this.interactionPauseIntervals.get(EL_RIMAN_NPC_ID) ?? [];
+    return evaluateElRimanWorldState(effectiveTime, {
+      pauseIntervals: pauseList,
+      activePlayerId: cleanPlayerId,
+      hasReceivedMoney,
+    });
+  }
+
   public async suspendNpcMovementForInteraction(
     playerId: string,
     npcId: string,
@@ -604,8 +637,6 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     const cleanNpcId = typeof npcId === 'string' ? npcId.trim() : '';
     const cleanPlayerId =
       typeof playerId === 'string' && playerId.trim() !== '' ? playerId.trim() : DEFAULT_PLAYER_ID;
-    const profile = NPC_MOVEMENT_PROFILES[cleanNpcId];
-    if (!profile) return null;
 
     const effectiveTime =
       suspendedAt !== undefined
@@ -614,6 +645,44 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
           : new Date(suspendedAt).toISOString()
         : await this.getCurrentWorldTime();
     const suspendedAtMs = Date.parse(effectiveTime);
+
+    if (cleanNpcId === EL_RIMAN_NPC_ID) {
+      for (const [otherNpcId, intervals] of this.interactionPauseIntervals.entries()) {
+        if (otherNpcId === cleanNpcId) continue;
+        const updated = intervals.map((iv) =>
+          iv.playerId === cleanPlayerId && iv.endedAtMs === null
+            ? Object.freeze({ ...iv, endedAtMs: Math.max(iv.startedAtMs, suspendedAtMs) })
+            : iv
+        );
+        this.interactionPauseIntervals.set(otherNpcId, updated);
+      }
+
+      const list = [...(this.interactionPauseIntervals.get(EL_RIMAN_NPC_ID) ?? [])];
+      const alreadyActive = list.some(
+        (iv) =>
+          iv.playerId === cleanPlayerId &&
+          iv.startedAtMs <= suspendedAtMs &&
+          (iv.endedAtMs === null || suspendedAtMs < iv.endedAtMs)
+      );
+      if (!alreadyActive) {
+        list.push(
+          Object.freeze({
+            npcId: EL_RIMAN_NPC_ID,
+            playerId: cleanPlayerId,
+            startedAtMs: suspendedAtMs,
+            endedAtMs: null,
+            reason: 'authorized_player_interaction',
+          })
+        );
+        this.interactionPauseIntervals.set(EL_RIMAN_NPC_ID, list);
+      }
+
+      const state = await this.getElRimanWorldState(effectiveTime, cleanPlayerId);
+      return buildElRimanMovementSnapshot(state);
+    }
+
+    const profile = NPC_MOVEMENT_PROFILES[cleanNpcId];
+    if (!profile) return null;
 
     const currentSnap = evaluateNpcMovement(
       profile,
@@ -702,6 +771,11 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       }
     }
 
+    if (targetNpcId === EL_RIMAN_NPC_ID) {
+      const state = await this.getElRimanWorldState(effectiveTime, cleanPlayerId);
+      return buildElRimanMovementSnapshot(state);
+    }
+
     if (targetNpcId && NPC_MOVEMENT_PROFILES[targetNpcId]) {
       return evaluateNpcMovement(
         NPC_MOVEMENT_PROFILES[targetNpcId]!,
@@ -717,6 +791,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     evaluatedAt?: Date | string | number,
     playerId: string = DEFAULT_PLAYER_ID
   ): Promise<NpcMovementSnapshot | null> {
+    if (npcId === EL_RIMAN_NPC_ID) {
+      const state = await this.getElRimanWorldState(evaluatedAt, playerId);
+      return buildElRimanMovementSnapshot(state);
+    }
     const profile = NPC_MOVEMENT_PROFILES[npcId];
     if (!profile) return null;
     const effectiveTime =
@@ -751,6 +829,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     playerId: string = DEFAULT_PLAYER_ID,
     activePlayerInteractionNpcId?: string | null
   ): Promise<NpcInteractionContext | null> {
+    if (npcId === EL_RIMAN_NPC_ID) {
+      const state = await this.getElRimanWorldState(evaluatedAt, playerId);
+      return buildElRimanInteractionContext(state);
+    }
     const effectiveTime =
       evaluatedAt !== undefined
         ? typeof evaluatedAt === 'string'
@@ -1016,6 +1098,18 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       for (const [npcId, intervals] of this.interactionPauseIntervals.entries()) {
         const hasOpen = intervals.some((iv) => iv.playerId === normalizedId && iv.endedAtMs === null);
         if (!hasOpen) continue;
+        if (npcId === EL_RIMAN_NPC_ID) {
+          const rimanState = await this.getElRimanWorldState(currentWorldIso, normalizedId);
+          const rDist = Math.hypot(
+            stepResult.player.position.x - rimanState.position.x,
+            stepResult.player.position.y - rimanState.position.y,
+            stepResult.player.position.z - rimanState.position.z
+          );
+          if (rDist > MAX_INTERACTION_DISTANCE_METERS + 1.5) {
+            await this.releaseNpcMovementFromInteraction(normalizedId, npcId, currentWorldIso);
+          }
+          continue;
+        }
         const prof = NPC_MOVEMENT_PROFILES[npcId];
         if (!prof) continue;
         const npcSnap = evaluateNpcMovement(prof, currentWorldIso, this.buildMovementOptions(normalizedId));

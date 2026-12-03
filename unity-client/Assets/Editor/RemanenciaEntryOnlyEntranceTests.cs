@@ -26,7 +26,7 @@ namespace MyVirtualCommunity.Editor
     {
         private const float BaseY = BackroomsLevel1Builder.BaseY;
         private const string ExpectedBorderCorridorSceneSha256 =
-            "90D30215CC821B65F2394470625AC6E79E9C595FF51990683181E381582FAA1B";
+            "BF26A299F6E47065B7AEDF4C779DC94EDAABE31435542F40347D8E3BC953FC92";
 
         private static string ComputeFileSha256(string relativeAssetPath)
         {

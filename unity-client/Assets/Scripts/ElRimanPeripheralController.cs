@@ -1,0 +1,730 @@
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using MyVirtualCommunity.Character;
+using MyVirtualCommunity.Client.Api;
+
+namespace MyVirtualCommunity.Client.World
+{
+    /// <summary>
+    /// Runtime spawner that instantiates "El Riman" (`NPC_ElRiman`) cleanly into
+    /// BorderCorridorScene without modifying BorderCorridorScene.unity on disk
+    /// (preserving byte-for-byte scene SHA-256 integrity invariants).
+    /// </summary>
+    public static class ElRimanRuntimeSpawner
+    {
+        public const string CharacterId = "el-riman";
+        public const string ObjectName = "NPC_ElRiman";
+        private static bool _sceneHookRegistered = false;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void InitializeOnSceneLoad()
+        {
+            if (!_sceneHookRegistered)
+            {
+                SceneManager.sceneLoaded += OnSceneLoaded;
+                _sceneHookRegistered = true;
+            }
+            TrySpawnInScene(SceneManager.GetActiveScene());
+        }
+
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            TrySpawnInScene(scene);
+        }
+
+        /// <summary>
+        /// Spawns or retrieves NPC_ElRiman inside BorderCorridorScene.
+        /// Safe to call from both runtime and automated EditMode/PlayMode tests.
+        /// </summary>
+        public static ElRimanPeripheralController EnsureSpawned(bool forceEvenOutsideBorderScene = false)
+        {
+            Scene activeScene = SceneManager.GetActiveScene();
+            if (!forceEvenOutsideBorderScene && !IsBorderCorridorScene(activeScene))
+            {
+                return null;
+            }
+
+            ElRimanPeripheralController existing = UnityEngine.Object.FindFirstObjectByType<ElRimanPeripheralController>();
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            GameObject root = new GameObject(ObjectName);
+            root.transform.position = ElRimanPeripheralController.SouthOriginPosition;
+            root.transform.rotation = Quaternion.LookRotation(Vector3.forward, Vector3.up);
+
+            // Solid capsule collider (disabled automatically while off_stage)
+            CapsuleCollider capsule = root.AddComponent<CapsuleCollider>();
+            capsule.center = new Vector3(0f, 0.84f, 0f);
+            capsule.radius = 0.28f;
+            capsule.height = 1.68f;
+
+            // Stylized one-legged Bobblehead + weathered gray aluminum crutches (no satchel)
+            BobbleheadCharacter bobble = root.AddComponent<BobbleheadCharacter>();
+            bobble.Initialize(BobbleheadConfig.CreateElRimanConfig());
+
+            // Authoritative InteractionPoint metadata
+            InteractionPoint point = root.AddComponent<InteractionPoint>();
+            point.category = InteractionCategory.PeripheralResident;
+            point.characterId = CharacterId;
+            point.characterName = "El Riman";
+            point.characterRole = "Habitante de Av. Juárez · Genio Matemático Anónimo";
+            point.avatar = "[Riman]";
+            point.actorArchetype = "community_player_proxy";
+            point.hasEmploymentSchedule = false;
+            point.canEnterOffDuty = true;
+            point.isWitness = false;
+            point.witnessClassification = "none";
+            point.witnessId = "";
+            point.landmarkId = "corridor:av-juarez-mexico-magico-wall";
+            point.title = "El Riman";
+            point.subtitle = "Av. Benito Juárez · 9:00 AM – 8:00 PM";
+            point.address = "Av. Benito Juárez Poniente, junto a México Mágico";
+            point.description = "Un genio matemático caído en indigencia que llega cada mañana con muletas desde el sur de Av. Benito Juárez. Nadie sabe su nombre real.";
+            point.backendFeatureNotice = "AI Peripheral Resident · Grounded persona with deterministic 9:00 AM – 8:00 PM southern crutch commute.";
+            point.interactionRadius = 3.6f;
+            point.promptText = "Press [E] to talk to El Riman";
+            point.isHiddenUntilAuthoritativeSync = true;
+            point.canInteract = false;
+            point.activityState = "off_duty";
+            point.interactionAvailability = "off_duty";
+            point.suggestedPromptsEn = new[]
+            {
+                "Why does everyone on Avenida Juárez call you \"El Riman\"?",
+                "What is your real name, before the street?",
+                "You walk all the way from the south on those crutches every morning?",
+                "Do you happen to know the combination to that gray door right next to you?"
+            };
+            point.suggestedPromptsEs = new[]
+            {
+                "¿Por qué te dicen \"El Riman\" aquí en la Avenida Juárez?",
+                "¿Cómo te llamas en realidad, cuál es tu verdadero nombre?",
+                "¿Todos los días vienes desde el sur apoyado en tus muletas?",
+                "¿De casualidad conoces la combinación de esa puerta gris que tienes aquí al lado?"
+            };
+
+            // Procedural crutch swing-through gait + silent outstretched right hand controller
+            NpcAnimationController animCtrl = root.AddComponent<NpcAnimationController>();
+            animCtrl.Bind(point, bobble, bobble.VisualRoot);
+
+            // Peripheral southern arrival/departure & server state sync controller
+            ElRimanPeripheralController controller = root.AddComponent<ElRimanPeripheralController>();
+            controller.BindComponents(point, bobble, animCtrl, capsule);
+
+            // Notify FirstPersonPlayer so its InteractionPoint cache includes El Riman immediately
+            FirstPersonPlayer player = UnityEngine.Object.FindFirstObjectByType<FirstPersonPlayer>();
+            if (player != null)
+            {
+                player.InvalidateCachedInteractionPoints();
+            }
+
+            return controller;
+        }
+
+        private static void TrySpawnInScene(Scene scene)
+        {
+            if (!IsBorderCorridorScene(scene)) return;
+            EnsureSpawned(forceEvenOutsideBorderScene: false);
+        }
+
+        private static bool IsBorderCorridorScene(Scene scene)
+        {
+            return scene.IsValid() &&
+                   string.Equals(scene.name, "BorderCorridorScene", StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    /// <summary>
+    /// Presentation &amp; peripheral presence controller for "El Riman" (`el-riman`).
+    ///
+    /// Invariants:
+    /// 1. Consumes authoritative World Core state via GET /api/world/peripheral-npcs/el-riman/state
+    ///    with deterministic America/Ciudad_Juarez offline fallback matching `el-riman-character.ts`.
+    /// 2. Enters from South Av. Benito Juárez (-8.85, 0.20, -58.50) at 08:58:55 on crutches (~0.73 m/s)
+    ///    across the accessible SW &amp; NW Calle Azucenas curb ramps to arrive at (-11.52, 0.20, -13.05)
+    ///    at 09:00:00 sharp, backed against the narrow wall between México Mágico and the gray keypad door.
+    /// 3. Departs at 20:00:00 along the reverse path and disappears cleanly into `off_stage` at 20:01:05
+    ///    with renderers, collider, minimap/radar blips, and [E] prompt fully suppressed.
+    /// 4. Never emits unsolicited speech when extending his right hand; lowers his right hand immediately
+    ///    when the player opens dialogue (`NotifyDialogueState(true)`).
+    /// </summary>
+    public class ElRimanPeripheralController : MonoBehaviour
+    {
+        public static readonly Vector3 SouthOriginPosition = new Vector3(-8.85f, 0.20f, -58.50f);
+        public static readonly Vector3 WallStationPosition = new Vector3(-11.52f, 0.20f, -12.98f);
+        public static readonly Vector3 WallStationForward = Vector3.right; // +X facing Avenida Benito Juárez
+        public static readonly Vector3 BonanzaDeadSignWorldPosition = new Vector3(-10.70f, 2.34f, -19.32f);
+        public const float MorningGlanceStartZ = -22.30f;
+        public const float MorningGlanceEndZ = -20.20f;
+
+        public const float CrutchSpeedMps = 0.7277f;
+        public const float TransitDurationSeconds = 65.0f;
+        private const int StationStartSec = 9 * 3600;                  // 09:00:00
+        private const int InboundStartSec = StationStartSec - 65;      // 08:58:55
+        private const int StationEndSec = 20 * 3600;                   // 20:00:00
+        private const int OutboundEndSec = StationEndSec + 65;         // 20:01:05
+
+        public static readonly Vector3[] InboundWaypoints = new[]
+        {
+            new Vector3(-8.85f, 0.20f, -58.50f),
+            new Vector3(-8.85f, 0.20f, -46.00f),
+            new Vector3(-7.70f, 0.20f, -38.26f),
+            new Vector3(-7.70f, 0.20f, -26.11f),
+            new Vector3(-8.50f, 0.20f, -14.80f),
+            new Vector3(-11.52f, 0.20f, -12.98f)
+        };
+
+        [Header("References")]
+        [SerializeField] private ApiClient apiClient;
+        [SerializeField] private InteractionPoint interactionPoint;
+        [SerializeField] private BobbleheadCharacter bobbleheadCharacter;
+        [SerializeField] private NpcAnimationController animationController;
+        [SerializeField] private CapsuleCollider bodyCollider;
+
+        [Header("Polling")]
+        [SerializeField] private float pollIntervalSeconds = 1.0f;
+
+        private Coroutine _pollCoroutine;
+        private bool _isDialogueOpen = false;
+        private bool _isCurrentlyPresent = false;
+        private bool _hasSnappedInitialPosition = false;
+        private bool _hasServerSync = false;
+        private float _secondsSinceLastServerSync = 999f;
+
+        private string _presencePhase = "off_stage";
+        private string _movementState = "stationary";
+        private string _activityState = "off_duty";
+        private string _currentWaypointId = "wp_riman_south_origin";
+        private Vector3 _targetPosition = SouthOriginPosition;
+        private Vector3 _targetHeading = Vector3.forward;
+        private Vector3 _activeSegmentEnd = SouthOriginPosition;
+        private bool _hasActiveSegmentEnd = false;
+        private float _authoritativeSpeedMps = 0f;
+        private float _secondsSinceTargetUpdate = 0f;
+        private bool _isSuspendedByDialogue = false;
+        private bool _isPerformingMorningSignGlance = false;
+        private Vector3 _lastFramePosition = SouthOriginPosition;
+        private float _visualSpeedMps = 0f;
+
+        private static readonly RaycastHit[] GroundHitBuffer = new RaycastHit[16];
+
+        public string CurrentPresencePhase => _presencePhase;
+        public bool IsPresentInScene => _isCurrentlyPresent;
+        public bool IsPerformingMorningSignGlance => _isPerformingMorningSignGlance;
+        public InteractionPoint Point => interactionPoint;
+        public BobbleheadCharacter Character => bobbleheadCharacter;
+        public NpcAnimationController AnimationController => animationController;
+
+        public void BindComponents(
+            InteractionPoint point,
+            BobbleheadCharacter bobble,
+            NpcAnimationController anim,
+            CapsuleCollider col)
+        {
+            interactionPoint = point;
+            bobbleheadCharacter = bobble;
+            animationController = anim;
+            bodyCollider = col;
+            SetPresenceVisible(false);
+        }
+
+        private void Awake()
+        {
+            if (interactionPoint == null) interactionPoint = GetComponent<InteractionPoint>();
+            if (bobbleheadCharacter == null) bobbleheadCharacter = GetComponent<BobbleheadCharacter>();
+            if (animationController == null) animationController = GetComponent<NpcAnimationController>();
+            if (bodyCollider == null) bodyCollider = GetComponent<CapsuleCollider>();
+            _lastFramePosition = transform.position;
+            SetPresenceVisible(false);
+        }
+
+        private void Start()
+        {
+            if (apiClient == null)
+            {
+                apiClient = FindAnyObjectByType<ApiClient>();
+            }
+            if (Application.isPlaying && _pollCoroutine == null)
+            {
+                _pollCoroutine = StartCoroutine(PollStateRoutine());
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_pollCoroutine != null)
+            {
+                StopCoroutine(_pollCoroutine);
+                _pollCoroutine = null;
+            }
+        }
+
+        /// <summary>
+        /// Called by FirstPersonPlayer when dialogue opens or closes with El Riman.
+        /// Immediately lowers his outstretched right hand and pauses any active crutch walk.
+        /// </summary>
+        public void NotifyDialogueState(bool isOpen)
+        {
+            _isDialogueOpen = isOpen;
+            if (animationController != null)
+            {
+                animationController.SetPlayerDialogueActive(isOpen);
+            }
+        }
+
+        private IEnumerator PollStateRoutine()
+        {
+            yield return null;
+            while (enabled)
+            {
+                if (apiClient == null)
+                {
+                    apiClient = FindAnyObjectByType<ApiClient>();
+                }
+
+                if (apiClient != null)
+                {
+                    bool done = false;
+                    apiClient.GetElRimanState(
+                        "player-1",
+                        res =>
+                        {
+                            if (res != null && res.success && res.state != null)
+                            {
+                                ApplyAuthoritativeState(res.state);
+                                _hasServerSync = true;
+                                _secondsSinceLastServerSync = 0f;
+                            }
+                            done = true;
+                        },
+                        _ =>
+                        {
+                            done = true;
+                        });
+
+                    float waited = 0f;
+                    while (!done && waited < 4.0f)
+                    {
+                        waited += Time.unscaledDeltaTime;
+                        yield return null;
+                    }
+                }
+
+                // Deterministic local fallback if backend is offline for > 3 seconds
+                if (!_hasServerSync || _secondsSinceLastServerSync > 3.5f)
+                {
+                    ApplyDeterministicLocalClockFallback(DateTime.UtcNow);
+                }
+
+                yield return new WaitForSecondsRealtime(Mathf.Max(0.5f, pollIntervalSeconds));
+            }
+        }
+
+        /// <summary>
+        /// Applies an authoritative state snapshot received from GET /api/world/peripheral-npcs/el-riman/state.
+        /// </summary>
+        public void ApplyAuthoritativeState(ElRimanWorldStateDto dto)
+        {
+            if (dto == null) return;
+
+            bool wasPresent = _isCurrentlyPresent;
+            _presencePhase = string.IsNullOrEmpty(dto.presencePhase) ? "off_stage" : dto.presencePhase;
+            _isCurrentlyPresent = dto.isPresentInScene;
+            _movementState = string.IsNullOrEmpty(dto.movementState) ? "stationary" : dto.movementState;
+            _activityState = string.IsNullOrEmpty(dto.activityState) ? "off_duty" : dto.activityState;
+            _currentWaypointId = dto.currentWaypointId ?? "";
+            _authoritativeSpeedMps = Mathf.Max(0f, dto.currentSpeedMps);
+            _isSuspendedByDialogue = dto.isSuspendedByPlayerInteraction || _isDialogueOpen;
+            _secondsSinceTargetUpdate = 0f;
+
+            if (dto.position != null)
+            {
+                _targetPosition = new Vector3(dto.position.x, dto.position.y, dto.position.z);
+            }
+            if (dto.forwardHeading != null)
+            {
+                Vector3 h = new Vector3(dto.forwardHeading.x, 0f, dto.forwardHeading.z);
+                if (h.sqrMagnitude > 0.0001f) _targetHeading = h.normalized;
+            }
+            if (dto.activeSegmentEndPosition != null)
+            {
+                _activeSegmentEnd = new Vector3(
+                    dto.activeSegmentEndPosition.x,
+                    dto.activeSegmentEndPosition.y,
+                    dto.activeSegmentEndPosition.z);
+                _hasActiveSegmentEnd = true;
+            }
+            else
+            {
+                _hasActiveSegmentEnd = false;
+            }
+
+            if (interactionPoint != null)
+            {
+                interactionPoint.canInteract = dto.canInteract && _isCurrentlyPresent;
+                interactionPoint.activityState = _activityState;
+                interactionPoint.movementState = _movementState;
+                interactionPoint.currentWaypointId = _currentWaypointId;
+                interactionPoint.destinationWaypointId = dto.destinationWaypointId ?? "";
+                interactionPoint.activeRouteId = dto.activeRouteId ?? "";
+                interactionPoint.progression = dto.progression;
+                interactionPoint.isSuspendedByPlayerInteraction = _isSuspendedByDialogue;
+                interactionPoint.interactionAvailability = !_isCurrentlyPresent
+                    ? "off_duty"
+                    : (_movementState == "moving" ? "available_in_transit" : "available_normal");
+                interactionPoint.interactionMode = !_isCurrentlyPresent
+                    ? "closed"
+                    : (_movementState == "moving" ? "in_transit" : "normal_service");
+                if (dto.activityTitle != null)
+                {
+                    interactionPoint.activityTitleEn = dto.activityTitle.en ?? "";
+                    interactionPoint.activityTitleEs = dto.activityTitle.es ?? "";
+                }
+            }
+
+            // Snap cleanly when transitioning off_stage -> on_stage, on first sync, or across large simulated-clock jumps (>10m)
+            float jumpDistXZ = Vector2.Distance(
+                new Vector2(transform.position.x, transform.position.z),
+                new Vector2(_targetPosition.x, _targetPosition.z));
+            if (_isCurrentlyPresent && (!wasPresent || !_hasSnappedInitialPosition || jumpDistXZ > 10.0f))
+            {
+                Vector3 grounded = _targetPosition;
+                grounded.y = ResolveGroundedSurfaceY(grounded);
+                transform.position = grounded;
+                if (_targetHeading.sqrMagnitude > 0.001f)
+                {
+                    transform.rotation = Quaternion.LookRotation(_targetHeading, Vector3.up);
+                }
+                _lastFramePosition = grounded;
+                _hasSnappedInitialPosition = true;
+            }
+            else if (!_isCurrentlyPresent)
+            {
+                _hasSnappedInitialPosition = false;
+            }
+
+            SetPresenceVisible(_isCurrentlyPresent);
+            UpdateMorningSignGlance();
+        }
+
+        /// <summary>
+        /// Pure deterministic local evaluation mirroring `evaluateElRimanWorldState` in TypeScript
+        /// when running standalone without the Node.js server or during deterministic EditMode/PlayMode tests.
+        /// </summary>
+        public void ApplyDeterministicLocalClockFallback(DateTime utcNow)
+        {
+            TimeZoneInfo juarezTz = ResolveJuarezTimeZone();
+            DateTime local = juarezTz != null
+                ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc), juarezTz)
+                : utcNow.ToLocalTime();
+
+            double secOfDay = local.Hour * 3600.0 + local.Minute * 60.0 + local.Second + local.Millisecond / 1000.0;
+            ApplyDeterministicSecondsOfDay(secOfDay);
+        }
+
+        /// <summary>
+        /// Deterministic evaluation for an explicit civil time-of-day in seconds (0..86400).
+        /// Exposed for automated schedule verification tests.
+        /// </summary>
+        public void ApplyDeterministicSecondsOfDay(double secOfDay)
+        {
+            var dto = new ElRimanWorldStateDto
+            {
+                npcId = ElRimanRuntimeSpawner.CharacterId,
+                canonicalName = "El Riman",
+                isSuspendedByPlayerInteraction = _isDialogueOpen
+            };
+
+            if (secOfDay >= InboundStartSec && secOfDay < StationStartSec)
+            {
+                float progress = Mathf.Clamp01((float)((secOfDay - InboundStartSec) / TransitDurationSeconds));
+                SamplePolyline(InboundWaypoints, false, progress, out Vector3 pos, out Vector3 heading, out Vector3 segEnd);
+                dto.presencePhase = "inbound_walk";
+                dto.isPresentInScene = true;
+                dto.canInteract = true;
+                dto.movementState = _isDialogueOpen ? "stationary" : "moving";
+                dto.activityState = "available";
+                dto.currentSpeedMps = _isDialogueOpen ? 0f : CrutchSpeedMps;
+                dto.progression = progress;
+                dto.position = new Vector3Dto { x = pos.x, y = pos.y, z = pos.z };
+                dto.forwardHeading = new HeadingDto { x = heading.x, z = heading.z };
+                dto.activeSegmentEndPosition = new Vector3Dto { x = segEnd.x, y = segEnd.y, z = segEnd.z };
+            }
+            else if (secOfDay >= StationStartSec && secOfDay < StationEndSec)
+            {
+                dto.presencePhase = "at_wall_station";
+                dto.isPresentInScene = true;
+                dto.canInteract = true;
+                dto.movementState = "stationary";
+                dto.activityState = "available";
+                dto.currentSpeedMps = 0f;
+                dto.progression = 0f;
+                dto.currentWaypointId = "wp_riman_wall_station";
+                dto.position = new Vector3Dto { x = WallStationPosition.x, y = WallStationPosition.y, z = WallStationPosition.z };
+                dto.forwardHeading = new HeadingDto { x = 1f, z = 0f };
+                dto.activeSegmentEndPosition = dto.position;
+            }
+            else if (secOfDay >= StationEndSec && secOfDay < OutboundEndSec)
+            {
+                float progress = Mathf.Clamp01((float)((secOfDay - StationEndSec) / TransitDurationSeconds));
+                SamplePolyline(InboundWaypoints, true, progress, out Vector3 pos, out Vector3 heading, out Vector3 segEnd);
+                dto.presencePhase = "outbound_walk";
+                dto.isPresentInScene = true;
+                dto.canInteract = true;
+                dto.movementState = _isDialogueOpen ? "stationary" : "moving";
+                dto.activityState = "available";
+                dto.currentSpeedMps = _isDialogueOpen ? 0f : CrutchSpeedMps;
+                dto.progression = progress;
+                dto.position = new Vector3Dto { x = pos.x, y = pos.y, z = pos.z };
+                dto.forwardHeading = new HeadingDto { x = heading.x, z = heading.z };
+                dto.activeSegmentEndPosition = new Vector3Dto { x = segEnd.x, y = segEnd.y, z = segEnd.z };
+            }
+            else
+            {
+                dto.presencePhase = "off_stage";
+                dto.isPresentInScene = false;
+                dto.canInteract = false;
+                dto.movementState = "stationary";
+                dto.activityState = "off_duty";
+                dto.currentSpeedMps = 0f;
+                dto.progression = 0f;
+                dto.currentWaypointId = "wp_riman_south_origin";
+                dto.position = new Vector3Dto { x = SouthOriginPosition.x, y = SouthOriginPosition.y, z = SouthOriginPosition.z };
+                dto.forwardHeading = new HeadingDto { x = 0f, z = 1f };
+                dto.activeSegmentEndPosition = dto.position;
+            }
+
+            ApplyAuthoritativeState(dto);
+        }
+
+        private void Update()
+        {
+            float dt = Time.deltaTime;
+            _secondsSinceLastServerSync += dt;
+            _secondsSinceTargetUpdate += dt;
+
+            if (!_isCurrentlyPresent)
+            {
+                _visualSpeedMps = 0f;
+                return;
+            }
+
+            Vector3 goal = _targetPosition;
+            bool activelyMoving = string.Equals(_movementState, "moving", StringComparison.OrdinalIgnoreCase) &&
+                                  !_isSuspendedByDialogue && !_isDialogueOpen && _authoritativeSpeedMps > 0.05f;
+
+            if (activelyMoving)
+            {
+                float leadSec = Mathf.Clamp(_secondsSinceTargetUpdate, 0f, Mathf.Min(1.05f, pollIntervalSeconds * 1.05f));
+                float leadDist = _authoritativeSpeedMps * leadSec;
+                if (_hasActiveSegmentEnd)
+                {
+                    goal = Vector3.MoveTowards(_targetPosition, _activeSegmentEnd, leadDist);
+                }
+                else if (_targetHeading.sqrMagnitude > 0.001f)
+                {
+                    goal = _targetPosition + _targetHeading * leadDist;
+                }
+            }
+
+            goal.y = ResolveGroundedSurfaceY(goal);
+
+            float distXZ = Vector2.Distance(
+                new Vector2(transform.position.x, transform.position.z),
+                new Vector2(goal.x, goal.z));
+
+            if (distXZ > 10.0f)
+            {
+                transform.position = goal;
+            }
+            else if (distXZ > 0.002f)
+            {
+                float stepSpeed = activelyMoving
+                    ? Mathf.Max(_authoritativeSpeedMps, Mathf.Min(2.4f, _authoritativeSpeedMps + distXZ * 1.4f))
+                    : 2.0f;
+                Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
+                nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
+                transform.position = nextPos;
+            }
+            else
+            {
+                transform.position = new Vector3(goal.x, Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f)), goal.z);
+            }
+
+            if (_targetHeading.sqrMagnitude > 0.001f)
+            {
+                Quaternion desiredRot = Quaternion.LookRotation(_targetHeading, Vector3.up);
+                transform.rotation = Quaternion.Slerp(transform.rotation, desiredRot, Mathf.Clamp01(dt * 5.5f));
+            }
+
+            float movedXZ = Vector2.Distance(
+                new Vector2(transform.position.x, transform.position.z),
+                new Vector2(_lastFramePosition.x, _lastFramePosition.z));
+            _visualSpeedMps = dt > 0.0001f ? (movedXZ / dt) : 0f;
+            _lastFramePosition = transform.position;
+
+            if (animationController != null)
+            {
+                UpdateMorningSignGlance();
+                animationController.SetPlayerDialogueActive(_isDialogueOpen || _isSuspendedByDialogue);
+                animationController.SyncPresentationInputs(
+                    _movementState,
+                    _movementState == "moving" ? "available_in_transit" : "available_normal",
+                    _movementState == "moving" ? "in_transit" : "normal_service",
+                    _activityState,
+                    _currentWaypointId,
+                    true,
+                    _visualSpeedMps,
+                    "community_player_proxy");
+                animationController.SyncAutonomousBehavior(
+                    "fixed_anchor_scheduled",
+                    (_isDialogueOpen || _isSuspendedByDialogue) ? "player_interaction_paused" : "fixed_station",
+                    (_isDialogueOpen || _isSuspendedByDialogue) ? "player_interaction_suspended" : "scheduled_routine_transition",
+                    "none",
+                    _isDialogueOpen || _isSuspendedByDialogue);
+            }
+        }
+
+        private void UpdateMorningSignGlance()
+        {
+            float currentZ = _hasSnappedInitialPosition ? transform.position.z : _targetPosition.z;
+            bool shouldGlance =
+                _isCurrentlyPresent &&
+                !_isDialogueOpen &&
+                !_isSuspendedByDialogue &&
+                string.Equals(_presencePhase, "inbound_walk", StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(_movementState, "moving", StringComparison.OrdinalIgnoreCase) &&
+                currentZ >= MorningGlanceStartZ &&
+                currentZ <= MorningGlanceEndZ;
+
+            _isPerformingMorningSignGlance = shouldGlance;
+            if (animationController != null)
+            {
+                animationController.SetAmbientGlanceTarget(shouldGlance ? (Vector3?)BonanzaDeadSignWorldPosition : null);
+            }
+        }
+
+        private void SetPresenceVisible(bool visible)
+        {
+            Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                if (renderers[i] != null) renderers[i].enabled = visible;
+            }
+            if (bodyCollider != null)
+            {
+                bodyCollider.enabled = visible;
+            }
+            if (interactionPoint != null)
+            {
+                interactionPoint.isHiddenUntilAuthoritativeSync = !visible;
+            }
+        }
+
+        private static void SamplePolyline(
+            Vector3[] waypoints,
+            bool reverse,
+            float progress01,
+            out Vector3 position,
+            out Vector3 heading,
+            out Vector3 segmentEnd)
+        {
+            int count = waypoints.Length;
+            float totalLen = 0f;
+            float[] legLens = new float[count - 1];
+            for (int i = 0; i < count - 1; i++)
+            {
+                Vector3 a = reverse ? waypoints[count - 1 - i] : waypoints[i];
+                Vector3 b = reverse ? waypoints[count - 2 - i] : waypoints[i + 1];
+                legLens[i] = Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+                totalLen += legLens[i];
+            }
+
+            float targetMeters = Mathf.Clamp01(progress01) * totalLen;
+            float acc = 0f;
+            for (int i = 0; i < count - 1; i++)
+            {
+                Vector3 a = reverse ? waypoints[count - 1 - i] : waypoints[i];
+                Vector3 b = reverse ? waypoints[count - 2 - i] : waypoints[i + 1];
+                float len = legLens[i];
+                bool isLast = i == count - 2;
+                if (targetMeters <= acc + len || isLast)
+                {
+                    float localT = len > 0.0001f ? Mathf.Clamp01((targetMeters - acc) / len) : 1f;
+                    position = Vector3.Lerp(a, b, localT);
+                    Vector3 delta = b - a;
+                    delta.y = 0f;
+                    heading = delta.sqrMagnitude > 0.0001f ? delta.normalized : Vector3.forward;
+                    segmentEnd = b;
+                    return;
+                }
+                acc += len;
+            }
+
+            position = reverse ? waypoints[0] : waypoints[count - 1];
+            heading = reverse ? Vector3.back : Vector3.right;
+            segmentEnd = position;
+        }
+
+        private static float ResolveGroundedSurfaceY(Vector3 candidatePos)
+        {
+            Vector3 rayOrigin = new Vector3(candidatePos.x, candidatePos.y + 1.15f, candidatePos.z);
+            int hitCount = Physics.RaycastNonAlloc(rayOrigin, Vector3.down, GroundHitBuffer, 3.5f, ~0, QueryTriggerInteraction.Ignore);
+            float bestY = float.MinValue;
+            bool found = false;
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                RaycastHit hit = GroundHitBuffer[i];
+                if (hit.collider == null || hit.collider.isTrigger) continue;
+
+                Transform hitT = hit.collider.transform;
+                if (hitT.GetComponentInParent<BobbleheadCharacter>() != null ||
+                    hitT.GetComponentInParent<InteractionPoint>() != null ||
+                    hitT.GetComponentInParent<FirstPersonPlayer>() != null ||
+                    hit.collider is CharacterController)
+                {
+                    continue;
+                }
+
+                string colName = hit.collider.gameObject.name;
+                if (colName.IndexOf("Roof", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    colName.IndexOf("Canopy", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    colName.IndexOf("Awning", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    colName.IndexOf("Sign", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    continue;
+                }
+
+                float hitY = hit.point.y;
+                if (hitY <= candidatePos.y + 0.90f && hitY >= candidatePos.y - 2.0f && hitY > bestY)
+                {
+                    bestY = hitY;
+                    found = true;
+                }
+            }
+
+            return found ? bestY : candidatePos.y;
+        }
+
+        private static TimeZoneInfo ResolveJuarezTimeZone()
+        {
+            string[] candidates = { "America/Ciudad_Juarez", "Mountain Standard Time", "America/Denver" };
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                try
+                {
+                    return TimeZoneInfo.FindSystemTimeZoneById(candidates[i]);
+                }
+                catch
+                {
+                    // Try next platform timezone identifier
+                }
+            }
+            return null;
+        }
+    }
+}

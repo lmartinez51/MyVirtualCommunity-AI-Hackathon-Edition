@@ -9,7 +9,8 @@ namespace MyVirtualCommunity.Client.World
         BorderConcierge,
         SyntheticWitness,
         Informational,
-        CitizenService
+        CitizenService,
+        PeripheralResident
     }
 
     /// <summary>
@@ -315,6 +316,17 @@ namespace MyVirtualCommunity.Client.World
         public bool IsSuppressedOutsideServiceHours()
         {
             if (isHiddenUntilAuthoritativeSync) return true;
+
+            if (string.Equals(characterId, "el-riman", StringComparison.OrdinalIgnoreCase) ||
+                category == InteractionCategory.PeripheralResident)
+            {
+                return !canInteract ||
+                       string.Equals(activityState, "off_duty", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(activityState, "unavailable", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(interactionAvailability, "off_duty", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(interactionAvailability, "unavailable", StringComparison.OrdinalIgnoreCase);
+            }
+
             if (!string.Equals(characterId, "valeria-optica-attendant", StringComparison.OrdinalIgnoreCase))
             {
                 return false;

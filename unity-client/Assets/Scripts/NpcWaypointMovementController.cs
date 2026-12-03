@@ -294,7 +294,10 @@ namespace MyVirtualCommunity.Client.World
             InteractionPoint[] points = FindObjectsByType<InteractionPoint>(FindObjectsSortMode.None);
             foreach (var pt in points)
             {
-                if (pt == null || string.IsNullOrEmpty(pt.characterId) || pt.category == InteractionCategory.Informational)
+                if (pt == null ||
+                    string.IsNullOrEmpty(pt.characterId) ||
+                    pt.category == InteractionCategory.Informational ||
+                    pt.category == InteractionCategory.PeripheralResident)
                 {
                     continue;
                 }

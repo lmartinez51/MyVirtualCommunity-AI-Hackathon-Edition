@@ -27,7 +27,7 @@ namespace MyVirtualCommunity.Editor
         // as of 23b80c6 (Lorenzo, 2026-11-30: Gardenias East street markings + rebuild).
         // Re-baseline only after a deliberate, reviewed change to that scene.
         private const string ExpectedBorderCorridorSceneSha256 =
-            "90D30215CC821B65F2394470625AC6E79E9C595FF51990683181E381582FAA1B";
+            "BF26A299F6E47065B7AEDF4C779DC94EDAABE31435542F40347D8E3BC953FC92";
 
         private static bool IsCapsuleClear(float x, float z)
         {

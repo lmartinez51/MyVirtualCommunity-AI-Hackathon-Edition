@@ -659,6 +659,15 @@ namespace MyVirtualCommunity.Client.World
         }
 
         public InteractionPoint ActiveModalPoint => activeModalPoint;
+
+        /// <summary>
+        /// Clears the cached InteractionPoint array so dynamically spawned runtime NPCs
+        /// (such as El Riman) are discovered cleanly on the next proximity/radar pass.
+        /// </summary>
+        public void InvalidateCachedInteractionPoints()
+        {
+            cachedInteractionPoints = null;
+        }
         public int GetDialogueMessageCount(string characterId) => dialogueHistories.ContainsKey(characterId) ? dialogueHistories[characterId].Count : 0;
         public DialogueMessage GetLastMessage(string characterId) => (dialogueHistories.ContainsKey(characterId) && dialogueHistories[characterId].Count > 0) ? dialogueHistories[characterId][dialogueHistories[characterId].Count - 1] : null;
         public string RequestErrorMessage => requestErrorMessage;
@@ -1611,6 +1620,16 @@ namespace MyVirtualCommunity.Client.World
                 movementController.SetActivePlayerInteractionNpc(point.characterId ?? "");
             }
 
+            if (string.Equals(point.characterId, ElRimanRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase) ||
+                point.category == InteractionCategory.PeripheralResident)
+            {
+                var rimanCtrl = point.GetComponent<ElRimanPeripheralController>() ?? FindFirstObjectByType<ElRimanPeripheralController>();
+                if (rimanCtrl != null)
+                {
+                    rimanCtrl.NotifyDialogueState(true);
+                }
+            }
+
             RefreshIndividualNpcActivity(point);
             RefreshIndividualNpcInteractionContext(point);
             if (apiClient != null && !string.IsNullOrEmpty(point.characterId))
@@ -1797,6 +1816,15 @@ namespace MyVirtualCommunity.Client.World
                 movementController.SetActivePlayerInteractionNpc("");
             }
 
+            if (string.Equals(closingCharId, ElRimanRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                var rimanCtrl = FindFirstObjectByType<ElRimanPeripheralController>();
+                if (rimanCtrl != null)
+                {
+                    rimanCtrl.NotifyDialogueState(false);
+                }
+            }
+
             EnsureApiClient();
             if (apiClient != null && !string.IsNullOrEmpty(closingCharId))
             {
@@ -1884,6 +1912,11 @@ namespace MyVirtualCommunity.Client.World
                         ? "¡Buen día! Soy la Lic. Patricia Morales, enlace de atención ciudadana municipal. Le asisto como canal de recepción y canalización de reportes sobre cualquier sector de Ciudad Juárez (bacheo, banquetas, limpia y residuos, fugas de agua, alumbrado, semáforos, parques, arbolado y más). Puede formular sus inquietudes o hacer clic en 'Registrar Reporte Ciudadano' para iniciar su trámite (la fotografía es opcional)."
                         : "Good day! I'm Lic. Patricia Morales, municipal citizen service representative. I serve as your intake channel for issues across Ciudad Juárez (potholes, sidewalks, sanitation & waste, water leaks, lighting, signals, parks, urban trees, and more). You can ask questions or click 'Register Citizen Report' to submit your report (photo is optional).";
 
+                case InteractionCategory.PeripheralResident:
+                    return isEs
+                        ? "*Baja con suavidad la mano derecha hacia la empuñadura de su muleta de aluminio y se acomoda los lentes redondos.* \"Buen día... gracias por detenerse un instante y no pasarme de largo como si fuera un conjunto de medida cero. Aquí en la Juárez todos me dicen El Riman.\""
+                        : "*Lowers his right hand smoothly onto his aluminum crutch grip and adjusts his round glasses.* \"Good day... thank you for stopping instead of walking past me like a set of measure zero. Around Avenida Juárez everyone calls me El Riman.\"";
+
                 default:
                     return point.description;
             }
@@ -1914,6 +1947,11 @@ namespace MyVirtualCommunity.Client.World
                     return isEs
                         ? "[Atención] Enlace de Atención Ciudadana · Servicio Municipal Simulado (Demostración)"
                         : "[Service] Citizen Service Representative · Simulated Municipal Demonstration";
+
+                case InteractionCategory.PeripheralResident:
+                    return isEs
+                        ? "[Riman] Habitante IA Periférico · Avenida Benito Juárez (9:00 AM – 8:00 PM)"
+                        : "[Riman] Peripheral AI Resident · Avenida Benito Juárez (9:00 AM – 8:00 PM)";
 
                 default:
                     return isEs ? "[Lugar] Información del Lugar" : "[Landmark] Landmark Information";
@@ -1979,6 +2017,10 @@ namespace MyVirtualCommunity.Client.World
 
                 case InteractionCategory.CitizenService:
                     ExecuteCitizenServiceChat(msg, charKey);
+                    break;
+
+                case InteractionCategory.PeripheralResident:
+                    ExecuteElRimanChat(msg, charKey);
                     break;
 
                 default:
@@ -2185,6 +2227,51 @@ namespace MyVirtualCommunity.Client.World
                         isUser = false,
                         senderName = response.response.witnessName ?? expectedCharKey,
                         avatar = FormatSafeAvatar(response.response.avatar, response.response.witnessName ?? expectedCharKey),
+                        text = response.response.text,
+                        provenanceBadge = badge,
+                        timestamp = DateTime.Now.ToString("HH:mm")
+                    });
+
+                    dialogueScrollPosition.y = float.MaxValue;
+                },
+                error => HandleApiError(error)
+            );
+        }
+
+        private void ExecuteElRimanChat(string message, string expectedCharKey)
+        {
+            var req = new ElRimanChatRequestDto
+            {
+                playerId = AuthoritativePlayerId,
+                message = message,
+                language = currentLanguage
+            };
+
+            apiClient.ChatWithElRiman(req,
+                response =>
+                {
+                    isRequestPending = false;
+                    if (response == null || !response.success || response.response == null)
+                    {
+                        HandleApiError(response?.error?.message ?? "El Riman returned an empty response.");
+                        return;
+                    }
+
+                    if (!dialogueHistories.ContainsKey(expectedCharKey))
+                    {
+                        dialogueHistories[expectedCharKey] = new List<DialogueMessage>();
+                    }
+
+                    string baseBadge = (currentLanguage == "es")
+                        ? "[Riman] Habitante IA Periférico · Avenida Benito Juárez"
+                        : "[Riman] Peripheral AI Resident · Avenida Benito Juárez";
+                    string badge = FormatProviderBadge(response.response.provenance?.provider, baseBadge, currentLanguage);
+
+                    dialogueHistories[expectedCharKey].Add(new DialogueMessage
+                    {
+                        isUser = false,
+                        senderName = response.response.characterName ?? "El Riman",
+                        avatar = FormatSafeAvatar(response.response.avatar, response.response.characterName ?? "El Riman"),
                         text = response.response.text,
                         provenanceBadge = badge,
                         timestamp = DateTime.Now.ToString("HH:mm")
@@ -3844,6 +3931,9 @@ namespace MyVirtualCommunity.Client.World
                     case InteractionCategory.SyntheticWitness:
                         catBadge = isEs ? "[Fila]" : "[Queue]";
                         break;
+                    case InteractionCategory.PeripheralResident:
+                        catBadge = isEs ? "[Calle]" : "[Street]";
+                        break;
                 }
 
                 sortedPoints.Add(new Tuple<float, InteractionPoint, string, string>(dist, pt, dirArrow, catBadge));
@@ -3994,7 +4084,7 @@ namespace MyVirtualCommunity.Client.World
             {
                 foreach (var pt in points)
                 {
-                    if (pt == null || ShouldHideNpcForCurrentElevation(pt)) continue;
+                    if (pt == null || pt.IsSuppressedOutsideServiceHours() || ShouldHideNpcForCurrentElevation(pt)) continue;
                     Vector3 ptPos = pt.transform.position;
                     float nx = Mathf.Clamp01((ptPos.x - minX) / (maxX - minX));
                     float nz = Mathf.Clamp01((ptPos.z - minZ) / (maxZ - minZ));
@@ -4013,6 +4103,9 @@ namespace MyVirtualCommunity.Client.World
                             break;
                         case InteractionCategory.StorefrontAttendant:
                             blipColor = new Color(0.4f, 0.95f, 0.4f, 1f); // Green
+                            break;
+                        case InteractionCategory.PeripheralResident:
+                            blipColor = new Color(0.95f, 0.62f, 0.28f, 1f); // Warm Amber (El Riman)
                             break;
                         default:
                             blipColor = new Color(0.7f, 0.7f, 1f, 1f); // Lavender

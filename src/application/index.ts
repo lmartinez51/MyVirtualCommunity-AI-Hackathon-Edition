@@ -8,3 +8,4 @@ export * from './submit-citizen-report.js';
 export * from './get-citizen-report.js';
 export * from './validate-npc-interaction.js';
 export * from './move-player.js';
+export * from './talk-to-el-riman.js';

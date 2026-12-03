@@ -23,7 +23,8 @@ namespace MyVirtualCommunity.Client.World
         StudentCommuter = 4,
         RetailCommuter = 5,
         LocalArtisan = 6,
-        CitizenRepresentative = 7
+        CitizenRepresentative = 7,
+        CrutchSavant = 8
     }
 
     public enum NpcVisualAwarenessState
@@ -182,10 +183,24 @@ namespace MyVirtualCommunity.Client.World
         private Quaternion _initRightLegRot = Quaternion.identity;
         private Quaternion _initLeftKneeRot = Quaternion.identity;
         private Quaternion _initRightKneeRot = Quaternion.identity;
+        private Quaternion _initLeftHandRot = Quaternion.identity;
+        private Quaternion _initRightHandRot = Quaternion.identity;
+        private Quaternion _initLeftCrutchRot = Quaternion.identity;
+        private Quaternion _initRightCrutchRot = Quaternion.identity;
         private Vector3 _initPelvisPos = Vector3.zero;
         private Quaternion _initPelvisRot = Quaternion.identity;
         private Vector3 _initFallbackChildPos = Vector3.zero;
         private Quaternion _initFallbackChildRot = Quaternion.identity;
+
+        // Crutch Savant ("El Riman") single-leg crutch gait & silent outstretched right-hand state
+        private float _crutchGaitPhase = 0f;
+        private float _silentBeggingBlend = 0f;
+        private bool _isPlayerDialogueOpen = false;
+        private bool _hasAmbientGlanceTarget = false;
+        private Vector3 _ambientGlanceWorldPos = Vector3.zero;
+        private const float SilentBeggingMinRangeMeters = 0.85f;
+        private const float SilentBeggingMaxRangeMeters = 4.75f;
+        private const float MaxAmbientGlancePitchUpDegrees = 22f;
 
         // Cached player head/camera reference for proximity gaze
         private Transform _playerLookTarget;
@@ -220,6 +235,39 @@ namespace MyVirtualCommunity.Client.World
         public bool IsSuspendedByPlayerInteraction => _isSuspendedByPlayerInteraction;
         public string CurrentPassingEncounterPartnerId => _passingEncounterPartnerNpcId;
         public string CurrentPassingEncounterType => _passingEncounterType;
+        public float SilentBeggingBlendWeight => _silentBeggingBlend;
+        public bool IsSilentBeggingHandExtended => _silentBeggingBlend > 0.35f;
+        public bool IsPlayerDialogueOpen => _isPlayerDialogueOpen;
+        public bool HasAmbientGlanceTarget => _hasAmbientGlanceTarget;
+        public Vector3 AmbientGlanceWorldPosition => _ambientGlanceWorldPos;
+
+        /// <summary>
+        /// Explicitly notifies the controller whether the player currently has an active dialogue
+        /// window open with this NPC. For "El Riman", opening dialogue immediately lowers his
+        /// outstretched right hand back to his crutch grip.
+        /// </summary>
+        public void SetPlayerDialogueActive(bool isActive)
+        {
+            _isPlayerDialogueOpen = isActive;
+        }
+
+        /// <summary>
+        /// Sets or clears a subtle ambient world-space glance target (used by El Riman to briefly
+        /// glance upward in passing without interrupting his crutch walk or speaking).
+        /// </summary>
+        public void SetAmbientGlanceTarget(Vector3? worldPosition)
+        {
+            if (worldPosition.HasValue)
+            {
+                _hasAmbientGlanceTarget = true;
+                _ambientGlanceWorldPos = worldPosition.Value;
+            }
+            else
+            {
+                _hasAmbientGlanceTarget = false;
+                _ambientGlanceWorldPos = Vector3.zero;
+            }
+        }
 
         private void Awake()
         {
@@ -668,7 +716,14 @@ namespace MyVirtualCommunity.Client.World
 
             if (_hasArticulatedRig)
             {
-                ApplyArticulatedPresentation(dt);
+                if (animationRole == NpcAnimationRole.CrutchSavant)
+                {
+                    ApplyCrutchSavantPresentation(dt);
+                }
+                else
+                {
+                    ApplyArticulatedPresentation(dt);
+                }
             }
             else
             {
@@ -756,6 +811,10 @@ namespace MyVirtualCommunity.Client.World
                 if (bobbleheadCharacter.RightLegRoot != null) _initRightLegRot = bobbleheadCharacter.RightLegRoot.localRotation;
                 if (bobbleheadCharacter.LeftLowerLeg != null) _initLeftKneeRot = bobbleheadCharacter.LeftLowerLeg.localRotation;
                 if (bobbleheadCharacter.RightLowerLeg != null) _initRightKneeRot = bobbleheadCharacter.RightLowerLeg.localRotation;
+                if (bobbleheadCharacter.LeftHand != null) _initLeftHandRot = bobbleheadCharacter.LeftHand.localRotation;
+                if (bobbleheadCharacter.RightHand != null) _initRightHandRot = bobbleheadCharacter.RightHand.localRotation;
+                if (bobbleheadCharacter.LeftCrutchPivot != null) _initLeftCrutchRot = bobbleheadCharacter.LeftCrutchPivot.localRotation;
+                if (bobbleheadCharacter.RightCrutchPivot != null) _initRightCrutchRot = bobbleheadCharacter.RightCrutchPivot.localRotation;
 
                 if (bobbleheadCharacter.Pelvis != null)
                 {
@@ -1178,32 +1237,59 @@ namespace MyVirtualCommunity.Client.World
                     }
                 }
             }
-            else if (!_hasAuthoritativeAwareness && _hasExplicitPlayerLookOverride)
+            else if (!_hasAuthoritativeAwareness && (_hasExplicitPlayerLookOverride || animationRole == NpcAnimationRole.CrutchSavant))
             {
-                float effectiveRange = ResolveHeadLookRangeMeters();
-                if (effectiveRange > 0.1f && _playerLookTarget != null && referenceBasis != null)
+                if (animationRole == NpcAnimationRole.CrutchSavant &&
+                    _hasAmbientGlanceTarget &&
+                    _isWalkingLatched &&
+                    !_isPlayerDialogueOpen &&
+                    !_isSuspendedByPlayerInteraction &&
+                    referenceBasis != null)
                 {
                     Vector3 eyePos = bobbleheadCharacter.HeadHinge.position;
-                    Vector3 playerHeadPos = _playerLookTarget.position;
-                    if (_playerLookTarget.GetComponent<Camera>() == null)
+                    Vector3 toGlance = _ambientGlanceWorldPos - eyePos;
+                    if (toGlance.sqrMagnitude > 0.16f)
                     {
-                        playerHeadPos += Vector3.up * 1.45f;
-                    }
-
-                    Vector3 toPlayer = playerHeadPos - eyePos;
-                    float distSq = toPlayer.sqrMagnitude;
-                    if (distSq > 0.09f && distSq <= effectiveRange * effectiveRange)
-                    {
-                        Vector3 localDir = referenceBasis.InverseTransformDirection(toPlayer.normalized);
+                        Vector3 localDir = referenceBasis.InverseTransformDirection(toGlance.normalized);
                         float rawYaw = Mathf.Atan2(localDir.x, localDir.z) * Mathf.Rad2Deg;
-
-                        if (Mathf.Abs(rawYaw) <= rearCutoutYawDegrees)
+                        if (Mathf.Abs(rawYaw) <= 88f)
                         {
                             float horizMag = Mathf.Sqrt(localDir.x * localDir.x + localDir.z * localDir.z);
                             float rawPitch = -Mathf.Atan2(localDir.y, Mathf.Max(0.001f, horizMag)) * Mathf.Rad2Deg;
 
                             targetYaw = Mathf.Clamp(rawYaw, -maxHeadYawDegrees, maxHeadYawDegrees);
-                            targetPitch = Mathf.Clamp(rawPitch, -maxHeadPitchUpDegrees, maxHeadPitchDownDegrees);
+                            targetPitch = Mathf.Clamp(rawPitch, -MaxAmbientGlancePitchUpDegrees, maxHeadPitchDownDegrees);
+                        }
+                    }
+                }
+                else
+                {
+                    Transform lookTarget = _hasExplicitPlayerLookOverride ? _playerLookTarget : ResolvePlayerLookTarget();
+                    float effectiveRange = ResolveHeadLookRangeMeters();
+                    if (effectiveRange > 0.1f && lookTarget != null && referenceBasis != null)
+                    {
+                        Vector3 eyePos = bobbleheadCharacter.HeadHinge.position;
+                        Vector3 playerHeadPos = lookTarget.position;
+                        if (lookTarget.GetComponent<Camera>() == null)
+                        {
+                            playerHeadPos += Vector3.up * 1.45f;
+                        }
+
+                        Vector3 toPlayer = playerHeadPos - eyePos;
+                        float distSq = toPlayer.sqrMagnitude;
+                        if (distSq > 0.09f && distSq <= effectiveRange * effectiveRange)
+                        {
+                            Vector3 localDir = referenceBasis.InverseTransformDirection(toPlayer.normalized);
+                            float rawYaw = Mathf.Atan2(localDir.x, localDir.z) * Mathf.Rad2Deg;
+
+                            if (Mathf.Abs(rawYaw) <= rearCutoutYawDegrees)
+                            {
+                                float horizMag = Mathf.Sqrt(localDir.x * localDir.x + localDir.z * localDir.z);
+                                float rawPitch = -Mathf.Atan2(localDir.y, Mathf.Max(0.001f, horizMag)) * Mathf.Rad2Deg;
+
+                                targetYaw = Mathf.Clamp(rawYaw, -maxHeadYawDegrees, maxHeadYawDegrees);
+                                targetPitch = Mathf.Clamp(rawPitch, -maxHeadPitchUpDegrees, maxHeadPitchDownDegrees);
+                            }
                         }
                     }
                 }
@@ -1267,6 +1353,273 @@ namespace MyVirtualCommunity.Client.World
             }
 
             return _playerLookTarget;
+        }
+
+        /// <summary>
+        /// Specialized procedural presentation for "El Riman" (`el-riman`):
+        /// 1. 3-phase single-leg axillary crutch swing-through gait (`CrutchSwingThrough`) synchronized to ~0.73 m/s.
+        /// 2. Wall-leaning resting posture on his right leg + both crutches tucked securely underarms.
+        /// 3. Silent outstretched right-arm &amp; cupped palm-up hand gesture when a passerby walks close
+        ///    (zero speech/text), with the right crutch remaining planted under his right armpit,
+        ///    and smoothly lowering his hand back to the crutch grip the moment conversation starts.
+        /// </summary>
+        private void ApplyCrutchSavantPresentation(float dt)
+        {
+            if (_locomotionBlend > 0.01f)
+            {
+                float gaitSpeed = _reportedVisualSpeed > 0.02f
+                    ? Mathf.Min(_reportedVisualSpeed, 1.8f)
+                    : (_isWalkingLatched ? Mathf.Clamp(_smoothedVisualSpeed, 0f, 1.8f) : 0f);
+                // Calibrated to ~1.18 cycles/sec at 0.73 m/s crutch speed (~0.62m swing-through stride)
+                _crutchGaitPhase += dt * gaitSpeed * 10.2f;
+            }
+
+            // Evaluate whether a passerby is near while stationary at his wall spot and NOT in conversation
+            bool isDialogueActive = _isPlayerDialogueOpen || _isSuspendedByPlayerInteraction ||
+                string.Equals(_autonomousBehaviorState, "player_interaction_paused", StringComparison.OrdinalIgnoreCase);
+
+            bool shouldExtendRightHandSilently = false;
+            if (!_isWalkingLatched &&
+                !string.Equals(_movementState, "moving", StringComparison.OrdinalIgnoreCase) &&
+                !IsRestingOrClosedState() &&
+                !isDialogueActive &&
+                (interactionPoint == null || !interactionPoint.isHiddenUntilAuthoritativeSync))
+            {
+                Transform passerby = _hasExplicitPlayerLookOverride ? _playerLookTarget : ResolvePlayerLookTarget();
+                if (passerby != null)
+                {
+                    Vector3 toPasserby = passerby.position - transform.position;
+                    Vector2 flatDelta = new Vector2(toPasserby.x, toPasserby.z);
+                    float flatDist = flatDelta.magnitude;
+                    float vertDist = Mathf.Abs(toPasserby.y);
+                    Vector3 localPos = transform.InverseTransformPoint(passerby.position);
+                    if (flatDist >= SilentBeggingMinRangeMeters &&
+                        flatDist <= SilentBeggingMaxRangeMeters &&
+                        vertDist <= 2.4f &&
+                        localPos.z >= -0.75f)
+                    {
+                        shouldExtendRightHandSilently = true;
+                    }
+                }
+            }
+
+            float targetBegBlend = shouldExtendRightHandSilently ? 1f : 0f;
+            float begBlendRate = targetBegBlend > _silentBeggingBlend ? 3.2f : 6.0f; // Fast, courteous drop on dialogue start
+            _silentBeggingBlend = Mathf.MoveTowards(_silentBeggingBlend, targetBegBlend, dt * begBlendRate);
+
+            float breath = Mathf.Sin(_breathPhase + _phaseOffsetRad);
+            float slowWeightShift = Mathf.Sin((_breathPhase * 0.30f) + (_phaseOffsetRad * 1.4f));
+            float scanSweep = Mathf.Sin(_ambientScanPhase + _phaseOffsetRad) * 0.65f +
+                              Mathf.Sin((_ambientScanPhase * 0.45f) + (_phaseOffsetRad * 2.1f)) * 0.35f;
+
+            // --- 1. Stationary wall-leaning rest posture on single right leg + planted crutches ---
+            Vector3 idlePelvisOffset = new Vector3(0.012f + slowWeightShift * 0.003f, breath * 0.002f, 0f);
+            Vector3 idlePelvisEuler = new Vector3(0f, slowWeightShift * 0.8f, 1.0f);
+            Vector3 idleTorsoEuler = new Vector3(-1.2f + breath * 0.55f, -slowWeightShift * 0.6f, 0f);
+
+            // Both hands resting comfortably on crutch handgrips (arms abducted slightly outward so crutches clear sleeves cleanly)
+            Vector3 idleArmLEuler = new Vector3(-5.5f + breath * 0.4f, 0f, -11.5f);
+            Vector3 idleArmREuler = new Vector3(-5.5f + breath * 0.4f, 0f, 11.5f);
+            Vector3 idleForearmLEuler = new Vector3(-13.0f, 0f, 5.5f);
+            Vector3 idleForearmREuler = new Vector3(-13.0f, 0f, -5.5f);
+            Vector3 idleHandREuler = Vector3.zero;
+
+            // Crutches remain planted symmetrically on sidewalk under both armpits
+            Vector3 idleCrutchLEuler = new Vector3(0f, 0f, 0f);
+            Vector3 idleCrutchREuler = new Vector3(0f, 0f, 0f);
+
+            // Subtle polite head nod if dialogue just opened (never raises his arm!)
+            Vector3 idleHeadEuler = new Vector3(1.0f + breath * 0.4f, scanSweep * 4.0f, 0f);
+            if (_greetingRemainingSeconds > 0f && isDialogueActive)
+            {
+                float u = 1f - (_greetingRemainingSeconds / GreetingDurationSeconds);
+                float bell = Mathf.Sin(u * Mathf.PI);
+                idleHeadEuler.x += 5.5f * bell;
+            }
+
+            // Apply silent outstretched right-arm & cupped palm-up begging gesture (right crutch stays planted!)
+            if (_silentBeggingBlend > 0.001f)
+            {
+                float microBreath = Mathf.Sin((_breathPhase * 1.1f) + _phaseOffsetRad) * 0.9f;
+                Vector3 begArmR = new Vector3(-62f + microBreath, 5f, 10.5f);
+                Vector3 begForearmR = new Vector3(-24f - microBreath * 0.5f, 0f, -3.0f);
+                Vector3 begHandR = new Vector3(-6f, 0f, 0f); // Palm & cupped fingers naturally face +Y upward!
+
+                idleArmREuler = Vector3.Lerp(idleArmREuler, begArmR, _silentBeggingBlend);
+                idleForearmREuler = Vector3.Lerp(idleForearmREuler, begForearmR, _silentBeggingBlend);
+                idleHandREuler = Vector3.Lerp(idleHandREuler, begHandR, _silentBeggingBlend);
+                idleTorsoEuler.x = Mathf.Lerp(idleTorsoEuler.x, 2.2f + breath * 0.45f, _silentBeggingBlend);
+            }
+
+            // --- 2. 3-Phase Single-Leg Crutch Swing-Through Locomotion (`CrutchSwingThrough`) ---
+            float sinC = Mathf.Sin(_crutchGaitPhase);
+            float cosC = Mathf.Cos(_crutchGaitPhase);
+            float legWave = Mathf.Sin(_crutchGaitPhase - 1.30f); // Single right leg swings through after crutches plant
+
+            // Vault arc: pelvis rises slightly while pushing weight through crutches to swing right leg forward
+            float vaultLift = Mathf.Max(0f, -cosC) * 0.024f;
+            Vector3 walkPelvisOffset = new Vector3(0.010f, vaultLift, 0f);
+            Vector3 walkPelvisEuler = new Vector3(2.0f, legWave * 2.5f, 1.5f);
+            Vector3 walkTorsoEuler = new Vector3(6.5f + cosC * 2.5f, -legWave * 2.0f, 0f);
+
+            // Both crutches & arms plant forward together and push backward together in lockstep
+            float crutchPitch = -sinC * 19.5f;
+            Vector3 walkCrutchLEuler = new Vector3(crutchPitch, 0f, 0f);
+            Vector3 walkCrutchREuler = new Vector3(crutchPitch, 0f, 0f);
+            Vector3 walkArmLEuler = new Vector3(-7.0f + crutchPitch * 0.95f, 0f, -5.0f);
+            Vector3 walkArmREuler = new Vector3(-7.0f + crutchPitch * 0.95f, 0f, 5.0f);
+            Vector3 walkForearmLEuler = new Vector3(-16.0f - Mathf.Max(0f, -sinC) * 8.0f, 0f, 0f);
+            Vector3 walkForearmREuler = new Vector3(-16.0f - Mathf.Max(0f, -sinC) * 8.0f, 0f, 0f);
+            Vector3 walkHeadEuler = new Vector3(2.8f + cosC * 1.2f, 0f, 0f);
+
+            // Single intact Right Leg swings through with knee clearance; Left amputated thigh stump only gently sways
+            float rightHipPitch = (-legWave * 22.0f) * _locomotionBlend;
+            float rightKneeBend = (Mathf.Max(0f, Mathf.Cos(_crutchGaitPhase - 1.30f)) * 28.0f) * _locomotionBlend;
+            float leftStumpPitch = Mathf.Lerp(5.5f, 7.0f - legWave * 5.0f, _locomotionBlend);
+
+            // Blend stationary/begging <-> crutch locomotion
+            Vector3 targetPelvisOffset = Vector3.Lerp(idlePelvisOffset, walkPelvisOffset, _locomotionBlend);
+            Vector3 targetPelvisEuler = Vector3.Lerp(idlePelvisEuler, walkPelvisEuler, _locomotionBlend);
+            Vector3 targetTorsoEuler = Vector3.Lerp(idleTorsoEuler, walkTorsoEuler, _locomotionBlend);
+            Vector3 targetArmLEuler = Vector3.Lerp(idleArmLEuler, walkArmLEuler, _locomotionBlend);
+            Vector3 targetArmREuler = Vector3.Lerp(idleArmREuler, walkArmREuler, _locomotionBlend);
+            Vector3 targetForearmLEuler = Vector3.Lerp(idleForearmLEuler, walkForearmLEuler, _locomotionBlend);
+            Vector3 targetForearmREuler = Vector3.Lerp(idleForearmREuler, walkForearmREuler, _locomotionBlend);
+            Vector3 targetHandREuler = Vector3.Lerp(idleHandREuler, Vector3.zero, _locomotionBlend);
+            Vector3 targetCrutchLEuler = Vector3.Lerp(idleCrutchLEuler, walkCrutchLEuler, _locomotionBlend);
+            Vector3 targetCrutchREuler = Vector3.Lerp(idleCrutchREuler, walkCrutchREuler, _locomotionBlend);
+            Vector3 targetHeadBaseEuler = Vector3.Lerp(idleHeadEuler, walkHeadEuler, _locomotionBlend);
+
+            float idleReturnDamping = Mathf.Clamp01(dt * 10.0f);
+            float limbDamping = (_isWalkingLatched && _locomotionBlend > 0.85f) ? 1.0f : idleReturnDamping;
+
+            if (bobbleheadCharacter.Pelvis != null)
+            {
+                bobbleheadCharacter.Pelvis.localPosition = Vector3.Lerp(
+                    bobbleheadCharacter.Pelvis.localPosition,
+                    _initPelvisPos + targetPelvisOffset,
+                    limbDamping);
+                bobbleheadCharacter.Pelvis.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.Pelvis.localRotation,
+                    _initPelvisRot * Quaternion.Euler(targetPelvisEuler),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.VisualRoot != null && bobbleheadCharacter.VisualRoot != transform)
+            {
+                bobbleheadCharacter.VisualRoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.VisualRoot.localRotation,
+                    _initVisualRootRot * Quaternion.Euler(0f, _currentBodySocialYaw, 0f),
+                    Mathf.Clamp01(dt * bodySocialTurnSpeed * 2.0f));
+            }
+
+            if (bobbleheadCharacter.Torso != null)
+            {
+                bobbleheadCharacter.Torso.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.Torso.localRotation,
+                    _initTorsoRot * Quaternion.Euler(targetTorsoEuler),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.LeftCrutchPivot != null)
+            {
+                bobbleheadCharacter.LeftCrutchPivot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.LeftCrutchPivot.localRotation,
+                    _initLeftCrutchRot * Quaternion.Euler(targetCrutchLEuler),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.RightCrutchPivot != null)
+            {
+                bobbleheadCharacter.RightCrutchPivot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.RightCrutchPivot.localRotation,
+                    _initRightCrutchRot * Quaternion.Euler(targetCrutchREuler),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.LeftArmRoot != null)
+            {
+                bobbleheadCharacter.LeftArmRoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.LeftArmRoot.localRotation,
+                    _initLeftArmRot * Quaternion.Euler(targetArmLEuler),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.RightArmRoot != null)
+            {
+                bobbleheadCharacter.RightArmRoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.RightArmRoot.localRotation,
+                    _initRightArmRot * Quaternion.Euler(targetArmREuler),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.LeftForearm != null)
+            {
+                bobbleheadCharacter.LeftForearm.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.LeftForearm.localRotation,
+                    _initLeftForearmRot * Quaternion.Euler(targetForearmLEuler),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.RightForearm != null)
+            {
+                bobbleheadCharacter.RightForearm.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.RightForearm.localRotation,
+                    _initRightForearmRot * Quaternion.Euler(targetForearmREuler),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.LeftHand != null)
+            {
+                bobbleheadCharacter.LeftHand.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.LeftHand.localRotation,
+                    _initLeftHandRot,
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.RightHand != null)
+            {
+                bobbleheadCharacter.RightHand.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.RightHand.localRotation,
+                    _initRightHandRot * Quaternion.Euler(targetHandREuler),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.LeftLegRoot != null)
+            {
+                bobbleheadCharacter.LeftLegRoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.LeftLegRoot.localRotation,
+                    _initLeftLegRot * Quaternion.Euler(leftStumpPitch, 0f, 0f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.RightLegRoot != null)
+            {
+                bobbleheadCharacter.RightLegRoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.RightLegRoot.localRotation,
+                    _initRightLegRot * Quaternion.Euler(rightHipPitch, 0f, 0f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.RightLowerLeg != null)
+            {
+                bobbleheadCharacter.RightLowerLeg.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.RightLowerLeg.localRotation,
+                    _initRightKneeRot * Quaternion.Euler(rightKneeBend, 0f, 0f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.HeadHinge != null)
+            {
+                float playerLookStrength = Mathf.Clamp01((Mathf.Abs(_currentHeadTrackYaw) + Mathf.Abs(_currentHeadTrackPitch)) / 6f);
+                float finalHeadPitch = Mathf.Lerp(targetHeadBaseEuler.x, _currentHeadTrackPitch, playerLookStrength);
+                float finalHeadYaw = Mathf.Lerp(targetHeadBaseEuler.y, _currentHeadTrackYaw, playerLookStrength);
+
+                bobbleheadCharacter.HeadHinge.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.HeadHinge.localRotation,
+                    _initHeadHingeRot * Quaternion.Euler(finalHeadPitch, finalHeadYaw, targetHeadBaseEuler.z),
+                    idleReturnDamping);
+            }
         }
 
         private void ApplyArticulatedPresentation(float dt)
@@ -1790,6 +2143,8 @@ namespace MyVirtualCommunity.Client.World
                     return NpcAnimationRole.LocalArtisan;
                 case "patricia-citizen-rep":
                     return NpcAnimationRole.CitizenRepresentative;
+                case "el-riman":
+                    return NpcAnimationRole.CrutchSavant;
                 default:
                     return NpcAnimationRole.GenericResident;
             }

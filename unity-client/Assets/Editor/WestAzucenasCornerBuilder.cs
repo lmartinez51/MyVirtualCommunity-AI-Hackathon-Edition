@@ -110,6 +110,18 @@ namespace MyVirtualCommunity.Editor
             Material signOpticaMgrMat = CreateOrGetTexMat("Assets/Settings/West_Sign_OpticaMGR.mat", "Assets/Textures/Environment/T_West_Sign_OpticaMGR.png");
             Material signCambiosBonanzaMat = CreateOrGetTexMat("Assets/Settings/West_Sign_CambiosBonanza.mat", "Assets/Textures/Environment/T_West_Sign_CambiosBonanza.png");
             Material signGrupoBillemexMat = CreateOrGetTexMat("Assets/Settings/West_Sign_GrupoBillemex.mat", "Assets/Textures/Environment/T_West_Sign_GrupoBillemex.png");
+            Material bonanzaWarmClayMat = CreateOrGetMat("Assets/Settings/West_Bonanza_WarmClay.mat", new Color(0.64f, 0.44f, 0.34f), 0.10f, 0.0f);
+            Material bonanzaDeadMetalMat = CreateOrGetMat("Assets/Settings/West_Bonanza_DeadMetal.mat", new Color(0.18f, 0.19f, 0.20f), 0.22f, 0.45f);
+            Material bonanzaDeadCabinetMat = CreateOrGetMat("Assets/Settings/West_Bonanza_DeadCabinet.mat", new Color(0.12f, 0.11f, 0.11f), 0.16f, 0.25f);
+            string bonanzaDeadTexPath = "Assets/Textures/Environment/T_West_Bonanza_DeadExchangeSign.png";
+            EnsureBonanzaDeadSignTextureAsset(bonanzaDeadTexPath);
+            Material bonanzaDeadSignBaseMat = CreateOrGetTexMat("Assets/Settings/West_Bonanza_DeadSignBase.mat", bonanzaDeadTexPath, Color.white);
+            bonanzaDeadSignBaseMat.SetFloat("_Smoothness", 0.34f);
+            bonanzaDeadSignBaseMat.SetFloat("_Metallic", 0.05f);
+            bonanzaDeadSignBaseMat.DisableKeyword("_EMISSION");
+            bonanzaDeadSignBaseMat.SetColor("_EmissionColor", Color.black);
+            bonanzaDeadSignBaseMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            EditorUtility.SetDirty(bonanzaDeadSignBaseMat);
 
             Transform envParent = GameObject.Find("Environment")?.transform;
             GameObject root = new GameObject(RootName);
@@ -135,7 +147,8 @@ namespace MyVirtualCommunity.Editor
 
             // 3. NW Corner 1-Story 6-Shop Commercial Block (Z = -26.80m to -13.55m, symmetric with East corner at -26.80m!)
             BuildNorthWestCornerBuilding(root.transform, creamStuccoMat, weatheredCreamMat, terracottaMat,
-                darkCorniceMat, darkZocaloMat, stoneZocaloMat, beigeAwningMat, awningValanceMat, darkGlassMat,
+                darkCorniceMat, darkZocaloMat, stoneZocaloMat, bonanzaWarmClayMat, bonanzaDeadMetalMat,
+                bonanzaDeadCabinetMat, bonanzaDeadSignBaseMat, beigeAwningMat, awningValanceMat, darkGlassMat,
                 clearGlassMat, aluminumMat, shutterMat, whiteShutterMat, whiteFrameMat, blackFrameMat,
                 interiorDarkMat, pharmacyInteriorMat, counterGreyMat, gasYellowMat, cfeDomeGlassMat,
                 cfeMeterFaceMat, farmalivioWallQuoteMat, opticaMgrLentesMat, liveLedBaseMat,
@@ -181,6 +194,55 @@ namespace MyVirtualCommunity.Editor
                 cam.transform.position = new Vector3(-4.0f, 34.0f, -32.0f);
                 cam.transform.LookAt(new Vector3(-4.0f, 0.0f, -31.8f));
                 RenderToFile(cam, 1600, 900, Path.Combine(outDir, "west_azucenas_topdown.png"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(camGo);
+            }
+        }
+
+        [MenuItem("MyVirtualCommunity/Capture Cambios Bonanza Verification")]
+        public static void CaptureCambiosBonanzaVerification()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid()) return;
+
+            string outDir = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\renders_bonanza";
+            Directory.CreateDirectory(outDir);
+
+            // Ensure Billemex live LED renders crisp digits too during Editor capture
+            var billemexCtrl = GameObject.Find("GrupoBillemex_ExchangeLedSign")?.GetComponent<ExchangeRateLedSignController>();
+            if (billemexCtrl != null)
+            {
+                billemexCtrl.SendMessage("Awake", SendMessageOptions.DontRequireReceiver);
+            }
+
+            var camGo = new GameObject("Temp_CambiosBonanzaVerifyCam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.12f;
+            cam.farClipPlane = 300f;
+            cam.clearFlags = CameraClearFlags.Skybox;
+
+            try
+            {
+                // Shot 1: Reference photograph street angle (Farmalivio -> Cambios Bonanza -> Grupo Billemex -> Chihuas -> Mexico Magico)
+                cam.fieldOfView = 56f;
+                cam.transform.position = new Vector3(-9.15f, 1.65f, -23.75f);
+                cam.transform.LookAt(new Vector3(-11.35f, 2.35f, -17.60f));
+                WarmupCamera(cam);
+                RenderToFile(cam, 1600, 900, Path.Combine(outDir, "bonanza_01_street_photo_angle.png"));
+
+                // Shot 2: Close-up looking up at Cambios Bonanza dead unpowered board ("USD 14.1347") and twin horizontal metal bars
+                cam.fieldOfView = 38f;
+                cam.transform.position = new Vector3(-10.48f, 1.82f, -20.88f);
+                cam.transform.LookAt(new Vector3(-10.70f, 2.34f, -19.32f));
+                RenderToFile(cam, 1600, 900, Path.Combine(outDir, "bonanza_02_dead_sign_closeup_south.png"));
+
+                // Shot 3: Wide front-quarter view showing Farmalivio, Bonanza closed shutter, awning end, dead sign & awning-less Billemex
+                cam.fieldOfView = 52f;
+                cam.transform.position = new Vector3(-7.45f, 1.82f, -20.85f);
+                cam.transform.LookAt(new Vector3(-11.80f, 2.10f, -19.20f));
+                RenderToFile(cam, 1600, 900, Path.Combine(outDir, "bonanza_03_billemex_transition_front.png"));
             }
             finally
             {
@@ -279,6 +341,15 @@ namespace MyVirtualCommunity.Editor
                 GameObject.Find("CFE_Meter_Billemex_2") != null &&
                 GameObject.Find("NWAnnex_Billemex_WhiteSecurityDoor") != null &&
                 GameObject.Find("NWAnnex_Billemex_CashTray") != null);
+
+            var bonanzaDeadSign = GameObject.Find("CambiosBonanza_DeadExchangeSign")?.GetComponent<BonanzaDeadExchangeSignController>();
+            Check("Cambios Bonanza unpowered horizontal exchange board mounted on twin metal bars (ZERO emission, ZERO lights) & Grupo Billemex has no beige awning",
+                bonanzaDeadSign != null &&
+                GameObject.Find("CambiosBonanza_SupportBar_Top") != null &&
+                GameObject.Find("CambiosBonanza_SupportBar_Bottom") != null &&
+                GameObject.Find("NWAnnex_Shop4_Awning") == null &&
+                GameObject.Find("NWAnnex_FarmalivioBonanza_Awning") != null &&
+                bonanzaDeadSign.GetComponentsInChildren<Light>(true).Length == 0);
 
             var billemexLed = GameObject.Find("GrupoBillemex_ExchangeLedSign")?.GetComponent<ExchangeRateLedSignController>();
             Check("Grupo Billemex double-sided simultaneous COMPRA/VENTA LED sign wired to live API with HDR emission & night glow",
@@ -464,6 +535,8 @@ namespace MyVirtualCommunity.Editor
 
         private static void BuildNorthWestCornerBuilding(Transform root, Material creamStuccoMat, Material weatheredCreamMat,
             Material terracottaMat, Material darkCorniceMat, Material darkZocaloMat, Material stoneZocaloMat,
+            Material bonanzaWarmClayMat, Material bonanzaDeadMetalMat, Material bonanzaDeadCabinetMat,
+            Material bonanzaDeadSignBaseMat,
             Material beigeAwningMat, Material awningValanceMat, Material darkGlassMat, Material clearGlassMat,
             Material aluminumMat, Material shutterMat, Material whiteShutterMat, Material whiteFrameMat,
             Material blackFrameMat, Material interiorDarkMat, Material pharmacyInteriorMat, Material counterGreyMat,
@@ -496,17 +569,17 @@ namespace MyVirtualCommunity.Editor
             CreateBox("NWAnnex_UpperParapet_Flat", bldgRoot.transform,
                 new Vector3(-19.00f, 3.67f, -21.575f), new Vector3(14.00f, 0.34f, 10.45f), creamStuccoMat, addCollider: false);
 
-            // Dark grey-brown parapet coping wrapping South & East straight section (Y = 3.85m, aligned with Building A stringcourse!)
+            // Warm terracotta parapet coping wrapping East straight section (Y = 3.86m, faithful to reference photograph!)
             CreateBox("NWAnnex_Cornice_East", bldgRoot.transform,
-                new Vector3(-11.93f, 3.86f, -21.575f), new Vector3(0.22f, 0.14f, 10.50f), darkCorniceMat, addCollider: false);
+                new Vector3(-11.93f, 3.86f, -21.575f), new Vector3(0.22f, 0.16f, 10.50f), terracottaMat, addCollider: false);
 
             // Terracotta / warm-brown parapet cornice along South face facing Calle Azucenas (Z = -26.80m)
             CreateBox("NWAnnex_Cornice_South", bldgRoot.transform,
                 new Vector3(-18.96f, 3.86f, -26.87f), new Vector3(14.16f, 0.18f, 0.22f), terracottaMat, addCollider: false);
 
-            // Subtle horizontal architectural molding band separating signage fascia from awnings along East facade (Y = 2.80m)
+            // Subtle pale architectural relief trim separating upper signage fascia from ground bay (zero dark stripe)
             CreateBox("NWAnnex_East_MoldingBand", bldgRoot.transform,
-                new Vector3(-11.95f, 2.80f, -21.575f), new Vector3(0.10f, 0.07f, 10.46f), darkCorniceMat, addCollider: false);
+                new Vector3(-11.97f, 2.80f, -21.575f), new Vector3(0.05f, 0.045f, 10.46f), weatheredCreamMat, addCollider: false);
 
             // Lower Dark Zocalo along South wall (Z = -26.80m)
             CreateBox("NWAnnex_Zocalo_South", bldgRoot.transform,
@@ -642,9 +715,14 @@ namespace MyVirtualCommunity.Editor
             AssignMat(quoteQuad, farmalivioWallQuoteMat);
             UnityEngine.Object.DestroyImmediate(quoteQuad.GetComponent<Collider>());
 
-            CreateEastWedgeAwning("NWAnnex_Shop2_Awning", bldgRoot.transform,
-                centerZ: -22.55f, wallX: -11.98f, topY: 2.72f, widthZ: 2.74f, projectionX: 1.12f, dropY: 0.52f,
-                beigeAwningMat, awningValanceMat);
+            // Subtle warm terracotta/clay wainscot trim on South edge of Farmalivio's quote wall (matching photo)
+            CreateBox("NWAnnex_Farmalivio_ClayWainscot", bldgRoot.transform,
+                new Vector3(-11.965f, 0.78f, -22.14f), new Vector3(0.04f, 1.16f, 0.18f), bonanzaWarmClayMat, addCollider: false);
+
+            // Continuous flat sloped beige awning spanning Farmalivio + Cambios Bonanza (NO heavy vertical valance, ending cleanly at Z = -19.76m!)
+            CreateEastFlatSlopedAwning("NWAnnex_FarmalivioBonanza_Awning", bldgRoot.transform,
+                centerZ: -21.84f, wallX: -11.98f, topY: 2.74f, widthZ: 4.16f, projectionX: 0.88f, dropY: 0.48f,
+                beigeAwningMat, aluminumMat);
             CreateExtrudedChannelLetterLogo(
                 name: "Sign_Farmalivio_3DLogo",
                 parent: bldgRoot.transform,
@@ -662,29 +740,39 @@ namespace MyVirtualCommunity.Editor
                 nightGlowColor: new Color(0.10f, 0.92f, 0.76f, 1.0f));
 
             // --- SHOP 3 (Z = -21.15..-19.70m, center -20.425m, 1.45m): "Cambios Bonanza" — Permanently Closed White Metal Shutter ---
+            CreateBox("NWAnnex_Bonanza_ShutterBacking", bldgRoot.transform,
+                new Vector3(-12.16f, 1.22f, -20.425f), new Vector3(0.06f, 2.06f, 1.40f), interiorDarkMat, addCollider: false);
             CreateBox("NWAnnex_Bonanza_ClosedWhiteShutter", bldgRoot.transform,
-                new Vector3(-11.98f, 1.22f, -20.425f), new Vector3(0.08f, 2.04f, 1.34f), whiteShutterMat, addCollider: true);
+                new Vector3(-12.06f, 1.22f, -20.425f), new Vector3(0.08f, 2.02f, 1.32f), whiteShutterMat, addCollider: true);
+            CreateBox("NWAnnex_Bonanza_ShutterBottomSill", bldgRoot.transform,
+                new Vector3(-12.01f, 0.235f, -20.425f), new Vector3(0.10f, 0.07f, 1.34f), darkZocaloMat, addCollider: false);
             CreateBox("NWAnnex_Bonanza_ShutterTrackS", bldgRoot.transform,
-                new Vector3(-11.95f, 1.22f, -21.10f), new Vector3(0.08f, 2.08f, 0.06f), aluminumMat, addCollider: false);
+                new Vector3(-11.98f, 1.22f, -21.11f), new Vector3(0.12f, 2.08f, 0.07f), whiteFrameMat, addCollider: false);
             CreateBox("NWAnnex_Bonanza_ShutterTrackN", bldgRoot.transform,
-                new Vector3(-11.95f, 1.22f, -19.75f), new Vector3(0.08f, 2.08f, 0.06f), aluminumMat, addCollider: false);
+                new Vector3(-11.98f, 1.22f, -19.74f), new Vector3(0.12f, 2.08f, 0.07f), whiteFrameMat, addCollider: false);
             CreateBox("NWAnnex_Bonanza_ShutterBox", bldgRoot.transform,
-                new Vector3(-11.95f, 2.32f, -20.425f), new Vector3(0.18f, 0.18f, 1.44f), whiteFrameMat, addCollider: false);
+                new Vector3(-12.00f, 2.31f, -20.425f), new Vector3(0.18f, 0.18f, 1.44f), whiteFrameMat, addCollider: false);
             CreateEastPlaqueSign("Sign_CambiosBonanza", bldgRoot.transform,
-                centerZ: -20.425f, centerY: 3.30f, widthZ: 1.32f, heightY: 0.48f, terracottaMat, signCambiosBonanzaMat);
-            CreateEastWedgeAwning("NWAnnex_Shop3_Awning", bldgRoot.transform,
-                centerZ: -20.425f, wallX: -11.98f, topY: 2.72f, widthZ: 1.40f, projectionX: 1.10f, dropY: 0.50f,
-                beigeAwningMat, awningValanceMat);
+                centerZ: -20.425f, centerY: 3.24f, widthZ: 1.10f, heightY: 0.64f, terracottaMat, signCambiosBonanzaMat);
 
             // --- WIDE DIVIDING PILASTER BETWEEN CAMBIOS BONANZA & GRUPO BILLEMEX (Z = -19.70..-19.05m, 0.65m) ---
             CreateBox("NWAnnex_Pier_Bonanza_Billemex", bldgRoot.transform,
                 new Vector3(-12.56f, 1.29f, -19.375f), new Vector3(1.18f, 2.18f, 0.66f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_Pier_Bonanza_Billemex_Zocalo", bldgRoot.transform,
-                new Vector3(-11.96f, 0.58f, -19.375f), new Vector3(0.14f, 0.80f, 0.68f), stoneZocaloMat, addCollider: false);
-            CreateCfeMeter("CFE_Meter_Billemex_1", bldgRoot.transform, new Vector3(-11.94f, 1.36f, -19.50f), aluminumMat, cfeDomeGlassMat, cfeMeterFaceMat);
-            CreateCfeMeter("CFE_Meter_Billemex_2", bldgRoot.transform, new Vector3(-11.94f, 1.36f, -19.24f), aluminumMat, cfeDomeGlassMat, cfeMeterFaceMat);
+                new Vector3(-11.96f, 0.68f, -19.375f), new Vector3(0.10f, 0.96f, 0.66f), bonanzaWarmClayMat, addCollider: false);
+            CreateCfeMeter("CFE_Meter_Billemex_1", bldgRoot.transform, new Vector3(-11.95f, 1.42f, -19.50f), aluminumMat, cfeDomeGlassMat, cfeMeterFaceMat, 0.72f);
+            CreateCfeMeter("CFE_Meter_Billemex_2", bldgRoot.transform, new Vector3(-11.95f, 1.42f, -19.24f), aluminumMat, cfeDomeGlassMat, cfeMeterFaceMat, 0.72f);
 
-            // --- SHOP 4 (Z = -19.05..-16.65m, center -17.85m, 2.40m): "Grupo Billemex" ---
+            // Permanently UNPOWERED horizontal Cambios Bonanza exchange board mounted on twin weathered metal bars
+            // (hiding the 6-digit combination `141347` as Banxico FIX `USD 14.1347` with ZERO emission & ZERO lights!)
+            CreateBonanzaDeadExchangeSign("CambiosBonanza_DeadExchangeSign", bldgRoot.transform,
+                pos: new Vector3(-10.70f, 2.34f, -19.32f),
+                barMat: bonanzaDeadMetalMat,
+                cabinetMat: bonanzaDeadCabinetMat,
+                bezelMat: blackFrameMat,
+                deadSignBaseMat: bonanzaDeadSignBaseMat);
+
+            // --- SHOP 4 (Z = -19.05..-16.65m, center -17.85m, 2.40m): "Grupo Billemex" (NO beige awning, matching real photo!) ---
             CreateBox("NWAnnex_Billemex_DoorFrameWall", bldgRoot.transform,
                 new Vector3(-12.56f, 1.29f, -18.60f), new Vector3(1.14f, 2.18f, 0.86f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_Billemex_WhiteSecurityDoor", bldgRoot.transform,
@@ -694,11 +782,11 @@ namespace MyVirtualCommunity.Editor
             CreateBox("NWAnnex_Billemex_DoorHandle", bldgRoot.transform,
                 new Vector3(-11.92f, 1.12f, -18.29f), new Vector3(0.04f, 0.16f, 0.04f), darkZocaloMat, addCollider: false);
 
-            // Right side (Z = -18.18..-16.68m, 1.50m): Long reinforced bulletproof glass teller window + cash tray + stone base!
+            // Right side (Z = -18.18..-16.68m, 1.50m): Reinforced bulletproof glass teller window + cash tray + warm clay base wall
             CreateBox("NWAnnex_Billemex_BoothInterior", bldgRoot.transform,
                 new Vector3(-12.88f, 1.52f, -17.43f), new Vector3(0.10f, 1.68f, 1.48f), weatheredCreamMat, addCollider: false);
             CreateBox("NWAnnex_Billemex_BaseStoneWall", bldgRoot.transform,
-                new Vector3(-12.22f, 0.62f, -17.43f), new Vector3(0.56f, 0.88f, 1.52f), stoneZocaloMat, addCollider: true);
+                new Vector3(-12.22f, 0.62f, -17.43f), new Vector3(0.56f, 0.88f, 1.52f), bonanzaWarmClayMat, addCollider: true);
             CreateBox("NWAnnex_Billemex_CashTray", bldgRoot.transform,
                 new Vector3(-11.94f, 1.08f, -17.43f), new Vector3(0.28f, 0.06f, 1.52f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_Billemex_CashSlot", bldgRoot.transform,
@@ -713,20 +801,17 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(-11.97f, 2.24f, -17.43f), new Vector3(0.09f, 0.07f, 1.50f), aluminumMat, addCollider: false);
 
             CreateEastPlaqueSign("Sign_GrupoBillemex", bldgRoot.transform,
-                centerZ: -17.85f, centerY: 3.30f, widthZ: 2.18f, heightY: 0.48f, terracottaMat, signGrupoBillemexMat);
-            CreateEastWedgeAwning("NWAnnex_Shop4_Awning", bldgRoot.transform,
-                centerZ: -17.85f, wallX: -11.98f, topY: 2.74f, widthZ: 2.32f, projectionX: 1.12f, dropY: 0.54f,
-                beigeAwningMat, awningValanceMat);
+                centerZ: -17.95f, centerY: 3.24f, widthZ: 1.98f, heightY: 0.56f, terracottaMat, signGrupoBillemexMat);
 
             CreateDualSimultaneousExchangeLedSign("GrupoBillemex_ExchangeLedSign", bldgRoot.transform,
-                pos: new Vector3(-10.88f, 3.04f, -19.22f), frameMat: aluminumMat, bezelMat: blackFrameMat,
+                pos: new Vector3(-10.76f, 3.12f, -18.92f), frameMat: aluminumMat, bezelMat: blackFrameMat,
                 armMat: whiteFrameMat, liveLedBaseMat: liveLedBaseMat);
 
             // Corner Vertex Pier between Grupo Billemex & La Esquina de Chihuas (Z = -16.65..-16.35m)
             CreateBox("NWAnnex_Pier_4_5", bldgRoot.transform,
                 new Vector3(-12.56f, 1.29f, -16.50f), new Vector3(1.18f, 2.18f, 0.32f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_Pier_4_5_Zocalo", bldgRoot.transform,
-                new Vector3(-11.96f, 0.58f, -16.50f), new Vector3(0.14f, 0.80f, 0.34f), stoneZocaloMat, addCollider: false);
+                new Vector3(-11.96f, 0.68f, -16.50f), new Vector3(0.10f, 0.96f, 0.34f), bonanzaWarmClayMat, addCollider: false);
 
             // =========================================================================
             // UPPER ORIGINAL DIAGONAL PARAPET vs. GROUND-FLOOR ALIGNED FRONTS (Shops 5 & 6)
@@ -1321,6 +1406,44 @@ namespace MyVirtualCommunity.Editor
             UnityEngine.Object.DestroyImmediate(valance.GetComponent<Collider>());
         }
 
+        private static void CreateEastFlatSlopedAwning(string name, Transform parent, float centerZ, float wallX, float topY,
+            float widthZ, float projectionX, float dropY, Material fabricMat, Material railMat)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+
+            float len = Mathf.Sqrt(projectionX * projectionX + dropY * dropY);
+            float slopeDeg = Mathf.Atan2(dropY, projectionX) * Mathf.Rad2Deg;
+
+            // Sleek continuous sloped beige awning with NO bulky hanging valance (faithful to real photograph)
+            var canopy = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            canopy.name = "Canopy";
+            canopy.transform.SetParent(root.transform, false);
+            canopy.transform.position = new Vector3(wallX + projectionX * 0.5f, topY - dropY * 0.5f, centerZ);
+            canopy.transform.rotation = Quaternion.Euler(0f, 0f, -slopeDeg);
+            canopy.transform.localScale = new Vector3(len, 0.045f, widthZ);
+            AssignMat(canopy, fabricMat);
+            UnityEngine.Object.DestroyImmediate(canopy.GetComponent<Collider>());
+
+            // Top wall ledger bar
+            var wallRail = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wallRail.name = "WallLedger";
+            wallRail.transform.SetParent(root.transform, false);
+            wallRail.transform.position = new Vector3(wallX + 0.025f, topY + 0.015f, centerZ);
+            wallRail.transform.localScale = new Vector3(0.05f, 0.045f, widthZ + 0.02f);
+            AssignMat(wallRail, railMat);
+            UnityEngine.Object.DestroyImmediate(wallRail.GetComponent<Collider>());
+
+            // Crisp thin front drip bar (zero heavy valance)
+            var frontBar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            frontBar.name = "FrontTrimBar";
+            frontBar.transform.SetParent(root.transform, false);
+            frontBar.transform.position = new Vector3(wallX + projectionX + 0.006f, topY - dropY - 0.012f, centerZ);
+            frontBar.transform.localScale = new Vector3(0.032f, 0.036f, widthZ + 0.01f);
+            AssignMat(frontBar, railMat);
+            UnityEngine.Object.DestroyImmediate(frontBar.GetComponent<Collider>());
+        }
+
         private static void CreateEastWedgeAwning(string name, Transform parent, float centerZ, float wallX, float topY,
             float widthZ, float projectionX, float dropY, Material fabricMat, Material valanceMat)
         {
@@ -1713,11 +1836,12 @@ namespace MyVirtualCommunity.Editor
             return mat;
         }
 
-        private static void CreateCfeMeter(string name, Transform parent, Vector3 worldPos, Material metalMat, Material glassDomeMat, Material faceMat)
+        private static void CreateCfeMeter(string name, Transform parent, Vector3 worldPos, Material metalMat, Material glassDomeMat, Material faceMat, float uniformScale = 1.0f)
         {
             var root = new GameObject(name);
             root.transform.SetParent(parent, false);
             root.transform.position = worldPos;
+            root.transform.localScale = Vector3.one * uniformScale;
 
             var baseSocket = GameObject.CreatePrimitive(PrimitiveType.Cube);
             baseSocket.name = "CFE_SocketBase";
@@ -1755,6 +1879,99 @@ namespace MyVirtualCommunity.Editor
             UnityEngine.Object.DestroyImmediate(dome.GetComponent<Collider>());
         }
 
+        private static void CreateBonanzaDeadExchangeSign(string name, Transform parent, Vector3 pos,
+            Material barMat, Material cabinetMat, Material bezelMat, Material deadSignBaseMat)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.position = pos;
+
+            void MakePart(string pName, Vector3 lPos, Vector3 lScale, Material mat)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = pName;
+                go.transform.SetParent(root.transform, false);
+                go.transform.localPosition = lPos;
+                go.transform.localScale = lScale;
+                AssignMat(go, mat);
+                UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
+            }
+
+            // Twin weathered dark steel horizontal support bars spanning cleanly from wall (-12.00m) past the outer cabinet edge
+            // Positioned 2mm clear above/below the cabinet housing (ZERO coplanar overlap / ZERO Z-fighting)
+            float wallLocalX = -12.00f - pos.x;
+            float outerLocalX = 0.59f;
+            float barLen = outerLocalX - wallLocalX;
+            float barCenterX = 0.5f * (wallLocalX + outerLocalX);
+            MakePart("CambiosBonanza_WallPlate_Top", new Vector3(wallLocalX + 0.015f, 0.232f, 0f), new Vector3(0.036f, 0.11f, 0.12f), barMat);
+            MakePart("CambiosBonanza_WallPlate_Bottom", new Vector3(wallLocalX + 0.015f, -0.232f, 0f), new Vector3(0.036f, 0.11f, 0.12f), barMat);
+            MakePart("CambiosBonanza_SupportBar_Top", new Vector3(barCenterX, 0.232f, 0f), new Vector3(barLen, 0.038f, 0.042f), barMat);
+            MakePart("CambiosBonanza_SupportBar_Bottom", new Vector3(barCenterX, -0.232f, 0f), new Vector3(barLen, 0.038f, 0.042f), barMat);
+
+            // Small steel vertical tie-straps clamping cabinet ends to top & bottom bars
+            MakePart("CambiosBonanza_ClampStrap_West", new Vector3(-0.56f, 0f, 0f), new Vector3(0.032f, 0.43f, 0.136f), barMat);
+            MakePart("CambiosBonanza_ClampStrap_East", new Vector3(0.56f, 0f, 0f), new Vector3(0.032f, 0.43f, 0.136f), barMat);
+
+            // Wide horizontal weathered matte-black outer cabinet housing (1.16m wide x 0.42m tall x 0.128m thick)
+            MakePart("CambiosBonanza_DeadSign_Housing", Vector3.zero, new Vector3(1.14f, 0.42f, 0.128f), cabinetMat);
+            MakePart("CambiosBonanza_DeadSign_Bezel", Vector3.zero, new Vector3(1.08f, 0.36f, 0.136f), bezelMat);
+
+            // Double-sided unpowered display quads (South -Z & North +Z), 4mm clear of bezel -> ZERO Z-fighting!
+            var southQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            southQuad.name = "CambiosBonanza_DeadSign_Face_South";
+            southQuad.transform.SetParent(root.transform, false);
+            southQuad.transform.localPosition = new Vector3(0f, 0f, -0.072f);
+            southQuad.transform.localRotation = Quaternion.identity;
+            southQuad.transform.localScale = new Vector3(1.04f, 0.33f, 1.0f);
+            AssignMat(southQuad, deadSignBaseMat);
+            UnityEngine.Object.DestroyImmediate(southQuad.GetComponent<Collider>());
+
+            var northQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            northQuad.name = "CambiosBonanza_DeadSign_Face_North";
+            northQuad.transform.SetParent(root.transform, false);
+            northQuad.transform.localPosition = new Vector3(0f, 0f, 0.072f);
+            northQuad.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            northQuad.transform.localScale = new Vector3(1.04f, 0.33f, 1.0f);
+            AssignMat(northQuad, deadSignBaseMat);
+            UnityEngine.Object.DestroyImmediate(northQuad.GetComponent<Collider>());
+
+            // Strictly UNPOWERED controller (ZERO emission, ZERO PointLights!)
+            var ctrl = root.AddComponent<BonanzaDeadExchangeSignController>();
+            ctrl.baseUnlitBoardMaterial = deadSignBaseMat;
+            ctrl.faceRenderers = new Renderer[]
+            {
+                southQuad.GetComponent<Renderer>(),
+                northQuad.GetComponent<Renderer>()
+            };
+        }
+
+        private static void EnsureBonanzaDeadSignTextureAsset(string assetPath)
+        {
+            string fullPath = Path.Combine(Directory.GetParent(Application.dataPath).FullName, assetPath.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+            Texture2D tex = BonanzaDeadExchangeSignController.GenerateBoardTextureAsset(
+                BonanzaDeadExchangeSignController.DefaultFormattedRate, "USD");
+            try
+            {
+                File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(tex);
+            }
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.sRGBTexture = true;
+                importer.mipmapEnabled = true;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.SaveAndReimport();
+            }
+        }
+
         private static void CreateDualSimultaneousExchangeLedSign(string name, Transform parent, Vector3 pos,
             Material frameMat, Material bezelMat, Material armMat, Material liveLedBaseMat)
         {
@@ -1774,10 +1991,14 @@ namespace MyVirtualCommunity.Editor
                 UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
             }
 
-            MakePart("Billemex_WallFlange_Top", new Vector3(-1.11f, 0.27f, 0f), new Vector3(0.045f, 0.14f, 0.14f), frameMat);
-            MakePart("Billemex_WallFlange_Bot", new Vector3(-1.11f, -0.27f, 0f), new Vector3(0.045f, 0.14f, 0.14f), frameMat);
-            MakePart("Billemex_MountArm_Top", new Vector3(-0.78f, 0.27f, 0f), new Vector3(0.68f, 0.05f, 0.05f), armMat);
-            MakePart("Billemex_MountArm_Bot", new Vector3(-0.78f, -0.27f, 0f), new Vector3(0.68f, 0.05f, 0.05f), armMat);
+            float wallLocalX = -12.00f - pos.x;
+            float armEndLocalX = -0.44f;
+            float armLen = armEndLocalX - wallLocalX;
+            float armCenterX = 0.5f * (wallLocalX + armEndLocalX);
+            MakePart("Billemex_WallFlange_Top", new Vector3(wallLocalX + 0.018f, 0.27f, 0f), new Vector3(0.045f, 0.14f, 0.14f), frameMat);
+            MakePart("Billemex_WallFlange_Bot", new Vector3(wallLocalX + 0.018f, -0.27f, 0f), new Vector3(0.045f, 0.14f, 0.14f), frameMat);
+            MakePart("Billemex_MountArm_Top", new Vector3(armCenterX, 0.27f, 0f), new Vector3(armLen, 0.05f, 0.05f), armMat);
+            MakePart("Billemex_MountArm_Bot", new Vector3(armCenterX, -0.27f, 0f), new Vector3(armLen, 0.05f, 0.05f), armMat);
 
             // Silver/white aluminum outer cabinet frame + matte black inner bezel (0.88m wide x 0.76m tall x 0.14m thick)
             MakePart("Billemex_LED_OuterFrame", Vector3.zero, new Vector3(0.88f, 0.76f, 0.13f), frameMat);

@@ -2829,5 +2829,252 @@ namespace MyVirtualCommunity.Character
             return mesh;
         }
 
+        /// <summary>
+        /// Generates an anatomically fitted elliptical winter knit beanie in Head local space.
+        /// Hugs the exact (headRx, headRy, headRz) head ellipsoid with zero mushroom overhang,
+        /// zero floating brim gap (inner tucked lip), clean forehead arch above the eyebrows,
+        /// and gentle rear slouch down over the nape.
+        /// </summary>
+        public static Mesh CreateFittedKnitBeanieMesh(float headRx = 0.3366f, float headRy = 0.34475f, float headRz = 0.31465f)
+        {
+            Mesh mesh = new Mesh { name = "Bobblehead_FittedKnitBeanie_Mesh" };
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+
+            int lonSegments = 56;
+            int ribCount = 22;
+
+            // Latitude profile:
+            // Row 0: inner tucked lip resting directly on head surface (closes underside cleanly)
+            // Rows 1..5: folded ribbed knit cuff (+0.022m thick over head ellipsoid)
+            // Row 6: crease tuck where crown meets top of folded cuff
+            // Rows 7..18: snug ribbed knit crown curving smoothly to apex (+0.036m over skull with subtle back slouch)
+            int totalRings = 19;
+
+            for (int row = 0; row < totalRings; row++)
+            {
+                float vNorm = (float)row / (totalRings - 1);
+
+                for (int lon = 0; lon <= lonSegments; lon++)
+                {
+                    float u = (float)lon / lonSegments;
+                    float phi = u * Mathf.PI * 2f;
+                    float cosPhi = Mathf.Cos(phi);
+                    float sinPhi = Mathf.Sin(phi); // +1 = front (+Z), -1 = back (-Z)
+
+                    // Anatomical brim height around the skull:
+                    // Front forehead = +0.152m (cleanly clears eyebrows at +0.130m),
+                    // Sides above ears = +0.088m, Back nape = +0.022m.
+                    float frontFactor = Mathf.Clamp01(sinPhi);
+                    float backFactor = Mathf.Clamp01(-sinPhi);
+                    float brimY = 0.088f + frontFactor * 0.064f - backFactor * 0.066f;
+                    float cuffTopY = brimY + 0.072f;
+                    float apexY = headRy + 0.038f;
+
+                    // Exact outer ellipsoid cross-section using polar angle so the dome NEVER pinches or exposes scalp
+                    float outerRy = headRy + 0.042f;
+                    float y;
+                    float radialPad;
+                    float ribAmp;
+                    float backSlouchZ = 0f;
+                    float horizScale;
+
+                    if (row == 0)
+                    {
+                        // Inner underside lip tucked right onto the head ellipsoid (prevents dark hollow gaps)
+                        y = brimY + 0.004f;
+                        radialPad = 0.002f;
+                        ribAmp = 0f;
+                        float yNorm0 = Mathf.Clamp(y / headRy, -0.95f, 0.95f);
+                        horizScale = Mathf.Sqrt(Mathf.Max(0.01f, 1f - yNorm0 * yNorm0));
+                    }
+                    else if (row <= 5)
+                    {
+                        float ct = (row - 1) / 4f; // 0..1 along folded knit cuff
+                        y = Mathf.Lerp(brimY, cuffTopY, ct);
+                        float barrel = Mathf.Sin(ct * Mathf.PI) * 0.008f;
+                        radialPad = 0.024f + barrel;
+                        ribAmp = 0.0045f * Mathf.Sin(ct * Mathf.PI * 0.85f + 0.15f);
+                        float yNormC = Mathf.Clamp(y / headRy, -0.95f, 0.95f);
+                        horizScale = Mathf.Sqrt(Mathf.Max(0.01f, 1f - yNormC * yNormC));
+                    }
+                    else if (row == 6)
+                    {
+                        // Folded cuff top crease stepping slightly inward onto crown
+                        y = cuffTopY + 0.004f;
+                        radialPad = 0.018f;
+                        ribAmp = 0.002f;
+                        float yNorm6 = Mathf.Clamp(y / outerRy, -0.95f, 0.95f);
+                        horizScale = Mathf.Sqrt(Mathf.Max(0.01f, 1f - yNorm6 * yNorm6));
+                    }
+                    else
+                    {
+                        // Smooth outer-ellipsoid polar cap from cuffTopY to apex (guaranteed +25..42mm clear of scalp everywhere!)
+                        float startTheta = Mathf.Asin(Mathf.Clamp((cuffTopY + 0.004f) / outerRy, 0.1f, 0.88f));
+                        float dt = (row - 6) / (float)(totalRings - 7); // 0..1
+                        float theta = Mathf.Lerp(startTheta, Mathf.PI * 0.5f, dt);
+                        y = outerRy * Mathf.Sin(theta);
+                        horizScale = (row == totalRings - 1) ? 0f : Mathf.Cos(theta);
+                        radialPad = Mathf.Lerp(0.020f, 0.024f, dt);
+                        ribAmp = 0.0030f * (1f - dt * 0.85f);
+                        backSlouchZ = -Mathf.Sin(dt * Mathf.PI) * 0.016f;
+                    }
+
+                    float ribOffset = Mathf.Cos(phi * ribCount) * ribAmp;
+                    float effRx = (row == totalRings - 1) ? 0f : ((headRx + radialPad + ribOffset) * horizScale);
+                    float effRz = (row == totalRings - 1) ? 0f : ((headRz + radialPad + ribOffset) * horizScale);
+
+                    float x = effRx * cosPhi;
+                    float z = effRz * sinPhi + backSlouchZ;
+
+                    vertices.Add(new Vector3(x, y, z));
+                    uvs.Add(new Vector2(u, vNorm));
+                }
+            }
+
+            int stride = lonSegments + 1;
+            for (int row = 0; row < totalRings - 1; row++)
+            {
+                for (int lon = 0; lon < lonSegments; lon++)
+                {
+                    int a = row * stride + lon;
+                    int b = a + 1;
+                    int c = (row + 1) * stride + lon;
+                    int d = c + 1;
+
+                    // Outward winding (+v x +u)
+                    triangles.Add(a);
+                    triangles.Add(c);
+                    triangles.Add(b);
+
+                    triangles.Add(b);
+                    triangles.Add(c);
+                    triangles.Add(d);
+                }
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Generates a sculpted, volumetric 3D full beard conforming strictly to the Angular head's
+        /// sculpted cheek bulge, mandibular jaw corner, and chin prominence surface equations,
+        /// with feathered tucked edges and rounded chin fullness (zero duct-tape seam).
+        /// </summary>
+        public static Mesh CreateSculptedFullBeardMesh(float headRx = 0.3366f, float headRy = 0.34475f, float headRz = 0.31465f)
+        {
+            Mesh mesh = new Mesh { name = "Bobblehead_SculptedFullBeard_Mesh" };
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+
+            int latRings = 14;
+            int lonSegs = 32;
+
+            for (int lat = 0; lat <= latRings; lat++)
+            {
+                float v = (float)lat / latRings; // 0 = upper cheek/lip contour, 1 = under-chin jaw base
+
+                for (int lon = 0; lon <= lonSegs; lon++)
+                {
+                    float u = (float)lon / lonSegs; // 0 = left sideburn (-X), 0.5 = chin center (+Z), 1 = right sideburn (+X)
+                    float phi = Mathf.Lerp(-0.48f * Mathf.PI, 0.48f * Mathf.PI, u);
+                    float sinPhi = Mathf.Sin(phi);
+                    float cosPhi = Mathf.Cos(phi); // +1 = front (+Z)
+
+                    // Latitude theta on the head mesh (-pi/2 bottom pole to +pi/2 top pole)
+                    // Upper beard rim: high near ears (theta = -0.10), dipping below lower lip in front (theta = -0.50)
+                    float frontMouthDip = Mathf.Pow(Mathf.Max(0f, cosPhi), 1.9f);
+                    float topTheta = Mathf.Lerp(-0.08f, -0.50f, frontMouthDip);
+                    float botTheta = Mathf.Lerp(-0.62f, -1.24f, Mathf.Pow(Mathf.Max(0f, cosPhi), 0.65f));
+                    float theta = Mathf.Lerp(topTheta, botTheta, v);
+
+                    float cosTheta = Mathf.Cos(theta);
+                    float sinTheta = Mathf.Sin(theta);
+
+                    // Exact CreateStylizedHead(Angular) surface relief at (theta, phi)
+                    float cheekBulge = 1.0f;
+                    if (theta < 0.20f && theta > -0.75f)
+                    {
+                        cheekBulge += 0.072f * Mathf.Cos((theta + 0.22f) * Mathf.PI);
+                    }
+                    float cheekFactor = 1.0f + (cheekBulge - 1.0f) * Mathf.Max(0f, cosPhi);
+
+                    float jawCorner = 0f;
+                    if (theta > -0.68f && theta < -0.10f && cosPhi > 0.05f)
+                    {
+                        float latWeight = Mathf.Sin((theta + 0.68f) / 0.58f * Mathf.PI);
+                        float sideWeight = Mathf.Pow(Mathf.Abs(sinPhi), 1.35f) * Mathf.Clamp01(cosPhi * 1.4f);
+                        jawCorner = 0.055f * latWeight * sideWeight;
+                    }
+
+                    float frontalReliefZ = 0f;
+                    if (cosPhi > 0.30f && theta > -0.85f && theta < -0.35f && Mathf.Abs(sinPhi) < 0.38f)
+                    {
+                        float frontMask = Mathf.Clamp01((cosPhi - 0.30f) / 0.70f);
+                        float chinT = (theta + 0.85f) / 0.50f;
+                        float chinLon = Mathf.Cos(Mathf.Abs(sinPhi) / 0.38f * Mathf.PI * 0.5f);
+                        frontalReliefZ += 0.014f * Mathf.Sin(chinT * Mathf.PI) * chinLon * frontMask;
+                    }
+
+                    float hx = headRx * cosTheta * (cheekFactor + jawCorner) * sinPhi;
+                    float hy = headRy * sinTheta;
+                    float hz = headRz * cosTheta * cheekFactor * cosPhi + frontalReliefZ;
+
+                    Vector3 surfacePos = new Vector3(hx, hy, hz);
+                    Vector3 outNorm = new Vector3(hx / (headRx * headRx), hy / (headRy * headRy), hz / (headRz * headRz)).normalized;
+
+                    // Organic beard volume: tucked slightly inside skin at exact edges (v=0/1, u=0/1) for seamless blend,
+                    // swelling to a natural sculpted chin & jaw beard (+11mm sides, +21mm chin center) across the body.
+                    float edgeU = Mathf.Max(0f, Mathf.Sin(u * Mathf.PI));
+                    float edgeV = Mathf.Max(0f, Mathf.Sin(v * Mathf.PI));
+                    float volumeMask = Mathf.Pow(edgeV, 0.50f) * Mathf.Pow(edgeU, 0.38f);
+                    float thickness = Mathf.Lerp(-0.003f, 0.012f + 0.011f * frontMouthDip, volumeMask);
+                    float hairRipple = Mathf.Cos(u * Mathf.PI * 16f) * 0.0016f * volumeMask;
+
+                    Vector3 finalPos = surfacePos + outNorm * (thickness + hairRipple);
+                    // Gentle academic beard gravity drop beneath the chin center
+                    finalPos.y -= frontMouthDip * edgeV * 0.016f;
+
+                    vertices.Add(finalPos);
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            int stride = lonSegs + 1;
+            for (int lat = 0; lat < latRings; lat++)
+            {
+                for (int lon = 0; lon < lonSegs; lon++)
+                {
+                    int a = lat * stride + lon;
+                    int b = a + 1;
+                    int c = (lat + 1) * stride + lon;
+                    int d = c + 1;
+
+                    // Outward +Z winding in Unity left-handed coordinates: (c-a) x (b-a) = (0,-1,0) x (+1,0,0) = (0,0,+1)
+                    triangles.Add(a);
+                    triangles.Add(c);
+                    triangles.Add(b);
+
+                    triangles.Add(b);
+                    triangles.Add(c);
+                    triangles.Add(d);
+                }
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
     }
 }
