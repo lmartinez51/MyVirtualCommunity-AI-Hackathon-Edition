@@ -15,9 +15,9 @@ Prove the commercial core of **My Virtual Community — A Living World Beyond Re
 1. **Main Reality Layer** (Ciudad Juárez–El Paso corridor)
 2. **Underground Storm-Drain Network** (*La Cisterna / El Nudo*, *Sector C-0*, Río Bravo outflow)
 3. **Secret Room Threshold** (Building A South false wall & keypad door)
-4. **Remanencia — Nivel 0: Hotel de las Palomas** (liminal territory undergoing incremental visual transformation from legacy `BackroomsLevel1Scene.unity`, Level-Ω Safe, *El Ojo del Umbral*, and Dimensional Passage)
+4. **Remanencia — Nivel 0: Hotel de las Palomas** (`BackroomsLevel1Scene.unity`, exploring the hotel entity with unknown motivations; legacy Level-Ω safe, *El Ojo del Umbral*, and Lasser portal retired in `07.35` / `07.35A`)
 
-> **Scope Boundary (`PLANNED`):** A playable fourth hidden world *beyond* *El Umbral de Lasser* is **explicitly NOT required** for this initial Unity Fellowship demo slice. Activating *El Umbral de Lasser* serves as the vertical slice climax and completion beat, pointing forward to the full commercial campaign.
+> **Scope Boundary (`PLANNED`):** Hotel permission-to-exit / AI entity dialogue systems remain future work (`PLANNED`, `AUTHOR DECISION REQUIRED`) and are **not** yet implemented. No fourth hidden world beyond *Hotel de las Palomas* exists.
 
 ---
 
@@ -42,11 +42,10 @@ Each beat below explicitly separates **`[EXISTING NOW]` (`CONFIRMED`)** from **`
 - **`[PROPOSED FOR SLICE]`:**
   - Add responsive audio/visual cues (keypad beeps, heavy latch, low hum behind the Threshold Veil) reinforcing the shift from grounded border street into liminal space.
 
-### Beat 4 — Remanencia — Nivel 0: Hotel de las Palomas Exploration *(IP-01 Replaced; Public Identity Transitioned)*
-- **`[EXISTING NOW]`:** `BackroomsLevel1Scene.unity` (`40 m × 24 m` at `Y = -50.0 m`) loads additively as the playable foundation for **Remanencia — Nivel 0** (see [Remanencia — Nivel 0 Creative Design Brief](remanencia/nivel-0/design/REMANENCIA_LEVEL_0_CREATIVE_DESIGN_BRIEF.md)) with flickering fluorescent fixtures, central pillared hall, NE return door, **15 original dispersed artifacts** (the 12 retired IP-01 horror-franchise props replaced with original archival/anomalous artifacts alongside Evidence Board PDN-00, the *Paquimé* mask, and the *Anomalous Astral Compass* — `REPLACED — creator visual review complete; not formal legal clearance`), and 8 Reality-Bridge prop models.
+### Beat 4 — Remanencia — Nivel 0: Hotel de las Palomas Exploration *(07.35 / 07.35A Cleaned)*
+- **`[EXISTING NOW]`:** `BackroomsLevel1Scene.unity` (`40 m × 24 m` at `Y = -50.0 m`) loads additively as **Remanencia — Nivel 0: Hotel de las Palomas** (see [Remanencia — Nivel 0 Creative Design Brief](remanencia/nivel-0/design/REMANENCIA_LEVEL_0_CREATIVE_DESIGN_BRIEF.md)) featuring ground & upper hotel strata, twin elevator core, Room 111-B, the 4 hotel narrative clues, reception service intercom, payphone candidate, protected *El Umbral Fronterizo* newspaper pedestal, `ElRiman_AbandonedLeftShoe`, ecology/microfauna, and neutralized laptop/FM radio/CCTV environmental props. Legacy PDN-00, Level-Ω Safe (`654321`), *El Ojo del Umbral*, *El Umbral de Lasser* portal, sealed notebook, signal monitor, Alexa, border telemetry terminal, and thermal printer were retired in `07.35` / `07.35A`.
 - **`[PROPOSED FOR SLICE]`:**
-  - **Remaining IP Replacement (`IP-03` visual redesign / `IP-05`):** Transform the legacy yellow-wallpaper/mustard-carpet surfaces, lighting, and Manhole #1 transition into the unfinished northern Mexican architecture of *Hotel de las Palomas* (`IP-03`), and replace trademarked consumer/newspaper Reality-Bridge props (`IP-05`) with generic or original diegetic devices.
-  - Wire at least **1–2 Reality-Bridge props** (such as the Juárez telemetry wall monitor or thermal printer) to display deterministic local World Core clock/corridor state offline so the "living world beyond reality" theme pays off diegetically.
+  - Deepen *Hotel de las Palomas* entity atmosphere, diegetic audio, and future permission-to-exit interaction without reviving retired portal/vault mechanics (`AUTHOR DECISION REQUIRED`).
 
 ### Beat 5 — Hotel de las Palomas Interior Investigation & Retired Reality Bridge Legacy (`07.35`)
 - **`[EXISTING NOW]`:** Inside *Remanencia — Nivel 0* (*Hotel de las Palomas*), the player explores the unfinished ground & upper hotel floors, discovers the 4 architectural narrative clues (plan, room register, maintenance log, Cobalt-60 rumor), the *El Umbral Fronterizo* newspaper, the reception service intercom, the payphone candidate, the blocked entry-only door, and ecological/microfauna formations. Former Reality Bridge vault/portal objects (**PDN-00 corkboard**, `654321` **Level-Ω safe**, ***El Ojo del Umbral***, and ***El Umbral de Lasser***) were retired in `07.35`.
@@ -56,10 +55,10 @@ Each beat below explicitly separates **`[EXISTING NOW]` (`CONFIRMED`)** from **`
 ### Beat 6 & Beat 7 — Legacy Safe Relic & Dimensional Portal *(RETIRED IN `07.35`)*
 - **`[RETIRED]`:** The former *El Ojo del Umbral* pickup and *El Umbral de Lasser* portal activation mechanics were removed from active gameplay in `07.35`. Historical save IDs remain readable in schema v1 progression saves.
 
-### Beat 8 — Satisfying Proposed Slice Ending
-- **`[EXISTING NOW]`:** None. Player can only remove the astrolabe or walk back to the NE exit door and return to Av. Juárez with all Backrooms state reset.
+### Beat 8 — Proposed Slice Resolution *(PLANNED)*
+- **`[EXISTING NOW]`:** None. The NE door inside the Hotel is blocked (`entry-only` in `07.13`), and the future hotel permission-to-exit system is not yet implemented.
 - **`[PROPOSED FOR SLICE]`:**
-  - After activating *El Umbral de Lasser*, persist the "Threshold Awakened" state, guide the player back through the NE return door onto Avenida Benito Juárez (optionally showing a subtle environmental shift or closing journal reflection), and present a clean **Vertical Slice Complete** screen summarizing discoveries found, with options to **Continue Exploring** or **Return to Title Screen**.
+  - Once the *Hotel de las Palomas* permission-to-exit sequence is designed and implemented (`PLANNED`), resolve the slice encounter cleanly and present a **Vertical Slice Complete** summary with options to **Continue Exploring** or **Return to Title Screen**.
 
 ---
 
@@ -79,6 +78,6 @@ To deliver *Slice 01* cleanly for evaluation and playtesting:
 The following artistic and narrative choices are intentionally left open for the creator rather than invented here:
 1. **Opening Motivation:** What specific inciting hook greets the player on Avenida Juárez at the start of *Slice 01*?
 2. **Underground Clue Content & Narrative Voice:** Who left the clues in *La Cisterna* and *Sector C-0*, and what exact puzzle yields the Building A South keypad code?
-3. **Mystery Explanation Level:** How much of the underlying lore behind *El Ojo del Umbral* and *El Umbral de Lasser* should be explained in *Slice 01* versus held back as an intriguing mystery?
-4. **Final Slice Revelation:** What exact closing visual beat, journal note, or teaser message concludes *Slice 01* after *El Umbral de Lasser* ignites?
+3. **Hotel Entity & Exit Permission Tone:** How does *Hotel de las Palomas* communicate its unknown motivations and eventual permission-to-exit decision inside *Slice 01*?
+4. **Final Slice Revelation:** What exact closing visual beat, journal note, or teaser message concludes *Slice 01* (`AUTHOR DECISION REQUIRED`)?
 5. **Azucenas Manhole Easter Egg Handling:** Should Manhole #1's silent ceiling drop into Backrooms remain discoverable at any time in *Slice 01*, or unlock after the primary Secret Room sequence?

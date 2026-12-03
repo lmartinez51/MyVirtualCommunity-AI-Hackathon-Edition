@@ -229,7 +229,8 @@ namespace MyVirtualCommunity.Editor
             Assert.IsNotNull(root.transform.Find("Backrooms_Architecture/Backrooms_Floor"));
             Assert.IsNotNull(root.transform.Find("Backrooms_SpawnPoint"));
             Assert.IsNotNull(root.transform.Find("Backrooms_ExitDoor_ToStreet"));
-            Assert.AreEqual(6, realityRoot.childCount, "Protected & neutralized Reality-Bridge props (Alexa & BorderClockTerminal retired in 07.35) must match.");
+            Assert.AreEqual(5, realityRoot.childCount, "Protected & neutralized Reality-Bridge props (5 remaining after 07.35A cleanup) must match.");
+            Assert.IsNull(realityRoot.Find("RealityBridge_ThermalPrinter"), "Thermal printer retired in 07.35A.");
 
             // Retired in 07.35: PDN-00 Corkboard, Level-Omega Vault Safe, Ojo del Umbral, Lasser Portal, Sealed Notebook, Signal Monitor
             Assert.IsNull(artifactsRoot.Find("Artifact_EvidenceCorkboard"), "Evidence Board PDN-00 retired in 07.35.");

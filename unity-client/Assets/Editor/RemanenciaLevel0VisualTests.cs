@@ -91,7 +91,8 @@ namespace MyVirtualCommunity.Editor
             Assert.IsNull(artifacts.Find("SecretRoom_HeavyVaultSafe"), "Level-Omega Safe retired in 07.35.");
             Assert.IsNull(artifacts.Find("Portal_DimensionalMirror_Root"), "Dimensional Passage root retired in 07.35.");
             Assert.IsNull(artifacts.Find("Artifact_EvidenceCorkboard"), "Evidence Board PDN-00 retired in 07.35.");
-            Assert.AreEqual(6, reality.childCount, "Preserved & neutralized Reality-Bridge props (6 remaining after 07.35 retirement) must match.");
+            Assert.IsNull(reality.Find("RealityBridge_ThermalPrinter"), "Thermal printer retired in 07.35A.");
+            Assert.AreEqual(5, reality.childCount, "Preserved & neutralized Reality-Bridge props (5 remaining after 07.35A cleanup) must match.");
 
             // Progression IDs preserved
             Assert.AreEqual("safe:backrooms-level1-omega-vault", ProgressionIds.SafeBackroomsOmegaVault);

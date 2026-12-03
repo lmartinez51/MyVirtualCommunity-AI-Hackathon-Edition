@@ -249,9 +249,9 @@ namespace MyVirtualCommunity.Editor
                 decoyCleanAndVeilToggles
             );
 
-            // 10. Open BackroomsLevel1Scene additively and verify 40m x 24m (960 m²) real-scale Level 0 maze,
-            //     strictly 1 desk + 1 chair, all 8 Reality-Bridge props, all 13 artifacts, far Portal (>= 30m from spawn),
-            //     Exit Door, Safe ('654321'), Astrolabe & Monumental Portal activation!
+            // 10. Open BackroomsLevel1Scene additively and verify 40m x 24m (960 m²) real-scale Hotel Level 0 shell,
+            //     strictly 1 desk + 1 chair, 5 remaining Reality-Bridge props (Alexa, BorderClock, ThermalPrinter retired),
+            //     safe/portal/corkboard/notebook/signal-monitor absent, Exit Door present, and continuous walkability!
             EditorSceneManager.OpenScene(BackroomsLevel1Builder.ScenePath, OpenSceneMode.Additive);
             Physics.SyncTransforms();
 
@@ -262,22 +262,12 @@ namespace MyVirtualCommunity.Editor
             GameObject exitDoorGo = GameObject.Find("Backrooms_ExitDoor_ToStreet");
             GameObject spawnGo = GameObject.Find("Backrooms_SpawnPoint");
             GameObject crtGo = GameObject.Find("Artifact_SignalMonitor_Root");
-            GameObject specimenVitrineGo = GameObject.Find("Artifact_SpecimenVitrine");
-            GameObject atlasGo = GameObject.Find("Artifact_AnomalousGeometryAtlas");
-            GameObject insulatorGo = GameObject.Find("Artifact_FracturedInsulator");
-            GameObject topologyCoreGo = GameObject.Find("Artifact_FoldedTopologyCore");
-            GameObject custodyCaseGo = GameObject.Find("Artifact_SealedCustodyCase");
             GameObject corkboardGo = GameObject.Find("Artifact_EvidenceCorkboard");
             GameObject intercomGo = GameObject.Find("Artifact_ServiceIntercom");
-            GameObject paquimeMaskGo = GameObject.Find("Artifact_PaquimeObsidianMask");
-            GameObject compassGo = GameObject.Find("Artifact_AnomalousCompass");
-            GameObject shiftClockGo = GameObject.Find("Artifact_ShiftClock0307");
             GameObject sealedNotebookGo = GameObject.Find("Artifact_SealedNotebook");
-            GameObject woodAssemblyGo = GameObject.Find("Artifact_ArticulatedWoodAssembly");
-            GameObject archiveCaseGo = GameObject.Find("Artifact_ArchiveCase06");
-            GameObject plottingPlateGo = GameObject.Find("Artifact_CoordinatePlottingPlate");
 
-            // Reality-Bridge props & furniture restraint check (strictly 1 desk + 1 chair!)
+            // Reality-Bridge props & furniture restraint check (strictly 1 desk + 1 chair, 5 retained children!)
+            GameObject realityRootGo = GameObject.Find("Backrooms_RealityBridgeObjects");
             GameObject laptopGo = GameObject.Find("RealityBridge_LaptopWorkstation");
             GameObject fmRadioGo = GameObject.Find("RealityBridge_FmRadioTable");
             GameObject alexaGo = GameObject.Find("RealityBridge_AlexaCornerStand");
@@ -294,43 +284,22 @@ namespace MyVirtualCommunity.Editor
                 if (t.name == "BackroomsProp_OfficeChair") chairCount++;
             }
             bool floorRealScale = brFloorGo != null && brFloorGo.GetComponent<Collider>().bounds.size.x >= 40.0f && brFloorGo.GetComponent<Collider>().bounds.size.z >= 24.0f;
-            float spawnToPortalDist = (spawnGo != null && portalGo != null) ? Vector3.Distance(spawnGo.transform.position, portalGo.transform.position) : 0f;
-            bool portalFarFromSpawn = spawnToPortalDist >= 30.0f;
 
-            SecretRoomDimensionVaultController vaultCtrl = UnityEngine.Object.FindFirstObjectByType<SecretRoomDimensionVaultController>();
-            SecretKeypadDoorController safeDoorCtrl = safeGo != null ? safeGo.GetComponent<SecretKeypadDoorController>() : null;
-            bool safeRejectsOuterCode = safeDoorCtrl != null && !safeDoorCtrl.allowInteriorSafetyBypass && !safeDoorCtrl.TrySubmitCode("581926") && !safeDoorCtrl.IsUnlocked;
-            bool safeAcceptsOwnCode = safeDoorCtrl != null && safeDoorCtrl.TrySubmitCode("654321") && safeDoorCtrl.IsUnlocked && safeDoorCtrl.IsOpen;
-            if (safeDoorCtrl != null)
-            {
-                for (int i = 0; i < 30; i++) safeDoorCtrl.StepDoorForVerification(0.05f);
-            }
-            bool tookAstrolabe = vaultCtrl != null && vaultCtrl.TryTakeAstrolabeFromSafe() && vaultCtrl.HasAstrolabeInInventory;
-            bool activatedPortal = vaultCtrl != null &&
-                                   vaultCtrl.TryToggleAstrolabeInPortalSocket() &&
-                                   vaultCtrl.IsPortalActivated &&
-                                   vaultCtrl.astrolabeInSocketObject != null &&
-                                   vaultCtrl.astrolabeInSocketObject.activeSelf &&
-                                   vaultCtrl.portalActiveVortexGroup != null &&
-                                   vaultCtrl.portalActiveVortexGroup.activeSelf &&
-                                   vaultCtrl.portalChainsGroup != null &&
-                                   !vaultCtrl.portalChainsGroup.activeSelf;
-
-            // Verify continuous grounded walkability across all wings of the 40m x 24m maze!
+            // Verify continuous grounded walkability across all wings of the 40m x 24m Hotel!
             Vector3[] brWalkPts = new Vector3[]
             {
                 new Vector3( 17.8f, BackroomsLevel1Builder.BaseY,  8.8f), // NE Arrival Vestibule
                 new Vector3( 14.0f, BackroomsLevel1Builder.BaseY,  0.5f), // East FM Radio Hall
                 new Vector3(  6.8f, BackroomsLevel1Builder.BaseY, -2.7f), // Lone Laptop Workstation
                 new Vector3( 15.5f, BackroomsLevel1Builder.BaseY, -8.4f), // SE Payphone Corridor
-                new Vector3(  4.0f, BackroomsLevel1Builder.BaseY, -8.5f), // S-Center Evidence Corkboard Alcove
-                new Vector3( -3.5f, BackroomsLevel1Builder.BaseY, -2.2f), // Central Pillared Hall & Alexa
-                new Vector3( -9.5f, BackroomsLevel1Builder.BaseY, -8.4f), // SW Labyrinth (Custody Case & Border Clock)
-                new Vector3(-16.5f, BackroomsLevel1Builder.BaseY, -8.2f), // Far SW Monumental Portal Chamber
-                new Vector3(-14.5f, BackroomsLevel1Builder.BaseY, -1.6f), // West Signal Monitor Niche & CCTV Frame
-                new Vector3(-16.4f, BackroomsLevel1Builder.BaseY,  8.8f), // Far NW Level-Omega Vault Safe
-                new Vector3( -5.2f, BackroomsLevel1Builder.BaseY,  8.5f), // N-Center Specimen Vitrine Room
-                new Vector3(  4.5f, BackroomsLevel1Builder.BaseY,  7.4f)  // N-East Diario de Juárez iPad
+                new Vector3(  4.0f, BackroomsLevel1Builder.BaseY, -8.5f), // S-Center Alcove
+                new Vector3( -3.5f, BackroomsLevel1Builder.BaseY, -2.2f), // Central Pillared Hall
+                new Vector3( -9.5f, BackroomsLevel1Builder.BaseY, -8.4f), // SW Corridor
+                new Vector3(-16.5f, BackroomsLevel1Builder.BaseY, -8.2f), // Far SW Empty Chamber
+                new Vector3(-14.5f, BackroomsLevel1Builder.BaseY, -1.6f), // West CCTV Corridor
+                new Vector3(-16.4f, BackroomsLevel1Builder.BaseY,  8.8f), // Far NW Room
+                new Vector3( -5.2f, BackroomsLevel1Builder.BaseY,  8.5f), // N-Center Corridor
+                new Vector3(  4.5f, BackroomsLevel1Builder.BaseY,  7.4f)  // N-East Corridor
             };
             bool brWalkClear = true;
             foreach (Vector3 pt in brWalkPts)
@@ -344,14 +313,15 @@ namespace MyVirtualCommunity.Editor
             }
 
             Check(
-                $"BackroomsLevel1Scene (40x24m real scale, desks={deskCount}, chairs={chairCount}) verified: 07.35 retired legacy Reality Bridge objects removed cleanly while protected props remain",
+                $"BackroomsLevel1Scene (40x24m real scale, desks={deskCount}, chairs={chairCount}) verified: 07.35A retired legacy Reality Bridge objects (including ThermalPrinter) absent while 5 approved props remain",
                 floorRealScale && deskCount == 1 && chairCount == 1 &&
                 safeGo == null && portalGo == null && socketGo == null &&
                 crtGo == null && corkboardGo == null && sealedNotebookGo == null &&
-                alexaGo == null && borderTermGo == null &&
+                alexaGo == null && borderTermGo == null && printerGo == null &&
+                realityRootGo != null && realityRootGo.transform.childCount == 5 &&
                 exitDoorGo != null && spawnGo != null && intercomGo != null &&
                 laptopGo != null && fmRadioGo != null && umbralGo != null &&
-                payphoneGo != null && cctvFrameGo != null && printerGo != null &&
+                payphoneGo != null && cctvFrameGo != null &&
                 brWalkClear
             );
 
@@ -455,25 +425,12 @@ namespace MyVirtualCommunity.Editor
                 64f,
                 System.IO.Path.Combine(outDir, "backrooms_40x24_diario_ipad_corridor.png"));
 
-            // Shot D: Far SW Portal Chamber (~40m from entrance) with Monumental Dimensional Portal ACTIVATED!
-            GameObject safeGo = GameObject.Find("SecretRoom_HeavyVaultSafe");
-            SecretKeypadDoorController safeCtrl = safeGo != null ? safeGo.GetComponent<SecretKeypadDoorController>() : null;
-            if (safeCtrl != null)
-            {
-                safeCtrl.TrySubmitCode("654321");
-                for (int i = 0; i < 30; i++) safeCtrl.StepDoorForVerification(0.05f);
-            }
-            SecretRoomDimensionVaultController vaultCtrl = UnityEngine.Object.FindFirstObjectByType<SecretRoomDimensionVaultController>();
-            if (vaultCtrl != null)
-            {
-                vaultCtrl.TryTakeAstrolabeFromSafe();
-                vaultCtrl.TryToggleAstrolabeInPortalSocket();
-            }
+            // Shot D: Far SW Chamber (repurposed after 07.35 portal retirement)
             RenderView(
                 new Vector3(-15.10f, yEye, -8.20f),
                 new Vector3(-19.70f, yEye - 0.15f, -8.20f),
                 68f,
-                System.IO.Path.Combine(outDir, "backrooms_40x24_sw_portal_chamber.png"));
+                System.IO.Path.Combine(outDir, "backrooms_40x24_sw_chamber.png"));
 
             Debug.Log("[SecretWedgeVerify] Captured 4 expanded 40x24m Backrooms Level 0 screenshots cleanly.");
             EditorApplication.Exit(0);

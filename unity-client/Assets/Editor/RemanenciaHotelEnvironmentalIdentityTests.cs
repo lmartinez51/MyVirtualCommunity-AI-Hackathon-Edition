@@ -220,7 +220,7 @@ namespace MyVirtualCommunity.Editor
             {
                 var tr = tempTr.AddComponent<SecretBackroomsTransitionController>();
                 Assert.AreEqual(PlayerWorldContext.SurfaceCorridor, tr.CurrentWorldContext);
-                Assert.IsFalse(FirstPersonPlayer.ShouldShowEquippedOjoDelUmbralBadge(tr, null, null, cursorLocked: true));
+                Assert.IsFalse(tr.IsPlayerActivelyInRemanencia);
             }
             finally
             {

@@ -1142,9 +1142,9 @@ namespace MyVirtualCommunity.Editor
                 throw new InvalidOperationException("Expected Backrooms_DispersedArtifacts and Backrooms_RealityBridgeObjects under BackroomsLevel1_Root.");
             }
 
-            // 1. Preserve the 2 non-fixture Light components (SignalMonitor_Glow & Portal_DimensionalRiftLight)
-            //    outside Backrooms_Lights so fixtureLights remains 16 and total scene Light components remains 18,
-            //    with enabled=false so no ghostly cyan/purple glow remains in empty rooms.
+            // 1. Preserve the 2 non-fixture Light components (former SignalMonitor_Glow & Portal_DimensionalRiftLight)
+            //    under Hotel_ReserveLights (outside Backrooms_FluorescentLights) with neutral names, enabled=false,
+            //    intensity=0, shadows=None, so fixtureLights remains 16 and total scene Light components remains 18.
             Transform reserveLights = root.transform.Find("Hotel_ReserveLights");
             if (reserveLights == null)
             {
@@ -1153,12 +1153,20 @@ namespace MyVirtualCommunity.Editor
                 reserveLights = reserveGo.transform;
             }
 
-            void PreserveRetiredLight(Transform sourceParent, string lightObjName)
+            void PreserveRetiredLight(Transform sourceParent, string oldName, string neutralName)
             {
-                if (sourceParent == null) return;
-                Transform lightTf = sourceParent.Find(lightObjName);
+                Transform lightTf = sourceParent != null ? sourceParent.Find(oldName) : null;
+                if (lightTf == null)
+                {
+                    lightTf = reserveLights.Find(oldName) ?? reserveLights.Find(neutralName);
+                }
                 if (lightTf == null) return;
-                lightTf.SetParent(reserveLights, worldPositionStays: true);
+
+                if (lightTf.parent != reserveLights)
+                {
+                    lightTf.SetParent(reserveLights, worldPositionStays: true);
+                }
+                lightTf.gameObject.name = neutralName;
                 Light l = lightTf.GetComponent<Light>();
                 if (l != null)
                 {
@@ -1168,8 +1176,8 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            PreserveRetiredLight(artifactsRoot.Find("Artifact_SignalMonitor_Root"), "SignalMonitor_Glow");
-            PreserveRetiredLight(artifactsRoot.Find("Portal_DimensionalMirror_Root"), "Portal_DimensionalRiftLight");
+            PreserveRetiredLight(artifactsRoot.Find("Artifact_SignalMonitor_Root"), "SignalMonitor_Glow", "Hotel_ReserveLight_01");
+            PreserveRetiredLight(artifactsRoot.Find("Portal_DimensionalMirror_Root"), "Portal_DimensionalRiftLight", "Hotel_ReserveLight_02");
 
             // 2. Retire approved legacy hierarchies under Backrooms_DispersedArtifacts & Backrooms_RealityBridgeObjects
             string[] retiredArtifactRoots =
@@ -1192,7 +1200,8 @@ namespace MyVirtualCommunity.Editor
             string[] retiredRealityBridgeRoots =
             {
                 "RealityBridge_AlexaCornerStand",
-                "RealityBridge_BorderClockTerminal"
+                "RealityBridge_BorderClockTerminal",
+                "RealityBridge_ThermalPrinter"
             };
             foreach (string childName in retiredRealityBridgeRoots)
             {
@@ -7349,6 +7358,19 @@ namespace MyVirtualCommunity.Editor
             Transform radioCab = reality != null ? reality.Find("RealityBridge_FmRadioTable/FmRadio_Cabinet") : null;
             Transform cctvBezel = reality != null ? reality.Find("RealityBridge_CctvPhotoFrame/CctvFrame_Bezel") : null;
 
+            Transform reserveLights = root.transform.Find("Hotel_ReserveLights");
+            Transform resLight1 = reserveLights != null ? reserveLights.Find("Hotel_ReserveLight_01") : null;
+            Transform resLight2 = reserveLights != null ? reserveLights.Find("Hotel_ReserveLight_02") : null;
+            bool hasPrinterDescendant = false;
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(includeInactive: true))
+            {
+                if (t.name.StartsWith("Printer_", StringComparison.Ordinal))
+                {
+                    hasPrinterDescendant = true;
+                    break;
+                }
+            }
+
             bool retiredAbsent =
                 artifacts.Find("Artifact_EvidenceCorkboard") == null &&
                 artifacts.Find("SecretRoom_HeavyVaultSafe") == null &&
@@ -7357,11 +7379,20 @@ namespace MyVirtualCommunity.Editor
                 artifacts.Find("Artifact_SignalMonitor_Root") == null &&
                 reality != null &&
                 reality.Find("RealityBridge_AlexaCornerStand") == null &&
-                reality.Find("RealityBridge_BorderClockTerminal") == null;
+                reality.Find("RealityBridge_BorderClockTerminal") == null &&
+                reality.Find("RealityBridge_ThermalPrinter") == null &&
+                !hasPrinterDescendant;
+
+            bool reserveLightsValid =
+                reserveLights != null &&
+                reserveLights.childCount == 2 &&
+                resLight1 != null && resLight1.TryGetComponent<Light>(out Light rl1) && !rl1.enabled && rl1.intensity == 0f && rl1.shadows == LightShadows.None &&
+                resLight2 != null && resLight2.TryGetComponent<Light>(out Light rl2) && !rl2.enabled && rl2.intensity == 0f && rl2.shadows == LightShadows.None;
 
             bool protectedPresent =
                 artifacts.Find("Artifact_ServiceIntercom") != null &&
                 reality != null &&
+                reality.childCount == 5 &&
                 reality.Find("RealityBridge_UmbralFronterizoPedestal") != null &&
                 reality.Find("RealityBridge_PayphoneTerminal") != null &&
                 shoe != null &&
@@ -7374,7 +7405,8 @@ namespace MyVirtualCommunity.Editor
                 root.transform.Find("Backrooms_ExitDoor_ToStreet") != null &&
                 laptopBase != null && laptopBase.GetComponent<SecretContainmentArtifactDescriptor>() == null &&
                 radioCab != null && radioCab.GetComponent<SecretContainmentArtifactDescriptor>() == null &&
-                cctvBezel != null && cctvBezel.GetComponent<SecretContainmentArtifactDescriptor>() == null;
+                cctvBezel != null && cctvBezel.GetComponent<SecretContainmentArtifactDescriptor>() == null &&
+                reserveLightsValid;
 
             bool ok = hasHotelStructure &&
                       retainedWallCount == 15 &&

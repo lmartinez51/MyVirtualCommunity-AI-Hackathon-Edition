@@ -32,7 +32,7 @@ The game's magic comes from **contrast**: ordinary cultural realism giving way, 
 
 - **Observe the Surface:** Walk Avenida Juárez and the Paso del Norte bridge, converse with distinct residents and commuters, notice schedules and architectural anomalies.
 - **Descend Into the Unknown:** Pry open municipal manholes, switch on your tactical flashlight (`[F]`), navigate vaulted storm drains, uncover environmental clues inside *La Cisterna* and *Sector C-0*, and emerge along the Río Bravo levee beneath the bridge.
-- **Unlock Hidden Thresholds:** Piece together clues across layers to breach concealed doors, navigate the flickering yellow corridors of **Remanencia — Nivel 0**, unlock the Level-Ω containment safe, recover ***El Ojo del Umbral***, and awaken the **Dimensional Passage (*Pasaje dimensional*)**.
+- **Unlock Hidden Thresholds:** Piece together clues across layers to breach the concealed Building A South door (`581926`), enter the **Hotel de las Palomas** (**Remanencia — Nivel 0**), investigate preserved architectural/registry evidence, and confront the unimplemented future threshold of requesting permission to leave *(legacy Reality Bridge safe/astrolabe/portal mechanics retired in `07.35` / `07.35A`)*.
 - **Journey Beyond Reality (`OPTIONAL FUTURE SCOPE — SUBJECT TO CREATOR APPROVAL AND VERTICAL-SLICE VALIDATION`):** The creative vision encompasses a larger network of hidden worlds beyond the Dimensional Passage; however, any additional playable post-passage world is **not** guaranteed for v1.0 and will be evaluated only after *Slice 01* playtesting and creator sign-off.
 
 ---

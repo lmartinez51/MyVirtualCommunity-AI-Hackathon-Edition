@@ -51,6 +51,6 @@ Execute **every gate below** before uploading any playable build to Unity Fellow
 - [ ] Run fresh `.\scripts\build-standalone.ps1 -Force` and `.\scripts\package-release.ps1 -Force` from a clean Git commit on the release branch (`release/fellowship-demo-2026-12`).
 - [ ] Extract the ZIP into a clean directory outside the repo and verify:
   1. Boot to Title Screen → enter Avenida Benito Juárez with stable framerate and zero console crashes.
-  2. Complete full *Slice 01* path: Surface Corridor → Underground Storm Drain → Secret Room Keypad → **Remanencia — Nivel 0** (`BackroomsLevel1Scene.unity`) → Level-Ω Safe → *El Ojo del Umbral* → Dimensional Passage activation → Return to surface / Slice Complete.
+  2. Complete current *Slice 01* exploration path: Surface Corridor → Underground Storm Drain → Secret Room Keypad (`581926`) → **Remanencia — Nivel 0: Hotel de las Palomas** (`BackroomsLevel1Scene.unity`) → inspect preserved narrative evidence and ambient hotel props *(legacy Reality Bridge safe/astrolabe/portal/printer retired in `07.35` / `07.35A`; future hotel-entity exit sequence pending)*.
   3. Clean exit with zero orphaned background processes.
 - [ ] Record final fresh SHA-256 checksum, compressed ZIP size, uncompressed size, and exact Git commit SHA in the submission record.

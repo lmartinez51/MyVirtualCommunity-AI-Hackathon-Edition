@@ -88,7 +88,6 @@ namespace MyVirtualCommunity.Client.World
         private Color keypadStatusColor = new Color(0.95f, 0.30f, 0.30f);
         private float keypadStatusUntilTime = -1f;
         private float keypadModalMeasuredHeight = 528f;
-        private SecretRoomDimensionVaultController cachedDimensionVault = null;
         private SecretContainmentArtifactDescriptor currentAimedArtifact = null;
         private SecretBackroomsTransitionController cachedBackroomsTransition = null;
         private BackroomsExitDoorTrigger currentNearbyBackroomsExit = null;
@@ -125,26 +124,6 @@ namespace MyVirtualCommunity.Client.World
                 cachedBackroomsTransition = FindFirstObjectByType<SecretBackroomsTransitionController>();
             }
             return cachedBackroomsTransition != null && cachedBackroomsTransition.IsPlayerActivelyInRemanencia;
-        }
-
-        /// <summary>
-        /// Authoritative world-scoped presentation gate for the Remanencia relic-held HUD badge
-        /// ("El Ojo del Umbral"). Suppresses Remanencia-specific held-relic presentation whenever
-        /// the player is in the surface world or mid-transition, while preserving persistent
-        /// ownership and Discovery Journal records intact.
-        /// </summary>
-        public static bool ShouldShowEquippedOjoDelUmbralBadge(
-            SecretBackroomsTransitionController transitionController,
-            SecretRoomDimensionVaultController vaultController,
-            PlayerProgressionService progressionService,
-            bool cursorLocked)
-        {
-            if (!cursorLocked) return false;
-            if (transitionController == null || !transitionController.IsPlayerActivelyInRemanencia) return false;
-
-            bool holdingInVault = vaultController != null && vaultController.HasAstrolabeInInventory;
-            bool holdingInProgression = progressionService != null && progressionService.IsHoldingOjoDelUmbral;
-            return holdingInVault || holdingInProgression;
         }
 
         private bool IsInBackroomsOrTransitioning()
@@ -851,11 +830,6 @@ namespace MyVirtualCommunity.Client.World
             confirmNewGameReset = false;
             lastRecordedArtifactId = null;
 
-            SecretRoomDimensionVaultController vault = FindFirstObjectByType<SecretRoomDimensionVaultController>();
-            if (vault != null)
-            {
-                vault.ResetRuntimeStateToDefault();
-            }
             SecretKeypadDoorController[] doors = FindObjectsByType<SecretKeypadDoorController>(FindObjectsSortMode.None);
             for (int i = 0; i < doors.Length; i++)
             {
@@ -990,7 +964,6 @@ namespace MyVirtualCommunity.Client.World
                     {
                         lastKnownInBackrooms = inBackroomsNow;
                         cachedKeypadDoors = null;
-                        cachedDimensionVault = null;
                         currentAimedArtifact = null;
                         currentNearbyBackroomsExit = null;
                         currentNearbyElevatorDoor = null;
@@ -1123,10 +1096,6 @@ namespace MyVirtualCommunity.Client.World
                         else if (!inBackroomsNow && currentNearbyPoint != null)
                         {
                             OpenInteractionModal(currentNearbyPoint);
-                        }
-                        else if (TryHandleSecretVaultKeystoneOrPortalInteraction())
-                        {
-                            // Handled Astrolabe Keystone pickup or Dimensional Portal Socket activation
                         }
                         else if (currentNearbyKeypadDoor != null)
                         {
@@ -1303,14 +1272,10 @@ namespace MyVirtualCommunity.Client.World
                 if (currentNearbyPoint != null) currentNearbyPoint.SetHighlighted(true);
             }
 
-            // Detect nearby 6-digit electronic keypad doors & interior secret-vault artifacts
+            // Detect nearby 6-digit electronic keypad doors & interior artifacts
             if (cachedKeypadDoors == null || cachedKeypadDoors.Length == 0)
             {
                 cachedKeypadDoors = FindObjectsByType<SecretKeypadDoorController>(FindObjectsSortMode.None);
-            }
-            if (cachedDimensionVault == null)
-            {
-                cachedDimensionVault = FindFirstObjectByType<SecretRoomDimensionVaultController>();
             }
 
             // Player can inspect Backrooms/Secret Room artifacts inside those spaces,
@@ -3129,18 +3094,6 @@ namespace MyVirtualCommunity.Client.World
                         else if (currentNearbyKeypadDoor != null && isCursorLocked)
                         {
                             DrawKeypadDoorPrompt(currentNearbyKeypadDoor);
-                        }
-                        PlayerProgressionService activeProgression =
-                            Application.isPlaying && PlayerProgressionService.HasSharedInstance
-                                ? PlayerProgressionService.Shared
-                                : null;
-                        if (ShouldShowEquippedOjoDelUmbralBadge(
-                                cachedBackroomsTransition,
-                                cachedDimensionVault,
-                                activeProgression,
-                                isCursorLocked))
-                        {
-                            DrawEquippedAstrolabeBadgeHUD();
                         }
                         DrawFlashlightStatusBadgeHUD();
                     }
@@ -8684,23 +8637,6 @@ namespace MyVirtualCommunity.Client.World
                     }
                 }
 
-                if (isInsideSecretRoom)
-                {
-                    SecretContainmentArtifactDescriptor art = col.GetComponentInParent<SecretContainmentArtifactDescriptor>();
-                    if (art != null)
-                    {
-                        if (art.artifactId == "artifact:ojo-del-umbral" ||
-                            art.artifactId == "portal:cuenca-octagonal" ||
-                            art.artifactId == "portal:umbral-de-lasser")
-                        {
-                            if (TryHandleSecretVaultKeystoneOrPortalInteraction(art))
-                            {
-                                return true;
-                            }
-                        }
-                    }
-                }
-
                 SecretKeypadDoorController door = col.GetComponentInParent<SecretKeypadDoorController>();
                 if (door != null && door.IsWithinInteractionRange(transform.position))
                 {
@@ -8709,13 +8645,6 @@ namespace MyVirtualCommunity.Client.World
                     return true;
                 }
             }
-            return false;
-        }
-
-        private bool TryHandleSecretVaultKeystoneOrPortalInteraction(SecretContainmentArtifactDescriptor explicitArtifact = null)
-        {
-            // Implementation 07.35: Legacy Level-Omega safe keystone & Lasser dimensional portal
-            // mechanics are retired and must never execute during active gameplay.
             return false;
         }
 
@@ -8876,30 +8805,6 @@ namespace MyVirtualCommunity.Client.World
                 normal = { textColor = showingEntryOnlyFeedback ? new Color(0.86f, 0.84f, 0.78f) : new Color(1f, 0.90f, 0.42f) }
             };
             GUI.Label(new Rect(x, y, w, h), prompt, st);
-        }
-
-        private void DrawEquippedAstrolabeBadgeHUD()
-        {
-            bool isEs = currentLanguage == "es";
-            float w = 360f;
-            float h = 34f;
-            float x = (Screen.width - w) * 0.5f;
-            float y = Screen.height - 172f;
-
-            GUI.Box(new Rect(x, y, w, h), GUIContent.none, GetOpaquePromptStyle());
-            GUIStyle st = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 12,
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = new Color(0.32f, 0.94f, 1.0f) }
-            };
-            GUI.Label(
-                new Rect(x, y, w, h),
-                isEs
-                    ? "۞ Reliquia en mano: El Ojo del Umbral (Astrolabio Dimensional)"
-                    : "۞ Relic in hand: The Eye of the Threshold (Dimensional Astrolabe)",
-                st);
         }
 
         private void InteractWithKeypadDoor(SecretKeypadDoorController door)
