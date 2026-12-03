@@ -14,7 +14,7 @@ Related documents: [Application Brief](APPLICATION_BRIEF.md) · [Game Vision](..
 
 Most mystery games ask you to believe in a secret world inside an invented fantasy town. **My Virtual Community** starts somewhere unmistakably real: **Avenida Benito Juárez** in historic downtown Ciudad Juárez, stretching north onto the **Puente Internacional Paso del Norte** crossing into El Paso, Texas.
 
-At street level, the city breathes with everyday border rhythm — local storefronts opening and closing on real schedules, commuters crossing between two nations, sunlight arcing over the viaduct and the Río Bravo. Yet beneath the asphalt lies an aged storm-drain network leading to a flooded octagonal cistern (*La Cisterna / El Nudo*), and tucked behind an ordinary building chamfer sits a steel keypad door opening onto **Remanencia — Nivel 0**, an impossible `960 m²` liminal space guarding a dormant **Dimensional Passage (*Pasaje dimensional*)**.
+At street level, the city breathes with everyday border rhythm — local storefronts opening and closing on real schedules, commuters crossing between two nations, sunlight arcing over the viaduct and the Río Bravo. Yet beneath the asphalt lies an aged storm-drain network leading to a flooded octagonal cistern (*La Cisterna / El Nudo*), and tucked behind an ordinary building chamfer sits a steel keypad door opening onto **Remanencia — Nivel 0**, an impossible `960 m²` unfinished hotel (**Hotel de las Palomas**) that behaves as an entity with unknown motivations, containing architectural and historical clues.
 
 The game's magic comes from **contrast**: ordinary cultural realism giving way, step by step, to hidden architecture beyond reality.
 
@@ -33,7 +33,7 @@ The game's magic comes from **contrast**: ordinary cultural realism giving way, 
 - **Observe the Surface:** Walk Avenida Juárez and the Paso del Norte bridge, converse with distinct residents and commuters, notice schedules and architectural anomalies.
 - **Descend Into the Unknown:** Pry open municipal manholes, switch on your tactical flashlight (`[F]`), navigate vaulted storm drains, uncover environmental clues inside *La Cisterna* and *Sector C-0*, and emerge along the Río Bravo levee beneath the bridge.
 - **Unlock Hidden Thresholds:** Piece together clues across layers to breach the concealed Building A South door (`581926`), enter the **Hotel de las Palomas** (**Remanencia — Nivel 0**), investigate preserved architectural/registry evidence, and confront the unimplemented future threshold of requesting permission to leave *(legacy Reality Bridge safe/astrolabe/portal mechanics retired in `07.35` / `07.35A`)*.
-- **Journey Beyond Reality (`OPTIONAL FUTURE SCOPE — SUBJECT TO CREATOR APPROVAL AND VERTICAL-SLICE VALIDATION`):** The creative vision encompasses a larger network of hidden worlds beyond the Dimensional Passage; however, any additional playable post-passage world is **not** guaranteed for v1.0 and will be evaluated only after *Slice 01* playtesting and creator sign-off.
+- **Optional Future Remanencia Territory (`OPTIONAL FUTURE SCOPE — SUBJECT TO CREATOR APPROVAL AND VERTICAL-SLICE VALIDATION`):** Any additional playable Remanencia territory beyond **Hotel de las Palomas** is undefined, is **not** guaranteed for v1.0, and will be evaluated only after *Slice 01* playtesting and explicit creator sign-off.
 
 ---
 
@@ -52,4 +52,4 @@ The game's magic comes from **contrast**: ordinary cultural realism giving way, 
 - **Commercial Release Strategy (`AUTHOR DECISION REQUIRED`):**
   - **Primary Storefront:** Windows PC (e.g., Steam — `TBD`).
   - **Pricing Tier & Positioning:** Mid-sized indie premium single-player adventure (`TBD`).
-  - **Post-Launch Expansion Path:** Modular additive-scene architecture naturally supports optional future neighborhood districts and candidate hidden worlds beyond the Dimensional Passage if approved after v1.0 or post-slice validation.
+  - **Post-Launch Expansion Path:** Modular additive-scene architecture naturally supports optional future neighborhood districts and optional future Remanencia territory if approved after v1.0 or post-slice validation.

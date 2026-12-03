@@ -38,7 +38,7 @@ These presences are not simple replicas. They can become independent, distorted,
 
 **Mandatory Terminology Prohibitions:**
 - Do **not** use `"Backrooms"` as the new public-facing identity.
-- Do **not** use `"El Umbral de Lasser"` as the name of this universe (it remains the name of the specific dimensional portal artifact/threshold).
+- Do **not** use `"El Umbral de Lasser"` as the name of this universe (it was a legacy prototype portal name that was subsequently retired in `07.35` / `07.35A`).
 - Do **not** invent additional names for major areas without creator approval.
 - Do **not** adopt any Indigenous term or cultural concept as the name of Remanencia without dedicated research and explicit creator approval.
 
@@ -191,7 +191,7 @@ Environmental clues should convey that the hotel had an original purpose and an 
 
 ### 12. Incremental Preservation of Existing Unity Work
 
-The existing `unity-client/Assets/Scenes/BackroomsLevel1Scene.unity` contains working exploration geometry, 15 original/preserved artifacts, puzzle mechanics (Evidence Board PDN-00, Level-Ω Safe `654321`, *El Ojo del Umbral*, *El Umbral de Lasser*), and local progression hooks.
+*(Historical baseline — superseded by `07.35` / `07.35A`)* In the initial prototype baseline, `unity-client/Assets/Scenes/BackroomsLevel1Scene.unity` contained working exploration geometry, 15 original/preserved artifacts, legacy puzzle mechanics (Evidence Board PDN-00, Level-Ω Safe `654321`, *El Ojo del Umbral*, *El Umbral de Lasser*), and local progression hooks. Those legacy vault/portal mechanics and the thermal teletype printer were subsequently retired in `07.35` / `07.35A` as the scene pivoted toward **Hotel de las Palomas** as an entity with unknown motivations.
 
 - Transform and repurpose this work **incrementally** rather than discarding it or rebuilding the scene solely to change its name.
 - Audit and classify every existing element (`KEEP`, `ADAPT`, `REPLACE`, `REMOVE`, `UNKNOWN / NEEDS REFERENCE`) before executing scene modifications.

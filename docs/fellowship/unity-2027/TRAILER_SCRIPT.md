@@ -12,7 +12,7 @@ Related documents: [Application Brief](APPLICATION_BRIEF.md) · [Pitch](PITCH.md
 
 ## 1. Visual & Editorial Guardrails
 
-- **Feature prominently:** First-person atmosphere, authentic Ciudad Juárez–El Paso urban geometry, Paso del Norte bridge viaduct & Río Bravo, day-to-night lighting contrast, handheld flashlight exploration in the vaulted storm drains (*La Cisterna / El Nudo*, Abasolo siphon, Río Bravo outflow), the Building A South keypad doorway, additive entry into **Remanencia — Nivel 0**, and awakening the Dimensional Passage (*Pasaje dimensional*).
+- **Feature prominently:** First-person atmosphere, authentic Ciudad Juárez–El Paso urban geometry, Paso del Norte bridge viaduct & Río Bravo, day-to-night lighting contrast, handheld flashlight exploration in the vaulted storm drains (*La Cisterna / El Nudo*, Abasolo siphon, Río Bravo outflow), the Building A South keypad doorway (`581926`), additive entry into **Remanencia — Nivel 0: Hotel de las Palomas**, the four hotel narrative clues, reception intercom, payphone, Room 111-B, the blocked entry-only door, and ecological/environmental details. *(Do **not** depict an implemented hotel AI conversation, telephone sequence, permission decision, retired portal, or return-to-street sequence.)*
 - **Exclude strictly until cleared/replaced:**
   - All horror franchise references in `BackroomsLevel1Scene.unity` (`IP-01`: Annabelle, Babadook, Saw/Billy, Chucky, Ring, Talk to Me, Black Phone, Dybbuk, Evil Dead, Lament Configuration, Ouija, 03:07 Conjuring clock).
   - `"SS GEORGIE"` origami boat texture in `UndergroundSewerBuilder.cs` (`IP-02`).

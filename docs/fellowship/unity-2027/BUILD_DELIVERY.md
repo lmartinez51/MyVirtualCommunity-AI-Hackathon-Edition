@@ -44,7 +44,7 @@ Execute **every gate below** before uploading any playable build to Unity Fellow
 ### Gate C — Self-Contained Offline Evaluation Experience
 - [ ] Verify the demo runs **100% offline** with airplane mode enabled (no Meta API keys, no CBP/Open-Meteo/YouTube network calls required).
 - [ ] Confirm evaluator launch flow requires zero manual terminal troubleshooting (either fully embedded Unity C# offline simulation or a single self-contained launcher executable tested on a clean Windows 10/11 machine without Unity Editor or Node.js pre-installed).
-- [ ] Include a concise 1-page `EVALUATOR_README.txt` inside the ZIP with system requirements, controls (`WASD`, `Shift`, `Space`, `E`, `F`, `M`, `Esc`), and known demo scope boundaries (including honest disclosure that the Dimensional Passage (*Pasaje dimensional*) concludes *Slice 01*).
+- [ ] Include a concise 1-page `EVALUATOR_README.txt` inside the ZIP with system requirements, controls (`WASD`, `Shift`, `Space`, `E`, `F`, `M`, `Esc`), and known demo scope boundaries (honestly stating that Building A South `581926` and entry into **Remanencia — Nivel 0: Hotel de las Palomas** are part of the current prototype, that Remanencia is an explorable unfinished hotel environment, that the former Level-Ω safe, *El Ojo del Umbral*, *Lasser* portal, and Thermal Teletype Printer are retired, and that the hotel AI/entity, service intercom conversation, telephone sequence, and exit-permission system are not yet implemented).
 
 ### Gate D — Clean-Machine Smoke Test & Artifact Integrity
 - [ ] Run backend verification (`npm run build`, `npm test`) if backend runtime is still included.
