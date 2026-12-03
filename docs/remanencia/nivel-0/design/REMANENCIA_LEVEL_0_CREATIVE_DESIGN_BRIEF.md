@@ -5,7 +5,7 @@
 **First Explorable Territory:** **Nivel 0 — Hotel de las Palomas**  
 **Document Status:** Approved Creative Direction & Foundation Brief *(creative and narrative foundation only — no Unity scene, code, or progression changes are executed by this document)*
 
-Related active documents: [README](../README.md) · [Game Vision](GAME_VISION.md) · [Core Game Loop](CORE_GAME_LOOP.md) · [World Atlas](WORLD_ATLAS.md) · [Vertical Slice](VERTICAL_SLICE.md) · [IP & Asset Provenance](IP_AND_ASSET_PROVENANCE.md)
+Related active documents: [README](../README_REMANENCIA_NIVEL_0_BASE.md) · [Game Vision](../../../GAME_VISION.md) · [Core Game Loop](../../../CORE_GAME_LOOP.md) · [World Atlas](../../../WORLD_ATLAS.md) · [Vertical Slice](../../../VERTICAL_SLICE.md) · [IP & Asset Provenance](../../../IP_AND_ASSET_PROVENANCE.md)
 
 ---
 

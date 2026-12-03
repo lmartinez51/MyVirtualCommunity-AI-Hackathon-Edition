@@ -6,6 +6,13 @@
 **Baseline Audited:** Branch `product/unity-fellowship-2027`, HEAD `a5091a1239029403cc66e86ec88f9fd8de9027d7` (Implementation 07.13 synchronized; 07.13.1 forensic builder restoration verified)  
 **Document Status:** **IMPLEMENTATION 07.14 — ARCHITECTURAL FORENSIC INVESTIGATION & EXPANSION DESIGN (DESIGN-ONLY; NO NEW GEOMETRY, ELEVATORS, STAIRWELLS, OR FLOORS IMPLEMENTED)**
 
+> **Historical Status Notice (Post-`07.35` / `07.35A`):**  
+> - This document is an architectural and design record from an earlier Remanencia planning phase (`07.14`).  
+> - Its verified spatial measurements and as-built architectural observations may still be useful as historical technical references.  
+> - Its proposals involving the **Level-Ω safe**, ***El Umbral de Lasser* portal**, or transitions through Lasser are **superseded by Implementations `07.35` and `07.35A`**, which retired those legacy mechanics.  
+> - Current upper hotel strata and passenger elevator implementations must be understood from their corresponding current as-built records, not inferred from proposals in this older document.  
+> - Any future territory beyond **Hotel de las Palomas** remains undefined and requires explicit creator approval.
+
 > **Mandatory Status Labels:**  
 > Every claim, architectural element, and system in this document is explicitly tagged as one of:
 > - **`VERIFIED CURRENT IMPLEMENTATION`** — Existing geometry, `fileID`s, scripts, tests, or rules verified directly in the repository at `a5091a1`.

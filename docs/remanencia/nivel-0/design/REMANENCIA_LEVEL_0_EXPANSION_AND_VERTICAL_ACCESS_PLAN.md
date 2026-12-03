@@ -6,6 +6,13 @@
 **Target Scene:** `unity-client/Assets/Scenes/BackroomsLevel1Scene.unity`  
 **Document Status:** **PROPOSED DESIGN & ARCHITECTURAL PLAN — NOT IMPLEMENTED**
 
+> **Historical Status Notice (Post-`07.35` / `07.35A`):**  
+> - This is a **historical architectural proposal**, not a current implementation specification.  
+> - Several assumptions in this original document have been superseded by subsequent implementations and creator decisions.  
+> - The current scene has progressed beyond the original single-story `40 m × 24 m` baseline and includes upper hotel architecture and the passenger elevator implemented in later increments.  
+> - The original **Level-Ω vault**, ***El Ojo del Umbral***, ***El Umbral de Lasser* portal**, and associated puzzle/escape proposals were **retired in Implementations `07.35` and `07.35A`**.  
+> - This document may still be consulted for historical spatial reasoning, rejected options, and the evolution of the original design; future modifications must follow current foundation documents and verified as-built records.
+
 > **Implementation Boundary Notice:** Every horizontal expansion module, pursuit/escape route, hiding architecture, and elevator mechanic described in Sections 2–12 of this document is **PROPOSED ONLY** and is **NOT implemented** in the current Unity scene or codebase. No horizontal expansion, additional hotel floors, functioning elevators, vertical shaft access, enemies, stealth systems, or biological/radiation gameplay exist in this increment.
 
 > **Factual & Historical Boundary:** All proposed dimensions and room layouts below are **game-design estimates** derived from the existing Unity scene scale (`40 m × 24 m`). They do **not** claim to reproduce the exact dimensions, floor plan, or present-day physical state of the real-world Hotel de las Palomas in Ciudad Juárez.

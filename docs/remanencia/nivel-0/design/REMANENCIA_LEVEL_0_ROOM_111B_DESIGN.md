@@ -7,6 +7,11 @@
 **Baseline Audited:** 07.10 (`2c7ad5a`) → 07.11 (`4cb412b`) → 07.12 (`0c109e6`) → **07.13 Baseline:** Branch `product/unity-fellowship-2027`, HEAD `0c109e61c624f9067449081c4d7883fc55ca29b5`
 **Document Status:** **UPDATED FOR IMPLEMENTATION 07.13 — ENTRY-ONLY ENTRANCE ACTIVATED ("CHECK-IN WITHOUT CONVENTIONAL CHECK-OUT") WITH THRESHOLD OF TRUST AS ONLY AUTHORIZED IN-WORLD EXIT**
 
+> **Historical & Current Status Notice (Post-`07.35` / `07.35A`):**  
+> - **Still Useful / Current Technical Reference:** Room 111-B architecture and interior, the blocked entry-only hotel door (`Backrooms_ExitDoor_ToStreet`), Threshold of Trust architecture and its implementation history, and relevant existing measurements and verified construction details remain valid technical references.  
+> - **Superseded Historical Proposals:** Any proposal in this document that treats ***El Umbral de Lasser*** as a separate future dimensional progression system, any reference to the **Level-Ω safe** or ***El Ojo del Umbral*** as a required exit dependency, and any old return-to-street proposal that conflicts with the current **Hotel de las Palomas** entity permission-to-exit direction are **superseded**.  
+> - Implementations `07.35` / `07.35A` retired the legacy portal and vault mechanics; the future hotel-controlled permission-to-exit experience remains governed by the current Remanencia foundation documents.
+
 > **Strict Implementation Boundary & Status Labels:**
 > Every section and requirement in this document is explicitly tagged as one of:
 > - **`VERIFIED CURRENT IMPLEMENTATION`** — Existing pre-07.13 architecture, Room 111-B interior, Threshold of Trust, observation glass, evidence, ecology, or surface-world assets verified directly in the repository.
