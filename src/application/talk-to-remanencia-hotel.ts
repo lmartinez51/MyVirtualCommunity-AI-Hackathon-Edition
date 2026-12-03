@@ -26,10 +26,13 @@ export interface TalkToRemanenciaHotelOptions {
   readonly metaModel?: MetaModelPort;
   readonly maxHistoryTurns?: number;
   readonly maxTrackedConversations?: number;
+  readonly maxCompletedTurnIdsPerConversation?: number;
+  readonly completedTurnIdTtlMs?: number;
+  readonly nowFn?: () => number;
 }
 
 interface HotelSessionState {
-  readonly completedTurnIds: Set<string>;
+  readonly completedTurnTimestamps: Map<string, number>;
   readonly inFlightTurnIds: Set<string>;
   readonly history: RemanenciaHotelConversationTurn[];
 }
@@ -37,15 +40,21 @@ interface HotelSessionState {
 /**
  * Orchestrates provider-neutral conversations for Remanencia — Nivel 0 ("Hotel de las Palomas").
  *
- * Authority & Isolation Invariants:
+ * Authority, Retention & Isolation Invariants:
  * - Zero dependency on WorldCorePort, DEFAULT_PLAYER_ID, El Riman, Unity, or /api/secret-vault/*.
- * - Conversation history is ephemeral, session-scoped, bounded, and never persisted to saves or World Core.
+ * - Process-local, in-memory state only (never persisted to saves or World Core).
+ * - Deduplication is intentionally bounded in capacity and TTL per conversation; TTL expiration,
+ *   capacity eviction, session eviction, or server restart clears deduplication state.
+ * - Does not claim durable replay protection or chronological ordering across arbitrary turnIds.
  * - Returns narrative proposals only — never authorizes phone calls, permits, or transitions.
  */
 export class TalkToRemanenciaHotelUseCase {
   private readonly metaModel?: MetaModelPort;
   private readonly maxHistoryTurns: number;
   private readonly maxTrackedConversations: number;
+  private readonly maxCompletedTurnIdsPerConversation: number;
+  private readonly completedTurnIdTtlMs: number;
+  private readonly nowFn: () => number;
   private readonly sessions = new Map<string, HotelSessionState>();
 
   constructor(options: TalkToRemanenciaHotelOptions = {}) {
@@ -54,7 +63,20 @@ export class TalkToRemanenciaHotelUseCase {
       0,
       Math.min(options.maxHistoryTurns ?? REMANENCIA_HOTEL_LIMITS.maxHistoryTurns, 32)
     );
-    this.maxTrackedConversations = Math.max(1, options.maxTrackedConversations ?? 256);
+    this.maxTrackedConversations = Math.max(
+      1,
+      options.maxTrackedConversations ?? REMANENCIA_HOTEL_LIMITS.maxTrackedConversations
+    );
+    this.maxCompletedTurnIdsPerConversation = Math.max(
+      1,
+      options.maxCompletedTurnIdsPerConversation ??
+        REMANENCIA_HOTEL_LIMITS.maxCompletedTurnIdsPerConversation
+    );
+    this.completedTurnIdTtlMs = Math.max(
+      1,
+      options.completedTurnIdTtlMs ?? REMANENCIA_HOTEL_LIMITS.completedTurnIdTtlMs
+    );
+    this.nowFn = options.nowFn ?? (() => Date.now());
   }
 
   public getSessionHistorySnapshot(
@@ -64,8 +86,40 @@ export class TalkToRemanenciaHotelUseCase {
     return session ? [...session.history] : [];
   }
 
+  public getRetainedCompletedTurnCount(conversationId: string): number {
+    const session = this.sessions.get(conversationId);
+    if (!session) return 0;
+    this.expireCompletedTurnIds(session, this.nowFn());
+    return session.completedTurnTimestamps.size;
+  }
+
+  public getTrackedConversationCount(): number {
+    return this.sessions.size;
+  }
+
   public clearSession(conversationId: string): void {
     this.sessions.delete(conversationId);
+  }
+
+  private expireCompletedTurnIds(session: HotelSessionState, nowMs: number): void {
+    for (const [turnId, completedAtMs] of session.completedTurnTimestamps.entries()) {
+      if (nowMs - completedAtMs >= this.completedTurnIdTtlMs) {
+        session.completedTurnTimestamps.delete(turnId);
+      }
+    }
+  }
+
+  private recordCompletedTurnId(session: HotelSessionState, turnId: string, nowMs: number): void {
+    this.expireCompletedTurnIds(session, nowMs);
+    if (session.completedTurnTimestamps.has(turnId)) {
+      session.completedTurnTimestamps.delete(turnId);
+    }
+    session.completedTurnTimestamps.set(turnId, nowMs);
+    while (session.completedTurnTimestamps.size > this.maxCompletedTurnIdsPerConversation) {
+      const oldestTurnId = session.completedTurnTimestamps.keys().next().value;
+      if (oldestTurnId === undefined) break;
+      session.completedTurnTimestamps.delete(oldestTurnId);
+    }
   }
 
   private getOrCreateSession(conversationId: string): HotelSessionState {
@@ -85,7 +139,7 @@ export class TalkToRemanenciaHotelUseCase {
     }
 
     const created: HotelSessionState = {
-      completedTurnIds: new Set<string>(),
+      completedTurnTimestamps: new Map<string, number>(),
       inFlightTurnIds: new Set<string>(),
       history: [],
     };
@@ -96,9 +150,13 @@ export class TalkToRemanenciaHotelUseCase {
   public async execute(rawRequest: unknown): Promise<RemanenciaHotelConversationResponse> {
     const request = validateRemanenciaHotelRequest(rawRequest);
     const session = this.getOrCreateSession(request.conversationId);
+    const requestTimeMs = this.nowFn();
+
+    // Expire stale completed IDs before duplicate check.
+    this.expireCompletedTurnIds(session, requestTimeMs);
 
     if (
-      session.completedTurnIds.has(request.turnId) ||
+      session.completedTurnTimestamps.has(request.turnId) ||
       session.inFlightTurnIds.has(request.turnId)
     ) {
       throw new DuplicateRemanenciaHotelTurnError();
@@ -128,12 +186,13 @@ export class TalkToRemanenciaHotelUseCase {
     }
 
     // Strictly parses and validates untrusted model output; throws InvalidRemanenciaHotelModelOutputError on violation.
+    // Provider/validation failures above return early before completedTurnTimestamps is mutated, permitting safe retry.
     const { reply, decisionProposal } = parseRemanenciaHotelModelOutput(rawModelText, {
       conversationId: request.conversationId,
       turnId: request.turnId,
     });
 
-    session.completedTurnIds.add(request.turnId);
+    this.recordCompletedTurnId(session, request.turnId, this.nowFn());
     if (this.maxHistoryTurns > 0) {
       session.history.push({
         speaker: 'player',

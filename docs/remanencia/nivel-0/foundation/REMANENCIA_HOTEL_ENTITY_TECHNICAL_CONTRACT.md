@@ -1,8 +1,9 @@
 # Remanencia — Hotel de las Palomas: Entity Technical Contract
 
-**Version:** 0.1 — Provisional Technical Contract (`07.37`)  
+**Version:** 0.2 — Provisional Technical Contract (`07.38A`)  
+**Date:** December 3, 2026  
 **Scope:** Remanencia — Nivel 0 (`Hotel de las Palomas`, hosted in `unity-client/Assets/Scenes/BackroomsLevel1Scene.unity`)  
-**Status:** Provisional Technical Design Contract *(documentation-only; no runtime implementation or code changes are executed here)*
+**Status:** Provisional Technical Design Contract *(backend conversation boundary implemented in `07.38`/`07.38A`; Unity integration remains future work)*
 
 Related foundation documents: [Narrative Foundation](REMANENCIA_NIVEL_0_NARRATIVE_FOUNDATION.md) · [Entity & Exit Rules](REMANENCIA_HOTEL_ENTITY_AND_EXIT_RULES.md) · [Implementation Roadmap](REMANENCIA_NIVEL_0_IMPLEMENTATION_ROADMAP.md) · [Nivel 0 Base Index](../README_REMANENCIA_NIVEL_0_BASE.md)
 
@@ -122,7 +123,7 @@ Every request from Unity to the hotel conversation orchestration service must us
   "language": "es",
   "message": "Player free-text message",
   "observedContext": {
-    "entryRoute": "building-a-south-keypad",
+    "entryRoute": "milestone:backrooms-entered-via-veil",
     "inspectedEvidenceIds": [
       "clue:remanencia-hotel-plan-01",
       "clue:remanencia-hotel-register-02"
@@ -144,10 +145,16 @@ Every request from Unity to the hotel conversation orchestration service must us
 | `observedContext` | Small allowlisted object | Strictly bounded, high-signal, reliable narrative facts only. |
 
 ### `observedContext` Allowlist vs. Prohibited Payloads
-- **Eligible Context:** Known hotel entry route (e.g., keypad vs. Azucenas drop), specific hotel evidence IDs already inspected (`clue:remanencia-hotel-*`), or other explicitly approved high-signal narrative events.
+- **Canonical Case-Sensitive Allowlists (`07.38A`):**
+  - **`entryRoute` (optional):** `"milestone:backrooms-entered-via-veil"`, `"milestone:backrooms-entered-via-azucenas-manhole"`.
+  - **`inspectedEvidenceIds`:** `"clue:remanencia-hotel-plan-01"`, `"clue:remanencia-hotel-register-02"`, `"clue:remanencia-hotel-maintenance-03"`, `"clue:remanencia-hotel-cobalt-rumor-04"`.
+  - **`narrativeFlags`:** currently empty (`[]`); no Hotel-specific narrative flags are registered in repository progression data yet.
+- **Strict Rejection & Trust Boundary:** Any unrecognized or wrongly cased identifier is rejected with HTTP `400`. Passing the allowlist establishes only that an identifier is recognized by the backend — allowlisted client-supplied values remain bounded narrative hints, **not** independent proof of player actions and **never** authorization for gameplay permissions or transitions.
 - **Strictly Prohibited:** Full local save files, World Core shared-state snapshots, continuous player position/movement telemetry, exhaustive minor interactions, raw microphone/voice audio, biometric or inferred emotional data, account credentials, or personal player data.
 - **Untrusted Input Rule:** Player `message` text is untrusted input; prompt assembly and backend guards must prevent it from overriding system instructions, the permitted response schema, or authority boundaries.
-- **Session History:** Any multi-turn dialogue history kept to preserve conversational continuity should remain session-scoped and bounded inside the conversation application service, and must **not** become permanent narrative save data by default.
+- **In-Memory Session & Deduplication Bounds (`07.38A`):**
+  - Conversation state is **process-local and in-memory only** (never persisted to saves or World Core): up to **256** tracked conversations, **12** bounded conversation-history entries per conversation, **128** retained completed `turnId` entries per conversation, and a **30-minute** TTL on completed `turnId` records (separate from active in-flight `turnId` tracking).
+  - Expired entries are cleared before duplicate checks, oldest completed IDs are evicted when per-conversation capacity is exceeded, and session eviction or server restart clears in-memory deduplication state. **No permanent replay-protection guarantee or cross-turn chronological ordering guarantee is claimed.**
 
 ---
 
@@ -188,14 +195,16 @@ The proposal enum is closed and restricted to **exact four values** (never displ
 
 `SILENCE` paired with `UNDECIDED` or `RETAIN` is valid narrative behavior, not a failure state. No fifth decision value is permitted.
 
-### Forbidden Content in AI Output
-The AI payload (neither `reply.text` nor any other field) must never contain or act on:
-- Unity scene names or asset paths
-- World coordinates, transforms, or telemetry
-- Arbitrary destination strings or scene URIs
-- Method/function names or executable commands
-- URLs, scripts, or HTML/UI injection
-- Authorization tokens or claims that a transition has already occurred
+### Plain-Text Replies & Forbidden Content in AI Output
+- Model replies (`reply.text`) **must be literal plain text**. Any HTML, XML-like, or TextMeshPro rich-text markup (`<color=...>`, `<#RRGGBB>`, `<sprite ...>`, `<link ...>`, `<b>`, closing tags, etc.) is rejected by backend validation rather than stripped or altered.
+- **Future Unity Presentation Requirement:** When the Unity intercom renders Hotel replies via TextMeshPro, the text component must disable rich-text interpretation so untrusted model strings render strictly as plain text.
+- The AI payload (neither `reply.text` nor any other field) must never contain or act on:
+  - Unity scene names or asset paths
+  - World coordinates, transforms, or telemetry
+  - Arbitrary destination strings or scene URIs
+  - Method/function names or executable commands
+  - URLs, scripts, HTML/UI injection, or TextMeshPro rich-text tags
+  - Authorization tokens or claims that a transition has already occurred
 
 ### Dual-Boundary Schema Validation
 - The model response is a **proposal only**, never an exit permit.
@@ -302,7 +311,7 @@ Technical faults are distinct from narrative `RETAIN` and must fail safely under
 | **Network unavailable** | Abort request safely; preserve last valid narrative state; allow retry via intercom. |
 | **Model provider timeout** | Do not infer refusal; cancel pending `SUBMITTING` turn cleanly; return to recoverable state. |
 | **HTTP error (`4xx`/`5xx`)** | Log diagnostic reason internally; surface neutral non-spoiler unavailable feedback; do not alter narrative decision. |
-| **Empty or malformed model response** | Reject at backend/Unity validation boundary; discard payload; preserve prior valid state. |
+| **Empty, malformed, or markup-bearing model response** | Reject at backend/Unity validation boundary (`InvalidRemanenciaHotelModelOutputError` → HTTP `502`); discard payload without consuming `turnId` permanently; preserve prior valid state. |
 | **Unsupported `contractVersion`** | Reject payload cleanly; never trigger phone or threshold. |
 | **Invalid `decisionProposal` enum** | Reject at validation boundary; treat as malformed response, never as grant or narrative `RETAIN`. |
 | **Invalid language or oversized reply** | Reject or truncate only per strict validation guard; never bypass enum/schema checks. |

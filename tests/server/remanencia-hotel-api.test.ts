@@ -50,7 +50,7 @@ describe('POST /api/remanencia/hotel/conversation API Integration Tests', () => 
     language: 'es',
     message: 'Solicito permiso para retirarme del edificio.',
     observedContext: {
-      entryRoute: 'building-a-south-keypad',
+      entryRoute: 'milestone:backrooms-entered-via-veil',
       inspectedEvidenceIds: ['clue:remanencia-hotel-register-02'],
       narrativeFlags: [],
     },
@@ -122,6 +122,20 @@ describe('POST /api/remanencia/hotel/conversation API Integration Tests', () => 
       body: JSON.stringify({ ...validRequest, playerId: 'leak' }),
     });
     assert.equal(unexpectedProp.status, 400);
+
+    const unallowlistedContext = await fetch(`${baseUrl}/api/remanencia/hotel/conversation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ...validRequest,
+        observedContext: {
+          entryRoute: 'invented-route',
+          inspectedEvidenceIds: [],
+          narrativeFlags: [],
+        },
+      }),
+    });
+    assert.equal(unallowlistedContext.status, 400);
   });
 
   it('returns 409 on duplicate turnId within the same conversation', async () => {
@@ -163,6 +177,22 @@ describe('POST /api/remanencia/hotel/conversation API Integration Tests', () => 
     assert.equal(body.error.code, 'invalid-hotel-model-output');
     assert.equal(body.decisionProposal, undefined);
     assert.equal(JSON.stringify(body).includes('Secret leaked phrase'), false);
+
+    mockModel.setCustomRemanenciaHotelResponse(() =>
+      JSON.stringify({
+        reply: { mode: 'SPEAK', text: '<color=red>Hidden markup</color>' },
+        decisionProposal: 'UNDECIDED',
+      })
+    );
+    const markupRes = await fetch(`${baseUrl}/api/remanencia/hotel/conversation`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...validRequest, turnId: 'http-turn-markup' }),
+    });
+    assert.equal(markupRes.status, 502);
+    const markupBody = (await markupRes.json()) as any;
+    assert.equal(markupBody.error.code, 'invalid-hotel-model-output');
+    assert.equal(markupBody.decisionProposal, undefined);
   });
 
   it('returns 503 on provider failure and never falls back to RETAIN or a grant', async () => {

@@ -3,10 +3,14 @@ import { describe, it } from 'node:test';
 import {
   InvalidRemanenciaHotelModelOutputError,
   InvalidRemanenciaHotelRequestError,
+  REMANENCIA_HOTEL_ALLOWED_ENTRY_ROUTES,
+  REMANENCIA_HOTEL_ALLOWED_EVIDENCE_IDS,
+  REMANENCIA_HOTEL_ALLOWED_NARRATIVE_FLAGS,
   REMANENCIA_HOTEL_CONTRACT_VERSION,
   REMANENCIA_HOTEL_DECISION_PROPOSALS,
   REMANENCIA_HOTEL_LIMITS,
   buildRemanenciaHotelPromptMessages,
+  containsMarkupLikeContent,
   parseRemanenciaHotelModelOutput,
   validateRemanenciaHotelRequest,
 } from '../../src/domain/remanencia-hotel-entity.js';
@@ -19,21 +23,32 @@ describe('Remanencia Hotel Entity Domain Validation & Parsing', () => {
     language: 'es',
     message: 'Entré sin permiso por la puerta de servicio. Solicito autorización para salir.',
     observedContext: {
-      entryRoute: 'building-a-south-keypad',
+      entryRoute: 'milestone:backrooms-entered-via-veil',
       inspectedEvidenceIds: ['clue:remanencia-hotel-plan-01'],
-      narrativeFlags: ['visited-room-111b'],
+      narrativeFlags: [],
     },
   };
 
-  it('validates valid Spanish and English requests cleanly', () => {
-    const esReq = validateRemanenciaHotelRequest(validPayload);
-    assert.equal(esReq.contractVersion, '1.0');
-    assert.equal(esReq.conversationId, 'conv-hotel-001');
-    assert.equal(esReq.turnId, 'turn-0001');
-    assert.equal(esReq.language, 'es');
-    assert.deepEqual(esReq.observedContext.inspectedEvidenceIds, [
-      'clue:remanencia-hotel-plan-01',
-    ]);
+  it('validates valid Spanish and English requests using canonical allowlisted identifiers', () => {
+    for (const route of REMANENCIA_HOTEL_ALLOWED_ENTRY_ROUTES) {
+      const req = validateRemanenciaHotelRequest({
+        ...validPayload,
+        observedContext: {
+          entryRoute: route,
+          inspectedEvidenceIds: [
+            ...REMANENCIA_HOTEL_ALLOWED_EVIDENCE_IDS,
+            'clue:remanencia-hotel-plan-01', // duplicate normalized cleanly
+          ],
+          narrativeFlags: [],
+        },
+      });
+      assert.equal(req.observedContext.entryRoute, route);
+      assert.deepEqual(
+        req.observedContext.inspectedEvidenceIds,
+        [...REMANENCIA_HOTEL_ALLOWED_EVIDENCE_IDS]
+      );
+      assert.deepEqual(req.observedContext.narrativeFlags, []);
+    }
 
     const enReq = validateRemanenciaHotelRequest({
       ...validPayload,
@@ -43,8 +58,66 @@ describe('Remanencia Hotel Entity Domain Validation & Parsing', () => {
     });
     assert.equal(enReq.language, 'en');
     assert.equal(enReq.message, 'I entered by mistake. May I leave?');
+    assert.equal(enReq.observedContext.entryRoute, undefined);
     assert.deepEqual(enReq.observedContext.inspectedEvidenceIds, []);
     assert.deepEqual(enReq.observedContext.narrativeFlags, []);
+    assert.equal(REMANENCIA_HOTEL_ALLOWED_NARRATIVE_FLAGS.length, 0);
+  });
+
+  it('rejects unknown, invented, or wrongly cased observedContext identifiers even when syntactically slug-like', () => {
+    assert.throws(
+      () =>
+        validateRemanenciaHotelRequest({
+          ...validPayload,
+          observedContext: { entryRoute: 'building-a-south-keypad' },
+        }),
+      InvalidRemanenciaHotelRequestError
+    );
+
+    assert.throws(
+      () =>
+        validateRemanenciaHotelRequest({
+          ...validPayload,
+          observedContext: { entryRoute: 'Milestone:backrooms-entered-via-veil' },
+        }),
+      InvalidRemanenciaHotelRequestError
+    );
+
+    assert.throws(
+      () =>
+        validateRemanenciaHotelRequest({
+          ...validPayload,
+          observedContext: { inspectedEvidenceIds: ['clue:invented-hotel-clue'] },
+        }),
+      InvalidRemanenciaHotelRequestError
+    );
+
+    assert.throws(
+      () =>
+        validateRemanenciaHotelRequest({
+          ...validPayload,
+          observedContext: { inspectedEvidenceIds: ['artifact:ojo-del-umbral'] },
+        }),
+      InvalidRemanenciaHotelRequestError
+    );
+
+    assert.throws(
+      () =>
+        validateRemanenciaHotelRequest({
+          ...validPayload,
+          observedContext: { inspectedEvidenceIds: ['CLUE:remanencia-hotel-plan-01'] },
+        }),
+      InvalidRemanenciaHotelRequestError
+    );
+
+    assert.throws(
+      () =>
+        validateRemanenciaHotelRequest({
+          ...validPayload,
+          observedContext: { narrativeFlags: ['visited-room-111b'] },
+        }),
+      InvalidRemanenciaHotelRequestError
+    );
   });
 
   it('rejects unsupported contractVersion, missing/oversized identifiers, bad language, empty/oversized message', () => {
@@ -101,7 +174,7 @@ describe('Remanencia Hotel Entity Domain Validation & Parsing', () => {
     );
     const tooManyEvidence = Array.from(
       { length: REMANENCIA_HOTEL_LIMITS.maxEvidenceIds + 1 },
-      (_, i) => `clue:item-${i}`
+      () => 'clue:remanencia-hotel-plan-01'
     );
     assert.throws(
       () =>
@@ -113,17 +186,23 @@ describe('Remanencia Hotel Entity Domain Validation & Parsing', () => {
     );
   });
 
-  it('parses all four permitted decisionProposal values and both SPEAK and SILENCE modes', () => {
+  it('parses all four permitted decisionProposal values, SPEAK/SILENCE, and normal natural-language punctuation/math symbols', () => {
     for (const proposal of REMANENCIA_HOTEL_DECISION_PROPOSALS) {
       const speakOut = parseRemanenciaHotelModelOutput(
         JSON.stringify({
-          reply: { mode: 'SPEAK', text: 'Su petición quedó registrada.' },
+          reply: {
+            mode: 'SPEAK',
+            text: 'Su petición quedó registrada ("acceso 3 < 5"; «Habitación 111-B» — sin confirmación).',
+          },
           decisionProposal: proposal,
         }),
         { conversationId: 'conv-1', turnId: 'turn-1' }
       );
       assert.equal(speakOut.reply.mode, 'SPEAK');
-      assert.equal(speakOut.reply.text, 'Su petición quedó registrada.');
+      assert.equal(
+        speakOut.reply.text,
+        'Su petición quedó registrada ("acceso 3 < 5"; «Habitación 111-B» — sin confirmación).'
+      );
       assert.equal(speakOut.decisionProposal, proposal);
     }
 
@@ -137,9 +216,37 @@ describe('Remanencia Hotel Entity Domain Validation & Parsing', () => {
     assert.equal(silenceOut.decisionProposal, 'UNDECIDED');
   });
 
+  it('rejects HTML, XML-like, and TextMeshPro rich-text markup in reply text as InvalidRemanenciaHotelModelOutputError', () => {
+    const markupPayloads = [
+      '<color=red>Su solicitud fue rechazada.</color>',
+      '<sprite index=0> Permanezca aquí.',
+      '<link="exit">Continuar</link>',
+      '<#FF0000>Advertencia</color>',
+      '<b>Importante:</b> espere en recepción.',
+      'Solo texto </color>',
+    ];
+
+    for (const markup of markupPayloads) {
+      assert.equal(containsMarkupLikeContent(markup), true);
+      assert.throws(
+        () =>
+          parseRemanenciaHotelModelOutput(
+            JSON.stringify({
+              reply: { mode: 'SPEAK', text: markup },
+              decisionProposal: 'UNDECIDED',
+            })
+          ),
+        InvalidRemanenciaHotelModelOutputError
+      );
+    }
+  });
+
   it('rejects malformed JSON, extra prose, unknown decision enums, unexpected fields, oversized text, and forbidden technical leakage', () => {
     assert.throws(
-      () => parseRemanenciaHotelModelOutput('Here is your JSON: {"reply":{"mode":"SILENCE"},"decisionProposal":"UNDECIDED"}'),
+      () =>
+        parseRemanenciaHotelModelOutput(
+          'Here is your JSON: {"reply":{"mode":"SILENCE"},"decisionProposal":"UNDECIDED"}'
+        ),
       InvalidRemanenciaHotelModelOutputError
     );
     assert.throws(
@@ -171,7 +278,10 @@ describe('Remanencia Hotel Entity Domain Validation & Parsing', () => {
       () =>
         parseRemanenciaHotelModelOutput(
           JSON.stringify({
-            reply: { mode: 'SPEAK', text: 'x'.repeat(REMANENCIA_HOTEL_LIMITS.maxReplyTextLength + 1) },
+            reply: {
+              mode: 'SPEAK',
+              text: 'x'.repeat(REMANENCIA_HOTEL_LIMITS.maxReplyTextLength + 1),
+            },
             decisionProposal: 'RETAIN',
           })
         ),
@@ -194,7 +304,7 @@ describe('Remanencia Hotel Entity Domain Validation & Parsing', () => {
       language: 'en',
       message: 'Please let me out.',
       observedContext: {
-        entryRoute: 'azucenas-manhole',
+        entryRoute: 'milestone:backrooms-entered-via-azucenas-manhole',
         inspectedEvidenceIds: ['clue:remanencia-hotel-register-02'],
         narrativeFlags: [],
       },
@@ -202,10 +312,11 @@ describe('Remanencia Hotel Entity Domain Validation & Parsing', () => {
     });
     assert.equal(messages[0]?.role, 'system');
     assert.match(messages[0]?.content ?? '', /Hotel de las Palomas/);
+    assert.match(messages[0]?.content ?? '', /plain text only/i);
     assert.match(messages[0]?.content ?? '', /English \(en\)/);
     assert.equal(messages[1]?.role, 'user');
     assert.equal(messages[1]?.content, 'Hello?');
-    assert.match(messages[2]?.content ?? '', /azucenas-manhole/);
+    assert.match(messages[2]?.content ?? '', /milestone:backrooms-entered-via-azucenas-manhole/);
     assert.match(messages[2]?.content ?? '', /clue:remanencia-hotel-register-02/);
   });
 });
