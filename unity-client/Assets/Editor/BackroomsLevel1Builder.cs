@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using MyVirtualCommunity.Character;
 using MyVirtualCommunity.Client.Progression;
 using MyVirtualCommunity.Client.World;
 
@@ -4334,6 +4335,127 @@ namespace MyVirtualCommunity.Editor
             BuildOrUpdateRoom111BGuestInterior(root.transform);
         }
 
+        private static void BuildOrUpdateElRimanAbandonedLeftShoe(Transform dirGroup)
+        {
+            if (dirGroup == null) return;
+
+            const string shoeMeshPath = "Assets/Settings/ElRiman_AbandonedLeftShoe_Mesh.asset";
+            const string stripeMeshPath = "Assets/Settings/ElRiman_AbandonedLeftShoeStripe_Mesh.asset";
+            const string shoeBaseMatPath = "Assets/Settings/ElRiman_AbandonedShoeBase.mat";
+            const string shoeAccentMatPath = "Assets/Settings/ElRiman_AbandonedShoeAccent.mat";
+
+            Mesh EnsureShoeMeshAsset(string assetPath, Func<Mesh> generator)
+            {
+                Mesh generated = generator();
+                Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+                if (existing != null)
+                {
+                    EditorUtility.CopySerialized(generated, existing);
+                    UnityEngine.Object.DestroyImmediate(generated);
+                    EditorUtility.SetDirty(existing);
+                    return existing;
+                }
+                AssetDatabase.CreateAsset(generated, assetPath);
+                EditorUtility.SetDirty(generated);
+                return generated;
+            }
+
+            Mesh shoeMesh = EnsureShoeMeshAsset(shoeMeshPath, () => BobbleheadGeometry.CreateStylizedShoe(0.155f, 0.105f, 0.265f));
+            Mesh stripeMesh = EnsureShoeMeshAsset(stripeMeshPath, () => BobbleheadGeometry.CreateSneakerStripe(0.155f, 0.105f, 0.265f));
+
+            Material shoeBaseMat = CreateColorMat(shoeBaseMatPath, new Color(0.24f, 0.19f, 0.15f), 0.15f, 0.0f);
+            Material shoeAccentMat = CreateColorMat(shoeAccentMatPath, new Color(0.15f, 0.14f, 0.13f), 0.15f, 0.0f);
+
+            Transform prev = dirGroup.Find("ElRiman_AbandonedLeftShoe");
+            if (prev != null)
+            {
+                UnityEngine.Object.DestroyImmediate(prev.gameObject);
+            }
+
+            var shoeRoot = new GameObject("ElRiman_AbandonedLeftShoe");
+            shoeRoot.transform.SetParent(dirGroup, false);
+            shoeRoot.transform.position = new Vector3(9.40f, BaseY + 0.002f, 28.43f);
+            shoeRoot.transform.rotation = Quaternion.Euler(0f, 152f, 0f);
+            shoeRoot.transform.localScale = Vector3.one;
+
+            var bodyGo = new GameObject("ElRiman_AbandonedLeftShoe_Body");
+            bodyGo.transform.SetParent(shoeRoot.transform, false);
+            bodyGo.AddComponent<MeshFilter>().sharedMesh = shoeMesh;
+            var bodyMr = bodyGo.AddComponent<MeshRenderer>();
+            bodyMr.sharedMaterial = shoeBaseMat;
+            bodyMr.shadowCastingMode = ShadowCastingMode.On;
+            bodyMr.receiveShadows = true;
+
+            var stripeGo = new GameObject("ElRiman_AbandonedLeftShoe_Stripe");
+            stripeGo.transform.SetParent(shoeRoot.transform, false);
+            stripeGo.AddComponent<MeshFilter>().sharedMesh = stripeMesh;
+            var stripeMr = stripeGo.AddComponent<MeshRenderer>();
+            stripeMr.sharedMaterial = shoeAccentMat;
+            stripeMr.shadowCastingMode = ShadowCastingMode.Off;
+            stripeMr.receiveShadows = true;
+        }
+
+        [MenuItem("MyVirtualCommunity/Capture Hotel 107-110 Abandoned Shoe Verification")]
+        public static void CaptureHotel107110ShoeVerification()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid()) return;
+
+            string outDir = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\renders_hotel_shoe";
+            Directory.CreateDirectory(outDir);
+
+            var camGo = new GameObject("Temp_HotelShoeVerifyCam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.08f;
+            cam.farClipPlane = 120f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.05f, 0.05f, 0.05f);
+
+            // Temporary subtle inspection fill light (never saved to scene) so dark corridor details read clearly in PNG
+            var lightGo = new GameObject("Temp_HotelShoeFillLight");
+            var fillLight = lightGo.AddComponent<Light>();
+            fillLight.type = LightType.Point;
+            fillLight.color = new Color(1.0f, 0.94f, 0.84f);
+            fillLight.intensity = 2.4f;
+            fillLight.range = 8.0f;
+
+            void CaptureShot(Vector3 camPos, Vector3 lookAt, float fov, string fileName)
+            {
+                cam.fieldOfView = fov;
+                cam.transform.position = camPos;
+                cam.transform.LookAt(lookAt);
+                fillLight.transform.position = camPos + new Vector3(0f, 0.35f, 0f);
+
+                var rt = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                rt.antiAliasing = 4;
+                cam.targetTexture = rt;
+                cam.Render();
+                cam.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(1600, 900, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);
+                tex.Apply();
+                cam.targetTexture = null;
+                RenderTexture.active = null;
+                UnityEngine.Object.DestroyImmediate(rt);
+                File.WriteAllBytes(Path.Combine(outDir, fileName), tex.EncodeToPNG());
+                UnityEngine.Object.DestroyImmediate(tex);
+            }
+
+            try
+            {
+                // Shot 1: Corridor wide view showing "HABITACIONES 107-110" sign on wall and shoe directly beneath on the floor
+                CaptureShot(new Vector3(7.65f, BaseY + 1.48f, 26.95f), new Vector3(9.45f, BaseY + 0.82f, 28.55f), 54f, "hotel_shoe_01_corridor_wide.png");
+                // Shot 2: Close-up on the corridor floor showing the abandoned left shoe matching El Riman's right shoe
+                CaptureShot(new Vector3(8.92f, BaseY + 0.38f, 27.96f), new Vector3(9.40f, BaseY + 0.05f, 28.43f), 38f, "hotel_shoe_02_floor_closeup.png");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(camGo);
+                UnityEngine.Object.DestroyImmediate(lightGo);
+            }
+        }
+
         private static void BuildOrUpdateRoom111BGuestInterior(Transform backroomsRoot)
         {
             Material columnConcrete = AssetDatabase.LoadAssetAtPath<Material>(ColumnConcreteMatPath);
@@ -4388,6 +4510,10 @@ namespace MyVirtualCommunity.Editor
             EnsureHotelBox(dirGroup, "Hotel_NorthCorridor_PublicDirectory",
                 new Vector3(9.40f, BaseY + 1.62f, 28.678f), Quaternion.Euler(0f, 180f, 0f),
                 new Vector3(0.58f, 0.24f, 0.016f), dirMat, keepCollider: false);
+
+            // 1B. Environmental storytelling prop: El Riman's missing LEFT shoe resting on the corridor floor
+            // directly beneath the "HABITACIONES 107-110" directory sign (identical to his right shoe).
+            BuildOrUpdateElRimanAbandonedLeftShoe(dirGroup);
 
             // 2. ROOM 111-B MODEST PREPARED HOTEL GUEST ROOM INTERIOR
             Transform furnGroup = EnsureHotelSubgroup(interiorRoot, "Room111B_FurnitureAndFinishes");

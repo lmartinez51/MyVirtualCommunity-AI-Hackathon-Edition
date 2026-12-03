@@ -314,6 +314,33 @@ namespace MyVirtualCommunity.Editor.Tests
             doorCtrl.CloseAndRelock();
         }
 
+        [Test]
+        public void BackroomsLevel1Scene_AbandonedLeftShoe_RestBeneathRooms107110Sign()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/BackroomsLevel1Scene.unity", OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid(), "BackroomsLevel1Scene must load cleanly.");
+
+            GameObject signGo = GameObject.Find("Hotel_NorthCorridor_PublicDirectory");
+            GameObject shoeGo = GameObject.Find("ElRiman_AbandonedLeftShoe");
+            Assert.IsNotNull(signGo, "Hotel_NorthCorridor_PublicDirectory sign must exist.");
+            Assert.IsNotNull(shoeGo, "ElRiman_AbandonedLeftShoe must exist on the floor beneath the 107-110 sign.");
+
+            // Aligned horizontally beneath the sign, slightly forward of the wall/baseboard, grounded on BaseY (-50.0m)
+            Assert.AreEqual(signGo.transform.position.x, shoeGo.transform.position.x, 0.25f);
+            Assert.Less(shoeGo.transform.position.z, signGo.transform.position.z, "Shoe must sit in front of the wall in the corridor.");
+            Assert.Greater(shoeGo.transform.position.z, signGo.transform.position.z - 0.50f, "Shoe must sit directly beneath the 107-110 sign.");
+            Assert.AreEqual(-50.00f, shoeGo.transform.position.y, 0.02f, "Shoe outsole must rest cleanly on the corridor floor.");
+
+            var renderers = shoeGo.GetComponentsInChildren<MeshRenderer>(true);
+            Assert.AreEqual(2, renderers.Length, "Shoe must have body and accent stripe renderers.");
+            foreach (var r in renderers)
+            {
+                Assert.IsNotNull(r.sharedMaterial);
+                Assert.IsTrue(r.sharedMaterial.shader.name.Contains("Universal Render Pipeline/Lit"),
+                    $"Shoe part {r.name} must use URP/Lit shader.");
+            }
+        }
+
         /// <summary>
         /// Batchmode diagnostic capture utility rendering El Riman at his exact wall bay in BorderCorridorScene
         /// (without saving or modifying BorderCorridorScene.unity!) to visually inspect his single-leg silhouette,
