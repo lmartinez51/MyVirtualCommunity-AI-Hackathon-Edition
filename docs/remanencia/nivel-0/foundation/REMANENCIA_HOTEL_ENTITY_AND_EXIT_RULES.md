@@ -183,29 +183,38 @@ El silencio también es una respuesta válida y, en ocasiones, la más adecuada.
 
 ## 9. Principios de implementación de IA
 
+Ver el contrato técnico provisional completo en [REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md](REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md).
+
 ### 9.1. Separación de responsabilidades
 
-La IA representa la interpretación y la voluntad narrativa del hotel. El World Core sigue siendo la autoridad del estado del juego.
+La arquitectura distingue tres capas independientes:
 
-La IA puede interpretar la petición y proponer una decisión dentro de las posibilidades narrativas autorizadas. El World Core debe validar y ejecutar la transición correspondiente. La IA no debe modificar directamente escenas, inventario, guardados, posiciones, portales, rutas ni estado persistente.
+1. **Modelo de la entidad (IA):** interpreta la petición del jugador a partir únicamente del contexto permitido y propone una única intención narrativa estructurada dentro de los resultados autorizados (o mantiene silencio). No tiene autoridad directa sobre escenas, inventario, guardados, posiciones, puertas, teléfonos, portales, transiciones ni estado del World Core, y no puede invocar herramientas ni comandos.
+2. **Autoridad narrativa local en Unity (`HotelNarrativeCoordinator` y `PlayerProgressionService`):** valida el esquema, identificadores de correlación, resultado permitido y disponibilidad de destino; persiste por jugador el estado narrativo local de Remanencia; gestiona la llamada telefónica y emite una autorización de salida de un solo uso vinculada al destino únicamente tras contestarse la llamada. No calcula puntuaciones de sinceridad ni evalúa palabras clave por su cuenta.
+3. **Presentación física y World Core:** `Artifact_ServiceIntercom`, el teléfono, `RemanenciaThresholdOfTrustTrigger` y `SecretBackroomsTransitionController` ejecutan únicamente transiciones ya autorizadas localmente. El **World Core** sigue siendo la autoridad del estado compartido de `MyVirtualCommunity` (y conserva la ocupación/reserva de `/api/secret-vault/*` al entrar o salir legítimamente), pero **no almacena ni valida el diálogo del hotel ni las decisiones narrativas individuales del jugador**.
 
 ### 9.2. Decisión estructurada y acotada
 
-La implementación futura debe evitar que una respuesta de texto libre del modelo controle directamente el juego. La salida de la IA deberá traducirse a una decisión estructurada y limitada a estados permitidos, con validación por el sistema autoritativo.
+La implementación futura debe evitar que una respuesta de texto libre del modelo controle directamente el juego. La salida del modelo deberá validarse tanto en el borde del servidor como en Unity y traducirse únicamente a una respuesta localizada acotada (`SPEAK`) o silencio deliberado (`SILENCE`), junto con exactamente uno de cuatro valores internos cerrados (`decisionProposal`):
 
-La forma exacta del contrato de datos queda para el diseño técnico. A nivel conceptual, debe poder distinguir entre:
+- `UNDECIDED`: solicitud aún no resuelta (con respuesta o silencio); nunca habilita el teléfono ni el umbral.
+- `RETAIN`: retención explícita para la petición actual; nunca habilita el teléfono ni el umbral.
+- `GRANT_ORIGIN`: salida auténtica autorizada hacia Ciudad Juárez (habilita la secuencia telefónica).
+- `GRANT_OTHER_REMANENCIA`: salida engañosa autorizada hacia otro territorio de Remanencia (solo ejecutable si el destino está registrado).
 
-- solicitud aún no resuelta / silencio;
-- salida auténtica autorizada;
-- salida engañosa autorizada.
-
-El estado de retención no debe confundirse con una excepción técnica o un error de red. La indisponibilidad del modelo tampoco debe conceder una salida por accidente.
+El estado `RETAIN` y `UNDECIDED`/`SILENCE` nunca deben mostrarse como etiquetas técnicas al jugador, ni confundirse con una excepción técnica o un error de red. La indisponibilidad del modelo tampoco debe conceder una salida por accidente.
 
 ### 9.3. Control de fallos
 
-La experiencia debe contemplar errores de red, tiempos de espera, respuestas mal formadas, contenido fuera de personaje y ausencia de servicio. Ningún fallo técnico puede activar por sí solo una salida, una muerte o una penalización irreversible.
+La experiencia debe contemplar sin fallos silenciosos: red no disponible, tiempos de espera del proveedor, errores HTTP, respuestas vacías o mal formadas, versiones de contrato no soportadas, valores de decisión inválidos, idiomas o longitudes inválidas, respuestas duplicadas o fuera de orden, expiración de sesión, destino alternativo aún no registrado o fallos de escritura/persistencia local.
 
-La política exacta de reintento y continuidad queda pendiente. Como principio, el juego debe fallar de forma segura y conservar el estado narrativo válido.
+Bajo cualquier fallo técnico:
+
+- nunca se concede una salida ni se emite permiso de umbral;
+- nunca suena el teléfono;
+- nunca se provoca una muerte ni penalización irreversible;
+- nunca se convierte un error técnico en una decisión narrativa `RETAIN`;
+- se conserva el último estado narrativo persistido válido y se permite reintentar de forma segura cuando proceda.
 
 ### 9.4. Repetición y abuso
 

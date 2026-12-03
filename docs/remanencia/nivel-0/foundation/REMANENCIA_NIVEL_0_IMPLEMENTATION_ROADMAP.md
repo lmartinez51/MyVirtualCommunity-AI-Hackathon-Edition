@@ -37,7 +37,7 @@ El orden recomendado es:
 
 1. consolidar los puntos narrativos y las decisiones de diseño;
 2. auditar cómo encajan la 111-B y Threshold of Trust con el nuevo flujo;
-3. diseñar el contrato entre la IA del hotel y el World Core;
+3. definir y mantener el contrato técnico entre la propuesta del modelo del hotel, la autoridad narrativa local en Unity (`HotelNarrativeCoordinator` / `PlayerProgressionService`) y la ejecución física de la transición, manteniendo el diálogo y las decisiones por jugador aislados del estado compartido del World Core (ver [REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md](REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md));
 4. prototipar la interacción de texto y sus resultados;
 5. integrar el intercomunicador en el entorno y validar el ritmo narrativo;
 6. añadir voz como modalidad alternativa, si la calidad y la privacidad de la experiencia lo justifican;
@@ -65,18 +65,18 @@ Trabajo:
 
 ### Fase 1 — Contrato narrativo y técnico de la entidad
 
-**Objetivo:** establecer cómo una petición se convierte en una decisión autorizada.
+**Objetivo:** establecer cómo una petición se convierte en una decisión local autorizada sin acoplar la narrativa individual al estado compartido de World Core ni permitir que el modelo controle Unity directamente. *(Base contractual provisional documentada en [REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md](REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md).)*
 
 Trabajo:
 
-- definir los estados de interacción: disponible, escuchando/recibiendo, procesando, sin respuesta, decisión tomada y procedimiento de salida;
-- definir qué contexto observable puede recibir la entidad;
-- definir los resultados permitidos y sus transiciones válidas;
-- separar la interpretación generativa de la ejecución autoritativa del juego;
-- definir los casos de error, desconexión y respuesta inválida;
+- definir los estados de interacción y del procedimiento telefónico (`READY`, `SUBMITTING`, `UNDECIDED`, `RETAINED`, `CALL_PENDING`, `CALL_ANSWERED`, `EXIT_READY`, `TRANSITIONING`, `COMPLETED`);
+- definir la lista cerrada de contexto observable permitido (`observedContext`) que puede recibir la entidad;
+- definir los resultados estructurados permitidos (`UNDECIDED`, `RETAIN`, `GRANT_ORIGIN`, `GRANT_OTHER_REMANENCIA`), silencio válido (`SILENCE`) y la emisión de autorización de un solo uso vinculada al destino;
+- separar la interpretación generativa (orquestación HTTP neutral respecto al proveedor en Node.js) de la autoridad narrativa local en Unity (`HotelNarrativeCoordinator` + migración de esquema de `PlayerProgressionService`), manteniendo el World Core únicamente para el estado compartido de `MyVirtualCommunity` y la ocupación existente en `/api/secret-vault/*`;
+- definir los casos de error técnico, duplicados/desorden, destino alternativo no registrado y fallo de guardado local sin confundir errores con `RETAIN`;
 - definir límites de uso y retención de texto/audio según las necesidades del proyecto.
 
-**Criterio de salida:** contrato revisable y acotado, sin dependencia de un proveedor concreto hasta que se apruebe.
+**Criterio de salida:** contrato revisable y acotado en [REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md](REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md), sin dependencia de un proveedor concreto hasta que se apruebe.
 
 ### Fase 2 — Prototipo de interacción por texto
 
@@ -220,6 +220,6 @@ Hasta que el núcleo narrativo esté validado, no se recomienda:
 
 ## 7. Próximo trabajo recomendado
 
-El siguiente paso no es todavía implementar la IA ni modificar la escena. Es realizar una revisión focalizada del estado existente de **Habitación 111-B**, **Threshold of Trust** y la progresión actual, para elaborar un mapa de compatibilidad: qué ya sirve, qué necesita quedar condicionado a la autorización del hotel y qué no debe tocarse.
+El contrato técnico provisional ya quedó definido en [REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md](REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md). El siguiente paso no es todavía implementar la IA ni modificar la escena: es realizar una revisión focalizada de solo lectura sobre el estado existente de **Habitación 111-B**, `RemanenciaThresholdOfTrustTrigger`, `SecretBackroomsTransitionController`, el intercomunicador/teléfono candidatos, la ocupación en `/api/secret-vault/*` y la progresión actual, para elaborar un mapa de compatibilidad (qué se conserva tal cual, qué pruebas actuales esperan salida directa sin permiso y qué queda condicionado a la autorización del hotel).
 
-Esa revisión deberá ser de alcance reducido y preferentemente de solo lectura. Solo después se preparará una tarea de implementación concreta, empezando por el contrato de la entidad y un prototipo de interacción por texto.
+Solo después de esa auditoría de compatibilidad se preparará la tarea de implementación del prototipo de interacción por texto conforme al contrato técnico.
