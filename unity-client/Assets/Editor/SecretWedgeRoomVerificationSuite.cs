@@ -124,10 +124,11 @@ namespace MyVirtualCommunity.Editor
             {
                 for (int i = 0; i < 30; i++) doorCtrl.StepDoorForVerification(0.05f);
             }
+            float expectedSouthAngle = (doorCtrl != null && doorCtrl.keepSouthLeafLatchedWhenDouble) ? 0f : (doorCtrl != null ? doorCtrl.openAngleDegrees : 88f);
             bool openedCleanly = doorCtrl != null &&
                                  doorCtrl.OpenProgress > 0.98f &&
                                  !doorCtrl.closedDoorBlockerCollider.enabled &&
-                                 Mathf.Abs(Mathf.DeltaAngle(doorCtrl.southLeafPivot.localEulerAngles.y, doorCtrl.openAngleDegrees)) < 1.5f &&
+                                 Mathf.Abs(Mathf.DeltaAngle(doorCtrl.southLeafPivot.localEulerAngles.y, expectedSouthAngle)) < 1.5f &&
                                  Mathf.Abs(Mathf.DeltaAngle(doorCtrl.northLeafPivot.localEulerAngles.y, -doorCtrl.openAngleDegrees)) < 1.5f;
 
             // Verify closing relocks the door and re-enables the blocker collider (cannot reopen via ToggleDoorOpen without code)

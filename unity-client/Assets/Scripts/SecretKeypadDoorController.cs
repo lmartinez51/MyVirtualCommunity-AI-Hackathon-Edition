@@ -38,6 +38,9 @@ namespace MyVirtualCommunity.Client.World
         [Tooltip("Outward swing angle in degrees for each leaf (clears adjacent walls cleanly).")]
         public float openAngleDegrees = 88f;
 
+        [Tooltip("When true on a double-leaf door (both southLeafPivot and northLeafPivot assigned), keeps the south passive leaf latched shut and swings ONLY the north handle/keypad leaf outward (avoids interfering with El Riman beside the south jamb).")]
+        public bool keepSouthLeafLatchedWhenDouble = true;
+
         [Tooltip("Door open/close interpolation speed (units/sec in 0..1 progress).")]
         public float doorSwingSpeed = 2.8f;
 
@@ -263,13 +266,20 @@ namespace MyVirtualCommunity.Client.World
             float eased = openProgress * openProgress * (3f - 2f * openProgress);
             float angle = openAngleDegrees * eased;
 
-            // South leaf extends +Z from south hinge -> positive Y rotation swings outward (+X)
+            // On double-leaf entrance doors with keepSouthLeafLatchedWhenDouble enabled, keep the passive
+            // south leaf latched shut (0 deg) so it never swings into El Riman beside the south jamb,
+            // and swing ONLY the north active leaf (which carries the keypad & lever handle) outward.
+            bool latchSouthLeaf = keepSouthLeafLatchedWhenDouble && southLeafPivot != null && northLeafPivot != null;
+
+            // South leaf extends +Z from south hinge -> positive Y rotation swings outward (+X) unless latched
             if (southLeafPivot != null)
             {
-                southLeafPivot.localRotation = Quaternion.Euler(0f, angle, 0f);
+                southLeafPivot.localRotation = latchSouthLeaf
+                    ? Quaternion.identity
+                    : Quaternion.Euler(0f, angle, 0f);
             }
 
-            // North leaf extends -Z from north hinge -> negative Y rotation swings outward (+X)
+            // North leaf (handle & keypad leaf) extends -Z from north hinge -> negative Y rotation swings outward (+X)
             if (northLeafPivot != null)
             {
                 northLeafPivot.localRotation = Quaternion.Euler(0f, -angle, 0f);

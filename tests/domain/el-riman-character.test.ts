@@ -54,7 +54,7 @@ describe('El Riman Peripheral Character Domain, Schedule, and AI Persona Guardra
     assert.strictEqual(atNine.silentBeggingGestureEligible, true);
     assert.strictEqual(atNine.position.x, -11.52);
     assert.strictEqual(atNine.position.y, 0.2);
-    assert.strictEqual(atNine.position.z, -12.98);
+    assert.strictEqual(atNine.position.z, -13.16);
     assert.deepStrictEqual(atNine.forwardHeading, { x: 1, z: 0 });
 
     // 4. Still at wall station at 19:59:59

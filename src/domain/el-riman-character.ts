@@ -124,7 +124,7 @@ export const EL_RIMAN_PROFILE: ElRimanProfile = Object.freeze({
     en: 'West Sidewalk Wall Bay (Between México Mágico & Gray Keypad Door)',
     es: 'Muro Poniente de Av. Juárez (Entre México Mágico y la Puerta Gris con Teclado)',
   }),
-  stationPosition: Object.freeze({ x: -11.52, y: 0.2, z: -12.98 }),
+  stationPosition: Object.freeze({ x: -11.52, y: 0.2, z: -13.16 }),
   stationForwardHeading: Object.freeze({ x: 1, z: 0 }),
   southOriginPosition: Object.freeze({ x: -8.85, y: 0.2, z: -58.5 }),
   crutchSpeedMps: EL_RIMAN_CRUTCH_SPEED_MPS,
@@ -224,7 +224,7 @@ export const EL_RIMAN_WAYPOINTS: ReadonlyArray<Waypoint> = Object.freeze([
   Object.freeze({
     id: 'wp_riman_wall_station',
     associatedPlaceId: EL_RIMAN_PLACE_ID,
-    position: Object.freeze({ x: -11.52, y: 0.2, z: -12.98 }),
+    position: Object.freeze({ x: -11.52, y: 0.2, z: -13.16 }),
     label: Object.freeze({
       en: 'El Riman Wall Spot (Between México Mágico & Keypad Door)',
       es: 'Muro de El Riman (Entre México Mágico y Puerta con Teclado)',

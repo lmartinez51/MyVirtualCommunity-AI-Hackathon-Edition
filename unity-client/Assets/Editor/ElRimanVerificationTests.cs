@@ -257,6 +257,63 @@ namespace MyVirtualCommunity.Editor.Tests
             }
         }
 
+        [Test]
+        public void ElRiman_AndSecretKeypadDoor_GazePriorityAndSingleNorthLeafOpening_DoNotInterfere()
+        {
+            // 1. Shifted station gives >= 0.50m clearance from the south door jamb (-12.66) while staying clear of México Mágico (-13.45)
+            Vector3 station = ElRimanPeripheralController.WallStationPosition;
+            Assert.AreEqual(-13.16f, station.z, 0.01f);
+            Assert.LessOrEqual(station.z, -12.66f - 0.50f, "El Riman must stand at least 0.50m south of the door frame.");
+            Assert.Greater(station.z, -13.45f + 0.28f, "El Riman must remain clear of México Mágico's north wall.");
+
+            // 2. Gaze priority cleanly separates [E] between the keypad door and El Riman
+            Vector3 playerEye = new Vector3(-9.80f, 1.75f, -12.40f);
+            Vector3 doorAnchor = new Vector3(-11.94f, 1.25f, -11.95f);
+            Vector3 rimanLookPos = station + Vector3.up * 1.15f;
+
+            Vector3 lookAtDoor = (doorAnchor - playerEye).normalized;
+            Assert.IsTrue(
+                FirstPersonPlayer.EvaluatePreferKeypadDoorOverNpc(playerEye, lookAtDoor, doorAnchor, rimanLookPos, true, false),
+                "Looking directly at the keypad door must prioritize the door over El Riman.");
+            Assert.IsTrue(
+                FirstPersonPlayer.EvaluatePreferKeypadDoorOverNpc(playerEye, lookAtDoor, doorAnchor, rimanLookPos, false, false),
+                "Facing the keypad door without raycast hit must still prioritize the door over El Riman.");
+
+            Vector3 lookAtRiman = (rimanLookPos - playerEye).normalized;
+            Assert.IsFalse(
+                FirstPersonPlayer.EvaluatePreferKeypadDoorOverNpc(playerEye, lookAtRiman, doorAnchor, rimanLookPos, false, true),
+                "Looking directly at El Riman must prioritize El Riman over the keypad door.");
+            Assert.IsFalse(
+                FirstPersonPlayer.EvaluatePreferKeypadDoorOverNpc(playerEye, lookAtRiman, doorAnchor, rimanLookPos, false, false),
+                "Facing El Riman without raycast hit must still prioritize El Riman over the keypad door.");
+
+            // 3. Tightened El Riman interaction radius (<= 2.25m)
+            var controller = ElRimanRuntimeSpawner.EnsureSpawned(forceEvenOutsideBorderScene: true);
+            try
+            {
+                Assert.IsNotNull(controller);
+                Assert.LessOrEqual(controller.Point.interactionRadius, 2.25f, "El Riman's interaction radius should stay compact beside the door.");
+            }
+            finally
+            {
+                if (controller != null) UnityEngine.Object.DestroyImmediate(controller.gameObject);
+            }
+
+            // 4. Opening the double-leaf street door keeps South leaf latched shut (0 deg) and opens ONLY North handle leaf
+            var scene = EditorSceneManager.OpenScene(BorderScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            SecretKeypadDoorController doorCtrl = UnityEngine.Object.FindFirstObjectByType<SecretKeypadDoorController>();
+            Assert.IsNotNull(doorCtrl);
+            Assert.IsTrue(doorCtrl.keepSouthLeafLatchedWhenDouble);
+            Assert.IsTrue(doorCtrl.TrySubmitCode(doorCtrl.activeAccessCode));
+            for (int i = 0; i < 30; i++) doorCtrl.StepDoorForVerification(0.05f);
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(doorCtrl.southLeafPivot.localEulerAngles.y, 0f)), 0.5f,
+                "South passive leaf must remain latched shut (0 deg) so it never swings toward El Riman.");
+            Assert.Less(Mathf.Abs(Mathf.DeltaAngle(doorCtrl.northLeafPivot.localEulerAngles.y, -doorCtrl.openAngleDegrees)), 1.5f,
+                "North active handle/keypad leaf must swing cleanly outward.");
+            doorCtrl.CloseAndRelock();
+        }
+
         /// <summary>
         /// Batchmode diagnostic capture utility rendering El Riman at his exact wall bay in BorderCorridorScene
         /// (without saving or modifying BorderCorridorScene.unity!) to visually inspect his single-leg silhouette,

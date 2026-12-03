@@ -75,11 +75,13 @@ namespace MyVirtualCommunity.Client.World
         private bool isCursorLocked = false;
 
         private InteractionPoint currentNearbyPoint = null;
+        private InteractionPoint currentAimedInteractionPoint = null;
         private InteractionPoint activeModalPoint = null;
 
         // Secret Keypad Door State (6-Digit Electronic Code Lock)
         private SecretKeypadDoorController[] cachedKeypadDoors = null;
         private SecretKeypadDoorController currentNearbyKeypadDoor = null;
+        private SecretKeypadDoorController currentAimedKeypadDoor = null;
         private SecretKeypadDoorController activeKeypadDoor = null;
         private string keypadEnteredDigits = "";
         private string keypadStatusMessage = "";
@@ -1114,6 +1116,10 @@ namespace MyVirtualCommunity.Client.World
                         {
                             currentNearbyOutflowGate.ToggleGate();
                         }
+                        else if (!inBackroomsNow && ShouldPreferKeypadDoorOverNpc())
+                        {
+                            InteractWithKeypadDoor(currentNearbyKeypadDoor);
+                        }
                         else if (!inBackroomsNow && currentNearbyPoint != null)
                         {
                             OpenInteractionModal(currentNearbyPoint);
@@ -1279,7 +1285,9 @@ namespace MyVirtualCommunity.Client.World
             {
                 if (point == null || point.IsSuppressedOutsideServiceHours() || ShouldHideNpcForCurrentElevation(point)) continue;
                 float dist = Vector3.Distance(point.transform.position, playerPos);
-                float radius = Mathf.Max(point.interactionRadius, maxInteractionDistance);
+                float radius = point.category == InteractionCategory.PeripheralResident
+                    ? point.interactionRadius
+                    : Mathf.Max(point.interactionRadius, maxInteractionDistance);
 
                 if (dist <= radius && dist < nearestDist)
                 {
@@ -1341,6 +1349,7 @@ namespace MyVirtualCommunity.Client.World
 
             currentAimedArtifact = null;
             SecretKeypadDoorController aimedDoor = null;
+            InteractionPoint aimedPoint = null;
             if (playerCamera != null)
             {
                 Camera cam = playerCamera.GetComponent<Camera>();
@@ -1358,6 +1367,7 @@ namespace MyVirtualCommunity.Client.World
                     RaycastHit[] hits = Physics.RaycastAll(centerRay, 2.75f, ~0, QueryTriggerInteraction.Collide);
                     float bestArtDist = float.MaxValue;
                     float bestAimDoorDist = float.MaxValue;
+                    float bestAimPointDist = float.MaxValue;
                     for (int i = 0; i < hits.Length; i++)
                     {
                         Collider c = hits[i].collider;
@@ -1391,9 +1401,24 @@ namespace MyVirtualCommunity.Client.World
                             bestAimDoorDist = hits[i].distance;
                             aimedDoor = kd;
                         }
+
+                        var ip = c.GetComponentInParent<InteractionPoint>();
+                        if (ip != null && !ip.IsSuppressedOutsideServiceHours() && !ShouldHideNpcForCurrentElevation(ip) && hits[i].distance < bestAimPointDist)
+                        {
+                            float ipRadius = ip.category == InteractionCategory.PeripheralResident
+                                ? ip.interactionRadius
+                                : Mathf.Max(ip.interactionRadius, maxInteractionDistance);
+                            if (Vector3.Distance(ip.transform.position, playerPos) <= ipRadius)
+                            {
+                                bestAimPointDist = hits[i].distance;
+                                aimedPoint = ip;
+                            }
+                        }
                     }
                 }
             }
+            currentAimedKeypadDoor = aimedDoor;
+            currentAimedInteractionPoint = aimedPoint;
 
             if (currentAimedArtifact != null &&
                 !string.IsNullOrEmpty(currentAimedArtifact.artifactId) &&
@@ -1432,6 +1457,52 @@ namespace MyVirtualCommunity.Client.World
                 }
             }
             currentNearbyKeypadDoor = nearestDoor;
+        }
+
+        /// <summary>
+        /// Decides whether the nearby SecretKeypadDoorController should take [E] and HUD prompt priority
+        /// over a co-located NPC InteractionPoint (e.g., El Riman standing beside the Mysterious Door)
+        /// strictly based on where the player's reticle / camera gaze is pointed.
+        /// </summary>
+        private bool ShouldPreferKeypadDoorOverNpc()
+        {
+            if (currentNearbyKeypadDoor == null) return false;
+            if (currentNearbyPoint == null) return true;
+
+            Vector3 eyeOrigin = playerCamera != null ? playerCamera.position : (transform.position + Vector3.up * 1.55f);
+            Vector3 lookFwd = playerCamera != null ? playerCamera.forward : transform.forward;
+            bool aimingDoor = (currentAimedKeypadDoor != null && currentAimedKeypadDoor == currentNearbyKeypadDoor);
+            bool aimingNpc = (currentAimedInteractionPoint != null && currentAimedInteractionPoint == currentNearbyPoint);
+
+            return EvaluatePreferKeypadDoorOverNpc(
+                eyeOrigin,
+                lookFwd,
+                currentNearbyKeypadDoor.keypadInteractionAnchor,
+                currentNearbyPoint.transform.position + Vector3.up * 1.15f,
+                aimingDoor,
+                aimingNpc);
+        }
+
+        /// <summary>
+        /// Pure deterministic gaze-priority resolver shared by HUD prompts, [E] handling, and automated tests.
+        /// </summary>
+        public static bool EvaluatePreferKeypadDoorOverNpc(
+            Vector3 eyeOrigin,
+            Vector3 lookForward,
+            Vector3 doorAnchorPos,
+            Vector3 npcLookPos,
+            bool aimingAtDoorDirectly,
+            bool aimingAtNpcDirectly)
+        {
+            if (aimingAtDoorDirectly && !aimingAtNpcDirectly) return true;
+            if (aimingAtNpcDirectly && !aimingAtDoorDirectly) return false;
+
+            Vector3 fwd = lookForward.sqrMagnitude > 0.0001f ? lookForward.normalized : Vector3.forward;
+            Vector3 toDoor = doorAnchorPos - eyeOrigin;
+            Vector3 toNpc = npcLookPos - eyeOrigin;
+            float dotDoor = toDoor.sqrMagnitude > 0.0001f ? Vector3.Dot(fwd, toDoor.normalized) : -1f;
+            float dotNpc = toNpc.sqrMagnitude > 0.0001f ? Vector3.Dot(fwd, toNpc.normalized) : -1f;
+            return dotDoor > dotNpc + 0.03f;
         }
 
         #endregion
@@ -3047,6 +3118,10 @@ namespace MyVirtualCommunity.Client.World
                         {
                             DrawSewerInteractPrompt(currentNearbyOutflowGate.GetPromptText(currentLanguage == "es"));
                         }
+                        else if (!inBackroomsHud && ShouldPreferKeypadDoorOverNpc() && isCursorLocked)
+                        {
+                            DrawKeypadDoorPrompt(currentNearbyKeypadDoor);
+                        }
                         else if (!inBackroomsHud && currentNearbyPoint != null && isCursorLocked)
                         {
                             DrawInteractionPrompt(currentNearbyPoint);
@@ -3975,7 +4050,10 @@ namespace MyVirtualCommunity.Client.World
                 string badge = entry.Item4;
                 string name = !string.IsNullOrEmpty(pt.characterName) ? pt.characterName : pt.title;
 
-                bool inRange = dist <= Mathf.Max(pt.interactionRadius, maxInteractionDistance);
+                float ptEffectiveRadius = pt.category == InteractionCategory.PeripheralResident
+                    ? pt.interactionRadius
+                    : Mathf.Max(pt.interactionRadius, maxInteractionDistance);
+                bool inRange = dist <= ptEffectiveRadius;
                 string rangeHint = inRange ? " <color=#44ffbb>[E: Hablar]</color>" : $" <color=#bbccdd>({(int)dist}m)</color>";
 
                 string actBadge = "";
