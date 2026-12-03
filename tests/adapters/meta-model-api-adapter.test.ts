@@ -5,6 +5,8 @@ import {
   MetaModelApiAdapter,
 } from '../../src/adapters/meta-model-api-adapter.js';
 import { maskApiKey } from '../../src/config/index.js';
+import { MockMetaModelAdapter } from '../../src/adapters/mock-meta-model-adapter.js';
+import { REMANENCIA_HOTEL_DECISION_PROPOSALS } from '../../src/domain/remanencia-hotel-entity.js';
 import { validateBusinessSchedule } from '../../src/domain/business-schedule.js';
 import { evaluateBusinessOperationalStatus } from '../../src/domain/operational-status.js';
 import { AssistantPromptContext } from '../../src/ports/meta-model-port.js';
@@ -555,5 +557,92 @@ describe('MetaModelApiAdapter (Unit Tests with Mocked HTTP)', () => {
         return true;
       }
     );
+  });
+
+  it('sends hotel-specific prompt with requested language and allowlisted context and returns raw model text', async () => {
+    let capturedBody: any = null;
+    const rawJsonText = JSON.stringify({
+      reply: { mode: 'SPEAK', text: 'Permanezca en recepción.' },
+      decisionProposal: 'UNDECIDED',
+    });
+
+    const mockFetch = async (_url: string | URL | Request, init?: RequestInit) => {
+      capturedBody = JSON.parse(String(init?.body));
+      return new Response(
+        JSON.stringify({
+          id: 'chatcmpl-hotel-1',
+          model: 'muse-spark-1.3',
+          choices: [
+            {
+              index: 0,
+              message: { role: 'assistant', content: rawJsonText },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    const adapter = new MetaModelApiAdapter({
+      config: {
+        apiKey: secretKey,
+        baseURL: 'https://api.meta.ai/v1',
+        model: 'muse-spark-1.3',
+        isConfigured: true,
+      },
+      fetchFn: mockFetch as any,
+    });
+
+    const result = await adapter.generateRemanenciaHotelResponse({
+      conversationId: 'conv-adapter-1',
+      turnId: 'turn-1',
+      userMessage: '¿Puedo salir?',
+      language: 'es',
+      observedContext: {
+        entryRoute: 'building-a-south-keypad',
+        inspectedEvidenceIds: ['clue:remanencia-hotel-plan-01'],
+        narrativeFlags: ['flag-a'],
+      },
+    });
+
+    assert.equal(result.text, rawJsonText);
+    assert.equal(capturedBody.messages[0].role, 'system');
+    assert.match(capturedBody.messages[0].content, /Hotel de las Palomas/);
+    assert.match(capturedBody.messages[1].content, /LANGUAGE: es/);
+    assert.match(capturedBody.messages[1].content, /clue:remanencia-hotel-plan-01/);
+    assert.match(capturedBody.messages[1].content, /flag-a/);
+  });
+
+  it('MockMetaModelAdapter defaults to UNDECIDED and supports explicit overrides for all decision proposals', async () => {
+    const mock = new MockMetaModelAdapter();
+    const defaultRes = await mock.generateRemanenciaHotelResponse({
+      conversationId: 'conv-mock-1',
+      turnId: 'turn-1',
+      userMessage: 'Lo siento, por favor déjeme salir.',
+      language: 'es',
+      observedContext: {
+        inspectedEvidenceIds: [],
+        narrativeFlags: [],
+      },
+    });
+    const parsedDefault = JSON.parse(defaultRes.text);
+    assert.equal(parsedDefault.decisionProposal, 'UNDECIDED');
+
+    for (const proposal of REMANENCIA_HOTEL_DECISION_PROPOSALS) {
+      mock.setCustomRemanenciaHotelResponse(() =>
+        JSON.stringify({
+          reply: { mode: 'SILENCE' },
+          decisionProposal: proposal,
+        })
+      );
+      const overrideRes = await mock.generateRemanenciaHotelResponse({
+        conversationId: 'conv-mock-1',
+        turnId: `turn-${proposal}`,
+        userMessage: 'Hello',
+        language: 'en',
+        observedContext: { inspectedEvidenceIds: [], narrativeFlags: [] },
+      });
+      assert.equal(JSON.parse(overrideRes.text).decisionProposal, proposal);
+    }
   });
 });

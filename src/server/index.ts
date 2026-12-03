@@ -34,6 +34,15 @@ import {
   InvalidElRimanMessageError,
   TalkToElRimanUseCase,
 } from '../application/talk-to-el-riman.js';
+import {
+  DuplicateRemanenciaHotelTurnError,
+  RemanenciaHotelProviderUnavailableError,
+  TalkToRemanenciaHotelUseCase,
+} from '../application/talk-to-remanencia-hotel.js';
+import {
+  InvalidRemanenciaHotelModelOutputError,
+  InvalidRemanenciaHotelRequestError,
+} from '../domain/remanencia-hotel-entity.js';
 import { evaluateElRimanWorldState } from '../domain/el-riman-character.js';
 import { evaluateBonanzaSecretCode } from '../domain/bonanza-secret-code.js';
 import {
@@ -95,6 +104,7 @@ export interface AssistantServerOptions {
   readonly archMediaDir?: string;
   readonly witnessUseCase?: TalkToSyntheticWitnessUseCase;
   readonly elRimanUseCase?: TalkToElRimanUseCase;
+  readonly remanenciaHotelUseCase?: TalkToRemanenciaHotelUseCase;
   readonly conciergeUseCase?: AskBorderConciergeUseCase;
   readonly businessAttendantUseCase?: TalkToBusinessAttendantUseCase;
   readonly createDraftUseCase?: CreateCitizenReportDraftUseCase;
@@ -183,6 +193,12 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
   const elRimanUseCase =
     options.elRimanUseCase ??
     new TalkToElRimanUseCase({
+      metaModel,
+    });
+
+  const remanenciaHotelUseCase =
+    options.remanenciaHotelUseCase ??
+    new TalkToRemanenciaHotelUseCase({
       metaModel,
     });
 
@@ -1572,6 +1588,69 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
             error: {
               code: 'server-error',
               message: 'Internal server error processing El Riman conversation.',
+            },
+          });
+          return;
+        }
+      }
+
+      // 8e. POST /api/remanencia/hotel/conversation (Remanencia Nivel 0 Hotel Entity Conversation Boundary)
+      if (method === 'POST' && pathname === '/api/remanencia/hotel/conversation') {
+        let rawBody: unknown;
+        try {
+          rawBody = await readBody(req);
+        } catch {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-body', message: 'Request body must be valid JSON' },
+          });
+          return;
+        }
+
+        try {
+          const hotelResponse = await remanenciaHotelUseCase.execute(rawBody);
+          sendJson(res, 200, hotelResponse);
+          return;
+        } catch (err) {
+          if (err instanceof InvalidRemanenciaHotelRequestError) {
+            sendJson(res, 400, {
+              success: false,
+              error: { code: 'invalid-hotel-request', message: err.message },
+            });
+            return;
+          }
+          if (err instanceof DuplicateRemanenciaHotelTurnError) {
+            sendJson(res, 409, {
+              success: false,
+              error: { code: 'duplicate-hotel-turn', message: err.message },
+            });
+            return;
+          }
+          if (err instanceof InvalidRemanenciaHotelModelOutputError) {
+            sendJson(res, 502, {
+              success: false,
+              error: {
+                code: 'invalid-hotel-model-output',
+                message: 'Hotel model returned an invalid proposal payload.',
+              },
+            });
+            return;
+          }
+          if (err instanceof RemanenciaHotelProviderUnavailableError) {
+            sendJson(res, 503, {
+              success: false,
+              error: {
+                code: 'hotel-provider-unavailable',
+                message: 'Hotel conversation service is temporarily unavailable.',
+              },
+            });
+            return;
+          }
+          sendJson(res, 503, {
+            success: false,
+            error: {
+              code: 'hotel-conversation-error',
+              message: 'Hotel conversation service encountered an unexpected failure.',
             },
           });
           return;

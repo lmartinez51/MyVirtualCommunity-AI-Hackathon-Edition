@@ -5,6 +5,7 @@ import { buildConciergePrompt } from '../domain/border-concierge.js';
 import { buildWitnessPrompt } from '../domain/synthetic-witness.js';
 import { buildBusinessAttendantPrompt } from '../domain/business-attendant.js';
 import { buildElRimanPromptMessages } from '../domain/el-riman-character.js';
+import { buildRemanenciaHotelPromptMessages } from '../domain/remanencia-hotel-entity.js';
 import {
   BoundingBox,
   IssueCategory,
@@ -29,6 +30,7 @@ import {
   MetaModelResponse,
   MetaModelUsage,
   MetaModelUsageDetails,
+  RemanenciaHotelPromptContext,
   SamSegmentOptions,
   WitnessPromptContext,
 } from '../ports/meta-model-port.js';
@@ -435,6 +437,26 @@ export class MetaModelApiAdapter implements MetaModelPort {
 
     return this.executeChatCompletion(messages, {
       temperature: 0.55,
+      reasoningEffort: 'minimal',
+    });
+  }
+
+  /**
+   * Generates a structured JSON proposal and localized reply for Hotel de las Palomas.
+   * Returns raw model text so the application layer strictly parses and validates the contract.
+   */
+  public async generateRemanenciaHotelResponse(
+    context: RemanenciaHotelPromptContext
+  ): Promise<MetaModelResponse> {
+    const messages = buildRemanenciaHotelPromptMessages({
+      language: context.language,
+      message: context.userMessage,
+      observedContext: context.observedContext,
+      history: context.history,
+    });
+
+    return this.executeChatCompletion(messages, {
+      temperature: 0.3,
       reasoningEffort: 'minimal',
     });
   }

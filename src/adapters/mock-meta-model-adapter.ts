@@ -23,6 +23,7 @@ import {
   InterpretReportOptions,
   MetaModelPort,
   MetaModelResponse,
+  RemanenciaHotelPromptContext,
   SamSegmentOptions,
   WitnessPromptContext,
 } from '../ports/meta-model-port.js';
@@ -35,6 +36,7 @@ export interface MockMetaModelOptions {
   readonly customWitnessResponse?: (context: WitnessPromptContext) => string;
   readonly customConciergeResponse?: (context: ConciergePromptContext) => string;
   readonly customAttendantResponse?: (context: BusinessAttendantPromptContext) => string;
+  readonly customRemanenciaHotelResponse?: (context: RemanenciaHotelPromptContext) => string;
   readonly customSegmentResponse?: (options: SamSegmentOptions) => SamSegmentationResult;
   readonly customInterpretResponse?: (options: InterpretReportOptions) => MuseSparkInterpretation;
   readonly samShouldFail?: boolean;
@@ -60,6 +62,7 @@ export class MockMetaModelAdapter implements MetaModelPort {
   private customWitnessResponse?: (context: WitnessPromptContext) => string;
   private customConciergeResponse?: (context: ConciergePromptContext) => string;
   private customAttendantResponse?: (context: BusinessAttendantPromptContext) => string;
+  private customRemanenciaHotelResponse?: (context: RemanenciaHotelPromptContext) => string;
   private customSegmentResponse?: (options: SamSegmentOptions) => SamSegmentationResult;
   private customInterpretResponse?: (options: InterpretReportOptions) => MuseSparkInterpretation;
   public samShouldFail: boolean = false;
@@ -70,6 +73,7 @@ export class MockMetaModelAdapter implements MetaModelPort {
   public lastWitnessContextReceived: WitnessPromptContext | null = null;
   public lastConciergeContextReceived: ConciergePromptContext | null = null;
   public lastAttendantContextReceived: BusinessAttendantPromptContext | null = null;
+  public lastRemanenciaHotelContextReceived: RemanenciaHotelPromptContext | null = null;
   public lastSegmentOptionsReceived: SamSegmentOptions | null = null;
   public lastInterpretOptionsReceived: InterpretReportOptions | null = null;
   public callCount: number = 0;
@@ -84,6 +88,7 @@ export class MockMetaModelAdapter implements MetaModelPort {
     this.customWitnessResponse = options.customWitnessResponse;
     this.customConciergeResponse = options.customConciergeResponse;
     this.customAttendantResponse = options.customAttendantResponse;
+    this.customRemanenciaHotelResponse = options.customRemanenciaHotelResponse;
     this.customSegmentResponse = options.customSegmentResponse;
     this.customInterpretResponse = options.customInterpretResponse;
     this.samShouldFail = options.samShouldFail ?? false;
@@ -119,6 +124,12 @@ export class MockMetaModelAdapter implements MetaModelPort {
 
   public setCustomConciergeResponse(fn?: (context: ConciergePromptContext) => string): void {
     this.customConciergeResponse = fn;
+  }
+
+  public setCustomRemanenciaHotelResponse(
+    fn?: (context: RemanenciaHotelPromptContext) => string
+  ): void {
+    this.customRemanenciaHotelResponse = fn;
   }
 
   public async generateAssistantResponse(
@@ -263,6 +274,42 @@ export class MockMetaModelAdapter implements MetaModelPort {
       text: fallbackText,
       model: this.modelName,
       usage: { promptTokens: 65, completionTokens: 42, totalTokens: 107 },
+    };
+  }
+
+  public async generateRemanenciaHotelResponse(
+    context: RemanenciaHotelPromptContext
+  ): Promise<MetaModelResponse> {
+    this.callCount++;
+    this.lastRemanenciaHotelContextReceived = context;
+
+    if (this.shouldFail) {
+      throw this.failureError ?? new Error('Simulated Meta Model API failure');
+    }
+
+    if (this.customRemanenciaHotelResponse) {
+      return {
+        text: this.customRemanenciaHotelResponse(context),
+        model: this.modelName,
+        usage: { promptTokens: 80, completionTokens: 40, totalTokens: 120 },
+      };
+    }
+
+    const defaultPayload = {
+      reply: {
+        mode: 'SPEAK' as const,
+        text:
+          context.language === 'es'
+            ? 'Su solicitud ha sido recibida. Permanezca en espera.'
+            : 'Your request has been received. Please remain on the line.',
+      },
+      decisionProposal: 'UNDECIDED' as const,
+    };
+
+    return {
+      text: JSON.stringify(defaultPayload),
+      model: this.modelName,
+      usage: { promptTokens: 80, completionTokens: 32, totalTokens: 112 },
     };
   }
 

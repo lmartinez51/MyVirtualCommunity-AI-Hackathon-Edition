@@ -9,6 +9,11 @@ import {
   SamSegmentationResult,
 } from '../domain/citizen-report.js';
 import { ElRimanConversationTurn } from '../domain/el-riman-character.js';
+import {
+  RemanenciaHotelConversationTurn,
+  RemanenciaHotelLanguage,
+  RemanenciaHotelObservedContext,
+} from '../domain/remanencia-hotel-entity.js';
 
 /**
  * Context provided to the Meta Model for grounded, hallucination-free generation.
@@ -122,6 +127,23 @@ export interface ElRimanPromptContext {
 }
 
 /**
+ * Context provided to the Meta Model for Remanencia — Nivel 0 Hotel Entity conversations.
+ *
+ * Invariant:
+ * The Hotel context is strictly isolated from El Riman and all surface NPCs,
+ * contains only explicitly allowlisted narrative context, and grants zero
+ * authority over Unity transitions, saves, or World Core state.
+ */
+export interface RemanenciaHotelPromptContext {
+  readonly conversationId: string;
+  readonly turnId: string;
+  readonly userMessage: string;
+  readonly language: RemanenciaHotelLanguage;
+  readonly observedContext: RemanenciaHotelObservedContext;
+  readonly history?: readonly RemanenciaHotelConversationTurn[];
+}
+
+/**
  * Port contract for Meta Model API integrations.
  * Can be implemented by real Meta Model API (muse-spark-1.3) or test mock adapters.
  */
@@ -140,6 +162,13 @@ export interface MetaModelPort {
    * Generates grounded dialogue for peripheral corridor savant "El Riman".
    */
   generateElRimanResponse?(context: ElRimanPromptContext): Promise<MetaModelResponse>;
+
+  /**
+   * Generates a structured narrative proposal and reply for Hotel de las Palomas.
+   */
+  generateRemanenciaHotelResponse?(
+    context: RemanenciaHotelPromptContext
+  ): Promise<MetaModelResponse>;
 
   /**
    * Generates natural language guidance for the Border Concierge grounded in official CBP observations.
