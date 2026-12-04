@@ -326,9 +326,9 @@ namespace MyVirtualCommunity.Client.Remanencia
             runtimeMaterial.SetTexture(PropMessageTex, runtimeMaskTexture);
             runtimeMaterial.SetFloat(PropModulationActive, revealActive ? 1f : 0f);
             runtimeMaterial.SetFloat(PropPolarity, revealActive ? currentPolarity : 0f);
-            runtimeMaterial.SetColor(PropBgColor, new Color(bgOut, bgOut, bgOut, 1f));
-            runtimeMaterial.SetColor(PropLowColor, new Color(lowOut, lowOut, lowOut, 1f));
-            runtimeMaterial.SetColor(PropHighColor, new Color(highOut, highOut, highOut, 1f));
+            runtimeMaterial.SetVector(PropBgColor, new Vector4(bgOut, bgOut, bgOut, 1f));
+            runtimeMaterial.SetVector(PropLowColor, new Vector4(lowOut, lowOut, lowOut, 1f));
+            runtimeMaterial.SetVector(PropHighColor, new Vector4(highOut, highOut, highOut, 1f));
             runtimeMaterial.SetFloat(PropSurfaceAspect, screenAspect);
             runtimeMaterial.SetFloat(PropFrontFaceNormalSign, frontFaceNormalSign);
             runtimeMaterial.SetFloat(PropFlipX, flipHorizontalUv ? 1f : 0f);

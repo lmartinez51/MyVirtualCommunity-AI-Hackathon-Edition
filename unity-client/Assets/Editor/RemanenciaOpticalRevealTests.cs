@@ -160,6 +160,60 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.AreEqual(18, Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
         }
 
+        [Test]
+        public void PushUniforms_UploadsExplicitVectorWithoutDoubleColorSpaceConversion()
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            try
+            {
+                var mr = go.GetComponent<MeshRenderer>();
+                var reveal = go.AddComponent<RemanenciaTemporalOpticalReveal>();
+                reveal.TargetScreenRenderer = mr;
+                reveal.RevealShader = Shader.Find("Remanencia/TemporalOpticalReveal");
+                reveal.ModulationDepthM = 0.174f;
+
+                Assert.IsTrue(reveal.BeginReveal(), "BeginReveal must succeed.");
+                Material mat = mr.sharedMaterial;
+                Assert.IsNotNull(mat, "Runtime material must be assigned.");
+
+                RemanenciaTemporalOpticalReveal.ComputeValidatedPair(
+                    0.50f, 0.174f, 0.0f, true,
+                    out float bgLin, out float lowLin, out float highLin,
+                    out float lowSrgb, out float highSrgb);
+
+                Assert.AreEqual(0.214041f, bgLin, 1e-4f);
+                Assert.AreEqual(0.176798f, lowLin, 1e-4f);
+                Assert.AreEqual(0.251284f, highLin, 1e-4f);
+                Assert.AreEqual(0.457509f, lowSrgb, 1e-4f);
+                Assert.AreEqual(0.538364f, highSrgb, 1e-4f);
+
+                bool isLinear = QualitySettings.activeColorSpace == ColorSpace.Linear;
+                float expectedBg = isLinear ? bgLin : 0.50f;
+                float expectedLow = isLinear ? lowLin : lowSrgb;
+                float expectedHigh = isLinear ? highLin : highSrgb;
+
+                Vector4 bgVec = mat.GetVector("_BgColor");
+                Vector4 lowVec = mat.GetVector("_LowColor");
+                Vector4 highVec = mat.GetVector("_HighColor");
+
+                Assert.AreEqual(expectedBg, bgVec.x, 1e-4f);
+                Assert.AreEqual(expectedBg, bgVec.y, 1e-4f);
+                Assert.AreEqual(expectedBg, bgVec.z, 1e-4f);
+                Assert.AreEqual(expectedLow, lowVec.x, 1e-4f);
+                Assert.AreEqual(expectedLow, lowVec.y, 1e-4f);
+                Assert.AreEqual(expectedLow, lowVec.z, 1e-4f);
+                Assert.AreEqual(expectedHigh, highVec.x, 1e-4f);
+                Assert.AreEqual(expectedHigh, highVec.y, 1e-4f);
+                Assert.AreEqual(expectedHigh, highVec.z, 1e-4f);
+
+                reveal.EndReveal();
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+            }
+        }
+
         private static int CountLitPixels(Texture2D tex)
         {
             Color[] px = tex.GetPixels();
