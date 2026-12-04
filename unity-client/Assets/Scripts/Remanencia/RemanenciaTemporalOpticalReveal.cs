@@ -1,5 +1,7 @@
 using System;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 namespace MyVirtualCommunity.Client.Remanencia
 {
@@ -36,6 +38,10 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private float nullTrim = 0.0f;
         [SerializeField] private int framesPerCycleN = ValidatedFramesPerCycleN;
 
+        [Header("Diagnostics & Screen-Space Registration (07.39C / 07.39D)")]
+        [SerializeField] private bool enableDiagnosticsLogging = false;
+        [SerializeField] private bool enablePhasePairScreenRegistration = false;
+
         private Material originalSharedMaterial;
         private bool hasCapturedOriginalMaterial;
         private Material runtimeMaterial;
@@ -52,6 +58,10 @@ namespace MyVirtualCommunity.Client.Remanencia
         private float lastFrameDeltaMs;
         private string statusReason = "Inactive";
         private RemanenciaOpticalDiagnostics diagnostics;
+        private bool registrationCallbackHooked;
+        private bool hasCapturedPhaseAClip;
+        private bool capturePhaseAOnNextRender;
+        private Matrix4x4 capturedObjectToClip = Matrix4x4.identity;
 
         private static readonly int PropMessageTex = Shader.PropertyToID("_MessageTex");
         private static readonly int PropModulationActive = Shader.PropertyToID("_ModulationActive");
@@ -62,6 +72,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         private static readonly int PropSurfaceAspect = Shader.PropertyToID("_SurfaceAspect");
         private static readonly int PropFrontFaceNormalSign = Shader.PropertyToID("_FrontFaceNormalSign");
         private static readonly int PropFlipX = Shader.PropertyToID("_FlipX");
+        private static readonly int PropUseLockedClipMatrix = Shader.PropertyToID("_UseLockedClipMatrix");
+        private static readonly int PropLockedObjectToClip = Shader.PropertyToID("_LockedObjectToClip");
 
         public MeshRenderer TargetScreenRenderer { get => targetScreenRenderer; set => targetScreenRenderer = value; }
         public Shader RevealShader { get => revealShader; set => revealShader = value; }
@@ -102,6 +114,28 @@ namespace MyVirtualCommunity.Client.Remanencia
         public float CurrentPolarity => currentPolarity;
         public long FrameCounter => frameCounter;
         public RemanenciaOpticalDiagnostics Diagnostics => diagnostics;
+        public bool EnableDiagnosticsLogging { get => enableDiagnosticsLogging; set => enableDiagnosticsLogging = value; }
+        public bool EnablePhasePairScreenRegistration
+        {
+            get => enablePhasePairScreenRegistration;
+            set
+            {
+                if (enablePhasePairScreenRegistration == value) return;
+                enablePhasePairScreenRegistration = value;
+                if (!value)
+                {
+                    ResetRegistrationState();
+                }
+                else
+                {
+                    EnsureRegistrationCallbackHooked();
+                    capturePhaseAOnNextRender = true;
+                }
+                Debug.Log($"[Remanencia 07.39D] Phase-Pair Screen Registration: {(enablePhasePairScreenRegistration ? "ON" : "OFF")}");
+            }
+        }
+        public bool HasCapturedPhaseAClip => hasCapturedPhaseAClip;
+        public Matrix4x4 CapturedObjectToClip => capturedObjectToClip;
         public float MeasuredRenderFps => measuredRenderFps;
         public float LastFrameDeltaMs => lastFrameDeltaMs;
         public string TargetRendererName => targetScreenRenderer != null ? targetScreenRenderer.name : "(none)";
@@ -186,15 +220,24 @@ namespace MyVirtualCommunity.Client.Remanencia
             revealActive = true;
             frameCounter = 0;
             currentPolarity = 1f;
+            capturePhaseAOnNextRender = true;
+            hasCapturedPhaseAClip = false;
             targetScreenRenderer.sharedMaterial = runtimeMaterial;
+            if (enablePhasePairScreenRegistration)
+            {
+                EnsureRegistrationCallbackHooked();
+            }
             statusReason = $"Active indefinitely (N={framesPerCycleN}, m={modulationDepthM:F3}, target={targetScreenRenderer.name})";
             PushUniforms();
 
-            if (diagnostics == null)
+            if (enableDiagnosticsLogging)
             {
-                diagnostics = new RemanenciaOpticalDiagnostics();
+                if (diagnostics == null)
+                {
+                    diagnostics = new RemanenciaOpticalDiagnostics();
+                }
+                diagnostics.StartSession(this);
             }
-            diagnostics.StartSession(this);
 
             Debug.Log(
                 $"[Remanencia 07.39A] Temporal reveal active on '{targetScreenRenderer.name}' | " +
@@ -210,7 +253,12 @@ namespace MyVirtualCommunity.Client.Remanencia
             revealActive = false;
             currentPolarity = 0f;
             statusReason = "Inactive";
-            diagnostics?.StopAndFlush(this);
+            ResetRegistrationState();
+            UnhookRegistrationCallback();
+            if (enableDiagnosticsLogging)
+            {
+                diagnostics?.StopAndFlush(this);
+            }
             RestoreOriginalMaterial();
             if (wasActive)
             {
@@ -237,15 +285,27 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             frameCounter++;
             int n = Mathf.Max(2, framesPerCycleN);
-            int halfN = Mathf.Max(1, n / 2);
-            currentPolarity = ((frameCounter % n) < halfN) ? 1f : -1f;
+            int halfN = Math.Max(1, n / 2);
+            int phaseStep = (int)(frameCounter % n);
+            currentPolarity = (phaseStep < halfN) ? 1f : -1f;
+            if (enablePhasePairScreenRegistration && phaseStep == 0)
+            {
+                capturePhaseAOnNextRender = true;
+            }
             PushUniforms();
-            diagnostics?.RecordFrameSample(unscaledDeltaTime, currentPolarity, this);
+            if (enableDiagnosticsLogging)
+            {
+                diagnostics?.RecordFrameSample(unscaledDeltaTime, currentPolarity, this);
+            }
         }
 
         private void Update()
         {
-            diagnostics?.PollDisplayModeShortcuts(this);
+            PollRegistrationShortcut();
+            if (enableDiagnosticsLogging)
+            {
+                diagnostics?.PollDisplayModeShortcuts(this);
+            }
             StepFrame(Time.unscaledDeltaTime);
         }
 
@@ -344,6 +404,117 @@ namespace MyVirtualCommunity.Client.Remanencia
             runtimeMaterial.SetFloat(PropSurfaceAspect, screenAspect);
             runtimeMaterial.SetFloat(PropFrontFaceNormalSign, frontFaceNormalSign);
             runtimeMaterial.SetFloat(PropFlipX, flipHorizontalUv ? 1f : 0f);
+            if (!enablePhasePairScreenRegistration)
+            {
+                runtimeMaterial.SetFloat(PropUseLockedClipMatrix, 0f);
+            }
+        }
+
+        private void PollRegistrationShortcut()
+        {
+            if (!revealActive) return;
+            Keyboard kb = Keyboard.current;
+            if (kb == null) return;
+            bool ctrl = kb.leftCtrlKey.isPressed || kb.rightCtrlKey.isPressed;
+            bool alt = kb.leftAltKey.isPressed || kb.rightAltKey.isPressed;
+            if (ctrl && alt && kb.f9Key.wasPressedThisFrame)
+            {
+                EnablePhasePairScreenRegistration = !EnablePhasePairScreenRegistration;
+            }
+        }
+
+        private void EnsureRegistrationCallbackHooked()
+        {
+            if (registrationCallbackHooked) return;
+            RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
+            registrationCallbackHooked = true;
+        }
+
+        private void UnhookRegistrationCallback()
+        {
+            if (!registrationCallbackHooked) return;
+            RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
+            registrationCallbackHooked = false;
+        }
+
+        private void ResetRegistrationState()
+        {
+            hasCapturedPhaseAClip = false;
+            capturePhaseAOnNextRender = false;
+            capturedObjectToClip = Matrix4x4.identity;
+            if (runtimeMaterial != null)
+            {
+                runtimeMaterial.SetFloat(PropUseLockedClipMatrix, 0f);
+            }
+        }
+
+        private static bool IsIntendedGameplayCamera(Camera cam)
+        {
+            if (cam == null) return false;
+            Camera mainCam = Camera.main;
+            if (mainCam != null) return cam == mainCam;
+            return cam.cameraType == CameraType.Game;
+        }
+
+        private void OnBeginCameraRendering(ScriptableRenderContext context, Camera cam)
+        {
+            ProcessCameraPreRender(cam);
+        }
+
+        /// <summary>
+        /// Evaluates Phase-Pair Screen-Space Registration for the intended gameplay camera.
+        /// Exposed for deterministic EditMode/PlayMode verification.
+        /// </summary>
+        public void ProcessCameraPreRender(Camera cam)
+        {
+            if (!revealActive || runtimeMaterial == null || targetScreenRenderer == null) return;
+            if (!enablePhasePairScreenRegistration)
+            {
+                runtimeMaterial.SetFloat(PropUseLockedClipMatrix, 0f);
+                return;
+            }
+            if (!IsIntendedGameplayCamera(cam)) return;
+
+            if (capturePhaseAOnNextRender || !hasCapturedPhaseAClip)
+            {
+                Matrix4x4 gpuProj = GL.GetGPUProjectionMatrix(cam.projectionMatrix, false);
+                capturedObjectToClip = gpuProj * cam.worldToCameraMatrix * targetScreenRenderer.transform.localToWorldMatrix;
+                hasCapturedPhaseAClip = true;
+                capturePhaseAOnNextRender = false;
+                runtimeMaterial.SetMatrix(PropLockedObjectToClip, capturedObjectToClip);
+                runtimeMaterial.SetFloat(PropUseLockedClipMatrix, 1f);
+            }
+            else
+            {
+                runtimeMaterial.SetMatrix(PropLockedObjectToClip, capturedObjectToClip);
+                runtimeMaterial.SetFloat(PropUseLockedClipMatrix, 1f);
+            }
+        }
+
+        /// <summary>
+        /// Projects local mesh vertices into output-screen pixel coordinates using either the locked
+        /// Phase-A clip matrix (when registration is active) or the live camera projection.
+        /// </summary>
+        public Vector2[] ProjectLocalVerticesToScreenPixels(Camera cam, Vector3[] localVertices, int screenWidth, int screenHeight)
+        {
+            var result = new Vector2[localVertices.Length];
+            bool useLocked = enablePhasePairScreenRegistration && hasCapturedPhaseAClip && runtimeMaterial != null &&
+                             runtimeMaterial.GetFloat(PropUseLockedClipMatrix) > 0.5f;
+            Matrix4x4 mvp = useLocked
+                ? capturedObjectToClip
+                : GL.GetGPUProjectionMatrix(cam.projectionMatrix, false) * cam.worldToCameraMatrix * targetScreenRenderer.transform.localToWorldMatrix;
+
+            for (int i = 0; i < localVertices.Length; i++)
+            {
+                Vector4 clip = mvp * new Vector4(localVertices[i].x, localVertices[i].y, localVertices[i].z, 1f);
+                float invW = Mathf.Abs(clip.w) > 1e-6f ? (1f / clip.w) : 1f;
+                float ndcX = clip.x * invW;
+                float ndcY = clip.y * invW;
+                result[i] = new Vector2(
+                    (ndcX * 0.5f + 0.5f) * screenWidth,
+                    (ndcY * 0.5f + 0.5f) * screenHeight);
+            }
+            return result;
         }
     }
 }

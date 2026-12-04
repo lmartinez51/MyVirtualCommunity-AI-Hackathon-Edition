@@ -12,6 +12,7 @@ Shader "Remanencia/TemporalOpticalReveal"
         _SurfaceAspect ("Screen Aspect (W/H)", Float) = 1.61111
         _FrontFaceNormalSign ("Front Face Local Z Sign (+1=+Z, -1=-Z)", Float) = 1.0
         _FlipX ("Flip Horizontal UV (0/1)", Float) = 1.0
+        _UseLockedClipMatrix ("Use Locked Clip Matrix (0/1)", Float) = 0.0
     }
 
     SubShader
@@ -64,12 +65,21 @@ Shader "Remanencia/TemporalOpticalReveal"
                 float _SurfaceAspect;
                 float _FrontFaceNormalSign;
                 float _FlipX;
+                float _UseLockedClipMatrix;
+                float4x4 _LockedObjectToClip;
             CBUFFER_END
 
             Varyings vert(Attributes IN)
             {
                 Varyings OUT;
-                OUT.positionHCS = TransformObjectToHClip(IN.positionOS.xyz);
+                if (_UseLockedClipMatrix > 0.5)
+                {
+                    OUT.positionHCS = mul(_LockedObjectToClip, float4(IN.positionOS.xyz, 1.0));
+                }
+                else
+                {
+                    OUT.positionHCS = TransformObjectToHClip(IN.positionOS.xyz);
+                }
                 OUT.normalOS = IN.normalOS;
                 OUT.uv = TRANSFORM_TEX(IN.uv, _MessageTex);
                 return OUT;

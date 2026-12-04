@@ -226,6 +226,7 @@ namespace MyVirtualCommunity.Editor.Tests
                 var reveal = go.AddComponent<RemanenciaTemporalOpticalReveal>();
                 reveal.TargetScreenRenderer = mr;
                 reveal.RevealShader = Shader.Find("Remanencia/TemporalOpticalReveal");
+                reveal.EnableDiagnosticsLogging = true;
 
                 Assert.IsTrue(reveal.BeginReveal(), "BeginReveal must succeed.");
                 Assert.IsNotNull(reveal.Diagnostics, "Diagnostics must initialize on BeginReveal.");
@@ -269,6 +270,84 @@ namespace MyVirtualCommunity.Editor.Tests
                 Object.DestroyImmediate(go);
                 if (!string.IsNullOrEmpty(csvPath) && System.IO.File.Exists(csvPath)) System.IO.File.Delete(csvPath);
                 if (!string.IsNullOrEmpty(summaryPath) && System.IO.File.Exists(summaryPath)) System.IO.File.Delete(summaryPath);
+            }
+        }
+
+        [Test]
+        public void PhasePairScreenRegistration_LocksPhaseBVerticesWithinZeroPixelsAndRestoresOnDisable()
+        {
+            GameObject camGo = new GameObject("MainCam");
+            camGo.tag = "MainCamera";
+            Camera mainCam = camGo.AddComponent<Camera>();
+            mainCam.transform.position = new Vector3(0f, 0f, 3f);
+            mainCam.transform.LookAt(Vector3.zero);
+
+            GameObject otherCamGo = new GameObject("SecondaryCam");
+            Camera otherCam = otherCamGo.AddComponent<Camera>();
+            otherCam.transform.position = new Vector3(5f, 2f, 3f);
+
+            GameObject feedGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            feedGo.transform.position = Vector3.zero;
+            feedGo.transform.localScale = new Vector3(0.58f, 0.36f, 0.006f);
+
+            try
+            {
+                var mr = feedGo.GetComponent<MeshRenderer>();
+                var reveal = feedGo.AddComponent<RemanenciaTemporalOpticalReveal>();
+                reveal.TargetScreenRenderer = mr;
+                reveal.RevealShader = Shader.Find("Remanencia/TemporalOpticalReveal");
+
+                Assert.IsFalse(reveal.EnablePhasePairScreenRegistration, "Registration must be OFF by default.");
+                Assert.IsTrue(reveal.BeginReveal());
+
+                Vector3[] corners =
+                {
+                    new Vector3(-0.5f, -0.5f, 0.5f),
+                    new Vector3( 0.5f, -0.5f, 0.5f),
+                    new Vector3( 0.5f,  0.5f, 0.5f),
+                    new Vector3(-0.5f,  0.5f, 0.5f)
+                };
+
+                reveal.EnablePhasePairScreenRegistration = true;
+                // Phase A (frame 0)
+                reveal.ProcessCameraPreRender(mainCam);
+                Vector2[] phaseAPx = reveal.ProjectLocalVerticesToScreenPixels(mainCam, corners, 1920, 1080);
+
+                // Non-main camera must be ignored
+                reveal.ProcessCameraPreRender(otherCam);
+
+                // Move main camera before Phase B (frame 1)
+                mainCam.transform.position = new Vector3(0.45f, 0.15f, 2.7f);
+                mainCam.transform.Rotate(0f, -6f, 0f);
+                reveal.StepFrame(1f / 60f); // Polarity -> -1 (Phase B)
+                Assert.AreEqual(-1f, reveal.CurrentPolarity, 1e-4f);
+                reveal.ProcessCameraPreRender(mainCam);
+                Vector2[] phaseBPx = reveal.ProjectLocalVerticesToScreenPixels(mainCam, corners, 1920, 1080);
+
+                for (int i = 0; i < corners.Length; i++)
+                {
+                    float err = Vector2.Distance(phaseAPx[i], phaseBPx[i]);
+                    Assert.LessOrEqual(err, 0.5f, $"Vertex {i} pixel error exceeded 0.5px: {err}");
+                }
+
+                // Next Phase A (frame 2) must capture the new camera projection
+                reveal.StepFrame(1f / 60f); // Polarity -> +1 (Phase A)
+                Assert.AreEqual(1f, reveal.CurrentPolarity, 1e-4f);
+                reveal.ProcessCameraPreRender(mainCam);
+                Vector2[] nextPhaseAPx = reveal.ProjectLocalVerticesToScreenPixels(mainCam, corners, 1920, 1080);
+                Assert.Greater(Vector2.Distance(phaseAPx[0], nextPhaseAPx[0]), 1.0f, "New pair must capture moved camera.");
+
+                // Disabling registration restores normal projection
+                reveal.EnablePhasePairScreenRegistration = false;
+                Assert.AreEqual(0f, mr.sharedMaterial.GetFloat("_UseLockedClipMatrix"), 1e-4f);
+
+                reveal.EndReveal();
+            }
+            finally
+            {
+                Object.DestroyImmediate(feedGo);
+                Object.DestroyImmediate(otherCamGo);
+                Object.DestroyImmediate(camGo);
             }
         }
 
