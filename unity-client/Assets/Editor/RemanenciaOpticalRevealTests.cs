@@ -214,6 +214,64 @@ namespace MyVirtualCommunity.Editor.Tests
             }
         }
 
+        [Test]
+        public void Diagnostics_RecordsPacingPhaseResidenceAndWritesToPersistentDataPathWithoutAlteringPhase()
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            string csvPath = null;
+            string summaryPath = null;
+            try
+            {
+                var mr = go.GetComponent<MeshRenderer>();
+                var reveal = go.AddComponent<RemanenciaTemporalOpticalReveal>();
+                reveal.TargetScreenRenderer = mr;
+                reveal.RevealShader = Shader.Find("Remanencia/TemporalOpticalReveal");
+
+                Assert.IsTrue(reveal.BeginReveal(), "BeginReveal must succeed.");
+                Assert.IsNotNull(reveal.Diagnostics, "Diagnostics must initialize on BeginReveal.");
+                csvPath = reveal.Diagnostics.CsvPath;
+                summaryPath = reveal.Diagnostics.SummaryPath;
+
+                Assert.IsTrue(csvPath.StartsWith(Application.persistentDataPath, System.StringComparison.OrdinalIgnoreCase),
+                    "Diagnostics CSV must be written under Application.persistentDataPath.");
+                Assert.IsTrue(System.IO.File.Exists(csvPath), "CSV file must exist after startup.");
+                Assert.IsTrue(System.IO.File.Exists(summaryPath), "Summary file must exist after startup.");
+
+                float expectedPolarity = -1f;
+                for (int i = 0; i < 10; i++)
+                {
+                    float dt = (i == 5) ? 0.045f : (1f / 60f); // 45 ms spike (> 2x 16.667ms)
+                    reveal.StepFrame(dt);
+                    Assert.IsTrue(reveal.IsRevealActive, "Diagnostics must never pause or stop the reveal on pacing spikes.");
+                    Assert.AreEqual(expectedPolarity, reveal.CurrentPolarity, 1e-4f, "Diagnostics must not alter polarity alternation.");
+                    expectedPolarity = -expectedPolarity;
+                }
+
+                Assert.AreEqual(10, reveal.Diagnostics.TotalSamples);
+                Assert.AreEqual(5, reveal.Diagnostics.PhaseAUpdateCount);
+                Assert.AreEqual(5, reveal.Diagnostics.PhaseBUpdateCount);
+                Assert.GreaterOrEqual(reveal.Diagnostics.Exceeds1_5xCount, 1);
+                Assert.GreaterOrEqual(reveal.Diagnostics.Exceeds2_0xCount, 1);
+
+                reveal.Diagnostics.ComputePercentiles(out float p50, out float p95, out float p99);
+                Assert.Greater(p50, 0f);
+                Assert.GreaterOrEqual(p99, p95);
+
+                reveal.Diagnostics.RequestDisplayMode(FullScreenMode.Windowed, reveal);
+                reveal.Diagnostics.VerifyActualDisplayMode(reveal);
+                Assert.AreEqual(FullScreenMode.Windowed, reveal.Diagnostics.LastRequestedMode);
+                Assert.IsFalse(string.IsNullOrEmpty(reveal.Diagnostics.LastDisplayModeAudit));
+
+                reveal.EndReveal();
+            }
+            finally
+            {
+                Object.DestroyImmediate(go);
+                if (!string.IsNullOrEmpty(csvPath) && System.IO.File.Exists(csvPath)) System.IO.File.Delete(csvPath);
+                if (!string.IsNullOrEmpty(summaryPath) && System.IO.File.Exists(summaryPath)) System.IO.File.Delete(summaryPath);
+            }
+        }
+
         private static int CountLitPixels(Texture2D tex)
         {
             Color[] px = tex.GetPixels();

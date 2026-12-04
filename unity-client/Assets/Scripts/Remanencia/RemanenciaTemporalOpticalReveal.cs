@@ -51,6 +51,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private float measuredRenderFps;
         private float lastFrameDeltaMs;
         private string statusReason = "Inactive";
+        private RemanenciaOpticalDiagnostics diagnostics;
 
         private static readonly int PropMessageTex = Shader.PropertyToID("_MessageTex");
         private static readonly int PropModulationActive = Shader.PropertyToID("_ModulationActive");
@@ -99,6 +100,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool IsRevealActive => revealActive;
         public bool IsModulationRunning => revealActive;
         public float CurrentPolarity => currentPolarity;
+        public long FrameCounter => frameCounter;
+        public RemanenciaOpticalDiagnostics Diagnostics => diagnostics;
         public float MeasuredRenderFps => measuredRenderFps;
         public float LastFrameDeltaMs => lastFrameDeltaMs;
         public string TargetRendererName => targetScreenRenderer != null ? targetScreenRenderer.name : "(none)";
@@ -187,6 +190,12 @@ namespace MyVirtualCommunity.Client.Remanencia
             statusReason = $"Active indefinitely (N={framesPerCycleN}, m={modulationDepthM:F3}, target={targetScreenRenderer.name})";
             PushUniforms();
 
+            if (diagnostics == null)
+            {
+                diagnostics = new RemanenciaOpticalDiagnostics();
+            }
+            diagnostics.StartSession(this);
+
             Debug.Log(
                 $"[Remanencia 07.39A] Temporal reveal active on '{targetScreenRenderer.name}' | " +
                 $"msg='{messagePayload}', m={modulationDepthM:F3}, N={framesPerCycleN}, LinearAvg={linearAverage}, " +
@@ -201,6 +210,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             revealActive = false;
             currentPolarity = 0f;
             statusReason = "Inactive";
+            diagnostics?.StopAndFlush(this);
             RestoreOriginalMaterial();
             if (wasActive)
             {
@@ -230,10 +240,12 @@ namespace MyVirtualCommunity.Client.Remanencia
             int halfN = Mathf.Max(1, n / 2);
             currentPolarity = ((frameCounter % n) < halfN) ? 1f : -1f;
             PushUniforms();
+            diagnostics?.RecordFrameSample(unscaledDeltaTime, currentPolarity, this);
         }
 
         private void Update()
         {
+            diagnostics?.PollDisplayModeShortcuts(this);
             StepFrame(Time.unscaledDeltaTime);
         }
 
