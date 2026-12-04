@@ -4,14 +4,10 @@ using UnityEngine;
 namespace MyVirtualCommunity.Client.Remanencia
 {
     /// <summary>
-    /// Presentation-only temporal optical reveal component ported from ORE-03 (07.39).
-    /// Applies frame-locked N=2 LinearAverage polarity modulation to Laptop_DisplayScreen's
-    /// runtime material instance and restores the original material cleanly when inactive.
-    ///
-    /// Safety & Accessibility Note:
-    /// Low Depth values and naked-eye invisibility do NOT establish photosensitivity safety.
-    /// This prototype is opt-in for development/testing and requires a non-temporal accessible
-    /// alternative and player-facing controls before commercial release.
+    /// Direct ORE-03 temporal-only Polarity optical reveal component (07.39A).
+    /// Starts automatically when the scene loads and runs indefinitely at the user's
+    /// selected game performance profile (30 FPS or 60 FPS) with zero FPS/VSync/pacing gating.
+    /// Restores the original renderer material cleanly on disable/destroy.
     /// </summary>
     public sealed class RemanenciaTemporalOpticalReveal : MonoBehaviour
     {
@@ -19,15 +15,17 @@ namespace MyVirtualCommunity.Client.Remanencia
         public const float MaxValidatedDepthM = 0.200f;
         public const float DefaultValidatedDepthM = 0.174f;
         public const int ValidatedFramesPerCycleN = 2;
-        public const double ExpectedDisplayHz = 60.0;
+        public const float CctvFeedAspect = 0.58f / 0.36f;
 
         [Header("Target Surface")]
         [SerializeField] private MeshRenderer targetScreenRenderer;
         [SerializeField] private Shader revealShader;
+        [SerializeField] private float screenAspect = CctvFeedAspect;
+        [SerializeField] private float frontFaceNormalSign = 1.0f;
+        [SerializeField] private bool flipHorizontalUv = true;
 
-        [Header("Prototype Opt-In & Payload")]
-        [Tooltip("Opt-in gate for development/testing. Must not be silently enabled as a shipping default.")]
-        [SerializeField] private bool developmentOptInEnabled = true;
+        [Header("Lifecycle & Payload")]
+        [SerializeField] private bool autoStartOnLoad = true;
         [SerializeField] private string messagePayload = "111-B";
 
         [Header("ORE-03 Validated Temporal Configuration")]
@@ -37,8 +35,6 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private bool linearAverage = true;
         [SerializeField] private float nullTrim = 0.0f;
         [SerializeField] private int framesPerCycleN = ValidatedFramesPerCycleN;
-        [SerializeField] private float screenAspect = 0.33f / 0.205f;
-        [SerializeField] private float pacingDeviationThreshold = 1.5f;
 
         private Material originalSharedMaterial;
         private bool hasCapturedOriginalMaterial;
@@ -46,11 +42,14 @@ namespace MyVirtualCommunity.Client.Remanencia
         private Texture2D runtimeMaskTexture;
         private string appliedMessagePayload;
 
+        private bool initialized;
         private bool revealActive;
-        private bool modulationRunning;
         private long frameCounter;
         private float currentPolarity;
-        private float pacingGraceTimer;
+        private float fpsAccumTime;
+        private int fpsFrameCount;
+        private float measuredRenderFps;
+        private float lastFrameDeltaMs;
         private string statusReason = "Inactive";
 
         private static readonly int PropMessageTex = Shader.PropertyToID("_MessageTex");
@@ -60,10 +59,16 @@ namespace MyVirtualCommunity.Client.Remanencia
         private static readonly int PropLowColor = Shader.PropertyToID("_LowColor");
         private static readonly int PropHighColor = Shader.PropertyToID("_HighColor");
         private static readonly int PropSurfaceAspect = Shader.PropertyToID("_SurfaceAspect");
+        private static readonly int PropFrontFaceNormalSign = Shader.PropertyToID("_FrontFaceNormalSign");
+        private static readonly int PropFlipX = Shader.PropertyToID("_FlipX");
 
         public MeshRenderer TargetScreenRenderer { get => targetScreenRenderer; set => targetScreenRenderer = value; }
         public Shader RevealShader { get => revealShader; set => revealShader = value; }
-        public bool DevelopmentOptInEnabled { get => developmentOptInEnabled; set => developmentOptInEnabled = value; }
+        public float ScreenAspect { get => screenAspect; set => screenAspect = value; }
+        public float FrontFaceNormalSign { get => frontFaceNormalSign; set => frontFaceNormalSign = value >= 0f ? 1f : -1f; }
+        public bool FlipHorizontalUv { get => flipHorizontalUv; set => flipHorizontalUv = value; }
+        public bool AutoStartOnLoad { get => autoStartOnLoad; set => autoStartOnLoad = value; }
+
         public string MessagePayload
         {
             get => messagePayload;
@@ -76,17 +81,27 @@ namespace MyVirtualCommunity.Client.Remanencia
                 }
             }
         }
+
         public float ModulationDepthM
         {
             get => modulationDepthM;
             set => modulationDepthM = Mathf.Clamp(value, MinValidatedDepthM, MaxValidatedDepthM);
         }
+
+        public float BackgroundLumaSrgb => backgroundLumaSrgb;
         public bool LinearAverage => linearAverage;
         public float NullTrim => nullTrim;
         public int FramesPerCycleN => framesPerCycleN;
+
+        // Developer-readable diagnostics (observational only; never imposes restrictions)
+        public bool IsInitialized => initialized;
+        public bool HasRuntimeShaderAndMask => runtimeMaterial != null && runtimeMaskTexture != null;
         public bool IsRevealActive => revealActive;
-        public bool IsModulationRunning => modulationRunning;
+        public bool IsModulationRunning => revealActive;
         public float CurrentPolarity => currentPolarity;
+        public float MeasuredRenderFps => measuredRenderFps;
+        public float LastFrameDeltaMs => lastFrameDeltaMs;
+        public string TargetRendererName => targetScreenRenderer != null ? targetScreenRenderer.name : "(none)";
         public string StatusReason => statusReason;
 
         public static float SrgbToLinear(float c)
@@ -136,53 +151,23 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
         }
 
-        /// <summary>
-        /// Pure display-mode compatibility check for the validated 60 Hz / 60 FPS ORE-03 profile.
-        /// Respects low-VRAM 30 FPS (vSyncCount == 2) without ever mutating global performance settings.
-        /// </summary>
-        public static bool EvaluateDisplayCompatibility(
-            double displayRefreshHz,
-            int vSyncCount,
-            int targetFrameRate,
-            out string reason)
+        private void Start()
         {
-            if (displayRefreshHz < 58.0 || displayRefreshHz > 62.0)
+            if (autoStartOnLoad)
             {
-                reason = $"Unsupported display refresh rate ({displayRefreshHz:F1} Hz; prototype requires 60 Hz).";
-                return false;
+                BeginReveal();
             }
-            if (vSyncCount != 1)
-            {
-                reason = $"Incompatible VSync setting (vSyncCount={vSyncCount}; 30 FPS eco/thermal mode or VSync OFF).";
-                return false;
-            }
-            if (targetFrameRate > 0 && targetFrameRate < 58)
-            {
-                reason = $"Incompatible targetFrameRate ({targetFrameRate}; requires >= 58 FPS).";
-                return false;
-            }
-            reason = "Compatible 60 Hz / 60 FPS VSync=1 profile.";
-            return true;
         }
 
         public bool BeginReveal()
         {
-            return BeginRevealWithDisplayCheck(
-                Screen.currentResolution.refreshRateRatio.value,
-                QualitySettings.vSyncCount,
-                Application.targetFrameRate);
-        }
-
-        public bool BeginRevealWithDisplayCheck(double displayHz, int vSyncCount, int targetFrameRate)
-        {
-            if (!developmentOptInEnabled)
+            if (targetScreenRenderer == null)
             {
-                statusReason = "Disabled: developmentOptInEnabled is false.";
-                return false;
+                targetScreenRenderer = GetComponent<MeshRenderer>();
             }
             if (targetScreenRenderer == null)
             {
-                statusReason = "Missing targetScreenRenderer (Laptop_DisplayScreen).";
+                statusReason = "Missing targetScreenRenderer.";
                 return false;
             }
 
@@ -194,61 +179,50 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return false;
             }
 
+            initialized = true;
             revealActive = true;
-            targetScreenRenderer.sharedMaterial = runtimeMaterial;
-
-            if (!EvaluateDisplayCompatibility(displayHz, vSyncCount, targetFrameRate, out string compatReason))
-            {
-                // Fail-closed: keep laptop in uniform neutral state without mutating global FPS/VSync
-                modulationRunning = false;
-                currentPolarity = 0f;
-                statusReason = "Neutral (Fail-Closed): " + compatReason;
-                PushUniforms();
-                return false;
-            }
-
             frameCounter = 0;
-            currentPolarity = 0f;
-            pacingGraceTimer = 0.25f;
-            modulationRunning = true;
-            statusReason = "Active: 60 Hz / N=2 (30 Hz cycle)";
+            currentPolarity = 1f;
+            targetScreenRenderer.sharedMaterial = runtimeMaterial;
+            statusReason = $"Active indefinitely (N={framesPerCycleN}, m={modulationDepthM:F3}, target={targetScreenRenderer.name})";
             PushUniforms();
+
+            Debug.Log(
+                $"[Remanencia 07.39A] Temporal reveal active on '{targetScreenRenderer.name}' | " +
+                $"msg='{messagePayload}', m={modulationDepthM:F3}, N={framesPerCycleN}, LinearAvg={linearAverage}, " +
+                $"FrontSign={frontFaceNormalSign:+0;-0}, Aspect={screenAspect:F4}, " +
+                $"vSync={QualitySettings.vSyncCount}, targetFPS={Application.targetFrameRate}.");
             return true;
         }
 
         public void EndReveal()
         {
+            bool wasActive = revealActive;
             revealActive = false;
-            modulationRunning = false;
             currentPolarity = 0f;
             statusReason = "Inactive";
             RestoreOriginalMaterial();
-        }
-
-        public void PauseToNeutral(string reason)
-        {
-            modulationRunning = false;
-            currentPolarity = 0f;
-            statusReason = string.IsNullOrEmpty(reason) ? "Paused (Neutral)" : reason;
-            PushUniforms();
+            if (wasActive)
+            {
+                Debug.Log($"[Remanencia 07.39A] Temporal reveal stopped and original material restored on '{TargetRendererName}'.");
+            }
         }
 
         /// <summary>
-        /// Advances one frame of the temporal reveal. Public for deterministic EditMode/PlayMode testing.
+        /// Advances one rendered frame of N=2 polarity alternation with zero FPS/pacing gating.
         /// </summary>
         public void StepFrame(float unscaledDeltaTime)
         {
-            if (!revealActive || !modulationRunning) return;
+            if (!revealActive) return;
 
-            if (pacingGraceTimer > 0f)
+            lastFrameDeltaMs = unscaledDeltaTime * 1000f;
+            fpsAccumTime += unscaledDeltaTime;
+            fpsFrameCount++;
+            if (fpsAccumTime >= 0.5f)
             {
-                pacingGraceTimer -= unscaledDeltaTime;
-            }
-            else if (unscaledDeltaTime > (1.0f / (float)ExpectedDisplayHz) * pacingDeviationThreshold)
-            {
-                // Fail-closed on pacing loss: immediately restore uniform neutral screen
-                PauseToNeutral($"Paused (Pacing Loss: dt={unscaledDeltaTime * 1000f:F1} ms > 1.5x expected)");
-                return;
+                measuredRenderFps = fpsFrameCount / Mathf.Max(0.001f, fpsAccumTime);
+                fpsAccumTime = 0f;
+                fpsFrameCount = 0;
             }
 
             frameCounter++;
@@ -261,22 +235,6 @@ namespace MyVirtualCommunity.Client.Remanencia
         private void Update()
         {
             StepFrame(Time.unscaledDeltaTime);
-        }
-
-        private void OnApplicationPause(bool pauseStatus)
-        {
-            if (pauseStatus && revealActive)
-            {
-                PauseToNeutral("Paused (Application Paused)");
-            }
-        }
-
-        private void OnApplicationFocus(bool hasFocus)
-        {
-            if (!hasFocus && revealActive)
-            {
-                PauseToNeutral("Paused (Focus Lost)");
-            }
         }
 
         private void OnDisable()
@@ -325,7 +283,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 Shader sh = revealShader != null ? revealShader : Shader.Find("Remanencia/TemporalOpticalReveal");
                 if (sh != null)
                 {
-                    runtimeMaterial = new Material(sh) { name = "Remanencia_LaptopReveal_RuntimeMat" };
+                    runtimeMaterial = new Material(sh) { name = "Remanencia_CctvReveal_RuntimeMat" };
                 }
             }
             if (runtimeMaskTexture == null || !string.Equals(appliedMessagePayload, messagePayload, StringComparison.Ordinal))
@@ -366,12 +324,14 @@ namespace MyVirtualCommunity.Client.Remanencia
             float highOut = isLinearSpace ? highLin : highSrgb;
 
             runtimeMaterial.SetTexture(PropMessageTex, runtimeMaskTexture);
-            runtimeMaterial.SetFloat(PropModulationActive, modulationRunning ? 1f : 0f);
-            runtimeMaterial.SetFloat(PropPolarity, modulationRunning ? currentPolarity : 0f);
+            runtimeMaterial.SetFloat(PropModulationActive, revealActive ? 1f : 0f);
+            runtimeMaterial.SetFloat(PropPolarity, revealActive ? currentPolarity : 0f);
             runtimeMaterial.SetColor(PropBgColor, new Color(bgOut, bgOut, bgOut, 1f));
             runtimeMaterial.SetColor(PropLowColor, new Color(lowOut, lowOut, lowOut, 1f));
             runtimeMaterial.SetColor(PropHighColor, new Color(highOut, highOut, highOut, 1f));
             runtimeMaterial.SetFloat(PropSurfaceAspect, screenAspect);
+            runtimeMaterial.SetFloat(PropFrontFaceNormalSign, frontFaceNormalSign);
+            runtimeMaterial.SetFloat(PropFlipX, flipHorizontalUv ? 1f : 0f);
         }
     }
 }

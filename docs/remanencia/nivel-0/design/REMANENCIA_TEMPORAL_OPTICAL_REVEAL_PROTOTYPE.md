@@ -1,7 +1,8 @@
-# Remanencia — Nivel 0: Temporal Optical Reveal Prototype (`07.39`)
+# Remanencia — Nivel 0: Temporal Optical Reveal Prototype (`07.39` / `07.39A`)
 
-**Status:** Development Prototype (`07.39`, presentation-only — not an exit mechanic)  
-**Target Scene:** `unity-client/Assets/Scenes/BackroomsLevel1Scene.unity` (`RealityBridge_LaptopWorkstation`)  
+**Status:** Active Technical Experiment (`07.39A`, presentation-only — not an exit mechanic)  
+**Active Target Surface (`07.39A`):** `unity-client/Assets/Scenes/BackroomsLevel1Scene.unity` (`BackroomsLevel1_Root/Backrooms_RealityBridgeObjects/RealityBridge_CctvPhotoFrame/CctvFrame_Feed`)  
+**Previous Target (`07.39`, currently disabled):** `RealityBridge_LaptopWorkstation` (`Laptop_DisplayScreen` + `Hotel_AuxDeskPhone`)  
 **Validated Source:** `Remanencia-Optical-Reality-Experiment` (ORE-03 temporal-only Polarity profile)
 
 ---
@@ -41,3 +42,15 @@ Integrates the user-validated ORE-03 temporal optical technique into **Remanenci
 - Low Depth `m` values and apparent naked-eye invisibility do **not** establish photosensitivity safety.
 - The prototype is **opt-in for development/testing** (`developmentOptInEnabled`) and includes an immediate developer cancellation key (`F9`) that does not hijack `[E]`, `[Space]`, or movement.
 - This prototype is **not** certified as generally safe; a non-temporal accessible alternative and player-facing accessibility control must be designed before commercial release.
+
+---
+
+## 5. Increment `07.39A` — Direct CCTV Temporal Optical Reveal (Active Experiment)
+
+`07.39A` corrects `07.39` into a direct, unrestricted technical experiment on the existing CCTV PhotoFrame screen:
+
+- **Active Target:** `BackroomsLevel1_Root/Backrooms_RealityBridgeObjects/RealityBridge_CctvPhotoFrame/CctvFrame_Feed` (`scale = (0.58, 0.36, 0.006)`, aspect `1.61111`, visible front face `+Z` with horizontal UV flip so `"111-B"` reads left-to-right).
+- **Automatic & Indefinite Operation:** Activates automatically on scene load (`Start()`) and runs indefinitely until the scene unloads or the component is disabled/destroyed, restoring the original `CctvFrame_Feed` material on cleanup.
+- **Unrestricted 30/60 FPS Experiment:** All FPS, VSync, refresh-rate, and frame-pacing restrictions (`EvaluateDisplayCompatibility` and `dt > 1.5x` auto-pause) are removed so the experiment runs freely at both `30 FPS` (`vSyncCount = 2`) and `60 FPS` (`vSyncCount = 1`) without mutating global FPS, VSync, resolution, fullscreen, or `PlayerPrefs`.
+- **ORE-03 Parameters:** Temporal-only `Polarity` (`N = 2`), `message = "111-B"`, `m = 0.174` (validated range `0.150–0.200`), `LinearAverage = true`, `NullTrim = 0`, `BackgroundLuma = 0.50` sRGB (`0.2140` Linear).
+- **Previous `07.39` Objects Preserved & Disabled:** `RealityBridge_LaptopWorkstation`, `Laptop_DisplayScreen`, and `Hotel_AuxDeskPhone` remain in the scene untouched geometrically, with `RemanenciaOpticalRevealSequence`, the laptop `RemanenciaTemporalOpticalReveal`, and `RemanenciaAuxDeskPhone` disabled so only `CctvFrame_Feed` is active.

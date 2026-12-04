@@ -9,7 +9,9 @@ Shader "Remanencia/TemporalOpticalReveal"
         _LowColor ("Phase Low Color", Color) = (0.177, 0.177, 0.177, 1)
         _HighColor ("Phase High Color", Color) = (0.251, 0.251, 0.251, 1)
         _BezelColor ("Side/Back Bezel Color", Color) = (0.04, 0.04, 0.05, 1)
-        _SurfaceAspect ("Screen Aspect (W/H)", Float) = 1.60975
+        _SurfaceAspect ("Screen Aspect (W/H)", Float) = 1.61111
+        _FrontFaceNormalSign ("Front Face Local Z Sign (+1=+Z, -1=-Z)", Float) = 1.0
+        _FlipX ("Flip Horizontal UV (0/1)", Float) = 1.0
     }
 
     SubShader
@@ -60,6 +62,8 @@ Shader "Remanencia/TemporalOpticalReveal"
                 float4 _HighColor;
                 float4 _BezelColor;
                 float _SurfaceAspect;
+                float _FrontFaceNormalSign;
+                float _FlipX;
             CBUFFER_END
 
             Varyings vert(Attributes IN)
@@ -73,22 +77,26 @@ Shader "Remanencia/TemporalOpticalReveal"
 
             half4 frag(Varyings IN) : SV_Target
             {
-                // Emit optical output strictly on the visible front screen face (-Z in Laptop_DisplayScreen local space)
-                if (IN.normalOS.z > -0.5)
+                // Emit optical output strictly on the configured visible front face (+Z for CCTV, -Z for Laptop)
+                float normalSign = (_FrontFaceNormalSign >= 0.0) ? 1.0 : -1.0;
+                if (IN.normalOS.z * normalSign < 0.5)
                 {
                     return half4(_BezelColor.rgb, 1.0);
                 }
 
-                // Fail-closed neutral state when modulation is inactive or polarity is zero
                 if (_ModulationActive < 0.5 || abs(_Polarity) < 0.001)
                 {
                     return half4(_BgColor.rgb, 1.0);
                 }
 
                 float2 sampleUV = IN.uv;
+                if (_FlipX > 0.5)
+                {
+                    sampleUV.x = 1.0 - sampleUV.x;
+                }
                 if (_SurfaceAspect > 1.001)
                 {
-                    sampleUV.x = (IN.uv.x - 0.5) * _SurfaceAspect + 0.5;
+                    sampleUV.x = (sampleUV.x - 0.5) * _SurfaceAspect + 0.5;
                 }
 
                 float inBounds = step(0.0, sampleUV.x) * step(sampleUV.x, 1.0) *

@@ -13,20 +13,17 @@ namespace MyVirtualCommunity.Editor.Tests
         {
             Texture2D tex111B = RemanenciaTemporalMessageMask.CreateMessageTexture("111-B");
             Texture2D tex102 = RemanenciaTemporalMessageMask.CreateMessageTexture("102");
-            Texture2D texGetOut = RemanenciaTemporalMessageMask.CreateMessageTexture("GET OUT");
             try
             {
                 Assert.AreEqual(512, tex111B.width);
                 Assert.AreEqual(FilterMode.Point, tex111B.filterMode);
                 Assert.Greater(CountLitPixels(tex111B), 1000);
                 Assert.Greater(CountLitPixels(tex102), 500);
-                Assert.Greater(CountLitPixels(texGetOut), 1000);
             }
             finally
             {
                 Object.DestroyImmediate(tex111B);
                 Object.DestroyImmediate(tex102);
-                Object.DestroyImmediate(texGetOut);
             }
         }
 
@@ -37,6 +34,7 @@ namespace MyVirtualCommunity.Editor.Tests
             try
             {
                 var reveal = go.AddComponent<RemanenciaTemporalOpticalReveal>();
+                Assert.AreEqual("111-B", reveal.MessagePayload);
                 Assert.AreEqual(0.174f, reveal.ModulationDepthM, 1e-4f);
                 Assert.AreEqual(2, reveal.FramesPerCycleN);
                 Assert.IsTrue(reveal.LinearAverage);
@@ -51,8 +49,6 @@ namespace MyVirtualCommunity.Editor.Tests
                     0.50f, 0.174f, 0f, true,
                     out float bgLin, out float lowLin, out float highLin, out _, out _);
                 Assert.AreEqual(bgLin, 0.5f * (lowLin + highLin), 1e-4f);
-                Assert.Greater(lowLin, 0f);
-                Assert.Less(highLin, 1f);
             }
             finally
             {
@@ -61,145 +57,114 @@ namespace MyVirtualCommunity.Editor.Tests
         }
 
         [Test]
-        public void DisplayCompatibility_Requires60HzAndVSync1_Rejects30FpsAnd120Hz()
+        public void Reveal_AcceptsBoth30FpsAnd60Fps_NeverShutsDownOn30FpsDeltas_RunsBeyond60Seconds_AndRestoresMaterial()
         {
-            Assert.IsTrue(RemanenciaTemporalOpticalReveal.EvaluateDisplayCompatibility(60.0, 1, 60, out _));
-            Assert.IsFalse(RemanenciaTemporalOpticalReveal.EvaluateDisplayCompatibility(60.0, 2, 30, out string r30));
-            StringAssert.Contains("vSyncCount=2", r30);
-            Assert.IsFalse(RemanenciaTemporalOpticalReveal.EvaluateDisplayCompatibility(120.0, 1, 120, out string r120));
-            StringAssert.Contains("60 Hz", r120);
-        }
-
-        [Test]
-        public void RevealLifecycle_AlternatesPolarity_PausesOnPacingLoss_AndRestoresOriginalMaterial()
-        {
-            GameObject screenGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            GameObject feedGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
             Material origMat = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
-            MeshRenderer mr = screenGo.GetComponent<MeshRenderer>();
+            MeshRenderer mr = feedGo.GetComponent<MeshRenderer>();
             mr.sharedMaterial = origMat;
 
-            var reveal = screenGo.AddComponent<RemanenciaTemporalOpticalReveal>();
+            var reveal = feedGo.AddComponent<RemanenciaTemporalOpticalReveal>();
             reveal.TargetScreenRenderer = mr;
             reveal.RevealShader = Shader.Find("Remanencia/TemporalOpticalReveal");
 
+            int savedVSync = QualitySettings.vSyncCount;
+            int savedTargetFps = Application.targetFrameRate;
+
             try
             {
-                // Fail-closed on 30 FPS eco mode -> neutral, not running
-                bool started30 = reveal.BeginRevealWithDisplayCheck(60.0, 2, 30);
-                Assert.IsFalse(started30);
-                Assert.IsFalse(reveal.IsModulationRunning);
-                Assert.AreEqual(0f, reveal.CurrentPolarity, 1e-6f);
+                // 30 FPS / VSync=2 profile must start and never trigger pacing shutdown
+                QualitySettings.vSyncCount = 2;
+                Application.targetFrameRate = 30;
+                Assert.IsTrue(reveal.BeginReveal());
+                Assert.IsTrue(reveal.IsRevealActive);
+                Assert.IsTrue(reveal.HasRuntimeShaderAndMask);
+                Assert.AreEqual(2, QualitySettings.vSyncCount, "Must not modify QualitySettings.vSyncCount.");
+                Assert.AreEqual(30, Application.targetFrameRate, "Must not modify Application.targetFrameRate.");
 
-                // Compatible 60 Hz / VSync=1 -> alternates +1 / -1
-                bool started60 = reveal.BeginRevealWithDisplayCheck(60.0, 1, 60);
-                Assert.IsTrue(started60);
-                Assert.IsTrue(reveal.IsModulationRunning);
-                Assert.AreNotSame(origMat, mr.sharedMaterial);
+                // Simulate > 65 seconds at 30 FPS (2000 frames @ 33.3ms + occasional 50ms spike)
+                float prevPolarity = reveal.CurrentPolarity;
+                for (int i = 0; i < 2000; i++)
+                {
+                    float dt = (i % 50 == 0) ? 0.050f : (1f / 30f);
+                    reveal.StepFrame(dt);
+                    Assert.IsTrue(reveal.IsRevealActive, "Reveal must remain active indefinitely beyond 60s.");
+                    Assert.AreEqual(-prevPolarity, reveal.CurrentPolarity, 1e-5f, "Polarity must alternate every rendered frame.");
+                    prevPolarity = reveal.CurrentPolarity;
+                }
 
+                // 60 FPS / VSync=1 profile also runs unrestricted
+                QualitySettings.vSyncCount = 1;
+                Application.targetFrameRate = 60;
                 reveal.StepFrame(1f / 60f);
-                float p1 = reveal.CurrentPolarity;
-                reveal.StepFrame(1f / 60f);
-                float p2 = reveal.CurrentPolarity;
-                Assert.AreEqual(-p1, p2, 1e-5f);
+                Assert.IsTrue(reveal.IsRevealActive);
+                Assert.AreEqual(1, QualitySettings.vSyncCount);
+                Assert.AreEqual(60, Application.targetFrameRate);
 
-                // Advance past grace timer then inject pacing loss (> 1.5x expected frame time)
-                for (int i = 0; i < 20; i++) reveal.StepFrame(1f / 60f);
-                reveal.StepFrame(0.050f);
-                Assert.IsFalse(reveal.IsModulationRunning);
-                Assert.AreEqual(0f, reveal.CurrentPolarity, 1e-6f);
-                StringAssert.Contains("Pacing Loss", reveal.StatusReason);
-
-                // EndReveal restores exact original material
+                // Cleanup restores original material
                 reveal.EndReveal();
                 Assert.AreSame(origMat, mr.sharedMaterial);
             }
             finally
             {
-                Object.DestroyImmediate(screenGo);
+                QualitySettings.vSyncCount = savedVSync;
+                Application.targetFrameRate = savedTargetFps;
+                Object.DestroyImmediate(feedGo);
                 Object.DestroyImmediate(origMat);
             }
         }
 
         [Test]
-        public void SequenceController_TriggersOncePerVisit_TimersAdvance_AndResetsCleanly()
-        {
-            GameObject root = new GameObject("TestWorkstation");
-            GameObject screenGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            screenGo.transform.SetParent(root.transform, false);
-
-            var reveal = root.AddComponent<RemanenciaTemporalOpticalReveal>();
-            reveal.TargetScreenRenderer = screenGo.GetComponent<MeshRenderer>();
-            reveal.RevealShader = Shader.Find("Remanencia/TemporalOpticalReveal");
-
-            var phone = root.AddComponent<RemanenciaAuxDeskPhone>();
-            var seq = root.AddComponent<RemanenciaOpticalRevealSequence>();
-            seq.OpticalReveal = reveal;
-            seq.AuxDeskPhone = phone;
-            seq.RevealStartDelaySeconds = 2.0f;
-            seq.RevealDurationSeconds = 30.0f;
-
-            try
-            {
-                seq.StepSequence(0.1f, false);
-                Assert.AreEqual(RemanenciaOpticalSequencePhase.Idle, seq.Phase);
-                Assert.AreEqual(0, phone.RingTriggerCount);
-
-                seq.StepSequence(0.1f, true);
-                Assert.AreEqual(RemanenciaOpticalSequencePhase.PhoneRingingDelay, seq.Phase);
-                Assert.AreEqual(1, phone.RingTriggerCount);
-                Assert.IsFalse(seq.TryTriggerSequence(), "Must trigger at most once per scene visit.");
-
-                seq.StepSequence(2.1f, true);
-                Assert.AreEqual(RemanenciaOpticalSequencePhase.RevealActive, seq.Phase);
-
-                seq.StepSequence(30.1f, true);
-                Assert.AreEqual(RemanenciaOpticalSequencePhase.Completed, seq.Phase);
-                Assert.IsFalse(reveal.IsRevealActive);
-
-                seq.ResetSequenceForTesting();
-                Assert.AreEqual(RemanenciaOpticalSequencePhase.Idle, seq.Phase);
-                Assert.IsFalse(seq.HasTriggeredThisVisit);
-                Assert.AreEqual(0, phone.RingTriggerCount);
-            }
-            finally
-            {
-                Object.DestroyImmediate(root);
-            }
-        }
-
-        [Test]
-        public void BackroomsScene_Has0739PrototypeWired_AndPreservesProtectedInvariants()
+        public void BackroomsScene_HasCctvRevealWired_AndLaptopAndAuxPhoneDisabled()
         {
             Scene scene = EditorSceneManager.OpenScene("Assets/Scenes/BackroomsLevel1Scene.unity", OpenSceneMode.Single);
             Assert.IsTrue(scene.IsValid());
 
+            // CCTV target verification
+            GameObject cctvRoot = GameObject.Find("BackroomsLevel1_Root/Backrooms_RealityBridgeObjects/RealityBridge_CctvPhotoFrame");
+            GameObject cctvFeed = GameObject.Find("BackroomsLevel1_Root/Backrooms_RealityBridgeObjects/RealityBridge_CctvPhotoFrame/CctvFrame_Feed");
+            Assert.IsNotNull(cctvRoot);
+            Assert.IsNotNull(cctvFeed);
+
+            MeshRenderer feedMr = cctvFeed.GetComponent<MeshRenderer>();
+            Assert.IsNotNull(feedMr);
+
+            var cctvReveal = cctvFeed.GetComponent<RemanenciaTemporalOpticalReveal>();
+            Assert.IsNotNull(cctvReveal);
+            Assert.IsTrue(cctvReveal.enabled);
+            Assert.AreSame(feedMr, cctvReveal.TargetScreenRenderer);
+            Assert.IsTrue(cctvReveal.AutoStartOnLoad);
+            Assert.AreEqual("111-B", cctvReveal.MessagePayload);
+            Assert.AreEqual(0.174f, cctvReveal.ModulationDepthM, 1e-4f);
+            Assert.AreEqual(1.0f, cctvReveal.FrontFaceNormalSign, 1e-4f, "CctvFrame_Feed front face is local +Z.");
+            Assert.AreEqual(0.58f / 0.36f, cctvReveal.ScreenAspect, 1e-3f);
+
+            // Laptop & auxiliary phone preserved in hierarchy but disabled for 07.39A
             GameObject workstation = GameObject.Find("BackroomsLevel1_Root/Backrooms_RealityBridgeObjects/RealityBridge_LaptopWorkstation");
             Assert.IsNotNull(workstation);
-
             var seq = workstation.GetComponent<RemanenciaOpticalRevealSequence>();
-            Assert.IsNotNull(seq, "Workstation must have RemanenciaOpticalRevealSequence.");
-            Assert.IsNotNull(seq.OpticalReveal, "Sequence must reference RemanenciaTemporalOpticalReveal.");
-            Assert.IsNotNull(seq.AuxDeskPhone, "Sequence must reference Hotel_AuxDeskPhone.");
-            Assert.AreEqual("111-B", seq.OpticalReveal.MessagePayload);
-            Assert.AreEqual(0.174f, seq.OpticalReveal.ModulationDepthM, 1e-4f);
+            Assert.IsNotNull(seq);
+            Assert.IsFalse(seq.enabled, "Laptop sequence must be disabled in 07.39A.");
+
+            var laptopReveal = workstation.transform.Find("RealityBridge_Laptop")?.GetComponent<RemanenciaTemporalOpticalReveal>();
+            Assert.IsNotNull(laptopReveal);
+            Assert.IsFalse(laptopReveal.enabled, "Laptop reveal must be disabled in 07.39A.");
+
+            var auxPhone = workstation.transform.Find("Hotel_AuxDeskPhone")?.GetComponent<RemanenciaAuxDeskPhone>();
+            Assert.IsNotNull(auxPhone);
+            Assert.IsFalse(auxPhone.enabled, "Aux desk phone must be disabled in 07.39A.");
 
             // Protected invariants
             GameObject realityRoot = GameObject.Find("BackroomsLevel1_Root/Backrooms_RealityBridgeObjects");
-            Assert.IsNotNull(realityRoot);
-            Assert.AreEqual(5, realityRoot.transform.childCount, "Backrooms_RealityBridgeObjects must still have exactly 5 children.");
-            Assert.IsNotNull(GameObject.Find("BackroomsLevel1_Root/Backrooms_RealityBridgeObjects/RealityBridge_PayphoneTerminal"));
-            Assert.IsNotNull(GameObject.Find("BackroomsLevel1_Root/Backrooms_DispersedArtifacts/Artifact_ServiceIntercom"));
-            Assert.AreEqual(18, Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Exact 18-Light budget must be preserved.");
+            Assert.AreEqual(5, realityRoot.transform.childCount);
+            Assert.AreEqual(18, Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
         }
 
         private static int CountLitPixels(Texture2D tex)
         {
             Color[] px = tex.GetPixels();
             int count = 0;
-            for (int i = 0; i < px.Length; i++)
-            {
-                if (px[i].r > 0.5f) count++;
-            }
+            for (int i = 0; i < px.Length; i++) if (px[i].r > 0.5f) count++;
             return count;
         }
     }

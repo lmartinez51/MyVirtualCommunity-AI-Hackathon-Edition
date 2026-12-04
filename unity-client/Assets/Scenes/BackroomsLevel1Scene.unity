@@ -31787,22 +31787,23 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 308341519}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3ef2bfaa66ea5a94b9c33a4a57d607bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MyVirtualCommunity.Client.Remanencia.RemanenciaTemporalOpticalReveal
   targetScreenRenderer: {fileID: 1891037516}
   revealShader: {fileID: 4800000, guid: 8701cd64a962a1b4ca52e1827b97ab26, type: 3}
-  developmentOptInEnabled: 1
+  screenAspect: 1.6097562
+  frontFaceNormalSign: 1
+  flipHorizontalUv: 1
+  autoStartOnLoad: 0
   messagePayload: 111-B
   modulationDepthM: 0.174
   backgroundLumaSrgb: 0.5
   linearAverage: 1
   nullTrim: 0
   framesPerCycleN: 2
-  screenAspect: 1.6097562
-  pacingDeviationThreshold: 1.5
 --- !u!1 &308368580
 GameObject:
   m_ObjectHideFlags: 0
@@ -52751,7 +52752,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 550814588}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c4b828ee79d258442a7188c51a5df38c, type: 3}
   m_Name: 
@@ -99716,7 +99717,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1124160716}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1edb310e118abe84fbb663bf3b3ddd12, type: 3}
   m_Name: 
@@ -134174,6 +134175,7 @@ GameObject:
   - component: {fileID: 1546703342}
   - component: {fileID: 1546703344}
   - component: {fileID: 1546703343}
+  - component: {fileID: 1546703345}
   m_Layer: 0
   m_Name: CctvFrame_Feed
   m_TagString: Untagged
@@ -134253,6 +134255,30 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1546703341}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1546703345
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1546703341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ef2bfaa66ea5a94b9c33a4a57d607bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MyVirtualCommunity.Client.Remanencia.RemanenciaTemporalOpticalReveal
+  targetScreenRenderer: {fileID: 1546703343}
+  revealShader: {fileID: 4800000, guid: 8701cd64a962a1b4ca52e1827b97ab26, type: 3}
+  screenAspect: 1.611111
+  frontFaceNormalSign: 1
+  flipHorizontalUv: 1
+  autoStartOnLoad: 1
+  messagePayload: 111-B
+  modulationDepthM: 0.174
+  backgroundLumaSrgb: 0.5
+  linearAverage: 1
+  nullTrim: 0
+  framesPerCycleN: 2
 --- !u!1 &1548229896
 GameObject:
   m_ObjectHideFlags: 0
