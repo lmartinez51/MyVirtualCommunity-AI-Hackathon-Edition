@@ -13,6 +13,8 @@ Shader "Remanencia/TemporalOpticalReveal"
         _FrontFaceNormalSign ("Front Face Local Z Sign (+1=+Z, -1=-Z)", Float) = 1.0
         _FlipX ("Flip Horizontal UV (0/1)", Float) = 1.0
         _UseLockedClipMatrix ("Use Locked Clip Matrix (0/1)", Float) = 0.0
+        _InterferenceStrength ("Backward-Masking Interference (0..1)", Range(0, 1)) = 0.0
+        _InterferenceSeed ("Interference Frame Seed", Float) = 0.0
     }
 
     SubShader
@@ -67,7 +69,40 @@ Shader "Remanencia/TemporalOpticalReveal"
                 float _FlipX;
                 float _UseLockedClipMatrix;
                 float4x4 _LockedObjectToClip;
+                float _InterferenceStrength;
+                float _InterferenceSeed;
             CBUFFER_END
+
+            float Hash21(float2 p)
+            {
+                p = frac(p * float2(123.34, 456.21));
+                p += dot(p, p + 45.32);
+                return frac(p.x * p.y);
+            }
+
+            float3 ApplyCctvInterference(float3 baseCol, float2 uv, float strength, float seed)
+            {
+                if (strength <= 0.0001)
+                {
+                    return baseCol;
+                }
+
+                float2 coarseCell = floor(uv * float2(64.0, 36.0));
+                float coarseNoise = Hash21(coarseCell + seed * 17.3) - 0.5;
+
+                float2 fineCell = floor(uv * float2(180.0, 110.0));
+                float fineNoise = Hash21(fineCell + seed * 31.7) - 0.5;
+
+                float bandIdx = floor(uv.y * 26.0 + floor(seed * 2.0) * 3.0);
+                float bandRnd = Hash21(float2(bandIdx, floor(seed) * 1.37));
+                float barMask = step(0.62, bandRnd);
+                float barSign = (Hash21(float2(bandIdx + 7.1, floor(seed) * 2.13)) > 0.5) ? 1.0 : -1.0;
+                float barSignal = barMask * barSign * 0.55;
+
+                float scanline = sin(uv.y * 240.0 + seed * 11.0) * 0.14;
+                float interference = (coarseNoise * 0.85 + fineNoise * 0.45 + barSignal + scanline) * 0.22 * strength;
+                return saturate(baseCol + float3(interference, interference, interference));
+            }
 
             Varyings vert(Attributes IN)
             {
@@ -96,7 +131,7 @@ Shader "Remanencia/TemporalOpticalReveal"
 
                 if (_ModulationActive < 0.5 || abs(_Polarity) < 0.001)
                 {
-                    return half4(_BgColor.rgb, 1.0);
+                    return half4(ApplyCctvInterference(_BgColor.rgb, IN.uv, _InterferenceStrength, _InterferenceSeed), 1.0);
                 }
 
                 float2 sampleUV = IN.uv;
@@ -118,7 +153,7 @@ Shader "Remanencia/TemporalOpticalReveal"
                 float3 outsideCol = isFrameA ? _LowColor.rgb : _HighColor.rgb;
                 float3 finalCol = lerp(outsideCol, insideCol, mask);
 
-                return half4(saturate(finalCol), 1.0);
+                return half4(ApplyCctvInterference(saturate(finalCol), IN.uv, _InterferenceStrength, _InterferenceSeed), 1.0);
             }
             ENDHLSL
         }

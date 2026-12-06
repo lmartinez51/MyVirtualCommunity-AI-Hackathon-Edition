@@ -549,10 +549,14 @@ namespace MyVirtualCommunity.Client.World
         {
             // Unity ignores Application.targetFrameRate when vSyncCount == 1;
             // vSyncCount = 2 locks cleanly to half refresh rate (30 FPS on 60 Hz laptop displays) with zero tearing.
+            // Pure VSync (-1) at 60 Hz matches ORE-03 display pacing.
             QualitySettings.vSyncCount = (fps <= 30) ? 2 : 1;
-            Application.targetFrameRate = fps;
+            Application.targetFrameRate = (fps <= 30) ? 30 : -1;
         }
         public int CurrentFpsDisplay => currentFpsDisplay;
+        private GUIStyle cachedHudTimeStyle;
+        private GUIStyle cachedHudFpsStyle;
+        private GUIStyle cachedHudStatusStyle;
 
         public string GetCurrentLocationContext(bool isEs) => GetDynamicLocationContext(isEs);
 
@@ -3144,13 +3148,16 @@ namespace MyVirtualCommunity.Client.World
             if (environmentController != null)
             {
                 GUILayout.Space(8);
-                GUIStyle timeStyle = new GUIStyle(GUI.skin.label)
+                if (cachedHudTimeStyle == null)
                 {
-                    fontSize = 11,
-                    fontStyle = FontStyle.Bold,
-                    normal = { textColor = environmentController.GetHUDColor() }
-                };
-                GUILayout.Label(environmentController.GetFormattedHUDString(isEs), timeStyle);
+                    cachedHudTimeStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        fontSize = 11,
+                        fontStyle = FontStyle.Bold
+                    };
+                }
+                cachedHudTimeStyle.normal.textColor = environmentController.GetHUDColor();
+                GUILayout.Label(environmentController.GetFormattedHUDString(isEs), cachedHudTimeStyle);
             }
 
             GUILayout.FlexibleSpace();
@@ -3236,24 +3243,30 @@ namespace MyVirtualCommunity.Client.World
             GUILayout.Space(10);
 
             // FPS Counter badge (Thermal Health indicator)
-            GUIStyle fpsStyle = new GUIStyle(GUI.skin.label)
+            if (cachedHudFpsStyle == null)
             {
-                fontSize = 11,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color(0.45f, 0.85f, 1f) }
-            };
-            GUILayout.Label($"[{currentFpsDisplay} FPS]", fpsStyle);
+                cachedHudFpsStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 11,
+                    fontStyle = FontStyle.Bold,
+                    normal = { textColor = new Color(0.45f, 0.85f, 1f) }
+                };
+            }
+            GUILayout.Label($"[{currentFpsDisplay} FPS]", cachedHudFpsStyle);
 
             GUILayout.Space(10);
 
             // Server Diagnostics Pill
-            GUIStyle statusStyle = new GUIStyle(GUI.skin.label)
+            if (cachedHudStatusStyle == null)
             {
-                fontSize = 11,
-                fontStyle = FontStyle.Bold,
-                normal = { textColor = serverStatusColor }
-            };
-            GUILayout.Label(serverStatusText, statusStyle);
+                cachedHudStatusStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 11,
+                    fontStyle = FontStyle.Bold
+                };
+            }
+            cachedHudStatusStyle.normal.textColor = serverStatusColor;
+            GUILayout.Label(serverStatusText, cachedHudStatusStyle);
 
             GUILayout.EndHorizontal();
             GUILayout.EndArea();

@@ -480,6 +480,9 @@ namespace MyVirtualCommunity.Client.World
 
             TeleportPlayer(new Vector3(dropZone.X, ceilingDropStartY, dropZone.Z), Quaternion.Euler(0f, randomYaw, 0f));
 
+            // Allow Direct3D swap-chain / ExclusiveFullScreen transition to settle invisibly behind blackout before dropping
+            yield return WaitForDisplaySettleBehindBlackFade(0.45f);
+
             // 6. Snap visibility open as player physically falls out of the ceiling!
             Camera cam = cachedPlayerTransform != null ? cachedPlayerTransform.GetComponentInChildren<Camera>() : null;
             Transform camT = cam != null ? cam.transform : null;
@@ -771,6 +774,7 @@ namespace MyVirtualCommunity.Client.World
             Quaternion targetRot = spawnMarker != null ? spawnMarker.transform.rotation : Quaternion.Euler(0f, -90f, 0f);
             TeleportPlayer(targetPos, targetRot);
 
+            yield return WaitForDisplaySettleBehindBlackFade(0.35f);
             yield return new WaitForSecondsRealtime(0.10f);
             yield return FadeTo(0f, 0.35f);
             isTransitioning = false;
@@ -1059,6 +1063,30 @@ namespace MyVirtualCommunity.Client.World
                 RenderSettings.reflectionIntensity = savedReflectionIntensity;
                 hasSavedRenderState = false;
             }
+        }
+
+        private IEnumerator WaitForDisplaySettleBehindBlackFade(float maxWaitSeconds)
+        {
+#if !UNITY_EDITOR
+            float elapsed = 0f;
+            int smoothFrames = 0;
+            while (elapsed < maxWaitSeconds && smoothFrames < 3)
+            {
+                yield return null;
+                float dt = Time.unscaledDeltaTime;
+                elapsed += dt;
+                if (dt > 0f && dt < 0.030f)
+                {
+                    smoothFrames++;
+                }
+                else
+                {
+                    smoothFrames = 0;
+                }
+            }
+#else
+            yield break;
+#endif
         }
 
         private IEnumerator FadeTo(float targetAlpha, float duration)

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -28,6 +29,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private readonly float[] sortScratchMs = new float[RingCapacity];
         private readonly FrameTiming[] frameTimingBuffer = new FrameTiming[1];
         private readonly StringBuilder sb = new StringBuilder(1024);
+        private readonly List<string> bufferedCsvRows = new List<string>(256);
 
         private int ringCount;
         private int ringWriteIndex;
@@ -121,6 +123,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 Directory.CreateDirectory(diagnosticsDir);
                 WriteCsvHeaderIfNeeded();
                 AppendSnapshotRow("STARTUP", reveal);
+                FlushBufferedCsvRowsToDisk();
                 WriteSummaryFile(reveal);
                 Debug.Log($"[Remanencia 07.39C] Optical diagnostics active. CSV: {csvPath} | Summary: {summaryPath}");
             }
@@ -264,6 +267,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
 
             AppendSnapshotRow("MODE_VERIFY_" + actual, reveal);
+            FlushBufferedCsvRowsToDisk();
             WriteSummaryFile(reveal);
         }
 
@@ -287,6 +291,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             try
             {
                 AppendSnapshotRow("SHUTDOWN", reveal);
+                FlushBufferedCsvRowsToDisk();
                 WriteSummaryFile(reveal);
             }
             catch (Exception ex)
@@ -295,6 +300,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
             finally
             {
+                bufferedCsvRows.Clear();
                 isStarted = false;
             }
         }
@@ -303,8 +309,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             try
             {
-                AppendSnapshotRow("PERIODIC", reveal);
-                WriteSummaryFile(reveal);
+                BufferSnapshotRow("PERIODIC", reveal);
             }
             catch
             {
@@ -325,9 +330,32 @@ namespace MyVirtualCommunity.Client.Remanencia
                 Encoding.UTF8);
         }
 
+        private void BufferSnapshotRow(string eventTag, RemanenciaTemporalOpticalReveal reveal)
+        {
+            bufferedCsvRows.Add(BuildSnapshotRow(eventTag, reveal));
+        }
+
+        private void FlushBufferedCsvRowsToDisk()
+        {
+            if (bufferedCsvRows.Count == 0) return;
+            WriteCsvHeaderIfNeeded();
+            sb.Clear();
+            for (int i = 0; i < bufferedCsvRows.Count; i++)
+            {
+                sb.Append(bufferedCsvRows[i]);
+            }
+            bufferedCsvRows.Clear();
+            File.AppendAllText(csvPath, sb.ToString(), Encoding.UTF8);
+        }
+
         private void AppendSnapshotRow(string eventTag, RemanenciaTemporalOpticalReveal reveal)
         {
-            WriteCsvHeaderIfNeeded();
+            BufferSnapshotRow(eventTag, reveal);
+            FlushBufferedCsvRowsToDisk();
+        }
+
+        private string BuildSnapshotRow(string eventTag, RemanenciaTemporalOpticalReveal reveal)
+        {
             ComputePercentiles(out float p50, out float p95, out float p99);
             double meanMs = MeanIntervalMs;
             double measFps = meanMs > 0.001 ? 1000.0 / meanMs : 0.0;
@@ -378,7 +406,7 @@ namespace MyVirtualCommunity.Client.Remanencia
               .Append(frameTimingSamples).Append(',')
               .Append(MeanCpuFrameTimeMs.ToString("F3", CultureInfo.InvariantCulture)).Append(',')
               .Append(MeanGpuFrameTimeMs.ToString("F3", CultureInfo.InvariantCulture)).Append(',')
-              .Append(reveal != null ? reveal.ModulationDepthM.ToString("F3", CultureInfo.InvariantCulture) : "0").Append(',')
+              .Append(reveal != null ? reveal.CalibratedDepthM.ToString("F3", CultureInfo.InvariantCulture) : "0").Append(',')
               .Append(reveal != null ? reveal.BackgroundLumaSrgb.ToString("F2", CultureInfo.InvariantCulture) : "0").Append(',')
               .Append(reveal != null ? reveal.LinearAverage.ToString() : "False").Append(',')
               .Append(reveal != null ? reveal.NullTrim.ToString("F3", CultureInfo.InvariantCulture) : "0").Append(',')
@@ -388,7 +416,7 @@ namespace MyVirtualCommunity.Client.Remanencia
               .Append('"').Append(lastDisplayModeAudit.Replace("\"", "'")).Append('"')
               .Append('\n');
 
-            File.AppendAllText(csvPath, sb.ToString(), Encoding.UTF8);
+            return sb.ToString();
         }
 
         private void WriteSummaryFile(RemanenciaTemporalOpticalReveal reveal)
@@ -420,7 +448,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             sb.AppendLine($"Display: mode={Screen.fullScreenMode}, fullScreen={Screen.fullScreen}, size={Screen.width}x{Screen.height}, curRes={Screen.currentResolution.width}x{Screen.currentResolution.height}@{Screen.currentResolution.refreshRateRatio.value:F3}Hz, sys={Display.main?.systemWidth}x{Display.main?.systemHeight}");
             sb.AppendLine($"Sync: vSyncCount={QualitySettings.vSyncCount}, targetFrameRate={Application.targetFrameRate}, captureFramerate={Time.captureFramerate}, renderFrameInterval={OnDemandRendering.renderFrameInterval}");
             sb.AppendLine($"DisplayModeAudit: {lastDisplayModeAudit}");
-            sb.AppendLine($"OpticalParams: m={reveal?.ModulationDepthM:F3}, bgSrgb={reveal?.BackgroundLumaSrgb:F2}, linearAvg={reveal?.LinearAverage}, nullTrim={reveal?.NullTrim:F3}, N={reveal?.FramesPerCycleN}, frameCounter={reveal?.FrameCounter}");
+            sb.AppendLine($"OpticalParams: m={reveal?.CalibratedDepthM:F3}, bgSrgb={reveal?.BackgroundLumaSrgb:F2}, linearAvg={reveal?.LinearAverage}, nullTrim={reveal?.NullTrim:F3}, N={reveal?.FramesPerCycleN}, frameCounter={reveal?.FrameCounter}, pacingDrops={reveal?.PacingSuppressionCount}, closingPairs={reveal?.ClosingPairCount}");
             sb.AppendLine($"UpdateIntervals (Unity Update() timing): samples={totalSamples} (30fps={count30FpsProfile}, 60fps={count60FpsProfile}), mean={meanMs:F3}ms ({measFps:F2} FPS), min={MinIntervalMs:F3}ms, max={maxIntervalMs:F3}ms, p50={p50:F3}ms, p95={p95:F3}ms, p99={p99:F3}ms, >1.5x={exceeds1_5xCount}, >2.0x={exceeds2_0xCount}");
             sb.AppendLine($"EstimatedPhaseResidence (from Update() intervals, NOT hardware scan-out): phaseA={phaseAUpdateCount} ({estimatedPhaseAResidenceMs:F1}ms), phaseB={phaseBUpdateCount} ({estimatedPhaseBResidenceMs:F1}ms), dutyA={EstimatedPhaseDutyRatio:F4}, longest={longestPhaseResidenceMs:F3}ms, unusual(>1.5x)={unusuallyLongPhaseCount}");
             sb.AppendLine($"FrameTimingManager (supplementary CPU/GPU, NOT hardware scan-out): supported={frameTimingSupported}, samples={frameTimingSamples}, meanCpu={MeanCpuFrameTimeMs:F3}ms (var={cpuVar:F3}ms^2), meanGpu={MeanGpuFrameTimeMs:F3}ms");

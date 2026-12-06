@@ -23,6 +23,8 @@ namespace MyVirtualCommunity.Client.Api
         [SerializeField]
         private int timeoutSeconds = 12;
 
+        public static bool SuspendBackgroundRequests { get; set; }
+
         public string BaseUrl
         {
             get => baseUrl;
@@ -618,6 +620,11 @@ namespace MyVirtualCommunity.Client.Api
             Action<string> onError,
             Action<T, string> postProcessAction = null)
         {
+            if (SuspendBackgroundRequests)
+            {
+                yield break;
+            }
+
             string url = $"{BaseUrl}{endpoint}";
 
             using (UnityWebRequest request = UnityWebRequest.Get(url))
@@ -639,6 +646,11 @@ namespace MyVirtualCommunity.Client.Api
             Action<string> onError,
             Action<TRes, string> postProcessAction = null)
         {
+            if (SuspendBackgroundRequests)
+            {
+                yield break;
+            }
+
             string url = $"{BaseUrl}{endpoint}";
             string jsonBody = JsonUtility.ToJson(requestPayload);
             if (requestPayload is CitizenReportDraftRequestDto draftReq && draftReq.image == null)
