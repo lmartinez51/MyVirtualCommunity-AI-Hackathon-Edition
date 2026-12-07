@@ -235,6 +235,30 @@ describe('TalkToRemanenciaLaptopUseCase Application Tests', () => {
     assert.equal(persistentCalls, 2);
     assert.equal(safeReply.reply.text.includes('911'), false);
     assert.equal(safeReply.reply.text.toLowerCase().includes('emergencia'), false);
-    assert.match(safeReply.reply.text.toLowerCase(), /hotel/);
+    assert.match(safeReply.reply.text.toLowerCase(), /desconcertante|preocupa/);
+
+    // 07.42D: meta_framing triggers one corrective regeneration with developer reminder and falls back if persistent
+    let metaCalls = 0;
+    const mockMetaFraming = new MockMetaModelAdapter({
+      customRemanenciaLaptopResponse: (ctx) => {
+        metaCalls++;
+        assert.equal(
+          typeof ctx.correctiveReminder,
+          metaCalls === 1 ? 'undefined' : 'string'
+        );
+        return 'Dentro de tu historia suena tenso lo que pasa en la narración.';
+      },
+    });
+    const ucMeta = new TalkToRemanenciaLaptopUseCase({ metaModel: mockMetaFraming });
+    const metaFallback = await ucMeta.execute({
+      contractVersion: '1.0',
+      conversationId: 'meta-framing-fallback-1',
+      turnId: 't1',
+      language: 'es',
+      message: 'La puerta por donde entré está sellada. ¿Qué sugieres?',
+      verificationState: 'information_insufficient',
+    });
+    assert.equal(metaCalls, 2);
+    assert.equal(metaFallback.reply.text, 'Entiendo. ¿Qué has intentado hasta ahora?');
   });
 });

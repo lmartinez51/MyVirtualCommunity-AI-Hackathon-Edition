@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  CAMILA_CORRECTIVE_REGENERATION_REMINDER,
+  CAMILA_DEVELOPER_PROMPT,
+  CAMILA_MISSING_LEG_RECOLLECTION_INSTRUCTION,
   InvalidRemanenciaLaptopModelOutputError,
   InvalidRemanenciaLaptopRequestError,
   buildRemanenciaLaptopPromptMessages,
@@ -86,20 +89,20 @@ describe('Remanencia Laptop Character Domain Tests', () => {
       history: [{ speaker: 'player', text: 'Hola' }],
     });
 
-    const systemText = messages.find((m) => m.role === 'system')?.content ?? '';
+    const developerText = messages.find((m) => m.role === 'developer')?.content ?? '';
     const joinedAll = messages.map((m) => m.content).join('\n').toLowerCase();
 
-    // Epistemic rules explicitly present without naming article answers
-    assert.match(systemText, /do not know about or mention any newspaper/i);
-    assert.match(systemText, /qr code/i);
-    assert.match(systemText, /when it was published/i);
+    // Uses verbatim CAMILA_DEVELOPER_PROMPT in leading developer message & separates player turn cleanly
+    assert.equal(messages[0]?.role, 'developer');
+    assert.equal(developerText.startsWith(CAMILA_DEVELOPER_PROMPT), true);
+    assert.equal(messages[1]?.role, 'user');
+    assert.equal(messages[1]?.content, 'Hola');
+    assert.equal(messages[2]?.role, 'user');
+    assert.equal(messages[2]?.content, 'Encontré una nota digital sobre un edificio cerrado.');
 
-    // Must never contain article answers, dates, evidence IDs, or Unity flags
+    // Must never contain article dates, author, URL, PRONAF, Unity flags, evidence IDs, or meta-framing prose
     for (const forbidden of [
-      'palomas',
       'pronaf',
-      'cobalto',
-      'cobalt',
       '2024-11-10',
       'november 10',
       'noviembre',
@@ -109,6 +112,11 @@ describe('Remanencia Laptop Character Domain Tests', () => {
       'remanencia_newspaper_attended',
       'clue:remanencia-hotel-newspaper-qr-05',
       'grant_origin',
+      'fictional story context',
+      'within their story',
+      'purely as narrative conversation',
+      'dentro de tu historia',
+      'en la narración',
     ]) {
       assert.equal(joinedAll.includes(forbidden), false, `Prompt must never include "${forbidden}".`);
     }
@@ -171,10 +179,10 @@ describe('Remanencia Laptop Character Domain Tests', () => {
     });
 
     assert.equal(initialPrompt.length, 2);
-    assert.equal(initialPrompt[0]?.role, 'system');
+    assert.equal(initialPrompt[0]?.role, 'developer');
     assert.equal(initialPrompt[1]?.role, 'user');
     assert.equal(initialPrompt.some((m) => m.role === 'assistant'), false);
-    assert.match(initialPrompt[1]!.content, /USER_MESSAGE:\nHola\./);
+    assert.equal(initialPrompt[1]?.content, 'Hola.');
 
     for (const sample of [
       { lang: 'es' as const, msg: 'Hola.' },
@@ -285,10 +293,16 @@ describe('Remanencia Laptop Character Domain Tests', () => {
       message: 'Gracias por revisar eso.',
       verificationState: 'information_sufficient',
       memoryFragment: 'reported_missing_leg_rumor',
+      correctiveReminder: CAMILA_CORRECTIVE_REGENERATION_REMINDER,
     });
-    const memTurnText = (memPrompt[memPrompt.length - 1]?.content ?? '').toLowerCase();
-    assert.match(memTurnText, /lost a leg/);
-    assert.equal(memTurnText.includes('el riman'), false);
+    const memDevText = memPrompt[0]?.content ?? '';
+    const memUserText = memPrompt[memPrompt.length - 1]?.content ?? '';
+    assert.equal(memPrompt[0]?.role, 'developer');
+    assert.equal(memDevText.includes(CAMILA_MISSING_LEG_RECOLLECTION_INSTRUCTION), true);
+    assert.equal(memDevText.includes(CAMILA_CORRECTIVE_REGENERATION_REMINDER), true);
+    assert.equal(memPrompt[memPrompt.length - 1]?.role, 'user');
+    assert.equal(memUserText, 'Gracias por revisar eso.');
+    assert.equal(memDevText.toLowerCase().includes('el riman'), false);
 
     assert.throws(
       () => parseRemanenciaLaptopModelOutput('Quizás tenga que ver con El Riman.'),
@@ -308,16 +322,41 @@ describe('Remanencia Laptop Character Domain Tests', () => {
     }
   });
 
-  it('07.42C: Camila prompt, OOC detector, and fallback block gameplay/emergency advice while permitting hotel/door fiction', () => {
+  it('07.42D: Camila developer prompt, meta_framing detector, and non-directional fallbacks work cleanly', () => {
     const prompt = buildRemanenciaLaptopPromptMessages({
       language: 'es',
       message: '¿Cómo te llamas?',
       verificationState: 'information_insufficient',
     });
-    const sysText = prompt[0]?.content ?? '';
-    assert.match(sysText, /Camila/);
-    assert.match(sysText, /NEVER treat fictional hotel or sealed-door descriptions as a real-world emergency/i);
-    assert.match(sysText, /NEVER break character to mention a video game/i);
+    const devText = prompt[0]?.content ?? '';
+    assert.equal(prompt[0]?.role, 'developer');
+    assert.equal(devText.startsWith(CAMILA_DEVELOPER_PROMPT), true);
+    assert.match(devText, /Do not give instructions about menus/i);
+    assert.match(devText, /Do not provide emergency telephone numbers/i);
+
+    // 07.42D meta_framing phrases in ES and EN are caught
+    for (const metaSample of [
+      'Puedo ayudarte dentro de tu historia si me cuentas más.',
+      'Eso suena inquietante en tu historia.',
+      'En la narración esa puerta parece importante.',
+      'Dentro de la narración no siempre hay señales claras.',
+      'Como parte de la narración conviene esperar.',
+      'En esta historia hay muchas sombras.',
+      'Como parte de esta historia suena tenso.',
+      'We can figure this out within your story.',
+      'In your story, the entrance is sealed.',
+      'In the narrative it makes sense to hesitate.',
+      'Within the narrative you are unsure.',
+      'As part of the story, this feels eerie.',
+      'As part of this narrative things are hidden.',
+      'In this scenario you might want to stay calm.',
+    ]) {
+      assert.equal(
+        detectRemanenciaLaptopOutOfCharacterViolation(metaSample, 'La puerta está sellada.'),
+        'meta_framing',
+        `Expected meta_framing violation for: "${metaSample}"`
+      );
+    }
 
     // Clear OOC violations caught
     assert.equal(
@@ -337,16 +376,20 @@ describe('Remanencia Laptop Character Domain Tests', () => {
       'terminal_confinement'
     );
 
-    // Ordinary hotel / door / uncertainty discussions remain permitted
-    assert.equal(
-      detectRemanenciaLaptopOutOfCharacterViolation(
-        'Qué inquietante ese hotel abandonado y la puerta sellada. ¿Notas algún detalle cerca del pasillo?',
-        'Estoy en un hotel abandonado con una puerta sellada.'
-      ),
-      null
-    );
+    // Ordinary mentions of news articles, urban legends, hotels, doors, or uncertainty remain permitted
+    for (const validSample of [
+      'Qué inquietante ese hotel abandonado y la puerta sellada. ¿Qué has intentado hasta ahora?',
+      '¿Qué dice esa historia periodística sobre el edificio y su fecha de publicación?',
+      'Es una leyenda urbana bastante extraña; parece que la historia histórica nunca tuvo confirmación.',
+    ]) {
+      assert.equal(
+        detectRemanenciaLaptopOutOfCharacterViolation(validSample, 'Encontré un artículo.'),
+        null,
+        `Must not falsely reject valid prose: "${validSample}"`
+      );
+    }
 
-    // Fallback name + sealed door + hotel checks
+    // Fallback name + non-directional sealed door & hotel responses
     assert.equal(
       generateDeterministicLaptopFallbackReply({
         language: 'es',
@@ -364,11 +407,36 @@ describe('Remanencia Laptop Character Domain Tests', () => {
       'My name is Camila.'
     );
 
-    const doorFallback = generateDeterministicLaptopFallbackReply({
+    const doorFallbackEs = generateDeterministicLaptopFallbackReply({
       language: 'es',
       message: 'No hay nada que me indique cómo salir y la puerta por donde entré está sellada.',
       verificationState: 'information_insufficient',
     });
-    assert.equal(detectRemanenciaLaptopOutOfCharacterViolation(doorFallback), null);
+    const hotelFallbackEs = generateDeterministicLaptopFallbackReply({
+      language: 'es',
+      message: 'Estoy atorado en el Hotel y no sé cómo salir.',
+      verificationState: 'information_insufficient',
+    });
+    assert.equal(detectRemanenciaLaptopOutOfCharacterViolation(doorFallbackEs), null);
+    assert.equal(detectRemanenciaLaptopOutOfCharacterViolation(hotelFallbackEs), null);
+    for (const directional of ['pasillo', 'alrededor', 'cerca de ti', 'revisa']) {
+      assert.equal(doorFallbackEs.toLowerCase().includes(directional), false);
+      assert.equal(hotelFallbackEs.toLowerCase().includes(directional), false);
+    }
+  });
+
+  it('07.42F: CAMILA_DEVELOPER_PROMPT enforces source attribution and rumor uncertainty', () => {
+    assert.equal(
+      CAMILA_DEVELOPER_PROMPT.includes('attribute it to that source'),
+      true
+    );
+    assert.equal(
+      CAMILA_DEVELOPER_PROMPT.includes('rather than endorsing it as an independently established fact'),
+      true
+    );
+    assert.equal(
+      CAMILA_DEVELOPER_PROMPT.includes('preserve uncertainty without claiming or denying any connection'),
+      true
+    );
   });
 });

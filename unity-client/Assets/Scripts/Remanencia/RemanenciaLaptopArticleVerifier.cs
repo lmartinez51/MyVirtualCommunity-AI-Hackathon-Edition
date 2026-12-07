@@ -41,7 +41,11 @@ namespace MyVirtualCommunity.Client.Remanencia
     public static class RemanenciaLaptopArticleVerifier
     {
         public const string FactF1HotelPronaf = "F1";
+        public const string FactF1HotelReference = "F1_HOTEL_REFERENCE";
+        public const string FactF1PronafAttribution = "F1_PRONAF_ATTRIBUTION";
         public const string FactF3CobaltRumor = "F3";
+        public const string FactF3CobaltReference = "F3_COBALT_REFERENCE";
+        public const string FactF3UnconfirmedFraming = "F3_UNCONFIRMED_FRAMING";
         public const string FactFDatePublication = "F_DATE";
         public const string FactF2Abandoned90s = "F2";
         public const string FactF4Incident1983 = "F4";
@@ -71,11 +75,11 @@ namespace MyVirtualCommunity.Client.Remanencia
             "rumor", "rumores", "rumour", "rumours",
             "leyenda", "leyendas", "leyenda urbana", "urban legend", "legend", "legends",
             "mito", "mitos", "myth", "myths",
-            "no confirmado", "no esta confirmado", "sin confirmar", "nunca confirmado", "jamás confirmado", "jamas confirmado",
+            "no confirmado", "no esta confirmado", "sin confirmar", "nunca confirmado", "nunca se confirmo", "no se confirmo", "jamás confirmado", "jamas confirmado", "jamas se confirmo",
             "sin pruebas", "no hay pruebas", "no existe documento", "no hay documento", "sin documento",
             "sin estudios", "no hay estudios", "no respalda", "sin respaldo",
             "supuesto", "supuesta", "supuestamente", "presunto", "presunta", "presuntamente",
-            "version", "versiones", "dicen que", "se dice", "se cree", "fama",
+            "version", "versiones", "dicen que", "se dice", "se cree",
             "unconfirmed", "not confirmed", "never confirmed", "unproven", "not proven", "unverified", "not verified",
             "no official", "no scientific", "no proof", "no evidence", "without proof", "without evidence",
             "alleged", "allegedly", "reported claim", "claims", "claimed", "hearsay"
@@ -113,10 +117,20 @@ namespace MyVirtualCommunity.Client.Remanencia
             RegexOptions.Compiled);
         private static readonly Regex Time1317Regex = new Regex(@"\b13[:h.]17\b", RegexOptions.Compiled);
 
+        private static readonly string[] ArticleOrSourceContextTerms =
+        {
+            "articulo", "artículo", "nota", "noticia", "periodico", "periódico", "reportaje", "prensa", "medio",
+            "dice", "dicen", "segun", "según", "menciona", "mencionan", "habla", "hablan", "afirma", "atribuye", "ubica", "ubicado", "senala",
+            "article", "report", "news", "newspaper", "paper", "says", "states", "according", "mentions", "claims", "places", "located"
+        };
+
+        private static readonly string[] CobaltContextTerms =
+        {
+            "hotel", "palomas", "contamin", "radiac", "edificio", "construccion", "materiales", "estructura",
+            "articulo", "nota", "noticia", "periodico", "reportaje", "article", "report", "news", "building", "structure"
+        };
         private static readonly FactRule[] Rules =
         {
-            new FactRule { FactId = FactF1HotelPronaf, Matcher = MatchesF1HotelAndPronaf },
-            new FactRule { FactId = FactF3CobaltRumor, Matcher = MatchesF3CobaltRumor },
             new FactRule { FactId = FactFDatePublication, Matcher = MatchesFDateNov102024 },
             new FactRule { FactId = FactF2Abandoned90s, Matcher = MatchesF2AbandonedNineties },
             new FactRule { FactId = FactF4Incident1983, Matcher = MatchesF4Incident1983 },
@@ -157,6 +171,9 @@ namespace MyVirtualCommunity.Client.Remanencia
                 string folded = FoldAccentsLower(playerMessage);
                 string padded = BuildWordPaddedString(folded);
 
+                EvaluateF1Components(padded, accumulated, newlyMatched);
+                EvaluateF3Components(padded, accumulated, newlyMatched);
+
                 for (int i = 0; i < Rules.Length; i++)
                 {
                     FactRule rule = Rules[i];
@@ -175,33 +192,67 @@ namespace MyVirtualCommunity.Client.Remanencia
             return new ArticleVerificationResult(newlyMatched, sortedAcc, sufficient);
         }
 
-        /// <summary>
-        /// F1 verifies that the player identifies the external article's attribution connecting
-        /// Hotel de las Palomas (or Posada Pompa / abandoned hotel in Juárez) to Zona PRONAF,
-        /// even if the player remarks on its geographic inaccuracy. It does NOT treat PRONAF as
-        /// canonical real-world geography for the building.
-        /// </summary>
-        private static bool MatchesF1HotelAndPronaf(string padded, string _)
+        private static void EvaluateF1Components(string padded, HashSet<string> accumulated, List<string> newlyMatched)
         {
-            bool hasPronaf = ContainsAnyTerm(padded, new[] { "pronaf" });
-            if (!hasPronaf) return false;
+            if (accumulated.Contains(FactF1HotelPronaf)) return;
 
             bool hasHotelName =
                 padded.Contains(" hotel de las palomas ") ||
                 (padded.Contains(" hotel ") && padded.Contains(" palomas ")) ||
                 padded.Contains(" posada pompa ") ||
                 (padded.Contains(" hotel abandonado ") && padded.Contains(" juarez "));
+            bool hasPronaf = ContainsAnyTerm(padded, new[] { "pronaf" });
+            bool hasSourceContext = ContainsAnyTerm(padded, ArticleOrSourceContextTerms);
 
-            return hasHotelName;
+            if (!accumulated.Contains(FactF1HotelReference) && hasHotelName &&
+                (hasPronaf || hasSourceContext || accumulated.Contains(FactF1PronafAttribution)))
+            {
+                accumulated.Add(FactF1HotelReference);
+                newlyMatched.Add(FactF1HotelReference);
+            }
+
+            if (!accumulated.Contains(FactF1PronafAttribution) && hasPronaf &&
+                (hasHotelName || hasSourceContext || accumulated.Contains(FactF1HotelReference)))
+            {
+                accumulated.Add(FactF1PronafAttribution);
+                newlyMatched.Add(FactF1PronafAttribution);
+            }
+
+            if (accumulated.Contains(FactF1HotelReference) && accumulated.Contains(FactF1PronafAttribution) &&
+                accumulated.Add(FactF1HotelPronaf))
+            {
+                newlyMatched.Add(FactF1HotelPronaf);
+            }
         }
 
-        private static bool MatchesF3CobaltRumor(string padded, string _)
+        private static void EvaluateF3Components(string padded, HashSet<string> accumulated, List<string> newlyMatched)
         {
-            bool hasCobalt = ContainsAnyTerm(padded, CobaltTerms);
-            if (!hasCobalt) return false;
+            if (accumulated.Contains(FactF3CobaltRumor)) return;
 
-            bool hasUnconfirmedFraming = ContainsAnyTerm(padded, UnconfirmedFramingTerms);
-            return hasUnconfirmedFraming;
+            bool hasCobalt = ContainsAnyTerm(padded, CobaltTerms);
+            bool hasUnconfirmed = ContainsAnyTerm(padded, UnconfirmedFramingTerms);
+            bool hasCobaltContext = ContainsAnyTerm(padded, CobaltContextTerms);
+            bool hasSourceContext = ContainsAnyTerm(padded, ArticleOrSourceContextTerms);
+
+            if (!accumulated.Contains(FactF3CobaltReference) && hasCobalt &&
+                (hasUnconfirmed || hasCobaltContext || hasSourceContext || accumulated.Contains(FactF3UnconfirmedFraming)))
+            {
+                accumulated.Add(FactF3CobaltReference);
+                newlyMatched.Add(FactF3CobaltReference);
+            }
+
+            if (!accumulated.Contains(FactF3UnconfirmedFraming) && hasUnconfirmed &&
+                (hasCobalt || hasSourceContext || accumulated.Contains(FactF3CobaltReference)))
+            {
+                accumulated.Add(FactF3UnconfirmedFraming);
+                newlyMatched.Add(FactF3UnconfirmedFraming);
+            }
+
+            if (accumulated.Contains(FactF3CobaltReference) && accumulated.Contains(FactF3UnconfirmedFraming) &&
+                accumulated.Add(FactF3CobaltRumor))
+            {
+                newlyMatched.Add(FactF3CobaltRumor);
+            }
         }
 
         private static bool MatchesFDateNov102024(string padded, string folded)

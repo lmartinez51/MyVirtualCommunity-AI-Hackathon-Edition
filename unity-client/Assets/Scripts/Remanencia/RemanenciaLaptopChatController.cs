@@ -52,6 +52,12 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private RemanenciaLaptopActivationController activationController;
         [SerializeField] private MeshRenderer displayScreenRenderer;
 
+        [Header("Developer Diagnostics")]
+        [Tooltip("When enabled, saves player-visible Camila transcripts locally as JSONL under Application.persistentDataPath/Remanencia/CamilaLogs/. Disable for release builds.")]
+        [SerializeField] private bool enableLocalConversationLogging = true;
+
+        private CamilaConversationTranscriptLogger transcriptLogger = new CamilaConversationTranscriptLogger();
+
         private readonly List<LaptopChatMessageEntry> sessionMessages = new List<LaptopChatMessageEntry>();
         private readonly List<LaptopSidebarItem> sidebarEntries = new List<LaptopSidebarItem>();
         private string conversationId = string.Empty;
@@ -105,6 +111,12 @@ namespace MyVirtualCommunity.Client.Remanencia
         public IReadOnlyList<LaptopChatMessageEntry> SessionMessages => sessionMessages;
         public IReadOnlyList<LaptopSidebarItem> SidebarEntries => sidebarEntries;
         public string ConversationId => conversationId;
+        public bool EnableLocalConversationLogging { get => enableLocalConversationLogging; set => enableLocalConversationLogging = value; }
+        public CamilaConversationTranscriptLogger TranscriptLogger
+        {
+            get => transcriptLogger;
+            set => transcriptLogger = value ?? new CamilaConversationTranscriptLogger();
+        }
 
         public static string GetSidebarHeaderText(bool isEs) => isEs ? "Historial" : "History";
         public static string GetAssistantDisplayName(bool isEs) => isEs ? "Camila IA" : "Camila AI";
@@ -212,6 +224,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public void StartNewConversation()
         {
+            transcriptLogger.ResetSession();
             sessionMessages.Clear();
             conversationId = string.Empty;
             turnCounter = 0;
@@ -279,11 +292,18 @@ namespace MyVirtualCommunity.Client.Remanencia
                 ? ProgressionIds.MemoryFragmentReportedMissingLeg
                 : string.Empty;
 
+            turnCounter++;
+            string langCode = isEs ? "es" : "en";
+            string turnId = "turn-" + turnCounter + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
+            transcriptLogger.LogPlayerMessage(enableLocalConversationLogging, conversationId, turnId, turnCounter, langCode, clean);
+
             if (!sendToBackend)
             {
                 isOfflineFallbackActive = true;
                 statusBanner = isEs ? "Modo local" : "Local mode";
-                AppendTransientMessage("assistant", BuildOfflineFallbackReply(clean, isEs, pendingMemory));
+                string offlineReply = BuildOfflineFallbackReply(clean, isEs, pendingMemory);
+                AppendTransientMessage("assistant", offlineReply);
+                transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, turnCounter, langCode, offlineReply, "local_fallback");
                 if (!string.IsNullOrEmpty(pendingMemory) && svc != null)
                 {
                     svc.MarkRemanenciaLaptopLegMemoryDisclosed(autoSave: true);
@@ -298,7 +318,9 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 isOfflineFallbackActive = true;
                 statusBanner = isEs ? "Modo local" : "Local mode";
-                AppendTransientMessage("assistant", BuildOfflineFallbackReply(clean, isEs, pendingMemory));
+                string noClientReply = BuildOfflineFallbackReply(clean, isEs, pendingMemory);
+                AppendTransientMessage("assistant", noClientReply);
+                transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, turnCounter, langCode, noClientReply, "local_fallback");
                 if (!string.IsNullOrEmpty(pendingMemory) && svc != null)
                 {
                     svc.MarkRemanenciaLaptopLegMemoryDisclosed(autoSave: true);
@@ -308,13 +330,12 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return result;
             }
 
-            turnCounter++;
             var requestDto = new RemanenciaLaptopConversationRequestDto
             {
                 contractVersion = "1.0",
                 conversationId = conversationId,
-                turnId = "turn-" + turnCounter + "-" + Guid.NewGuid().ToString("N").Substring(0, 8),
-                language = isEs ? "es" : "en",
+                turnId = turnId,
+                language = langCode,
                 message = clean,
                 verificationState = result.VerificationState,
                 memoryFragment = pendingMemory
@@ -325,6 +346,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             statusBanner = string.Empty;
             RefreshWorldSpaceScreenMirror();
 
+            int capturedTurnNumber = turnCounter;
             client.ChatWithRemanenciaLaptop(
                 requestDto,
                 response =>
@@ -333,13 +355,17 @@ namespace MyVirtualCommunity.Client.Remanencia
                     string replyText = response?.reply?.text;
                     if (!string.IsNullOrWhiteSpace(replyText))
                     {
-                        AppendTransientMessage("assistant", replyText.Trim());
+                        string trimmed = replyText.Trim();
+                        AppendTransientMessage("assistant", trimmed);
+                        transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, trimmed, "live_provider");
                     }
                     else
                     {
                         isOfflineFallbackActive = true;
                         statusBanner = isEs ? "Respuesta local" : "Local fallback";
-                        AppendTransientMessage("assistant", BuildOfflineFallbackReply(clean, isEs, pendingMemory));
+                        string emptyFallback = BuildOfflineFallbackReply(clean, isEs, pendingMemory);
+                        AppendTransientMessage("assistant", emptyFallback);
+                        transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, emptyFallback, "local_fallback");
                     }
                     if (!string.IsNullOrEmpty(pendingMemory) && svc != null)
                     {
@@ -353,7 +379,10 @@ namespace MyVirtualCommunity.Client.Remanencia
                     requestInFlight = false;
                     isOfflineFallbackActive = true;
                     statusBanner = isEs ? "Modo local" : "Local mode";
-                    AppendTransientMessage("assistant", BuildOfflineFallbackReply(clean, isEs, pendingMemory));
+                    transcriptLogger.LogProviderDiagnostic(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, "provider_unavailable");
+                    string errFallback = BuildOfflineFallbackReply(clean, isEs, pendingMemory);
+                    AppendTransientMessage("assistant", errFallback);
+                    transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, errFallback, "local_fallback");
                     if (!string.IsNullOrEmpty(pendingMemory) && svc != null)
                     {
                         svc.MarkRemanenciaLaptopLegMemoryDisclosed(autoSave: true);
@@ -587,8 +616,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         private string BuildOfflineFallbackReply(string playerMsg, bool isEs, string pendingMemoryFragment)
         {
             string lower = playerMsg.ToLowerInvariant();
-            bool prefersEn = !isEs || Regex.IsMatch(lower, @"\b(hello|hi|hey|good\s+(?:morning|afternoon|evening)|newspaper|article|found|date|published|scan|later|no thanks|hotel|leave|exit|door|sealed|internet|link|name|who\s+are\s+you)\b");
-            bool explicitlyEs = Regex.IsMatch(lower, @"[áéíóúñ¿¡]|\b(hola|buenas|buenos\s+d[ií]as|buenas\s+tardes|buenas\s+noches|periodico|periódico|nota|articulo|artículo|codigo|código|fecha|escan|gracias|luego|hotel|salir|salida|puerta|sellada|internet|enlace|llamas|nombre)\b");
+            bool explicitlyEs = Regex.IsMatch(lower, @"[áéíóúñ¿¡]|\b(hola|estoy|tengo|puedo|pero|para|como|donde|porque|algo|aqui|cerca|buenas|buenos\s+d[ií]as|buenas\s+tardes|buenas\s+noches|periodico|periódico|nota|articulo|artículo|codigo|código|fecha|escan|gracias|luego|salir|salida|puerta|sellada|internet|enlace|llamas|nombre|cobalto)\b");
+            bool prefersEn = !explicitlyEs && Regex.IsMatch(lower, @"\b(hello|hi|hey|good\s+(?:morning|afternoon|evening)|i\s+am|i'm|the\s+hotel|this\s+hotel|newspaper|article|found|date|published|scan|scanned|later|no thanks|leave|exit|door|sealed|internet|link|what\s+is|what's|who\s+are\s+you|suggest)\b");
             bool replyEs = explicitlyEs ? true : (prefersEn ? false : isEs);
 
             if (pendingMemoryFragment == ProgressionIds.MemoryFragmentReportedMissingLeg)
@@ -671,15 +700,15 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (mentionsSealedOrDoor)
             {
                 return replyEs
-                    ? "Eso suena desconcertante. Si la entrada está sellada, quizás convenga fijarse con calma en qué más hay alrededor o si algún detalle del lugar llama tu atención. ¿Qué ves cerca de ti?"
-                    : "That sounds unsettling. When a way back is blocked, sometimes noticing small details nearby helps make sense of the place. What else stands out around you?";
+                    ? "Entiendo. ¿Qué has intentado hasta ahora?"
+                    : "I understand. What have you tried so far?";
             }
 
             if (mentionsHotelOrLeaving)
             {
                 return replyEs
-                    ? "Suena como una situación muy extraña. ¿Cómo llegaste a ese hotel y qué es lo que más te llama la atención de los pasillos?"
-                    : "That sounds like an unusual situation. How did you end up inside that hotel, and what stands out to you there?";
+                    ? "Vaya, eso suena desconcertante. ¿Qué es lo que más te preocupa ahora mismo?"
+                    : "That sounds unsettling. What concerns you most right now?";
             }
 
             if (isGreeting)

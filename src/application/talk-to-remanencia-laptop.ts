@@ -1,4 +1,5 @@
 import {
+  CAMILA_CORRECTIVE_REGENERATION_REMINDER,
   REMANENCIA_LAPTOP_CONTRACT_VERSION,
   REMANENCIA_LAPTOP_LIMITS,
   RemanenciaLaptopConversationResponse,
@@ -181,10 +182,7 @@ export class TalkToRemanenciaLaptopUseCase {
     let reply = parseRemanenciaLaptopModelOutput(rawModelText);
     const violation = detectRemanenciaLaptopOutOfCharacterViolation(reply.text, request.message);
     if (violation) {
-      const correctiveReminder =
-        'Your previous draft broke character (' +
-        violation +
-        '). Rewrite strictly as Camila in plain natural dialogue: no video-game, pause menu, map, or controls references; no unsolicited 911/emergency services or location-sharing advice; no claiming confinement or being inside a laptop/terminal.';
+      const correctiveReminder = CAMILA_CORRECTIVE_REGENERATION_REMINDER;
       let regeneratedOk = false;
       try {
         const retryResponse = await this.metaModel.generateRemanenciaLaptopResponse({

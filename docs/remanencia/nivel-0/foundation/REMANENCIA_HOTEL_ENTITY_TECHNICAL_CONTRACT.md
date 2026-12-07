@@ -384,3 +384,5 @@ The following items remain open design decisions outside `07.37` (to be resolved
 - Alternate Remanencia territory design, naming, and implementation
 - Environmental pressure / radiation timer, Geiger/dosimeter tooling, and survival mechanics
 - Concrete C# field definitions for schema v2 save serialization
+
+*(Note: `07.42F` multi-turn laptop evidence accumulation persists `remanencia_laptop_verified_facts` — including `F1_HOTEL_REFERENCE`, `F1_PRONAF_ATTRIBUTION`, `F3_COBALT_REFERENCE`, `F3_UNCONFIRMED_FRAMING`, `F1`, `F3`, and `F_DATE` — automatically in schema-v1 `EvolvingProgressionState.flags` while keeping raw laptop chat history transient and completely isolated from the Hotel entity route.)*

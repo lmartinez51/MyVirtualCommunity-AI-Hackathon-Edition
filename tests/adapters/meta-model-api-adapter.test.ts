@@ -645,4 +645,53 @@ describe('MetaModelApiAdapter (Unit Tests with Mocked HTTP)', () => {
       assert.equal(JSON.parse(overrideRes.text).decisionProposal, proposal);
     }
   });
+
+  it('07.42D: Camila generateRemanenciaLaptopResponse uses temperature 1.0 and developer/user separation without changing other consumers', async () => {
+    const capturedBodies: any[] = [];
+    const mockFetch = async (_url: string, init: RequestInit) => {
+      capturedBodies.push(JSON.parse(init.body as string));
+      return new Response(
+        JSON.stringify({
+          id: 'chatcmpl-camila-1',
+          model: 'muse-spark-1.3',
+          choices: [{ index: 0, message: { role: 'assistant', content: 'Hola! ¿Cómo estás?' } }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    const adapter = new MetaModelApiAdapter({
+      config: {
+        apiKey: secretKey,
+        baseURL: 'https://api.meta.ai/v1',
+        model: 'muse-spark-1.3',
+        isConfigured: true,
+      },
+      fetchFn: mockFetch as any,
+    });
+
+    await adapter.generateRemanenciaLaptopResponse({
+      conversationId: 'camila-temp-1',
+      turnId: 't1',
+      userMessage: 'Hola!',
+      language: 'es',
+      verificationState: 'information_insufficient',
+      memoryFragment: 'reported_missing_leg_rumor',
+      history: [{ speaker: 'player', text: 'Previa' }],
+    });
+
+    const laptopBody = capturedBodies[0];
+    assert.equal(laptopBody.model, 'muse-spark-1.3');
+    assert.equal(laptopBody.temperature, 1.0);
+    assert.equal(laptopBody.reasoning_effort, 'minimal');
+    assert.equal(laptopBody.messages[0].role, 'developer');
+    assert.equal(laptopBody.messages[1].role, 'user');
+    assert.equal(laptopBody.messages[1].content, 'Previa');
+    assert.equal(laptopBody.messages[2].role, 'user');
+    assert.equal(laptopBody.messages[2].content, 'Hola!');
+
+    // Verify other consumers retain their own temperature (0.3 for Hotel, 0.2 default)
+    await adapter.generateSimpleCompletion('Ping');
+    assert.equal(capturedBodies[1].temperature, 0.2);
+  });
 });

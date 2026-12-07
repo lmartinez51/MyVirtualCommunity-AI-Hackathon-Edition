@@ -479,7 +479,7 @@ export class MetaModelApiAdapter implements MetaModelPort {
     });
 
     return this.executeChatCompletion(messages, {
-      temperature: 0.45,
+      temperature: 1.0,
       reasoningEffort: 'minimal',
     });
   }

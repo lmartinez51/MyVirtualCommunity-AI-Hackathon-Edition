@@ -236,9 +236,11 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsFalse(testService.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
 
             // Assistant messages added by fallback never unlock F_DATE even if checked explicitly
-            CollectionAssert.AreEquivalent(
+            var verifiedSoFar = testService.GetRemanenciaLaptopVerifiedFacts();
+            CollectionAssert.IsSubsetOf(
                 new[] { RemanenciaLaptopArticleVerifier.FactF1HotelPronaf, RemanenciaLaptopArticleVerifier.FactF3CobaltRumor },
-                testService.GetRemanenciaLaptopVerifiedFacts());
+                verifiedSoFar);
+            Assert.IsFalse(verifiedSoFar.Contains(RemanenciaLaptopArticleVerifier.FactFDatePublication));
 
             // Turn 3: F_DATE -> F1 + F3 + F_DATE complete!
             var t3 = chat.SubmitPlayerMessage(
@@ -553,13 +555,176 @@ namespace MyVirtualCommunity.Editor.Tests
             string[] forbidden =
             {
                 "911", "emergencia", "ubicación", "pausa", "mapa", "controles",
-                "videojuego", "juego", "terminal", "laptop", "periódico", "qr"
+                "videojuego", "juego", "terminal", "laptop", "periódico", "qr",
+                "pasillo", "alrededor", "cerca de ti", "dentro de tu historia", "narración"
             };
             for (int i = 0; i < forbidden.Length; i++)
             {
                 Assert.IsFalse(doorReply.Contains(forbidden[i]),
                     $"Camila reply must never leak '{forbidden[i]}'.");
             }
+        }
+
+        [Test]
+        public void TranscriptLogger_WritesJsonlWithAccents_PreservesPrivacy_AndHandlesErrorsGracefully()
+        {
+            string logDir = Path.Combine(tempDir, "Remanencia", "CamilaLogs");
+            var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
+            chat.TranscriptLogger = new CamilaConversationTranscriptLogger(logDir);
+            chat.EnableLocalConversationLogging = true;
+
+            // Unsent draft input must never be logged
+            chat.DraftInput = "Unsent draft text that should never be logged";
+            Assert.IsTrue(chat.OpenChat(true, testService));
+            chat.TranscriptLogger.FlushPendingForTesting();
+            Assert.IsFalse(Directory.Exists(logDir) && Directory.GetFiles(logDir, "*.jsonl").Length > 0,
+                "Opening chat or typing unsent draft input must not create or write transcript files.");
+
+            // Submit Spanish message with accents + Unicode -> logged in chronological order
+            chat.SubmitPlayerMessage("¡Hola! ¿Cómo estás? Encontré una señal.", isEs: true, progression: testService, sendToBackend: false);
+            chat.TranscriptLogger.FlushPendingForTesting();
+
+            string[] files = Directory.GetFiles(logDir, "*.jsonl");
+            Assert.AreEqual(1, files.Length);
+            string firstLogFile = files[0];
+            string[] lines = File.ReadAllLines(firstLogFile);
+            Assert.AreEqual(2, lines.Length);
+
+            var rPlayer = JsonUtility.FromJson<CamilaTranscriptRecord>(lines[0]);
+            var rCamila = JsonUtility.FromJson<CamilaTranscriptRecord>(lines[1]);
+            Assert.AreEqual("player", rPlayer.speaker);
+            Assert.AreEqual("¡Hola! ¿Cómo estás? Encontré una señal.", rPlayer.text);
+            Assert.AreEqual("es", rPlayer.language);
+            Assert.AreEqual(1, rPlayer.turnNumber);
+            Assert.AreEqual("camila", rCamila.speaker);
+            Assert.AreEqual("local_fallback", rCamila.source);
+            Assert.AreEqual(1, rCamila.turnNumber);
+
+            // Closing and reopening retained session appends without overwriting
+            chat.CloseChat();
+            Assert.IsTrue(chat.OpenChat(true, testService));
+            chat.SubmitPlayerMessage("¿Cómo te llamas?", isEs: true, progression: testService, sendToBackend: false);
+            chat.TranscriptLogger.FlushPendingForTesting();
+            Assert.AreEqual(4, File.ReadAllLines(firstLogFile).Length);
+
+            // Privacy: no prompts, recollections, verifier facts, or progression flags in JSONL
+            string fullLogText = File.ReadAllText(firstLogFile);
+            Assert.IsFalse(fullLogText.Contains("CAMILA_DEVELOPER_PROMPT"));
+            Assert.IsFalse(fullLogText.Contains("PRIVATE RECOLLECTION"));
+            Assert.IsFalse(fullLogText.Contains("remanencia_laptop_verified_facts"));
+            Assert.IsFalse(fullLogText.Contains("Unsent draft text"));
+
+            // Starting a genuinely new conversation creates a separate JSONL file
+            chat.StartNewConversation();
+            Assert.IsTrue(chat.OpenChat(false, testService));
+            chat.SubmitPlayerMessage("Hello!", isEs: false, progression: testService, sendToBackend: false);
+            chat.TranscriptLogger.FlushPendingForTesting();
+            Assert.AreEqual(2, Directory.GetFiles(logDir, "*.jsonl").Length);
+
+            // Disabled logging creates zero files
+            string disabledDir = Path.Combine(tempDir, "DisabledLogs");
+            var (_, _, chatDisabled) = CreateLaptopRig(activateImmediately: true);
+            chatDisabled.TranscriptLogger = new CamilaConversationTranscriptLogger(disabledDir);
+            chatDisabled.EnableLocalConversationLogging = false;
+            Assert.IsTrue(chatDisabled.OpenChat(true, testService));
+            chatDisabled.SubmitPlayerMessage("Hola.", isEs: true, progression: testService, sendToBackend: false);
+            chatDisabled.TranscriptLogger.FlushPendingForTesting();
+            Assert.IsFalse(Directory.Exists(disabledDir));
+
+            // Invalid/unwritable path never interrupts chat
+            string invalidPath = tempDir + "\\bad\0path";
+            var (_, _, chatErr) = CreateLaptopRig(activateImmediately: true);
+            chatErr.TranscriptLogger = new CamilaConversationTranscriptLogger(invalidPath);
+            chatErr.EnableLocalConversationLogging = true;
+            Assert.IsTrue(chatErr.OpenChat(true, testService));
+            chatErr.SubmitPlayerMessage("Hola.", isEs: true, progression: testService, sendToBackend: false);
+            Assert.AreEqual(2, chatErr.SessionMessages.Count);
+        }
+
+        [Test]
+        public void Verifier_Accumulates_F1_And_F3_Across_Multiple_Turns_And_Preserves_Legacy_Saves()
+        {
+            // 1. Multi-turn F1: hotel reference in turn 1, PRONAF attribution in turn 2
+            var r1 = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "El artículo habla del Hotel de las Palomas.");
+            Assert.IsTrue(r1.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF1HotelReference));
+            Assert.IsFalse(r1.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF1HotelPronaf));
+
+            var r2 = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "Dice que está ubicado en la zona PRONAF.",
+                r1.AccumulatedFacts);
+            Assert.IsTrue(r2.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF1PronafAttribution));
+            Assert.IsTrue(r2.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF1HotelPronaf));
+            Assert.IsFalse(r2.IsThresholdMet);
+
+            // False-positive guard: bare PRONAF without hotel/article context does not satisfy F1_PRONAF_ATTRIBUTION
+            var rBarePronaf = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "Fui a caminar por la zona PRONAF ayer.");
+            Assert.IsFalse(rBarePronaf.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF1PronafAttribution));
+
+            // 2. Multi-turn F3: cobalt reference in turn 1, unconfirmed framing ("es una leyenda") in turn 2
+            var r3 = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "Mencionan cobalto-60 en la zona.",
+                r2.AccumulatedFacts);
+            Assert.IsTrue(r3.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF3CobaltReference));
+            Assert.IsFalse(r3.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF3CobaltRumor));
+
+            var r4 = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "Pero es una leyenda.",
+                r3.AccumulatedFacts);
+            Assert.IsTrue(r4.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF3UnconfirmedFraming));
+            Assert.IsTrue(r4.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF3CobaltRumor));
+
+            // False-positive guard: "fama" alone is rejected, and unrelated legend without cobalt context is rejected
+            var rFama = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "Tiene mucha fama en la ciudad.");
+            Assert.IsFalse(rFama.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF3UnconfirmedFraming));
+
+            var rUnrelatedLegend = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "Es una leyenda muy vieja del barrio.");
+            Assert.IsFalse(rUnrelatedLegend.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF3UnconfirmedFraming));
+
+            // 3. Publication date completes threshold
+            var r5 = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "La fecha es 2024-11-10.",
+                r4.AccumulatedFacts);
+            Assert.IsTrue(r5.IsThresholdMet);
+            Assert.AreEqual("information_sufficient", r5.VerificationState);
+
+            // 4. Legacy save compatibility: existing F1 and F3 without sub-components still count
+            var rLegacy = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "Publicado el 10 de noviembre de 2024.",
+                new[]
+                {
+                    RemanenciaLaptopArticleVerifier.FactF1HotelPronaf,
+                    RemanenciaLaptopArticleVerifier.FactF3CobaltRumor,
+                });
+            Assert.IsTrue(rLegacy.IsThresholdMet);
+
+            // 5. Persistence across new session / restart
+            var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
+            string tempSavePath = Path.Combine(
+                Path.GetTempPath(),
+                $"remanencia_0742f_save_{Guid.NewGuid():N}.json");
+            var svc = new PlayerProgressionService(new LocalProgressionStorage(tempSavePath));
+            Assert.IsTrue(chat.OpenChat(true, svc));
+            chat.SubmitPlayerMessage("El artículo habla del Hotel de las Palomas.", isEs: true, progression: svc, sendToBackend: false);
+            Assert.IsTrue(svc.GetRemanenciaLaptopVerifiedFacts().Contains(RemanenciaLaptopArticleVerifier.FactF1HotelReference));
+            Assert.IsFalse(svc.GetRemanenciaLaptopVerifiedFacts().Contains(RemanenciaLaptopArticleVerifier.FactF1HotelPronaf));
+
+            // Simulate new chat session with same progression service
+            chat.StartNewConversation();
+            Assert.IsTrue(chat.OpenChat(true, svc));
+            chat.SubmitPlayerMessage("Dice que está en PRONAF.", isEs: true, progression: svc, sendToBackend: false);
+            chat.SubmitPlayerMessage("Habla de cobalto-60.", isEs: true, progression: svc, sendToBackend: false);
+            chat.SubmitPlayerMessage("Pero es una leyenda.", isEs: true, progression: svc, sendToBackend: false);
+            chat.SubmitPlayerMessage("Fecha 2024-11-10.", isEs: true, progression: svc, sendToBackend: false);
+            var finalFacts = svc.GetRemanenciaLaptopVerifiedFacts();
+            Assert.IsTrue(finalFacts.Contains(RemanenciaLaptopArticleVerifier.FactF1HotelPronaf));
+            Assert.IsTrue(finalFacts.Contains(RemanenciaLaptopArticleVerifier.FactF3CobaltRumor));
+            Assert.IsTrue(finalFacts.Contains(RemanenciaLaptopArticleVerifier.FactFDatePublication));
+
+            if (File.Exists(tempSavePath)) File.Delete(tempSavePath);
         }
     }
 }
