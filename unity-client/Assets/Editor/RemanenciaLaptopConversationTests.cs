@@ -1,0 +1,565 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using MyVirtualCommunity.Client.Progression;
+using MyVirtualCommunity.Client.Remanencia;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace MyVirtualCommunity.Editor.Tests
+{
+    public sealed class RemanenciaLaptopConversationTests
+    {
+        private string tempDir;
+        private PlayerProgressionService testService;
+        private readonly List<UnityEngine.Object> createdObjects = new List<UnityEngine.Object>();
+
+        [SetUp]
+        public void SetUp()
+        {
+            tempDir = Path.Combine(Path.GetTempPath(), "mvc_0742_laptop_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            testService = new PlayerProgressionService(new LocalProgressionStorage(tempDir));
+            PlayerProgressionService.SetSharedForTesting(testService);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            for (int i = createdObjects.Count - 1; i >= 0; i--)
+            {
+                if (createdObjects[i] != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(createdObjects[i]);
+                }
+            }
+            createdObjects.Clear();
+
+            PlayerProgressionService.ResetSharedForTesting();
+            if (!string.IsNullOrEmpty(tempDir) && Directory.Exists(tempDir))
+            {
+                Directory.Delete(tempDir, true);
+            }
+        }
+
+        private (GameObject root, RemanenciaLaptopActivationController activation, RemanenciaLaptopChatController chat) CreateLaptopRig(bool activateImmediately)
+        {
+            var workstation = new GameObject("TestLaptopWorkstation");
+            workstation.transform.position = Vector3.zero;
+            createdObjects.Add(workstation);
+
+            var lidPivot = new GameObject("Laptop_LidPivot");
+            lidPivot.transform.SetParent(workstation.transform, false);
+
+            var screenGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            screenGo.name = "Laptop_DisplayScreen";
+            screenGo.transform.SetParent(lidPivot.transform, false);
+            screenGo.transform.localPosition = new Vector3(0f, 0.143f, -0.0068f);
+            screenGo.transform.localRotation = Quaternion.Euler(0f, 0f, 180f);
+            screenGo.transform.localScale = new Vector3(0.384f, 0.240f, 0.003f);
+            var screenMr = screenGo.GetComponent<MeshRenderer>();
+
+            var activation = workstation.AddComponent<RemanenciaLaptopActivationController>();
+            activation.TargetScreenRenderer = screenMr;
+            activation.ActivationDelaySeconds = 1.0f;
+            activation.BootVisualDurationSeconds = 0.5f;
+
+            var chat = workstation.AddComponent<RemanenciaLaptopChatController>();
+            chat.ActivationController = activation;
+            chat.DisplayScreenRenderer = screenMr;
+
+            if (activateImmediately)
+            {
+                testService.RecordRemanenciaNewspaperAttended(true);
+                testService.RecordRemanenciaLaptopActivated(true);
+                activation.SyncFromProgression(testService);
+            }
+
+            return (workstation, activation, chat);
+        }
+
+        // -----------------------------------------------------------------
+        // Mandatory Publication Date Addendum Verifier Tests (1..11)
+        // -----------------------------------------------------------------
+
+        [Test]
+        public void Verifier_01_IsolatedKeywords_AreInsufficient()
+        {
+            Assert.IsFalse(RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage("Hotel de las Palomas").IsThresholdMet);
+            Assert.IsFalse(RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage("PRONAF").IsThresholdMet);
+            Assert.IsFalse(RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage("Cobalto-60").IsThresholdMet);
+            Assert.IsFalse(RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage("rumor").IsThresholdMet);
+            Assert.IsFalse(RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage("2024").IsThresholdMet);
+            Assert.IsFalse(RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage("noviembre").IsThresholdMet);
+        }
+
+        [Test]
+        public void Verifier_02_F1AndF3WithoutDate_IsInsufficient()
+        {
+            var res = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "El artículo habla del Hotel de las Palomas en la zona PRONAF y dice que lo del cobalto 60 es solo una leyenda urbana sin pruebas.");
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF1HotelPronaf));
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF3CobaltRumor));
+            Assert.IsFalse(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactFDatePublication));
+            Assert.IsFalse(res.IsThresholdMet);
+            Assert.AreEqual("information_insufficient", res.VerificationState);
+        }
+
+        [Test]
+        public void Verifier_03_FDateAlone_IsInsufficient()
+        {
+            var res = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage("Se publicó el 10 de noviembre de 2024.");
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactFDatePublication));
+            Assert.IsFalse(res.IsThresholdMet);
+            Assert.AreEqual("information_insufficient", res.VerificationState);
+        }
+
+        [Test]
+        public void Verifier_04_F1AndFDateWithoutF3_IsInsufficient()
+        {
+            var res = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "El Hotel de las Palomas en PRONAF apareció publicado el 10 de noviembre de 2024.");
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF1HotelPronaf));
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactFDatePublication));
+            Assert.IsFalse(res.IsThresholdMet);
+        }
+
+        [Test]
+        public void Verifier_05_F3AndFDateWithoutF1_IsInsufficient()
+        {
+            var res = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "Un artículo del 10 de noviembre de 2024 dice que el cobalto-60 era un rumor no confirmado.");
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF3CobaltRumor));
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactFDatePublication));
+            Assert.IsFalse(res.IsThresholdMet);
+        }
+
+        [Test]
+        public void Verifier_06_F1_F3_And_FDate_MeetsThreshold()
+        {
+            var res = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "La nota del 10 de noviembre de 2024 explica que el Hotel de las Palomas en la zona PRONAF tiene un rumor no confirmado de cobalto-60.");
+            Assert.IsTrue(res.IsThresholdMet);
+            Assert.AreEqual("information_sufficient", res.VerificationState);
+        }
+
+        [Test]
+        public void Verifier_07_SpanishSlashDate_10_11_2024_AcceptedAsNov102024()
+        {
+            var res = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "El reporte del 10/11/2024 trata sobre el Hotel de las Palomas en PRONAF y aclara que el cobalto 60 es una leyenda sin pruebas.");
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactFDatePublication));
+            Assert.IsTrue(res.IsThresholdMet);
+        }
+
+        [Test]
+        public void Verifier_08_BilingualParaphrases_SpanishAndEnglish_Match()
+        {
+            var resEs = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "Decía una nota del 10 noviembre 2024 sobre el hotel de las palomas allá por pronaf, que la fama del cobalto-60 nunca se confirmó.");
+            Assert.IsTrue(resEs.IsThresholdMet);
+
+            var resEn = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "An article published November 10, 2024 says the Hotel de las Palomas in the PRONAF area has an unconfirmed urban legend about cobalt-60.");
+            Assert.IsTrue(resEn.IsThresholdMet);
+
+            var resEnAlt = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "From 10 November 2024 (2024-11-10): Hotel de las Palomas near PRONAF, where the cobalt 60 story has no official evidence.");
+            Assert.IsTrue(resEnAlt.IsThresholdMet);
+        }
+
+        [Test]
+        public void Verifier_09_WrongAmbiguousOrIncompleteDates_AreRejected()
+        {
+            string[] badDates =
+            {
+                "October 11, 2024",
+                "11 de octubre de 2024",
+                "11/10/2024",
+                "10/11/2024 en octubre",
+                "10 de noviembre",
+                "noviembre de 2024",
+                "2024",
+                "10 de noviembre de 2023"
+            };
+
+            for (int i = 0; i < badDates.Length; i++)
+            {
+                var res = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                    $"Hotel de las Palomas PRONAF cobalt-60 unconfirmed rumor ({badDates[i]})");
+                Assert.IsFalse(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactFDatePublication),
+                    $"Date expression '{badDates[i]}' must NOT match F_DATE.");
+                Assert.IsFalse(res.IsThresholdMet);
+            }
+        }
+
+        [Test]
+        public void Verifier_10_OptionalFactsAndMetadata_SupportedWithoutBecomingMandatory()
+        {
+            var res = RemanenciaLaptopArticleVerifier.EvaluatePlayerMessage(
+                "Por Blaire Michel el 2024-11-10 a las 13:17: el Hotel de las Palomas en PRONAF quedó abandonado en los años 90; mencionan el camión hospitalario de 1983 y dicen que se vendió en 2024, aunque el cobalto 60 es solo un mito sin pruebas.");
+            Assert.IsTrue(res.IsThresholdMet);
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF2Abandoned90s));
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF4Incident1983));
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactF5Sold2024));
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactOptionalTime));
+            Assert.IsTrue(res.AccumulatedFacts.Contains(RemanenciaLaptopArticleVerifier.FactOptionalAuthor));
+        }
+
+        [Test]
+        public void Verifier_11_MultiTurnAccumulation_And_NeverEvaluatesAssistantMessages()
+        {
+            var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
+            Assert.IsTrue(chat.OpenChat(false, testService));
+
+            // Turn 1: F1 only -> insufficient
+            var t1 = chat.SubmitPlayerMessage(
+                "It is about the Hotel de las Palomas near the PRONAF area.",
+                isEs: false,
+                progression: testService,
+                sendToBackend: false);
+            Assert.IsNotNull(t1);
+            Assert.IsFalse(t1.IsThresholdMet);
+            Assert.IsFalse(testService.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+
+            // Turn 2: F3 only -> still insufficient (F_DATE missing)
+            var t2 = chat.SubmitPlayerMessage(
+                "They say cobalt-60 was there, though it is an unconfirmed urban legend.",
+                isEs: false,
+                progression: testService,
+                sendToBackend: false);
+            Assert.IsNotNull(t2);
+            Assert.IsFalse(t2.IsThresholdMet);
+            Assert.IsFalse(testService.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+
+            // Assistant messages added by fallback never unlock F_DATE even if checked explicitly
+            CollectionAssert.AreEquivalent(
+                new[] { RemanenciaLaptopArticleVerifier.FactF1HotelPronaf, RemanenciaLaptopArticleVerifier.FactF3CobaltRumor },
+                testService.GetRemanenciaLaptopVerifiedFacts());
+
+            // Turn 3: F_DATE -> F1 + F3 + F_DATE complete!
+            var t3 = chat.SubmitPlayerMessage(
+                "The report was published on November 10, 2024.",
+                isEs: false,
+                progression: testService,
+                sendToBackend: false);
+            Assert.IsNotNull(t3);
+            Assert.IsTrue(t3.IsThresholdMet);
+            Assert.IsTrue(testService.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+            Assert.AreEqual(1, testService.CurrentData.permanent.discoveredEvidenceIds.Count);
+        }
+
+        // -----------------------------------------------------------------
+        // Unity Interaction, Offline Fallback, Privacy & Persistence Tests
+        // -----------------------------------------------------------------
+
+        [Test]
+        public void Chat_LockedUntilActivated_AndFocusPoseCloseReopenClean()
+        {
+            var (_, activation, chat) = CreateLaptopRig(activateImmediately: false);
+            Assert.IsFalse(chat.CanInteract, "Chat must remain unavailable before laptop activation.");
+            Assert.IsFalse(chat.OpenChat(false, testService));
+
+            // Activate laptop
+            testService.RecordRemanenciaNewspaperAttended(true);
+            testService.RecordRemanenciaLaptopActivated(true);
+            activation.SyncFromProgression(testService);
+            Assert.IsTrue(chat.CanInteract);
+
+            Assert.IsTrue(chat.OpenChat(true, testService));
+            Assert.IsTrue(chat.IsChatOpen);
+            Assert.AreEqual(0, chat.SessionMessages.Count,
+                "07.42A: Opening a brand-new conversation must display zero messages until the player sends one.");
+            Assert.IsFalse(chat.IsRequestInFlight,
+                "07.42A: Opening the laptop chat must not trigger an automatic backend request.");
+            Assert.IsFalse(chat.IsOfflineFallbackActive,
+                "07.42A: Opening the laptop chat offline must not emit an unsolicited fallback message.");
+            Assert.IsTrue(testService.HasStartedRemanenciaLaptopConversation());
+
+            // Focused camera pose sits cleanly in front of 17.8-inch display
+            chat.GetFocusedCameraPose(out Vector3 camPos, out Quaternion camRot);
+            Vector3 screenCenter = chat.GetScreenWorldCenter();
+            Assert.That(Vector3.Distance(camPos, screenCenter), Is.InRange(0.30f, 0.70f));
+            Assert.Greater(Vector3.Dot(camRot * Vector3.forward, (screenCenter - camPos).normalized), 0.99f);
+
+            // Closing and reopening before any player message must still be completely empty
+            chat.CloseChat();
+            Assert.IsFalse(chat.IsChatOpen);
+            Assert.IsTrue(chat.OpenChat(true, testService));
+            Assert.IsTrue(chat.IsChatOpen);
+            Assert.AreEqual(0, chat.SessionMessages.Count,
+                "07.42A: Reopening an uninitiated session must remain empty.");
+        }
+
+        [Test]
+        public void FirstPlayerMessage_InitiatesConversation_PreservesHistoryAcrossReopen_AndNewSessionKeepsFactsIntact()
+        {
+            var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
+            Assert.IsTrue(chat.OpenChat(true, testService));
+            Assert.AreEqual(0, chat.SessionMessages.Count);
+
+            // Player initiates with a simple greeting (offline fallback path verified with zero endpoint call)
+            var rGreeting = chat.SubmitPlayerMessage("Hola.", isEs: true, progression: testService, sendToBackend: false);
+            Assert.IsNotNull(rGreeting);
+            Assert.IsFalse(rGreeting.IsThresholdMet);
+            Assert.AreEqual(2, chat.SessionMessages.Count);
+            Assert.AreEqual("player", chat.SessionMessages[0].Speaker,
+                "07.42A: First message in conversation must belong to the player.");
+            Assert.AreEqual("Hola.", chat.SessionMessages[0].Text);
+            Assert.AreEqual("assistant", chat.SessionMessages[1].Speaker);
+
+            string replyLower = chat.SessionMessages[1].Text.ToLowerInvariant();
+            string[] forbiddenOnGreeting =
+            {
+                "periódico", "periodico", "qr", "palomas", "cobalto",
+                "terminal", "laptop", "hotel", "juego", "game",
+                "afuera", "outside", "misión", "pista", "salida"
+            };
+            for (int i = 0; i < forbiddenOnGreeting.Length; i++)
+            {
+                Assert.IsFalse(replyLower.Contains(forbiddenOnGreeting[i]),
+                    $"07.42B greeting must not mention '{forbiddenOnGreeting[i]}'.");
+            }
+
+            // Mentioning a Hotel must never make the AI claim physical presence there
+            chat.SubmitPlayerMessage("Estoy dentro de un Hotel extraño.", isEs: true, progression: testService, sendToBackend: false);
+            string hotelReply = chat.SessionMessages[chat.SessionMessages.Count - 1].Text.ToLowerInvariant();
+            Assert.IsFalse(hotelReply.Contains("estoy en el hotel"));
+            Assert.IsFalse(hotelReply.Contains("esta terminal"));
+
+            // Closing and reopening same active session preserves existing turns without injecting any greeting
+            chat.CloseChat();
+            Assert.IsTrue(chat.OpenChat(true, testService));
+            Assert.AreEqual(4, chat.SessionMessages.Count);
+            Assert.AreEqual("Hola.", chat.SessionMessages[0].Text);
+
+            // Record partial fact, then start a genuinely new conversation -> empty UI, verified fact intact
+            chat.SubmitPlayerMessage("El artículo atribuye el Hotel de las Palomas a PRONAF aunque en realidad no esté ahí.", isEs: true, progression: testService, sendToBackend: false);
+            CollectionAssert.Contains(testService.GetRemanenciaLaptopVerifiedFacts(), RemanenciaLaptopArticleVerifier.FactF1HotelPronaf);
+            Assert.IsFalse(testService.HasUnlockedRemanenciaLaptopLegMemory(),
+                "07.42B: Partial facts alone must never unlock the missing-leg memory fragment.");
+
+            chat.StartNewConversation();
+            Assert.IsTrue(chat.OpenChat(true, testService));
+            Assert.AreEqual(0, chat.SessionMessages.Count,
+                "07.42A: A genuinely new conversation must begin completely empty.");
+            CollectionAssert.Contains(testService.GetRemanenciaLaptopVerifiedFacts(), RemanenciaLaptopArticleVerifier.FactF1HotelPronaf,
+                "Starting a new conversation must preserve previously verified article facts.");
+        }
+
+        [Test]
+        public void MemoryFragment_LockedBeforeThreshold_DisclosedStrictlyOnce_AndPersistsCleanly()
+        {
+            var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
+            Assert.IsFalse(testService.HasUnlockedRemanenciaLaptopLegMemory());
+            Assert.IsFalse(testService.HasDisclosedRemanenciaLaptopLegMemory());
+            Assert.IsFalse(testService.UnlockRemanenciaLaptopLegMemory(autoSave: false),
+                "Memory fragment unlock must refuse calls before F1 && F3 && F_DATE threshold.");
+
+            Assert.IsTrue(chat.OpenChat(true, testService));
+            // Partial turn 1 (F1 + F3, no F_DATE) -> fragment still locked
+            chat.SubmitPlayerMessage(
+                "El artículo sitúa el Hotel de las Palomas en PRONAF y dice que lo del Cobalto-60 es un rumor sin pruebas.",
+                isEs: true,
+                progression: testService,
+                sendToBackend: false);
+            Assert.IsFalse(testService.HasUnlockedRemanenciaLaptopLegMemory());
+
+            // Threshold completed (F_DATE) -> unlocks evidence & delivers missing-leg memory fragment once
+            chat.SubmitPlayerMessage(
+                "Fue publicado el 10 de noviembre de 2024.",
+                isEs: true,
+                progression: testService,
+                sendToBackend: false);
+            Assert.IsTrue(testService.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+            Assert.IsTrue(testService.HasUnlockedRemanenciaLaptopLegMemory());
+            Assert.IsTrue(testService.HasDisclosedRemanenciaLaptopLegMemory());
+            Assert.IsFalse(testService.HasPendingRemanenciaLaptopLegMemory());
+
+            string fragmentReply = chat.SessionMessages[chat.SessionMessages.Count - 1].Text.ToLowerInvariant();
+            Assert.IsTrue(fragmentReply.Contains("perdido una pierna") || fragmentReply.Contains("lost a leg"));
+            Assert.IsFalse(fragmentReply.Contains("el riman"));
+            Assert.IsFalse(fragmentReply.Contains("misión"));
+            Assert.IsFalse(fragmentReply.Contains("recompensa"));
+            Assert.IsFalse(fragmentReply.Contains("salida"));
+            Assert.IsFalse(fragmentReply.Contains("esqueleto"));
+
+            // Reload from disk -> unlock & disclosed flags persist; reopening and chatting again never repeats the fragment
+            var reloaded = new PlayerProgressionService(new LocalProgressionStorage(tempDir));
+            Assert.IsTrue(reloaded.HasUnlockedRemanenciaLaptopLegMemory());
+            Assert.IsTrue(reloaded.HasDisclosedRemanenciaLaptopLegMemory());
+            Assert.IsFalse(reloaded.HasPendingRemanenciaLaptopLegMemory());
+
+            var (_, _, chatReloaded) = CreateLaptopRig(activateImmediately: true);
+            Assert.IsTrue(chatReloaded.OpenChat(true, reloaded));
+            chatReloaded.SubmitPlayerMessage("Hola de nuevo.", isEs: true, progression: reloaded, sendToBackend: false);
+            string followUpLower = chatReloaded.SessionMessages[chatReloaded.SessionMessages.Count - 1].Text.ToLowerInvariant();
+            Assert.IsFalse(followUpLower.Contains("perdido una pierna"),
+                "07.42B: Missing-leg memory fragment must NEVER repeat after disclosure.");
+        }
+
+        [Test]
+        public void LeftSidebar_IsInitiallyEmptyLocalized_RestrainedWidth_AndPreservesMainConversation()
+        {
+            var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
+            Assert.AreEqual("Historial", RemanenciaLaptopChatController.GetSidebarHeaderText(true));
+            Assert.AreEqual("History", RemanenciaLaptopChatController.GetSidebarHeaderText(false));
+            Assert.AreEqual(0, chat.SidebarEntries.Count, "07.42B: History sidebar must start intentionally empty.");
+
+            var panelInner = new Rect(100f, 80f, 640f, 400f);
+            RemanenciaLaptopChatController.ComputeSidebarAndMainRects(
+                panelInner,
+                out Rect sidebarRect,
+                out Rect dividerRect,
+                out Rect mainRect);
+
+            float widthFraction = sidebarRect.width / panelInner.width;
+            Assert.That(widthFraction, Is.InRange(0.20f, 0.25f));
+            Assert.Less(sidebarRect.xMax, dividerRect.x);
+            Assert.Less(dividerRect.xMax, mainRect.x);
+            Assert.GreaterOrEqual(mainRect.width, 460f);
+        }
+
+        [Test]
+        public void OfflineFallback_NeverAutoCompletesEvidence_AndPartialFactsPersistWithoutRawTranscript()
+        {
+            var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
+            Assert.IsTrue(chat.OpenChat(false, testService));
+
+            // Send only F1 in offline mode
+            var r1 = chat.SubmitPlayerMessage(
+                "Secret sentinel phrase: Hotel de las Palomas in PRONAF.",
+                isEs: false,
+                progression: testService,
+                sendToBackend: false);
+            Assert.IsNotNull(r1);
+            Assert.IsFalse(r1.IsThresholdMet);
+            Assert.IsTrue(chat.IsOfflineFallbackActive);
+            Assert.IsFalse(testService.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05),
+                "Offline fallback must NEVER auto-complete newspaper evidence.");
+
+            // Reload progression from disk and verify schema-v1 persistence + zero raw chat text leakage
+            string saveFile = Directory.GetFiles(tempDir, "*.json", SearchOption.AllDirectories)[0];
+            string rawJson = File.ReadAllText(saveFile);
+            Assert.IsFalse(rawJson.Contains("Secret sentinel phrase"),
+                "Raw player chat transcript must NEVER be written into persistent save files.");
+            Assert.IsTrue(rawJson.Contains(ProgressionIds.FlagRemanenciaLaptopVerifiedFacts));
+
+            var reloaded = new PlayerProgressionService(new LocalProgressionStorage(tempDir));
+            CollectionAssert.Contains(reloaded.GetRemanenciaLaptopVerifiedFacts(), RemanenciaLaptopArticleVerifier.FactF1HotelPronaf);
+            Assert.IsTrue(reloaded.HasStartedRemanenciaLaptopConversation());
+            Assert.IsFalse(reloaded.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+
+            // Complete remaining facts (F3 + F_DATE) after reload -> records evidence strictly once
+            var (_, _, chatAfterReload) = CreateLaptopRig(activateImmediately: true);
+            var r2 = chatAfterReload.SubmitPlayerMessage(
+                "From 10/11/2024: cobalt-60 is described as an unconfirmed rumor without proof.",
+                isEs: false,
+                progression: reloaded,
+                sendToBackend: false);
+            Assert.IsTrue(r2.IsThresholdMet);
+            Assert.IsTrue(reloaded.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+            Assert.AreEqual(1, reloaded.CurrentData.permanent.discoveredEvidenceIds.Count);
+        }
+
+        [Test]
+        public void BackroomsScene_Has0742ChatControllerWiring_0741ADimensions_And18Lights()
+        {
+            Scene scene = EditorSceneManager.OpenScene(PrimaryHotelEvidenceMigration.ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+
+            GameObject workstation = GameObject.Find("BackroomsLevel1_Root/Backrooms_RealityBridgeObjects/RealityBridge_LaptopWorkstation");
+            Assert.IsNotNull(workstation);
+
+            var activation = workstation.GetComponent<RemanenciaLaptopActivationController>();
+            var chat = workstation.GetComponent<RemanenciaLaptopChatController>();
+            Assert.IsNotNull(activation);
+            Assert.IsNotNull(chat);
+            Assert.AreSame(activation, chat.ActivationController);
+            Assert.IsNotNull(chat.DisplayScreenRenderer);
+            Assert.AreEqual("Laptop_DisplayScreen", chat.DisplayScreenRenderer.name);
+
+            // Preserve 07.41A 17.8-inch display scale
+            Vector3 screenScale = chat.DisplayScreenRenderer.transform.localScale;
+            Assert.AreEqual(0.384f, screenScale.x, 0.005f);
+            Assert.AreEqual(0.240f, screenScale.y, 0.005f);
+
+            // Ensure snug raycast trigger collider exists on RealityBridge_Laptop
+            Transform laptopRoot = workstation.transform.Find("RealityBridge_Laptop");
+            Assert.IsNotNull(laptopRoot);
+            var col = laptopRoot.GetComponent<BoxCollider>();
+            Assert.IsNotNull(col);
+            Assert.IsTrue(col.isTrigger);
+
+            // Preserve 07.39 disabled optical prototype & exact 18 lights
+            var opticalSeq = workstation.GetComponent<RemanenciaOpticalRevealSequence>();
+            Assert.IsNotNull(opticalSeq);
+            Assert.IsFalse(opticalSeq.enabled);
+            Assert.AreEqual(18, UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
+        }
+
+        [Test]
+        public void HotelWorld_SuppressesSurfaceHudAndAerialModes_AndRestoresOnSurface()
+        {
+            var playerGo = new GameObject("TestPlayer");
+            createdObjects.Add(playerGo);
+            var player = playerGo.AddComponent<MyVirtualCommunity.Client.World.FirstPersonPlayer>();
+
+            // Inside Hotel world elevation (y = -50) -> surface HUD & Drone/Satellite suppressed
+            playerGo.transform.position = new Vector3(0f, -50f, 0f);
+            Assert.IsTrue(player.ShouldSuppressSurfaceHudAndAerialModes(),
+                "Top-left street HUD and aerial modes must be suppressed inside the Hotel world.");
+
+            player.SetAerialViewMode(MyVirtualCommunity.Client.World.FirstPersonPlayer.AerialViewMode.DroneFreeFlight);
+            Assert.AreEqual(MyVirtualCommunity.Client.World.FirstPersonPlayer.AerialViewMode.GroundFirstPerson, player.CurrentAerialMode,
+                "3D Drone must not activate inside the Hotel world.");
+
+            player.SetAerialViewMode(MyVirtualCommunity.Client.World.FirstPersonPlayer.AerialViewMode.SatelliteTopDown);
+            Assert.AreEqual(MyVirtualCommunity.Client.World.FirstPersonPlayer.AerialViewMode.GroundFirstPerson, player.CurrentAerialMode,
+                "Satellite View must not activate inside the Hotel world.");
+
+            // Returning to surface street elevation (y = 0.9) restores normal eligibility
+            playerGo.transform.position = new Vector3(0f, 0.9f, 0f);
+            Assert.IsFalse(player.ShouldSuppressSurfaceHudAndAerialModes(),
+                "Returning to the Juárez street surface must restore street HUD and Drone/Satellite availability.");
+        }
+
+        [Test]
+        public void CamilaIdentity_DisplayNameLocalized_NameQuestionAnswered_AndNoGameOrEmergencyLeaks()
+        {
+            Assert.AreEqual("Camila AI", RemanenciaLaptopChatController.GetAssistantDisplayName(isEs: false));
+            Assert.AreEqual("Camila IA", RemanenciaLaptopChatController.GetAssistantDisplayName(isEs: true));
+
+            var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
+            Assert.IsTrue(chat.OpenChat(true, testService));
+
+            // Name question -> concise natural Camila answer
+            chat.SubmitPlayerMessage("¿Cómo te llamas?", isEs: true, progression: testService, sendToBackend: false);
+            Assert.AreEqual("Me llamo Camila.", chat.SessionMessages[chat.SessionMessages.Count - 1].Text);
+
+            chat.SubmitPlayerMessage("What is your name?", isEs: false, progression: testService, sendToBackend: false);
+            Assert.AreEqual("My name is Camila.", chat.SessionMessages[chat.SessionMessages.Count - 1].Text);
+
+            // Abandoned hotel & sealed entrance -> empathetic conversation with zero gameplay/emergency/terminal leaks
+            chat.SubmitPlayerMessage(
+                "Estoy dentro de un hotel abandonado y la puerta por donde entré está sellada.",
+                isEs: true,
+                progression: testService,
+                sendToBackend: false);
+            string doorReply = chat.SessionMessages[chat.SessionMessages.Count - 1].Text.ToLowerInvariant();
+            string[] forbidden =
+            {
+                "911", "emergencia", "ubicación", "pausa", "mapa", "controles",
+                "videojuego", "juego", "terminal", "laptop", "periódico", "qr"
+            };
+            for (int i = 0; i < forbidden.Length; i++)
+            {
+                Assert.IsFalse(doorReply.Contains(forbidden[i]),
+                    $"Camila reply must never leak '{forbidden[i]}'.");
+            }
+        }
+    }
+}

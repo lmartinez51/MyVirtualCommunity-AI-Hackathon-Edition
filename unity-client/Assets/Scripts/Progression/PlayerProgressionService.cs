@@ -545,6 +545,208 @@ namespace MyVirtualCommunity.Client.Progression
             return recordedPrimary || recordedCode;
         }
 
+        /// <summary>
+        /// Evaluates true only when both primary Hotel de las Palomas evidence clues
+        /// (Newspaper QR + Riemann remains/badge) have been discovered.
+        /// Derived purely from permanent evidence records with no redundant flag.
+        /// </summary>
+        public bool HasCompletedPrimaryHotelEvidence()
+        {
+            EnsureInitialized();
+            var discovered = currentData.permanent.discoveredEvidenceIds;
+            if (discovered == null || discovered.Count < 2) return false;
+
+            bool hasNewspaperQr = false;
+            bool hasRiemannRemains = false;
+            for (int i = 0; i < discovered.Count; i++)
+            {
+                string canonical = ProgressionIds.CanonicalizeEvidenceId(discovered[i]);
+                if (canonical == ProgressionIds.ClueRemanenciaHotelNewspaperQr05)
+                {
+                    hasNewspaperQr = true;
+                }
+                else if (canonical == ProgressionIds.ClueRemanenciaHotelRiemannRemains06)
+                {
+                    hasRiemannRemains = true;
+                }
+                if (hasNewspaperQr && hasRiemannRemains)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // ---------------------------------------------------------------------
+        // Remanencia 07.41 — Silent Newspaper Attention & Diegetic Laptop State
+        // (Explicitly separate from permanent evidence discovery and journal toasts)
+        // ---------------------------------------------------------------------
+
+        public bool HasAttendedRemanenciaNewspaper()
+        {
+            return string.Equals(
+                GetEvolvingFlag(ProgressionIds.FlagRemanenciaNewspaperAttended),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        public bool RecordRemanenciaNewspaperAttended(bool autoSave = true)
+        {
+            if (HasAttendedRemanenciaNewspaper()) return false;
+            return SetEvolvingFlag(ProgressionIds.FlagRemanenciaNewspaperAttended, "true", autoSave);
+        }
+
+        public bool HasRemanenciaLaptopActivated()
+        {
+            return string.Equals(
+                GetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopActivated),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        public bool RecordRemanenciaLaptopActivated(bool autoSave = true)
+        {
+            if (HasRemanenciaLaptopActivated()) return false;
+            return SetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopActivated, "true", autoSave);
+        }
+
+        // ---------------------------------------------------------------------
+        // Remanencia 07.42 — Deterministic Laptop Article Verification Progress
+        // (Persists verified canonical fact IDs only; never raw chat text.)
+        // ---------------------------------------------------------------------
+
+        public bool HasStartedRemanenciaLaptopConversation()
+        {
+            return string.Equals(
+                GetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopConversationStarted),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        public bool RecordRemanenciaLaptopConversationStarted(bool autoSave = true)
+        {
+            if (HasStartedRemanenciaLaptopConversation()) return false;
+            return SetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopConversationStarted, "true", autoSave);
+        }
+
+        public List<string> GetRemanenciaLaptopVerifiedFacts()
+        {
+            var result = new List<string>();
+            string raw = GetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopVerifiedFacts);
+            if (string.IsNullOrWhiteSpace(raw)) return result;
+
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            string[] parts = raw.Split(',');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                string trimmed = parts[i].Trim();
+                if (!string.IsNullOrEmpty(trimmed) && seen.Add(trimmed))
+                {
+                    result.Add(trimmed);
+                }
+            }
+            return result;
+        }
+
+        public bool RecordRemanenciaLaptopVerifiedFacts(IEnumerable<string> factIds, bool autoSave = true)
+        {
+            if (factIds == null) return false;
+
+            var merged = new HashSet<string>(GetRemanenciaLaptopVerifiedFacts(), StringComparer.Ordinal);
+            bool addedAny = false;
+            foreach (string rawId in factIds)
+            {
+                if (string.IsNullOrWhiteSpace(rawId)) continue;
+                string trimmed = rawId.Trim();
+                if (merged.Add(trimmed))
+                {
+                    addedAny = true;
+                }
+            }
+            if (!addedAny) return false;
+
+            var sorted = new List<string>(merged);
+            sorted.Sort(StringComparer.Ordinal);
+            return SetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopVerifiedFacts, string.Join(",", sorted), autoSave);
+        }
+
+        /// <summary>
+        /// Evaluates whether stored verified facts satisfy the mandatory 07.42 threshold
+        /// (F1 AND F3 AND F_DATE) and, if met, idempotently records clue:remanencia-hotel-newspaper-qr-05
+        /// and unlocks the one-time 07.42B character memory fragment.
+        /// </summary>
+        public bool TryCompleteRemanenciaNewspaperEvidenceFromVerifiedFacts(bool autoSave = true)
+        {
+            List<string> verified = GetRemanenciaLaptopVerifiedFacts();
+            bool hasF1 = false;
+            bool hasF3 = false;
+            bool hasFDate = false;
+            for (int i = 0; i < verified.Count; i++)
+            {
+                if (verified[i] == "F1") hasF1 = true;
+                else if (verified[i] == "F3") hasF3 = true;
+                else if (verified[i] == "F_DATE") hasFDate = true;
+            }
+
+            if (!hasF1 || !hasF3 || !hasFDate) return false;
+            bool recordedEvidence = RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelNewspaperQr05, autoSave: false);
+            bool unlockedMemory = UnlockRemanenciaLaptopLegMemory(autoSave: false);
+            if ((recordedEvidence || unlockedMemory) && autoSave)
+            {
+                SaveNow();
+            }
+            return recordedEvidence;
+        }
+
+        public bool HasUnlockedRemanenciaLaptopLegMemory()
+        {
+            return string.Equals(
+                GetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopMemoryLegUnlocked),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        public bool HasDisclosedRemanenciaLaptopLegMemory()
+        {
+            return string.Equals(
+                GetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopMemoryLegDisclosed),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        public bool HasPendingRemanenciaLaptopLegMemory()
+        {
+            return HasUnlockedRemanenciaLaptopLegMemory() && !HasDisclosedRemanenciaLaptopLegMemory();
+        }
+
+        /// <summary>
+        /// Unlocks the 07.42B reported-missing-leg memory fragment idempotently, strictly gated
+        /// on completed article verification (ClueRemanenciaHotelNewspaperQr05 or F1 + F3 + F_DATE).
+        /// </summary>
+        public bool UnlockRemanenciaLaptopLegMemory(bool autoSave = true)
+        {
+            if (HasUnlockedRemanenciaLaptopLegMemory()) return false;
+
+            bool thresholdEligible = HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05);
+            if (!thresholdEligible)
+            {
+                List<string> verified = GetRemanenciaLaptopVerifiedFacts();
+                thresholdEligible =
+                    verified.Contains("F1") &&
+                    verified.Contains("F3") &&
+                    verified.Contains("F_DATE");
+            }
+            if (!thresholdEligible) return false;
+
+            return SetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopMemoryLegUnlocked, "true", autoSave);
+        }
+
+        public bool MarkRemanenciaLaptopLegMemoryDisclosed(bool autoSave = true)
+        {
+            if (!HasUnlockedRemanenciaLaptopLegMemory() || HasDisclosedRemanenciaLaptopLegMemory()) return false;
+            return SetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopMemoryLegDisclosed, "true", autoSave);
+        }
+
         public bool RecordOjoDelUmbralAcquired(bool autoSave = true)
         {
             EnsureInitialized();

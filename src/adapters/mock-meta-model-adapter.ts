@@ -1,6 +1,7 @@
 import { formatDeterministicConciergeResponse } from '../domain/border-concierge.js';
 import { generateDeterministicFallbackResponse } from '../domain/synthetic-witness.js';
 import { generateDeterministicElRimanResponse } from '../domain/el-riman-character.js';
+import { generateDeterministicLaptopFallbackReply } from '../domain/remanencia-laptop-character.js';
 import {
   classifyAttendantInquiry,
   getDeterministicAttendantResponse,
@@ -24,6 +25,7 @@ import {
   MetaModelPort,
   MetaModelResponse,
   RemanenciaHotelPromptContext,
+  RemanenciaLaptopPromptContext,
   SamSegmentOptions,
   WitnessPromptContext,
 } from '../ports/meta-model-port.js';
@@ -37,6 +39,7 @@ export interface MockMetaModelOptions {
   readonly customConciergeResponse?: (context: ConciergePromptContext) => string;
   readonly customAttendantResponse?: (context: BusinessAttendantPromptContext) => string;
   readonly customRemanenciaHotelResponse?: (context: RemanenciaHotelPromptContext) => string;
+  readonly customRemanenciaLaptopResponse?: (context: RemanenciaLaptopPromptContext) => string;
   readonly customSegmentResponse?: (options: SamSegmentOptions) => SamSegmentationResult;
   readonly customInterpretResponse?: (options: InterpretReportOptions) => MuseSparkInterpretation;
   readonly samShouldFail?: boolean;
@@ -63,6 +66,7 @@ export class MockMetaModelAdapter implements MetaModelPort {
   private customConciergeResponse?: (context: ConciergePromptContext) => string;
   private customAttendantResponse?: (context: BusinessAttendantPromptContext) => string;
   private customRemanenciaHotelResponse?: (context: RemanenciaHotelPromptContext) => string;
+  private customRemanenciaLaptopResponse?: (context: RemanenciaLaptopPromptContext) => string;
   private customSegmentResponse?: (options: SamSegmentOptions) => SamSegmentationResult;
   private customInterpretResponse?: (options: InterpretReportOptions) => MuseSparkInterpretation;
   public samShouldFail: boolean = false;
@@ -74,6 +78,7 @@ export class MockMetaModelAdapter implements MetaModelPort {
   public lastConciergeContextReceived: ConciergePromptContext | null = null;
   public lastAttendantContextReceived: BusinessAttendantPromptContext | null = null;
   public lastRemanenciaHotelContextReceived: RemanenciaHotelPromptContext | null = null;
+  public lastRemanenciaLaptopContextReceived: RemanenciaLaptopPromptContext | null = null;
   public lastSegmentOptionsReceived: SamSegmentOptions | null = null;
   public lastInterpretOptionsReceived: InterpretReportOptions | null = null;
   public callCount: number = 0;
@@ -89,6 +94,7 @@ export class MockMetaModelAdapter implements MetaModelPort {
     this.customConciergeResponse = options.customConciergeResponse;
     this.customAttendantResponse = options.customAttendantResponse;
     this.customRemanenciaHotelResponse = options.customRemanenciaHotelResponse;
+    this.customRemanenciaLaptopResponse = options.customRemanenciaLaptopResponse;
     this.customSegmentResponse = options.customSegmentResponse;
     this.customInterpretResponse = options.customInterpretResponse;
     this.samShouldFail = options.samShouldFail ?? false;
@@ -130,6 +136,12 @@ export class MockMetaModelAdapter implements MetaModelPort {
     fn?: (context: RemanenciaHotelPromptContext) => string
   ): void {
     this.customRemanenciaHotelResponse = fn;
+  }
+
+  public setCustomRemanenciaLaptopResponse(
+    fn?: (context: RemanenciaLaptopPromptContext) => string
+  ): void {
+    this.customRemanenciaLaptopResponse = fn;
   }
 
   public async generateAssistantResponse(
@@ -310,6 +322,40 @@ export class MockMetaModelAdapter implements MetaModelPort {
       text: JSON.stringify(defaultPayload),
       model: this.modelName,
       usage: { promptTokens: 80, completionTokens: 32, totalTokens: 112 },
+    };
+  }
+
+  public async generateRemanenciaLaptopResponse(
+    context: RemanenciaLaptopPromptContext
+  ): Promise<MetaModelResponse> {
+    this.callCount++;
+    this.lastRemanenciaLaptopContextReceived = context;
+
+    if (this.shouldFail) {
+      throw this.failureError ?? new Error('Simulated Meta Model API failure');
+    }
+
+    if (this.customRemanenciaLaptopResponse) {
+      return {
+        text: this.customRemanenciaLaptopResponse(context),
+        model: this.modelName,
+        usage: { promptTokens: 70, completionTokens: 36, totalTokens: 106 },
+      };
+    }
+
+    const fallbackText = generateDeterministicLaptopFallbackReply({
+      language: context.language,
+      message: context.userMessage,
+      verificationState: context.verificationState,
+      ...(context.memoryFragment ? { memoryFragment: context.memoryFragment } : {}),
+      ...(context.correctiveReminder ? { correctiveReminder: context.correctiveReminder } : {}),
+      history: context.history,
+    });
+
+    return {
+      text: fallbackText,
+      model: this.modelName,
+      usage: { promptTokens: 70, completionTokens: 36, totalTokens: 106 },
     };
   }
 

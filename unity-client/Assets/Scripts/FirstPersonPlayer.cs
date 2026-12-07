@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.Networking;
 using MyVirtualCommunity.Client.Api;
 using MyVirtualCommunity.Client.Progression;
+using MyVirtualCommunity.Client.Remanencia;
 using MyVirtualCommunity.Client.Util;
 
 #if ENABLE_INPUT_SYSTEM
@@ -89,6 +90,12 @@ namespace MyVirtualCommunity.Client.World
         private float keypadStatusUntilTime = -1f;
         private float keypadModalMeasuredHeight = 528f;
         private SecretContainmentArtifactDescriptor currentAimedArtifact = null;
+        private RemanenciaPrimaryClueInteractable currentAimedPrimaryClue = null;
+        private RemanenciaPrimaryClueInteractable activePrimaryClueModal = null;
+        private RemanenciaLaptopChatController currentAimedLaptopChat = null;
+        private RemanenciaLaptopChatController activeLaptopChat = null;
+        private Vector3 laptopCamPrevLocalPos;
+        private Quaternion laptopCamPrevLocalRot;
         private SecretBackroomsTransitionController cachedBackroomsTransition = null;
         private BackroomsExitDoorTrigger currentNearbyBackroomsExit = null;
         private RemanenciaElevatorDoorInteractable currentNearbyElevatorDoor = null;
@@ -134,6 +141,11 @@ namespace MyVirtualCommunity.Client.World
             }
             return cachedBackroomsTransition != null &&
                    (cachedBackroomsTransition.IsPlayerInBackrooms || cachedBackroomsTransition.IsTransitioning);
+        }
+
+        public bool ShouldSuppressSurfaceHudAndAerialModes()
+        {
+            return IsInBackroomsOrTransitioning() || transform.position.y < -35.0f;
         }
 
         // UI & State Machine (Authoritative mutually exclusive primary states)
@@ -427,6 +439,7 @@ namespace MyVirtualCommunity.Client.World
         public PrimaryUIState CurrentUIState => currentState;
         public PrimaryUIState ControlsGuideOrigin => controlsGuideOrigin;
         public bool IsDialogueOpen => currentState == PrimaryUIState.Dialogue;
+        public bool IsLaptopChatOpen => activeLaptopChat != null && activeLaptopChat.IsChatOpen;
         public bool IsPauseMenuOpen => currentState == PrimaryUIState.PauseMenu;
         public bool IsControlsGuideOpen => currentState == PrimaryUIState.ControlsGuide;
         public bool IsDiscoveryJournalOpen => currentState == PrimaryUIState.Journal;
@@ -557,6 +570,34 @@ namespace MyVirtualCommunity.Client.World
         private GUIStyle cachedHudTimeStyle;
         private GUIStyle cachedHudFpsStyle;
         private GUIStyle cachedHudStatusStyle;
+
+        public void ApplyPlayerDisplayMode(bool useBorderlessFullscreen, bool persistPreference = true)
+        {
+#if !UNITY_EDITOR
+            if (useBorderlessFullscreen)
+            {
+                int w = Display.main != null && Display.main.systemWidth > 0 ? Display.main.systemWidth : 1920;
+                int h = Display.main != null && Display.main.systemHeight > 0 ? Display.main.systemHeight : 1080;
+                Screen.SetResolution(w, h, FullScreenMode.FullScreenWindow, Screen.currentResolution.refreshRateRatio);
+            }
+            else
+            {
+                Screen.SetResolution(1280, 720, FullScreenMode.Windowed, Screen.currentResolution.refreshRateRatio);
+            }
+#endif
+            if (persistPreference)
+            {
+                PlayerPrefs.SetString("mvc_display_mode", useBorderlessFullscreen ? "borderless" : "windowed");
+                PlayerPrefs.Save();
+            }
+        }
+
+        public void TogglePlayerDisplayMode()
+        {
+            bool currentlyFullscreen = Screen.fullScreenMode == FullScreenMode.FullScreenWindow ||
+                                       Screen.fullScreenMode == FullScreenMode.ExclusiveFullScreen;
+            ApplyPlayerDisplayMode(!currentlyFullscreen, persistPreference: true);
+        }
 
         public string GetCurrentLocationContext(bool isEs) => GetDynamicLocationContext(isEs);
 
@@ -698,10 +739,13 @@ namespace MyVirtualCommunity.Client.World
         private void Start()
         {
 #if !UNITY_EDITOR
-            if (Screen.fullScreenMode != FullScreenMode.Windowed && !PlayerPrefs.HasKey("mvc_window_initialized"))
+            // Heal any poisoned ExclusiveFullScreen state stored in Windows Registry by earlier builds
+            bool migratedDisplayV2 = PlayerPrefs.GetInt("mvc_display_mode_v2", 0) == 1;
+            string savedDisplayMode = migratedDisplayV2 ? PlayerPrefs.GetString("mvc_display_mode", "windowed") : "windowed";
+            if (!migratedDisplayV2 || Screen.fullScreenMode == FullScreenMode.ExclusiveFullScreen)
             {
-                Screen.SetResolution(1280, 720, FullScreenMode.Windowed);
-                PlayerPrefs.SetInt("mvc_window_initialized", 1);
+                ApplyPlayerDisplayMode(useBorderlessFullscreen: savedDisplayMode == "borderless", persistPreference: true);
+                PlayerPrefs.SetInt("mvc_display_mode_v2", 1);
                 PlayerPrefs.Save();
             }
 #endif
@@ -874,6 +918,11 @@ namespace MyVirtualCommunity.Client.World
                 RefreshNpcRosterActivity();
             }
 
+            if (WasKeyPressed(KeyCode.F11))
+            {
+                TogglePlayerDisplayMode();
+            }
+
             switch (currentState)
             {
                 case PrimaryUIState.Dialogue:
@@ -933,9 +982,22 @@ namespace MyVirtualCommunity.Client.World
 
                 case PrimaryUIState.Exploration:
                 default:
-                    if (activeKeypadDoor != null)
+                    if (activePrimaryClueModal != null)
+                    {
+                        DrawModalScrim();
+                        DrawPrimaryClueModal(activePrimaryClueModal);
+                    }
+                    else if (activeKeypadDoor != null)
                     {
                         HandleActiveKeypadKeyboardInput();
+                        return;
+                    }
+                    else if (activeLaptopChat != null)
+                    {
+                        if (!activeLaptopChat.IsChatOpen || !activeLaptopChat.CanInteract || WasEscapePressed())
+                        {
+                            CloseLaptopChatSession();
+                        }
                         return;
                     }
                     if (WasEscapePressed())
@@ -969,18 +1031,30 @@ namespace MyVirtualCommunity.Client.World
                         lastKnownInBackrooms = inBackroomsNow;
                         cachedKeypadDoors = null;
                         currentAimedArtifact = null;
+                        currentAimedPrimaryClue = null;
+                        currentAimedLaptopChat = null;
                         currentNearbyBackroomsExit = null;
                         currentNearbyElevatorDoor = null;
                         activePassengerElevator = null;
                         if (!inBackroomsNow)
                         {
+                            if (activeLaptopChat != null)
+                            {
+                                CloseLaptopChatSession();
+                            }
                             // Clear any transient Remanencia in-world feedback banner when returning to the surface world
                             interactionFeedbackMessage = null;
                             interactionFeedbackUntilTime = -1f;
                         }
                     }
 
-                    if (!inBackroomsNow && WasDroneKeyPressed())
+                    bool suppressSurface = ShouldSuppressSurfaceHudAndAerialModes();
+                    if (suppressSurface && currentAerialMode != AerialViewMode.GroundFirstPerson)
+                    {
+                        SetAerialViewMode(AerialViewMode.GroundFirstPerson);
+                    }
+
+                    if (!suppressSurface && WasDroneKeyPressed())
                     {
                         if (currentAerialMode == AerialViewMode.DroneFreeFlight)
                         {
@@ -992,7 +1066,7 @@ namespace MyVirtualCommunity.Client.World
                         }
                         return;
                     }
-                    if (!inBackroomsNow && WasSatelliteKeyPressed())
+                    if (!suppressSurface && WasSatelliteKeyPressed())
                     {
                         if (currentAerialMode == AerialViewMode.SatelliteTopDown)
                         {
@@ -1058,6 +1132,21 @@ namespace MyVirtualCommunity.Client.World
                         }
                     }
 
+                    if (activePrimaryClueModal != null)
+                    {
+                        if (!activePrimaryClueModal.IsActiveGameplayInteractable || WasKeyPressed(KeyCode.Escape) || WasKeyPressed(KeyCode.Tab))
+                        {
+                            activePrimaryClueModal.CancelOrClose();
+                            activePrimaryClueModal = null;
+                            LockCursor(true);
+                        }
+                        else if (activePrimaryClueModal.ClueKind == PrimaryClueKind.RiemannRemains && WasInteractPressed())
+                        {
+                            activePrimaryClueModal.CompleteBadgeExamination();
+                        }
+                        break;
+                    }
+
                     bool isBackroomsTrans = cachedBackroomsTransition != null && cachedBackroomsTransition.IsTransitioning;
                     if (!isBackroomsTrans)
                     {
@@ -1084,6 +1173,16 @@ namespace MyVirtualCommunity.Client.World
                         {
                             // Implementation 07.29 / 07.30: Bay 1 passenger elevator doors, hall calls & cabin destination.
                             currentNearbyElevatorDoor.Interact(characterController);
+                        }
+                        else if (inBackroomsNow && currentAimedLaptopChat != null)
+                        {
+                            OpenLaptopChatSession(currentAimedLaptopChat);
+                        }
+                        else if (inBackroomsNow && currentAimedPrimaryClue != null)
+                        {
+                            activePrimaryClueModal = currentAimedPrimaryClue;
+                            activePrimaryClueModal.OpenInspection();
+                            LockCursor(false);
                         }
                         else if (!inBackroomsNow && currentNearbyManhole != null)
                         {
@@ -1317,6 +1416,8 @@ namespace MyVirtualCommunity.Client.World
             }
 
             currentAimedArtifact = null;
+            currentAimedPrimaryClue = null;
+            currentAimedLaptopChat = null;
             SecretKeypadDoorController aimedDoor = null;
             InteractionPoint aimedPoint = null;
             if (playerCamera != null)
@@ -1335,6 +1436,7 @@ namespace MyVirtualCommunity.Client.World
 
                     RaycastHit[] hits = Physics.RaycastAll(centerRay, 2.75f, ~0, QueryTriggerInteraction.Collide);
                     float bestArtDist = float.MaxValue;
+                    float bestLaptopDist = float.MaxValue;
                     float bestAimDoorDist = float.MaxValue;
                     float bestAimPointDist = float.MaxValue;
                     for (int i = 0; i < hits.Length; i++)
@@ -1355,6 +1457,20 @@ namespace MyVirtualCommunity.Client.World
                                 bestArtDist = hits[i].distance;
                                 currentAimedArtifact = art;
                             }
+                        }
+
+                        var pc = c.GetComponentInParent<RemanenciaPrimaryClueInteractable>();
+                        if (pc != null && pc.IsActiveGameplayInteractable && isInsideSecretRoom && pc.IsWithinInteractionRange(playerPos) && hits[i].distance < bestArtDist)
+                        {
+                            bestArtDist = hits[i].distance;
+                            currentAimedPrimaryClue = pc;
+                        }
+
+                        var laptopChat = c.GetComponentInParent<RemanenciaLaptopChatController>();
+                        if (laptopChat != null && laptopChat.CanInteract && isInsideSecretRoom && laptopChat.IsWithinInteractionRange(playerPos) && hits[i].distance < bestLaptopDist)
+                        {
+                            bestLaptopDist = hits[i].distance;
+                            currentAimedLaptopChat = laptopChat;
                         }
 
                         var kd = c.GetComponentInParent<SecretKeypadDoorController>();
@@ -2989,6 +3105,11 @@ namespace MyVirtualCommunity.Client.World
 
         private void OnGUI()
         {
+            if (WasKeyPressed(KeyCode.F11))
+            {
+                TogglePlayerDisplayMode();
+            }
+
             switch (currentState)
             {
                 case PrimaryUIState.Dialogue:
@@ -3056,10 +3177,24 @@ namespace MyVirtualCommunity.Client.World
                         DrawGoogleMapsLayerSwitcherCard();
                         DrawWorldSpaceNPCNameplates();
                     }
-                    if (activeKeypadDoor != null)
+                    if (activePrimaryClueModal != null)
+                    {
+                        DrawModalScrim();
+                        DrawPrimaryClueModal(activePrimaryClueModal);
+                    }
+                    else if (activeKeypadDoor != null)
                     {
                         DrawModalScrim();
                         DrawSecretKeypadModal();
+                    }
+                    else if (activeLaptopChat != null)
+                    {
+                        Camera viewCam = playerCamera != null ? playerCamera.GetComponent<Camera>() : Camera.main;
+                        activeLaptopChat.DrawAttachedChatOverlay(viewCam, currentLanguage == "es");
+                        if (!activeLaptopChat.IsChatOpen)
+                        {
+                            CloseLaptopChatSession();
+                        }
                     }
                     else
                     {
@@ -3090,6 +3225,14 @@ namespace MyVirtualCommunity.Client.World
                         else if (!inBackroomsHud && currentNearbyPoint != null && isCursorLocked)
                         {
                             DrawInteractionPrompt(currentNearbyPoint);
+                        }
+                        else if (inBackroomsHud && currentAimedLaptopChat != null && isCursorLocked)
+                        {
+                            DrawSewerInteractPrompt(currentAimedLaptopChat.GetPromptText(currentLanguage == "es"));
+                        }
+                        else if (inBackroomsHud && currentAimedPrimaryClue != null && isCursorLocked)
+                        {
+                            DrawSewerInteractPrompt(currentAimedPrimaryClue.GetPromptText(currentLanguage == "es"));
                         }
                         else if (currentAimedArtifact != null && isCursorLocked)
                         {
@@ -3134,36 +3277,40 @@ namespace MyVirtualCommunity.Client.World
         private void DrawHUD()
         {
             bool isEs = currentLanguage == "es";
+            bool suppressSurfaceHud = ShouldSuppressSurfaceHudAndAerialModes();
 
             // Top Bar: Location & Directional Context & Language Switcher & Diagnostics
             Rect topBarRect = new Rect(14, 10, Screen.width - 28, 30);
             GUILayout.BeginArea(topBarRect);
             GUILayout.BeginHorizontal();
 
-            // Dynamic Location Header with directional guide
-            string locationText = GetDynamicLocationContext(isEs);
-            GUILayout.Label(locationText, GetLocationHeaderStyle());
-
-            // Time-of-Day Environmental HUD Indicator (Increment 5.15.0)
-            if (environmentController != null)
+            if (!suppressSurfaceHud)
             {
-                GUILayout.Space(8);
-                if (cachedHudTimeStyle == null)
+                // Dynamic Location Header with directional guide (surface Juárez corridor only)
+                string locationText = GetDynamicLocationContext(isEs);
+                GUILayout.Label(locationText, GetLocationHeaderStyle());
+
+                // Time-of-Day Environmental HUD Indicator (Increment 5.15.0)
+                if (environmentController != null)
                 {
-                    cachedHudTimeStyle = new GUIStyle(GUI.skin.label)
+                    GUILayout.Space(8);
+                    if (cachedHudTimeStyle == null)
                     {
-                        fontSize = 11,
-                        fontStyle = FontStyle.Bold
-                    };
+                        cachedHudTimeStyle = new GUIStyle(GUI.skin.label)
+                        {
+                            fontSize = 11,
+                            fontStyle = FontStyle.Bold
+                        };
+                    }
+                    cachedHudTimeStyle.normal.textColor = environmentController.GetHUDColor();
+                    GUILayout.Label(environmentController.GetFormattedHUDString(isEs), cachedHudTimeStyle);
                 }
-                cachedHudTimeStyle.normal.textColor = environmentController.GetHUDColor();
-                GUILayout.Label(environmentController.GetFormattedHUDString(isEs), cachedHudTimeStyle);
             }
 
             GUILayout.FlexibleSpace();
 
-            // Quick Top-Bar Aerial Mode Toggles (Drone 3D [V] & Satellite [G])
-            if (currentState == PrimaryUIState.Exploration)
+            // Quick Top-Bar Aerial Mode Toggles (Drone 3D [V] & Satellite [G]) - disabled/hidden inside Hotel world
+            if (currentState == PrimaryUIState.Exploration && !suppressSurfaceHud)
             {
                 Color prevBg = GUI.backgroundColor;
 
@@ -3274,10 +3421,14 @@ namespace MyVirtualCommunity.Client.World
             // Bottom-Left Navigation Hints (Ground Exploration only)
             if (currentState == PrimaryUIState.Exploration && currentAerialMode == AerialViewMode.GroundFirstPerson && isCursorLocked)
             {
-                Rect hintsRect = new Rect(15, Screen.height - 34, 860, 26);
-                string hints = isEs
-                    ? "WASD: Caminar | Shift: Correr | E: Hablar | V: Dron 3D | G: Vista Satelital | M: Minimapa | Tab: Ratón | F1: Guía"
-                    : "WASD: Walk | Shift: Sprint | E: Talk | V: 3D Drone | G: Satellite View | M: Minimap | Tab: Cursor | F1: Guide";
+                Rect hintsRect = new Rect(15, Screen.height - 34, 960, 26);
+                string hints = suppressSurfaceHud
+                    ? (isEs
+                        ? "WASD: Caminar | Shift: Correr | E: Interactuar | Tab: Ratón | F11: Pantalla | F1: Guía"
+                        : "WASD: Walk | Shift: Sprint | E: Interact | Tab: Cursor | F11: Screen | F1: Guide")
+                    : (isEs
+                        ? "WASD: Caminar | Shift: Correr | E: Hablar | V: Dron 3D | G: Vista Satelital | M: Minimapa | Tab: Ratón | F11: Pantalla | F1: Guía"
+                        : "WASD: Walk | Shift: Sprint | E: Talk | V: 3D Drone | G: Satellite View | M: Minimap | Tab: Cursor | F11: Screen | F1: Guide");
                 GUI.Label(hintsRect, hints, GetMutedStyle());
             }
         }
@@ -3773,6 +3924,35 @@ namespace MyVirtualCommunity.Client.World
                 ? $"<b>Protección Activa:</b> VSync [1: Sincronizado] • Límite [{targetFramerate} FPS] • Medición: [{currentFpsDisplay} FPS]. Limita el uso de GPU/CPU para evitar sobrecalentamiento y apagones térmicos."
                 : $"<b>Active Protection:</b> VSync [1: Synced] • Cap [{targetFramerate} FPS] • Current: [{currentFpsDisplay} FPS]. Restricts GPU/CPU usage to prevent thermal saturation and emergency shutdowns.";
             GUILayout.Label(fpsExplanation, GetMutedStyle());
+
+            // Section 3B: Display Mode (Windowed vs Borderless Fullscreen - never ExclusiveFullScreen)
+            GUILayout.Space(10);
+            GUILayout.Label(isEs ? "Modo de Pantalla (Windows):" : "Display Mode (Windows):", sectionStyle);
+
+            bool isBorderlessNow = Screen.fullScreenMode == FullScreenMode.FullScreenWindow ||
+                                   Screen.fullScreenMode == FullScreenMode.ExclusiveFullScreen;
+            GUILayout.BeginHorizontal();
+            if (!isBorderlessNow) GUI.backgroundColor = new Color(0.4f, 0.9f, 0.5f);
+            if (GUILayout.Button(isEs ? "Ventana [F11] (Recomendado)" : "Windowed [F11] (Recommended)", GUILayout.Height(28)))
+            {
+                ApplyPlayerDisplayMode(useBorderlessFullscreen: false, persistPreference: true);
+            }
+            GUI.backgroundColor = prevBg;
+
+            GUILayout.Space(10);
+
+            if (isBorderlessNow) GUI.backgroundColor = new Color(0.4f, 0.9f, 0.5f);
+            if (GUILayout.Button(isEs ? "Pantalla Completa Sin Bordes [F11]" : "Borderless Fullscreen [F11]", GUILayout.Height(28)))
+            {
+                ApplyPlayerDisplayMode(useBorderlessFullscreen: true, persistPreference: true);
+            }
+            GUI.backgroundColor = prevBg;
+            GUILayout.EndHorizontal();
+
+            GUILayout.Space(4);
+            GUILayout.Label(isEs
+                ? "Ambos modos permiten minimizar, usar Alt+Tab, ver la barra de Windows y tomar capturas de pantalla."
+                : "Both modes support minimizing, Alt+Tab, accessing the Windows taskbar, and taking screenshots.", GetMutedStyle());
 
             // Section 4: Control de Plumas Vehiculares de Peaje (Arcos 1 - 4)
             GUILayout.Space(10);
@@ -4272,6 +4452,7 @@ namespace MyVirtualCommunity.Client.World
             GUILayout.Label(isEs ? "• E: Hablar con personajes al ver el aviso [E]" : "• E: Talk to characters when [E] prompt appears", GetMutedStyle());
             GUILayout.Label(isEs ? "• J: Abrir / cerrar Diario de Descubrimientos" : "• J: Open / close Discovery Journal", GetMutedStyle());
             GUILayout.Label(isEs ? "• Esc: Menú de Pausa y Ajustes (o cerrar diálogo activo)" : "• Esc: Open Pause Menu & Settings (or close active dialogue)", GetMutedStyle());
+            GUILayout.Label(isEs ? "• F11: Alternar Ventana / Pantalla Completa Sin Bordes (minimizar, barra de Windows y capturas)" : "• F11: Toggle Windowed / Borderless Fullscreen (minimize, Windows taskbar & screenshots)", GetMutedStyle());
             GUILayout.Label(isEs ? "• F1: Mostrar / ocultar esta guía en cualquier momento" : "• F1: Toggle this controls guide anytime", GetMutedStyle());
 
             GUILayout.Space(6);
@@ -7269,6 +7450,7 @@ namespace MyVirtualCommunity.Client.World
                     case KeyCode.Alpha3: if (Keyboard.current.digit3Key.wasPressedThisFrame) return true; break;
                     case KeyCode.Alpha4: if (Keyboard.current.digit4Key.wasPressedThisFrame) return true; break;
                     case KeyCode.Alpha5: if (Keyboard.current.digit5Key.wasPressedThisFrame) return true; break;
+                    case KeyCode.F11: if (Keyboard.current.f11Key.wasPressedThisFrame) return true; break;
                 }
             }
 #endif
@@ -7405,6 +7587,10 @@ namespace MyVirtualCommunity.Client.World
 
         public void SetAerialViewMode(AerialViewMode newMode)
         {
+            if (newMode != AerialViewMode.GroundFirstPerson && ShouldSuppressSurfaceHudAndAerialModes())
+            {
+                return;
+            }
             if (currentAerialMode == newMode) return;
 
             EnsureAerialCameraAndResources();
@@ -8659,6 +8845,106 @@ namespace MyVirtualCommunity.Client.World
                 }
             }
             return false;
+        }
+
+        private void DrawPrimaryClueModal(RemanenciaPrimaryClueInteractable clue)
+        {
+            if (clue == null || !clue.IsActiveGameplayInteractable) return;
+            bool isEs = currentLanguage == "es";
+            float width = 560f;
+            float height = 270f;
+            float x = (Screen.width - width) * 0.5f;
+            float y = (Screen.height - height) * 0.5f;
+
+            GUI.Box(new Rect(x, y, width, height), GUIContent.none, GetOpaquePromptStyle());
+            GUILayout.BeginArea(new Rect(x + 20f, y + 16f, width - 40f, height - 32f));
+
+            GUIStyle titleStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 15,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(0.86f, 0.92f, 0.98f) }
+            };
+            GUIStyle bodyStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 12,
+                wordWrap = true,
+                normal = { textColor = new Color(0.84f, 0.88f, 0.92f) }
+            };
+
+            GUILayout.Label(isEs ? "Restos Humanos — Ala de Servicio" : "Human Remains — Service Wing", titleStyle);
+            GUILayout.Space(6);
+            if (clue.State == PrimaryClueScanState.Inspecting)
+            {
+                GUILayout.Label(
+                    isEs
+                        ? "Restos óseos humanos parcialmente desplazados junto a rastros orgánicos. Entre los fragmentos asoma una credencial plastificada desgastada."
+                        : "Human skeletal remains partially displaced beside organic traces. A worn laminated identification badge protrudes among the fragments.",
+                    bodyStyle);
+                GUILayout.FlexibleSpace();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button(isEs ? "Examinar credencial [E]" : "Examine Badge [E]", GUILayout.Height(30)))
+                {
+                    clue.CompleteBadgeExamination();
+                }
+                if (GUILayout.Button(isEs ? "Cerrar [Esc]" : "Close [Esc]", GUILayout.Width(110), GUILayout.Height(30)))
+                {
+                    clue.CancelOrClose();
+                    activePrimaryClueModal = null;
+                    LockCursor(true);
+                }
+                GUILayout.EndHorizontal();
+            }
+            else
+            {
+                GUILayout.Label(
+                    isEs
+                        ? "Credencial dañada por humedad y desgaste. El nombre aparece incompleto donde falta una vocal:\n\n    Jorg_ Bernardo Riemann"
+                        : "Identification badge damaged by moisture and wear. The first name is incomplete where a vowel is missing:\n\n    Jorg_ Bernardo Riemann",
+                    bodyStyle);
+                GUILayout.FlexibleSpace();
+                if (GUILayout.Button(isEs ? "Cerrar [Esc]" : "Close [Esc]", GUILayout.Width(120), GUILayout.Height(30)))
+                {
+                    clue.CancelOrClose();
+                    activePrimaryClueModal = null;
+                    LockCursor(true);
+                }
+            }
+
+            GUILayout.EndArea();
+        }
+
+        private void OpenLaptopChatSession(RemanenciaLaptopChatController laptop)
+        {
+            if (laptop == null || !laptop.CanInteract) return;
+            if (!laptop.OpenChat(currentLanguage == "es")) return;
+
+            laptopCamPrevLocalPos = playerCamera != null ? playerCamera.localPosition : Vector3.zero;
+            laptopCamPrevLocalRot = playerCamera != null ? playerCamera.localRotation : Quaternion.identity;
+            activeLaptopChat = laptop;
+
+            if (playerCamera != null)
+            {
+                laptop.GetFocusedCameraPose(out Vector3 focusPos, out Quaternion focusRot);
+                playerCamera.position = focusPos;
+                playerCamera.rotation = focusRot;
+            }
+            LockCursor(false);
+        }
+
+        private void CloseLaptopChatSession()
+        {
+            if (activeLaptopChat != null && activeLaptopChat.IsChatOpen)
+            {
+                activeLaptopChat.CloseChat();
+            }
+            activeLaptopChat = null;
+            if (playerCamera != null)
+            {
+                playerCamera.localPosition = laptopCamPrevLocalPos;
+                playerCamera.localRotation = laptopCamPrevLocalRot;
+            }
+            LockCursor(true);
         }
 
         private void DrawSecretVaultArtifactDossierHUD(SecretContainmentArtifactDescriptor art)

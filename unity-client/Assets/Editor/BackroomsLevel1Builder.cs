@@ -198,8 +198,11 @@ namespace MyVirtualCommunity.Editor
         public const string SignServiceMatPath = "Assets/Settings/Remanencia_Sign_Service.mat";
         public const string SignMaintenanceMatPath = "Assets/Settings/Remanencia_Sign_Maintenance.mat";
         public const string UmbralFrontPageTexPath = "Assets/Textures/Environment/T_Backrooms_UmbralFronterizo_FrontPage.png";
+        public const string UmbralFrontPageEmissionTexPath = "Assets/Textures/Environment/T_Backrooms_UmbralFronterizo_Emission.png";
         public const string UmbralFrontPageMatPath = "Assets/Settings/Backrooms_UmbralFronterizo.mat";
         public const string UmbralPaperMatPath = "Assets/Settings/Backrooms_UmbralPaper.mat";
+        public const string UmbralLedHousingMatPath = "Assets/Settings/Backrooms_UmbralLedHousing.mat";
+        public const string UmbralLedLensMatPath = "Assets/Settings/Backrooms_UmbralLedLens.mat";
 
         // Reception ambience pilot (A1–A5 + C1–C4, approved 2026-11-30): graffiti artwork
         // (PIL-generated, embedded as base64) + procedural decal/material paths.
@@ -520,22 +523,50 @@ namespace MyVirtualCommunity.Editor
             return mats;
         }
 
-        // Front-page texture: keep the full 1024 px (the sign importer caps at 512, which would
-        // blur the small print) so the masthead, headline and QR stay legible up close.
-        private static void ConfigureUmbralFrontPageTextureImporter(string assetPath)
+        // Front-page & 17-inch laptop chat-UI textures: keep full 2048 px uncompressed with Trilinear + Aniso
+        // so editorial print, QR modules, and workstation typography stay razor-sharp up close.
+        private static void ConfigureUmbralFrontPageTextureImporter(string assetPath) =>
+            ConfigureHighResUiTextureImporter(assetPath);
+
+        public static void ConfigureLaptopScreenTextureImporter(string assetPath) =>
+            ConfigureHighResUiTextureImporter(assetPath);
+
+        private static void ConfigureHighResUiTextureImporter(string assetPath)
         {
             if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
             {
                 bool changed = false;
                 if (importer.wrapMode != TextureWrapMode.Clamp) { importer.wrapMode = TextureWrapMode.Clamp; changed = true; }
                 if (!importer.mipmapEnabled) { importer.mipmapEnabled = true; changed = true; }
-                if (importer.filterMode != FilterMode.Bilinear) { importer.filterMode = FilterMode.Bilinear; changed = true; }
-                if (importer.maxTextureSize != 1024) { importer.maxTextureSize = 1024; changed = true; }
+                if (importer.filterMode != FilterMode.Trilinear) { importer.filterMode = FilterMode.Trilinear; changed = true; }
+                if (importer.anisoLevel != 8) { importer.anisoLevel = 8; changed = true; }
+                if (importer.maxTextureSize != 2048) { importer.maxTextureSize = 2048; changed = true; }
+                if (importer.textureCompression != TextureImporterCompression.Uncompressed)
+                {
+                    importer.textureCompression = TextureImporterCompression.Uncompressed;
+                    changed = true;
+                }
                 if (changed)
                 {
                     importer.SaveAndReimport();
                 }
             }
+        }
+
+        private static void ConfigureUmbralFrontPageMaterial(Material frontPageMat, string emissionTexPath)
+        {
+            if (frontPageMat == null) return;
+            if (frontPageMat.HasProperty("_Smoothness")) frontPageMat.SetFloat("_Smoothness", 0.02f);
+            if (frontPageMat.HasProperty("_Metallic")) frontPageMat.SetFloat("_Metallic", 0.0f);
+
+            Texture2D emissionTex = AssetDatabase.LoadAssetAtPath<Texture2D>(emissionTexPath);
+            if (emissionTex != null && frontPageMat.HasProperty("_EmissionMap") && frontPageMat.HasProperty("_EmissionColor"))
+            {
+                frontPageMat.EnableKeyword("_EMISSION");
+                frontPageMat.SetTexture("_EmissionMap", emissionTex);
+                frontPageMat.SetColor("_EmissionColor", new Color(0.54f, 0.50f, 0.43f, 1.0f));
+            }
+            EditorUtility.SetDirty(frontPageMat);
         }
 
         private static void ConfigureSignTextureImporter(string assetPath)
@@ -603,6 +634,8 @@ namespace MyVirtualCommunity.Editor
             string umbralTexPath = EnsureUmbralFrontPageTexture(UmbralFrontPageTexPath);
             AssetDatabase.Refresh();
             ConfigureUmbralFrontPageTextureImporter(UmbralFrontPageTexPath);
+            ConfigureUmbralFrontPageTextureImporter(UmbralFrontPageEmissionTexPath);
+            ConfigureLaptopScreenTextureImporter(laptopTexPath);
 
             Material wallMat = visualMats.WallConcrete;
             Material columnMat = visualMats.ColumnConcrete;
@@ -617,9 +650,13 @@ namespace MyVirtualCommunity.Editor
             // Reality-Bridge screen & device materials
             // "El Umbral Fronterizo" front page (pre-composed PNG with real type + QR;
             // artwork embedded as base64 in EnsureUmbralFrontPageTexture below, written out here)
-            Material umbralFrontPageMat = CreateTexturedMat(UmbralFrontPageMatPath, umbralTexPath, Color.white, 0.05f, Vector2.one);
+            Material umbralFrontPageMat = CreateTexturedMat(UmbralFrontPageMatPath, umbralTexPath, Color.white, 0.02f, Vector2.one);
+            ConfigureUmbralFrontPageMaterial(umbralFrontPageMat, UmbralFrontPageEmissionTexPath);
             Material umbralPaperMat = CreateColorMat(UmbralPaperMatPath, new Color(0.87f, 0.78f, 0.56f), 0.05f, 0.0f);
+            Material umbralLedHousingMat = CreateColorMat(UmbralLedHousingMatPath, new Color(0.11f, 0.11f, 0.12f), 0.32f, 0.75f);
+            Material umbralLedLensMat = CreateEmissiveMat(UmbralLedLensMatPath, new Color(0.96f, 0.90f, 0.78f), new Color(1.15f, 1.02f, 0.80f, 1.0f));
             Material laptopScreenMat = CreateEmissiveTexturedMat("Assets/Settings/Backrooms_LaptopScreen.mat", laptopTexPath, Color.white, Color.white * 0.90f);
+            if (laptopScreenMat != null && laptopScreenMat.HasProperty("_Smoothness")) laptopScreenMat.SetFloat("_Smoothness", 0.18f);
             Material weatherScreenMat = CreateEmissiveTexturedMat("Assets/Settings/Backrooms_BorderTerminalScreen.mat", weatherTexPath, Color.white, new Color(0.65f, 0.95f, 1.0f) * 0.95f);
             Material alexaRingMat = CreateEmissiveMat("Assets/Settings/Backrooms_AlexaCyanRing.mat", new Color(0.10f, 0.85f, 1.0f), new Color(0.10f, 0.88f, 1.0f) * 3.0f);
             Material radioDialMat = CreateEmissiveMat("Assets/Settings/Backrooms_RadioAmberDial.mat", new Color(1.0f, 0.72f, 0.24f), new Color(1.0f, 0.68f, 0.18f) * 2.1f);
@@ -819,7 +856,7 @@ namespace MyVirtualCommunity.Editor
             //      entrances (X 3.8, just east of the door plane), facing east toward the player
             //      entering through the hotel door (yaw 90).
             BuildUmbralFronterizoNewspaperPedestal(realityRoot.transform, new Vector3(3.80f, BaseY, 10.00f), 90f,
-                walnutWoodMat, aluminumMat, umbralFrontPageMat, umbralPaperMat);
+                walnutWoodMat, aluminumMat, umbralFrontPageMat, umbralPaperMat, umbralLedHousingMat, umbralLedLensMat);
 
             // 6E. [Creative Bridge #1] Live Juárez Weather, Clock & Border Wait-Time Wall Terminal
             BuildBorderClockTerminal(realityRoot.transform, new Vector3(-11.10f, BaseY + 1.52f, -4.16f), 180f,
@@ -7459,22 +7496,24 @@ namespace MyVirtualCommunity.Editor
             // The ONLY office chair in Backrooms Level 1 (pulled slightly back as if someone just stood up)
             CreateOfficeChair(root.transform, new Vector3(-0.08f, 0f, -0.78f), 12f, chairMat, metalMat);
 
-            // Sleek open Laptop on desk (future hook: YouTube mystery channel / live webpage / API viewer)
+            // 17.8-inch class workstation laptop (16:10 display: 0.384 x 0.240 m) oriented toward the alcove approach
             GameObject lap = new GameObject("RealityBridge_Laptop");
             lap.transform.SetParent(root.transform, false);
-            lap.transform.localPosition = new Vector3(-0.06f, 0.77f, 0.04f);
-            lap.transform.localRotation = Quaternion.Euler(0f, -10f, 0f);
+            lap.transform.localPosition = new Vector3(-0.12f, 0.765f, 0.03f);
+            lap.transform.localRotation = Quaternion.Euler(0f, 22f, 0f);
 
-            GameObject baseChassis = CreateBox("Laptop_Base", lap.transform, new Vector3(0f, 0.01f, 0f), new Vector3(0.36f, 0.016f, 0.25f), aluminumMat, keepCollider: false);
-            CreateBox("Laptop_Keyboard", lap.transform, new Vector3(0f, 0.02f, -0.02f), new Vector3(0.31f, 0.005f, 0.13f), obsidianMat, keepCollider: false);
-            CreateBox("Laptop_Trackpad", lap.transform, new Vector3(0f, 0.02f, 0.08f), new Vector3(0.11f, 0.004f, 0.06f), metalMat, keepCollider: false);
+            GameObject baseChassis = CreateBox("Laptop_Base", lap.transform, new Vector3(0f, 0.009f, 0f), new Vector3(0.416f, 0.018f, 0.282f), aluminumMat, keepCollider: false);
+            CreateBox("Laptop_Keyboard", lap.transform, new Vector3(0f, 0.0195f, 0.024f), new Vector3(0.376f, 0.004f, 0.136f), obsidianMat, keepCollider: false);
+            CreateBox("Laptop_Trackpad", lap.transform, new Vector3(-0.015f, 0.0195f, -0.092f), new Vector3(0.124f, 0.0035f, 0.072f), metalMat, keepCollider: false);
 
             GameObject lidPivot = new GameObject("Laptop_LidPivot");
             lidPivot.transform.SetParent(lap.transform, false);
-            lidPivot.transform.localPosition = new Vector3(0f, 0.018f, 0.12f);
-            lidPivot.transform.localRotation = Quaternion.Euler(-16f, 0f, 0f);
-            CreateBox("Laptop_LidBack", lidPivot.transform, new Vector3(0f, 0.12f, 0f), new Vector3(0.36f, 0.24f, 0.012f), aluminumMat, keepCollider: false);
-            CreateBox("Laptop_DisplayScreen", lidPivot.transform, new Vector3(0f, 0.12f, -0.008f), new Vector3(0.33f, 0.205f, 0.004f), laptopScreenMat, keepCollider: false);
+            lidPivot.transform.localPosition = new Vector3(0f, 0.018f, 0.139f);
+            lidPivot.transform.localRotation = Quaternion.Euler(18f, 0f, 0f);
+            CreateBox("Laptop_LidBack", lidPivot.transform, new Vector3(0f, 0.138f, 0f), new Vector3(0.416f, 0.276f, 0.011f), aluminumMat, keepCollider: false);
+            GameObject displayScreen = CreateBox("Laptop_DisplayScreen", lidPivot.transform, new Vector3(0f, 0.143f, -0.0068f), new Vector3(0.384f, 0.240f, 0.003f), laptopScreenMat, keepCollider: false);
+            // Cube -Z face UVs map inverted along both X and Y; 180 deg Z roll keeps the PNG upright on disk and in-game.
+            displayScreen.transform.localRotation = Quaternion.Euler(0f, 0f, 180f);
 
             BoxCollider col = baseChassis.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, 7.5f, 0f);
@@ -7567,7 +7606,8 @@ namespace MyVirtualCommunity.Editor
         }
         private static void BuildUmbralFronterizoNewspaperPedestal(
             Transform parent, Vector3 pos, float yaw,
-            Material woodMat, Material metalMat, Material frontPageMat, Material paperMat)
+            Material woodMat, Material metalMat, Material frontPageMat, Material paperMat,
+            Material ledHousingMat, Material ledLensMat)
         {
             GameObject root = new GameObject("RealityBridge_UmbralFronterizoPedestal");
             root.transform.SetParent(parent, false);
@@ -7578,25 +7618,52 @@ namespace MyVirtualCommunity.Editor
             CreateBox("NewspaperPedestal_Base", root.transform, new Vector3(0f, 0.02f, 0f), new Vector3(0.46f, 0.04f, 0.40f), woodMat, keepCollider: true);
             CreateBox("NewspaperPedestal_Post", root.transform, new Vector3(0f, 0.50f, -0.05f), new Vector3(0.05f, 0.92f, 0.05f), metalMat, keepCollider: false);
 
-            // Slanted reading board (30 deg back-tilt, same reading angle as the iPad holder)
+            // Slanted reading board (-38 deg back-tilt: faces ~52 deg up from horizontal so the
+            // normal aligns perpendicularly with a standing player's downward sightline and avoids
+            // perspective skew on an external mobile camera without blocking corridor clearance).
             GameObject board = new GameObject("Newspaper_TiltedBoard");
             board.transform.SetParent(root.transform, false);
             board.transform.localPosition = new Vector3(0f, 1.02f, 0f);
-            board.transform.localRotation = Quaternion.Euler(-30f, 0f, 0f);
+            board.transform.localRotation = Quaternion.Euler(-38f, 0f, 0f);
 
             CreateBox("Newspaper_Board", board.transform, Vector3.zero, new Vector3(0.46f, 0.36f, 0.02f), woodMat, keepCollider: false);
             CreateBox("Newspaper_BoardLip", board.transform, new Vector3(0f, -0.155f, 0.022f), new Vector3(0.46f, 0.03f, 0.02f), woodMat, keepCollider: false);
 
-            // Stack of 3 folded copies (38 x 29 cm visible top half of a standard-format front
-            // page); lower copies are plain paper, slightly askew, the top copy carries the front page.
-            CreateBox("Newspaper_Copy3", board.transform, new Vector3(0.004f, 0f, 0.014f), new Vector3(0.38f, 0.29f, 0.005f), paperMat, keepCollider: false);
-            GameObject copy2 = CreateBox("Newspaper_Copy2", board.transform, new Vector3(-0.003f, 0f, 0.0205f), new Vector3(0.38f, 0.29f, 0.005f), paperMat, keepCollider: false);
-            copy2.transform.localRotation = Quaternion.Euler(0f, 0f, 1.5f);
-            GameObject copy1 = CreateBox("Newspaper_Copy1_FrontPage", board.transform, new Vector3(0.002f, 0f, 0.027f), new Vector3(0.38f, 0.29f, 0.005f), frontPageMat, keepCollider: false);
-            copy1.transform.localRotation = Quaternion.Euler(0f, 0f, -1.0f);
+            // Twin subtle built-in LED reading hoods along the upper rim (L/R centered over the
+            // main feature column and upper-right digital QR column). No Unity Light components or
+            // colliders are added: illumination is carried glare-free via the top-lit _EmissionMap.
+            BuildUmbralPedestalMicroLedHood(board.transform, "NewspaperPedestal_LedHood_L", -0.115f, ledHousingMat, ledLensMat);
+            BuildUmbralPedestalMicroLedHood(board.transform, "NewspaperPedestal_LedHood_R", +0.115f, ledHousingMat, ledLensMat);
 
-            // No descriptor, trigger or info card by design: inside the game this is a real
-            // newspaper and nothing tells the player about it — they discover it themselves.
+            // Stack of 3 folded copies (38 x 29 cm visible top half of a standard-format front
+            // page); lower copies are plain paper slightly askew, while Copy1 sits completely level
+            // so the printed QR matrix remains ortholinear and effortless to scan externally.
+            GameObject copy3 = CreateBox("Newspaper_Copy3", board.transform, new Vector3(0.004f, 0f, 0.014f), new Vector3(0.38f, 0.29f, 0.005f), paperMat, keepCollider: false);
+            copy3.transform.localRotation = Quaternion.Euler(0f, 0f, -1.2f);
+            GameObject copy2 = CreateBox("Newspaper_Copy2", board.transform, new Vector3(-0.003f, 0f, 0.0205f), new Vector3(0.38f, 0.29f, 0.005f), paperMat, keepCollider: false);
+            copy2.transform.localRotation = Quaternion.Euler(0f, 0f, 1.8f);
+            GameObject copy1 = CreateBox("Newspaper_Copy1_FrontPage", board.transform, new Vector3(0.000f, 0f, 0.027f), new Vector3(0.38f, 0.29f, 0.005f), frontPageMat, keepCollider: false);
+            copy1.transform.localRotation = Quaternion.identity;
+
+            // No quest marker or glaring callout by design; 07.40 offline progression interactable
+            // is attached cleanly by PrimaryHotelEvidenceMigration.
+        }
+
+        private static void BuildUmbralPedestalMicroLedHood(
+            Transform boardTransform, string hoodName, float localX,
+            Material ledHousingMat, Material ledLensMat)
+        {
+            GameObject hoodRoot = new GameObject(hoodName);
+            hoodRoot.transform.SetParent(boardTransform, false);
+            hoodRoot.transform.localPosition = new Vector3(localX, 0.168f, 0.018f);
+
+            // Slim dark anodized housing mounted flush onto the upper walnut rim above the paper
+            CreateBox("LedHousing", hoodRoot.transform, Vector3.zero, new Vector3(0.068f, 0.014f, 0.024f), ledHousingMat, keepCollider: false);
+            // Forward angled visor shields the emitter core from player eye-level glare
+            GameObject visor = CreateBox("LedVisor", hoodRoot.transform, new Vector3(0f, 0.006f, 0.016f), new Vector3(0.068f, 0.006f, 0.018f), ledHousingMat, keepCollider: false);
+            visor.transform.localRotation = Quaternion.Euler(24f, 0f, 0f);
+            // Recessed warm-white diffuser lens facing downward over the newsprint
+            CreateBox("LedLens", hoodRoot.transform, new Vector3(0f, -0.006f, 0.014f), new Vector3(0.056f, 0.004f, 0.008f), ledLensMat, keepCollider: false);
         }
 
         /// <summary>
@@ -7664,12 +7731,16 @@ namespace MyVirtualCommunity.Editor
                 UnityEngine.Object.DestroyImmediate(retiredIpad.gameObject);
             }
 
-            // Front-page artwork (written out from the embedded base64) + materials.
+            // Front-page artwork (preserves disk 2048x1536 PNG when present; falls back to embedded base64) + materials.
             string umbralTexPath = EnsureUmbralFrontPageTexture(UmbralFrontPageTexPath);
             AssetDatabase.Refresh();
             ConfigureUmbralFrontPageTextureImporter(umbralTexPath);
-            Material frontPageMat = CreateTexturedMat(UmbralFrontPageMatPath, umbralTexPath, Color.white, 0.05f, Vector2.one);
+            ConfigureUmbralFrontPageTextureImporter(UmbralFrontPageEmissionTexPath);
+            Material frontPageMat = CreateTexturedMat(UmbralFrontPageMatPath, umbralTexPath, Color.white, 0.02f, Vector2.one);
+            ConfigureUmbralFrontPageMaterial(frontPageMat, UmbralFrontPageEmissionTexPath);
             Material paperMat = CreateColorMat(UmbralPaperMatPath, new Color(0.87f, 0.78f, 0.56f), 0.05f, 0.0f);
+            Material ledHousingMat = CreateColorMat(UmbralLedHousingMatPath, new Color(0.11f, 0.11f, 0.12f), 0.32f, 0.75f);
+            Material ledLensMat = CreateEmissiveMat(UmbralLedLensMatPath, new Color(0.96f, 0.90f, 0.78f), new Color(1.15f, 1.02f, 0.80f, 1.0f));
             Material walnutMat = CreateColorMat("Assets/Settings/Backrooms_WalnutWood.mat", new Color(0.36f, 0.20f, 0.11f), 0.34f, 0.0f);
             Material aluminumMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Settings/West_Aluminum.mat");
             if (aluminumMat == null)
@@ -7678,7 +7749,10 @@ namespace MyVirtualCommunity.Editor
             }
 
             BuildUmbralFronterizoNewspaperPedestal(realityRoot, new Vector3(3.80f, BaseY, 10.00f), 90f,
-                walnutMat, aluminumMat, frontPageMat, paperMat);
+                walnutMat, aluminumMat, frontPageMat, paperMat, ledHousingMat, ledLensMat);
+
+            // Preserve 07.40 Primary Hotel Evidence wiring on the rebuilt pedestal (RemanenciaPrimaryClueInteractable + trigger collider).
+            PrimaryHotelEvidenceMigration.MigrateInOpenScene(scene);
         }
 
         // =========================================================================
@@ -9443,7 +9517,10 @@ namespace MyVirtualCommunity.Editor
         {
             string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
-            File.WriteAllBytes(fullPath, Convert.FromBase64String(UmbralFrontPagePngBase64));
+            if (!File.Exists(fullPath))
+            {
+                File.WriteAllBytes(fullPath, Convert.FromBase64String(UmbralFrontPagePngBase64));
+            }
             return assetPath;
         }
 
@@ -12349,6 +12426,10 @@ namespace MyVirtualCommunity.Editor
         {
             string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+            if (File.Exists(fullPath))
+            {
+                return assetPath;
+            }
             const int w = 256, h = 160;
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
             Color bg = new Color(0.07f, 0.08f, 0.11f);

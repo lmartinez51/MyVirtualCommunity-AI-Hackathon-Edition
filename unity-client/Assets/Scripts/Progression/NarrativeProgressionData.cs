@@ -27,6 +27,27 @@ namespace MyVirtualCommunity.Client.Progression
         public const string ClueRemanenciaHotelMaintenance03 = "clue:remanencia-hotel-maintenance-03";
         public const string ClueRemanenciaHotelCobaltRumor04 = "clue:remanencia-hotel-cobalt-rumor-04";
 
+        // Remanencia Nivel 0 — Primary Hotel evidence discoveries (Implementation 07.40)
+        public const string ClueRemanenciaHotelNewspaperQr05 = "clue:remanencia-hotel-newspaper-qr-05";
+        public const string ClueRemanenciaHotelRiemannRemains06 = "clue:remanencia-hotel-riemann-remains-06";
+
+        // Remanencia Nivel 0 — Silent attention & diegetic laptop activation flags (Implementation 07.41)
+        // Strictly player-local state flags stored in EvolvingProgressionState.flags; never evidence discoveries
+        // and never exposed to the future laptop AI to reveal whether the newspaper or QR was observed.
+        public const string FlagRemanenciaNewspaperAttended = "remanencia_newspaper_attended";
+        public const string FlagRemanenciaLaptopActivated = "remanencia_laptop_activated";
+
+        // Remanencia Nivel 0 — Verified partial article facts & laptop conversation continuity (Implementation 07.42)
+        // Persists only verified canonical fact IDs (never raw chat transcripts or player message strings).
+        public const string FlagRemanenciaLaptopVerifiedFacts = "remanencia_laptop_verified_facts";
+        public const string FlagRemanenciaLaptopConversationStarted = "remanencia_laptop_conversation_started";
+
+        // Remanencia Nivel 0 — One-time character narrative memory fragment (Implementation 07.42B)
+        // Unlocked authoritatively only when F1 && F3 && F_DATE (or ClueRemanenciaHotelNewspaperQr05) is satisfied.
+        public const string FlagRemanenciaLaptopMemoryLegUnlocked = "remanencia_laptop_memory_leg_unlocked";
+        public const string FlagRemanenciaLaptopMemoryLegDisclosed = "remanencia_laptop_memory_leg_disclosed";
+        public const string MemoryFragmentReportedMissingLeg = "reported_missing_leg_rumor";
+
         public static bool IsRemanenciaHotelNarrativeClue(string evidenceId)
         {
             if (string.IsNullOrWhiteSpace(evidenceId)) return false;
@@ -34,7 +55,16 @@ namespace MyVirtualCommunity.Client.Progression
             return trimmed == ClueRemanenciaHotelPlan01 ||
                    trimmed == ClueRemanenciaHotelRegister02 ||
                    trimmed == ClueRemanenciaHotelMaintenance03 ||
-                   trimmed == ClueRemanenciaHotelCobaltRumor04;
+                   trimmed == ClueRemanenciaHotelCobaltRumor04 ||
+                   trimmed == ClueRemanenciaHotelNewspaperQr05 ||
+                   trimmed == ClueRemanenciaHotelRiemannRemains06;
+        }
+
+        public static bool IsPrimaryHotelEvidence(string evidenceId)
+        {
+            string canonical = CanonicalizeEvidenceId(evidenceId);
+            return canonical == ClueRemanenciaHotelNewspaperQr05 ||
+                   canonical == ClueRemanenciaHotelRiemannRemains06;
         }
 
         /// <summary>

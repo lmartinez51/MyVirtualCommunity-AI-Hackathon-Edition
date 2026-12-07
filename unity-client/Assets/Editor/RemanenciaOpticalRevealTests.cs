@@ -220,8 +220,12 @@ namespace MyVirtualCommunity.Editor.Tests
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             string csvPath = null;
             string summaryPath = null;
+            int savedVSync = QualitySettings.vSyncCount;
+            int savedTargetFps = Application.targetFrameRate;
             try
             {
+                QualitySettings.vSyncCount = 1;
+                Application.targetFrameRate = -1;
                 var mr = go.GetComponent<MeshRenderer>();
                 var reveal = go.AddComponent<RemanenciaTemporalOpticalReveal>();
                 reveal.TargetScreenRenderer = mr;
@@ -267,6 +271,8 @@ namespace MyVirtualCommunity.Editor.Tests
             }
             finally
             {
+                QualitySettings.vSyncCount = savedVSync;
+                Application.targetFrameRate = savedTargetFps;
                 Object.DestroyImmediate(go);
                 if (!string.IsNullOrEmpty(csvPath) && System.IO.File.Exists(csvPath)) System.IO.File.Delete(csvPath);
                 if (!string.IsNullOrEmpty(summaryPath) && System.IO.File.Exists(summaryPath)) System.IO.File.Delete(summaryPath);

@@ -184,12 +184,30 @@ namespace MyVirtualCommunity.Client.Api
         }
 
         /// <summary>
-        /// Calls GET /api/world/bonanza-sign to retrieve the authoritative hidden-in-plain-sight
+        /// Calls POST /api/world/bonanza-sign to retrieve the authoritative hidden-in-plain-sight
         /// historical exchange rate shown on the unpowered Cambios Bonanza board.
         /// </summary>
         public void GetBonanzaSign(Action<BonanzaSecretSignResponseDto> onSuccess, Action<string> onError)
         {
             StartCoroutine(SendGetRequest<BonanzaSecretSignResponseDto>("/api/world/bonanza-sign", onSuccess, onError));
+        }
+
+        /// <summary>
+        /// Calls POST /api/remanencia/laptop/conversation for the independent workstation AI character (07.42).
+        /// Bypasses background-request suspension so player-initiated interactive chat inside Level 0 works cleanly.
+        /// </summary>
+        public void ChatWithRemanenciaLaptop(
+            RemanenciaLaptopConversationRequestDto request,
+            Action<RemanenciaLaptopConversationResponseDto> onSuccess,
+            Action<string> onError)
+        {
+            StartCoroutine(SendPostRequest<RemanenciaLaptopConversationRequestDto, RemanenciaLaptopConversationResponseDto>(
+                "/api/remanencia/laptop/conversation",
+                request,
+                onSuccess,
+                onError,
+                bypassBackgroundSuspension: true
+            ));
         }
 
         #endregion
@@ -644,9 +662,10 @@ namespace MyVirtualCommunity.Client.Api
             TReq requestPayload,
             Action<TRes> onSuccess,
             Action<string> onError,
-            Action<TRes, string> postProcessAction = null)
+            Action<TRes, string> postProcessAction = null,
+            bool bypassBackgroundSuspension = false)
         {
-            if (SuspendBackgroundRequests)
+            if (SuspendBackgroundRequests && !bypassBackgroundSuspension)
             {
                 yield break;
             }

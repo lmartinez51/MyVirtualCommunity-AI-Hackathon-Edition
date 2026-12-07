@@ -60,7 +60,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private bool enablePhasePairScreenRegistration = false;
 
         [Header("ORE-03 Presentation Parity & Pacing Safety")]
-        [SerializeField] private bool enforceExclusiveFullscreenInPlayer = true;
+        [SerializeField] private bool enforceExclusiveFullscreenInPlayer = false;
         [SerializeField] private bool disableCameraHdrAndMsaaDuringReveal = true;
         [SerializeField] private bool enablePacingLossSuppression = true;
         [SerializeField] private bool enableClosingPhaseBPairLock = true;
@@ -123,13 +123,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         private bool developerCalibrationUnlocked;
 #if !UNITY_EDITOR
         private bool hasSavedDisplayAndSync;
-        private FullScreenMode savedFullScreenMode;
-        private int savedScreenWidth;
-        private int savedScreenHeight;
         private int savedVSyncCount;
         private int savedTargetFrameRate;
-        private bool userManuallyRequestedWindowed;
-        private float nextDisplayGuardCheckTime;
 #endif
 
         private static readonly int PropMessageTex = Shader.PropertyToID("_MessageTex");
@@ -195,6 +190,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public int PacingSuppressionCount => pacingSuppressionCount;
         public bool ShowCalibrationHud => showCalibrationHud;
         public bool EnablePacingLossSuppression { get => enablePacingLossSuppression; set => enablePacingLossSuppression = value; }
+        public bool EnforceExclusiveFullscreenInPlayer => enforceExclusiveFullscreenInPlayer;
         public bool EnableClosingPhaseBPairLock { get => enableClosingPhaseBPairLock; set => enableClosingPhaseBPairLock = value; }
         public bool EnableInterferenceMaskingPulse { get => enableInterferenceMaskingPulse; set => enableInterferenceMaskingPulse = value; }
         public bool IsClosingOrphanPhaseA => isClosingOrphanPhaseA;
@@ -343,10 +339,6 @@ namespace MyVirtualCommunity.Client.Remanencia
             interferenceSeed = 0f;
             interferencePulseCount = 0;
             developerCalibrationUnlocked = false;
-#if !UNITY_EDITOR
-            userManuallyRequestedWindowed = false;
-            nextDisplayGuardCheckTime = 0f;
-#endif
             calibratedDepthM = modulationDepthM;
             frameCounter = 0;
             currentPolarity = 1f;
@@ -526,7 +518,6 @@ namespace MyVirtualCommunity.Client.Remanencia
         private void Update()
         {
             ApplyCameraOptimizationIfNeeded();
-            MaintainStandaloneDisplaySafety();
             PollRegistrationShortcut();
             PollTemporaryCalibrationShortcuts();
             if (enableDiagnosticsLogging)
@@ -810,68 +801,16 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
         }
 
-        private void ApplySafeWindowedMode()
-        {
-#if !UNITY_EDITOR
-            int sysW = Display.main != null && Display.main.systemWidth > 0 ? Display.main.systemWidth : 1920;
-            int sysH = Display.main != null && Display.main.systemHeight > 0 ? Display.main.systemHeight : 1080;
-            bool savedFitsInsideTaskbar = hasSavedDisplayAndSync &&
-                                          savedFullScreenMode == FullScreenMode.Windowed &&
-                                          savedScreenWidth > 0 && savedScreenHeight > 0 &&
-                                          savedScreenHeight < (sysH - 60);
-            if (savedFitsInsideTaskbar)
-            {
-                Screen.SetResolution(savedScreenWidth, savedScreenHeight, FullScreenMode.Windowed, Screen.currentResolution.refreshRateRatio);
-            }
-            else
-            {
-                Screen.SetResolution(sysW, sysH, FullScreenMode.MaximizedWindow, Screen.currentResolution.refreshRateRatio);
-            }
-#endif
-        }
-
-        private void MaintainStandaloneDisplaySafety()
-        {
-#if !UNITY_EDITOR
-            if (!revealActive || !enforceExclusiveFullscreenInPlayer || Time.unscaledTime < nextDisplayGuardCheckTime)
-            {
-                return;
-            }
-            nextDisplayGuardCheckTime = Time.unscaledTime + 0.5f;
-
-            int sysW = Display.main != null && Display.main.systemWidth > 0 ? Display.main.systemWidth : 1920;
-            int sysH = Display.main != null && Display.main.systemHeight > 0 ? Display.main.systemHeight : 1080;
-
-            if (Application.isFocused && !userManuallyRequestedWindowed &&
-                Screen.fullScreenMode != FullScreenMode.ExclusiveFullScreen)
-            {
-                Screen.SetResolution(sysW, sysH, FullScreenMode.ExclusiveFullScreen, Screen.currentResolution.refreshRateRatio);
-                QualitySettings.vSyncCount = 1;
-                Application.targetFrameRate = -1;
-            }
-            else if (Screen.fullScreenMode == FullScreenMode.Windowed && Screen.height >= (sysH - 40))
-            {
-                ApplySafeWindowedMode();
-            }
-#endif
-        }
-
         private void ApplyStandalonePresentationParity()
         {
 #if !UNITY_EDITOR
-            if (!enforceExclusiveFullscreenInPlayer) return;
             if (!hasSavedDisplayAndSync)
             {
-                savedFullScreenMode = Screen.fullScreenMode;
-                savedScreenWidth = Screen.width;
-                savedScreenHeight = Screen.height;
                 savedVSyncCount = QualitySettings.vSyncCount;
                 savedTargetFrameRate = Application.targetFrameRate;
                 hasSavedDisplayAndSync = true;
             }
-            int w = Display.main != null && Display.main.systemWidth > 0 ? Display.main.systemWidth : 1920;
-            int h = Display.main != null && Display.main.systemHeight > 0 ? Display.main.systemHeight : 1080;
-            Screen.SetResolution(w, h, FullScreenMode.ExclusiveFullScreen, Screen.currentResolution.refreshRateRatio);
+            // Keep pure 60 Hz VSync pacing without forcing ExclusiveFullScreen
             QualitySettings.vSyncCount = 1;
             Application.targetFrameRate = -1;
 #endif
@@ -883,7 +822,6 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (!hasSavedDisplayAndSync) return;
             QualitySettings.vSyncCount = savedVSyncCount;
             Application.targetFrameRate = savedTargetFrameRate;
-            ApplySafeWindowedMode();
             hasSavedDisplayAndSync = false;
 #endif
         }
@@ -947,39 +885,6 @@ namespace MyVirtualCommunity.Client.Remanencia
             else if (kb.f5Key.wasPressedThisFrame)
             {
                 showCalibrationHud = !showCalibrationHud;
-            }
-#if !UNITY_EDITOR
-            else if (!ctrl && !alt && kb.f11Key.wasPressedThisFrame)
-            {
-                if (Screen.fullScreenMode == FullScreenMode.ExclusiveFullScreen)
-                {
-                    userManuallyRequestedWindowed = true;
-                    ApplySafeWindowedMode();
-                }
-                else
-                {
-                    userManuallyRequestedWindowed = false;
-                    int w = Display.main != null && Display.main.systemWidth > 0 ? Display.main.systemWidth : 1920;
-                    int h = Display.main != null && Display.main.systemHeight > 0 ? Display.main.systemHeight : 1080;
-                    Screen.SetResolution(w, h, FullScreenMode.ExclusiveFullScreen, Screen.currentResolution.refreshRateRatio);
-                }
-                calibrationHudToastUntil = Time.unscaledTime + 3.5f;
-            }
-#endif
-#endif
-        }
-
-        private void OnApplicationFocus(bool hasFocus)
-        {
-#if !UNITY_EDITOR
-            if (hasFocus && revealActive && enforceExclusiveFullscreenInPlayer && !userManuallyRequestedWindowed &&
-                Screen.fullScreenMode != FullScreenMode.ExclusiveFullScreen)
-            {
-                int w = Display.main != null && Display.main.systemWidth > 0 ? Display.main.systemWidth : 1920;
-                int h = Display.main != null && Display.main.systemHeight > 0 ? Display.main.systemHeight : 1080;
-                Screen.SetResolution(w, h, FullScreenMode.ExclusiveFullScreen, Screen.currentResolution.refreshRateRatio);
-                QualitySettings.vSyncCount = 1;
-                Application.targetFrameRate = -1;
             }
 #endif
         }

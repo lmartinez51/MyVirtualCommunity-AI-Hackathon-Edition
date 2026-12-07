@@ -5,7 +5,7 @@
 **Scope:** Remanencia — Nivel 0 (`Hotel de las Palomas`, hosted in `unity-client/Assets/Scenes/BackroomsLevel1Scene.unity`)  
 **Status:** Provisional Technical Design Contract *(backend conversation boundary implemented in `07.38`/`07.38A`; Unity integration remains future work)*
 
-Related foundation documents: [Narrative Foundation](REMANENCIA_NIVEL_0_NARRATIVE_FOUNDATION.md) · [Entity & Exit Rules](REMANENCIA_HOTEL_ENTITY_AND_EXIT_RULES.md) · [Implementation Roadmap](REMANENCIA_NIVEL_0_IMPLEMENTATION_ROADMAP.md) · [Nivel 0 Base Index](../README_REMANENCIA_NIVEL_0_BASE.md)
+Related foundation documents: [Narrative Foundation](REMANENCIA_NIVEL_0_NARRATIVE_FOUNDATION.md) · [Entity & Exit Rules](REMANENCIA_HOTEL_ENTITY_AND_EXIT_RULES.md) · [Implementation Roadmap](REMANENCIA_NIVEL_0_IMPLEMENTATION_ROADMAP.md) · [07.41 Newspaper–Laptop Discovery Spec](../design/REMANENCIA_07_41_NEWSPAPER_LAPTOP_DISCOVERY_SPEC.md) · [Nivel 0 Base Index](../README_REMANENCIA_NIVEL_0_BASE.md)
 
 ---
 
@@ -147,8 +147,8 @@ Every request from Unity to the hotel conversation orchestration service must us
 ### `observedContext` Allowlist vs. Prohibited Payloads
 - **Canonical Case-Sensitive Allowlists (`07.38A`):**
   - **`entryRoute` (optional):** `"milestone:backrooms-entered-via-veil"`, `"milestone:backrooms-entered-via-azucenas-manhole"`.
-  - **`inspectedEvidenceIds`:** `"clue:remanencia-hotel-plan-01"`, `"clue:remanencia-hotel-register-02"`, `"clue:remanencia-hotel-maintenance-03"`, `"clue:remanencia-hotel-cobalt-rumor-04"`.
-  - **`narrativeFlags`:** currently empty (`[]`); no Hotel-specific narrative flags are registered in repository progression data yet.
+  - **`inspectedEvidenceIds`:** `"clue:remanencia-hotel-plan-01"`, `"clue:remanencia-hotel-register-02"`, `"clue:remanencia-hotel-maintenance-03"`, `"clue:remanencia-hotel-cobalt-rumor-04"`, `"clue:remanencia-hotel-newspaper-qr-05"`, `"clue:remanencia-hotel-riemann-remains-06"`. *(Note `07.41`: `clue:remanencia-hotel-newspaper-qr-05` supersedes the retired `07.40` in-game E/R QR scanner and is reserved for future recording only after deterministic external-article information verification succeeds.)*
+  - **`narrativeFlags`:** currently empty (`[]`); local attention/discovery-loop flags such as `"remanencia_newspaper_attended"` and `"remanencia_laptop_activated"` (`07.41`) are strictly Unity-local and **must not** be forwarded in `observedContext` to let any AI character infer whether the player looked at the newspaper or scanned its QR.
 - **Strict Rejection & Trust Boundary:** Any unrecognized or wrongly cased identifier is rejected with HTTP `400`. Passing the allowlist establishes only that an identifier is recognized by the backend — allowlisted client-supplied values remain bounded narrative hints, **not** independent proof of player actions and **never** authorization for gameplay permissions or transitions.
 - **Strictly Prohibited:** Full local save files, World Core shared-state snapshots, continuous player position/movement telemetry, exhaustive minor interactions, raw microphone/voice audio, biometric or inferred emotional data, account credentials, or personal player data.
 - **Untrusted Input Rule:** Player `message` text is untrusted input; prompt assembly and backend guards must prevent it from overriding system instructions, the permitted response schema, or authority boundaries.
@@ -346,6 +346,7 @@ Future implementation increments must respect these verified scene and code fact
 8. Existing twin passenger elevator architecture (`Bay 1`, `Bay 2`, upper landings, cabins, movement scripts) must remain untouched.
 9. Targeted migration discipline must be preserved — **never** run `BuildBackroomsLevel1Scene()` over the extended live `BackroomsLevel1Scene.unity`.
 10. Existing `/api/secret-vault/*` backend routes remain Remanencia occupancy/lease endpoints (unrelated to the retired Level-Ω vault puzzle) and their occupancy-release behavior on return to Ciudad Juárez must remain intact.
+11. The **Remanencia Laptop Character (Camila)** endpoint (`POST /api/remanencia/laptop/conversation`, implemented in `07.42` and refined through `07.42C` as `Camila AI` / `Camila IA`) is strictly separate from `POST /api/remanencia/hotel/conversation` (`TalkToRemanenciaHotelUseCase`): the laptop character receives only `verificationState` (`"information_insufficient" | "information_sufficient"`) and optional one-time `memoryFragment` (`"reported_missing_leg_rumor"`), never reveals video-game/menu/terminal/Hotel/emergency circumstances, has no `decisionProposal`, never invokes `WorldCorePort`, and cannot ring `RealityBridge_PayphoneTerminal` or unlock any exit.
 
 ---
 

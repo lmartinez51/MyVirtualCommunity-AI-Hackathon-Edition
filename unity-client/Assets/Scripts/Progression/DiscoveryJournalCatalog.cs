@@ -108,6 +108,20 @@ namespace MyVirtualCommunity.Client.Progression
                     "Unsigned pencil note with no official source found deep in the back-of-house service core. Passes along an unverified rumor about allegedly Cobalt-60-contaminated rebar inside this version of the hotel; offers no proof and leaves the stains' true cause open.",
                     new Color(0.86f, 0.74f, 0.56f)),
 
+                [ProgressionIds.ClueRemanenciaHotelNewspaperQr05] = new LocalizedEntryMetadata(
+                    "El Umbral Fronterizo — Archivo QR (Cobalto-60)",
+                    "El Umbral Fronterizo — QR Archive (Cobalt-60)",
+                    "Nota de archivo vinculada al código QR del periódico del vestíbulo (referencia TV Azteca Ciudad Juárez). Recoge los rumores de varilla contaminada con Cobalto-60 en torno al Hotel de las Palomas en la zona PRONAF, aclarando la ausencia de confirmación científica oficial.",
+                    "Archival report linked from the lobby newspaper's QR code (TV Azteca Ciudad Juárez reference). Covers rumors of Cobalt-60 contaminated rebar surrounding the abandoned Hotel de las Palomas in PRONAF while noting no official scientific confirmation.",
+                    new Color(0.76f, 0.86f, 0.94f)),
+
+                [ProgressionIds.ClueRemanenciaHotelRiemannRemains06] = new LocalizedEntryMetadata(
+                    "Restos Humanos y Credencial Dañada",
+                    "Human Remains and Damaged Badge",
+                    "Restos óseos humanos parcialmente desplazados entre rastros orgánicos en el ala de servicio. Junto a ellos yace una credencial plastificada desgastada; aún se distingue 'Jorg_ Bernardo Riemann' con la vocal dañada e ilegible.",
+                    "Human skeletal remains partially displaced among organic traces in the service wing. Beside them lies a worn laminated badge; 'Jorg_ Bernardo Riemann' remains partially legible where the damaged vowel is missing.",
+                    new Color(0.88f, 0.72f, 0.66f)),
+
                 [ProgressionIds.ArtifactEvidenceBoardPdn00] = new LocalizedEntryMetadata(
                     "Muro de Evidencias Conspirativas PDN-00",
                     "Conspiracy Evidence Board PDN-00",

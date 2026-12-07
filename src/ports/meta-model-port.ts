@@ -14,6 +14,12 @@ import {
   RemanenciaHotelLanguage,
   RemanenciaHotelObservedContext,
 } from '../domain/remanencia-hotel-entity.js';
+import {
+  RemanenciaLaptopConversationTurn,
+  RemanenciaLaptopLanguage,
+  RemanenciaLaptopMemoryFragmentId,
+  RemanenciaLaptopVerificationState,
+} from '../domain/remanencia-laptop-character.js';
 
 /**
  * Context provided to the Meta Model for grounded, hallucination-free generation.
@@ -144,6 +150,24 @@ export interface RemanenciaHotelPromptContext {
 }
 
 /**
+ * Context provided to the Meta Model for the Remanencia workstation laptop AI character (07.42).
+ *
+ * Invariant:
+ * Strictly isolated from Hotel entity prompts, World Core state, hidden progression flags,
+ * newspaper attention status, QR presence, article text, and verifier answer keys.
+ */
+export interface RemanenciaLaptopPromptContext {
+  readonly conversationId: string;
+  readonly turnId: string;
+  readonly userMessage: string;
+  readonly language: RemanenciaLaptopLanguage;
+  readonly verificationState: RemanenciaLaptopVerificationState;
+  readonly memoryFragment?: RemanenciaLaptopMemoryFragmentId;
+  readonly correctiveReminder?: string;
+  readonly history?: readonly RemanenciaLaptopConversationTurn[];
+}
+
+/**
  * Port contract for Meta Model API integrations.
  * Can be implemented by real Meta Model API (muse-spark-1.3) or test mock adapters.
  */
@@ -168,6 +192,13 @@ export interface MetaModelPort {
    */
   generateRemanenciaHotelResponse?(
     context: RemanenciaHotelPromptContext
+  ): Promise<MetaModelResponse>;
+
+  /**
+   * Generates conversational dialogue for the independent Remanencia workstation laptop AI character.
+   */
+  generateRemanenciaLaptopResponse?(
+    context: RemanenciaLaptopPromptContext
   ): Promise<MetaModelResponse>;
 
   /**

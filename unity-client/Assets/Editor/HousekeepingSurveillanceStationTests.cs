@@ -66,6 +66,7 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsFalse(reveal.EnableDiagnosticsLogging, "Production final build must default diagnostics logging to OFF.");
             Assert.IsFalse(reveal.EnableTemporaryCalibrationKeys, "Calibration keys must be locked for normal players.");
             Assert.IsFalse(reveal.IsDeveloperCalibrationUnlocked);
+            Assert.IsFalse(reveal.EnforceExclusiveFullscreenInPlayer, "Scene reveal must never force ExclusiveFullScreen.");
 
             // 3. Enlarged 2.30m x 0.72m x 0.76m open-frame worktable in Housekeeping Storage
             GameObject tableGo = GameObject.Find($"{hkPath}/Housekeeping_SurveillanceConsole");

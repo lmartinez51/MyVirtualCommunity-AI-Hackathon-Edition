@@ -6,6 +6,7 @@ import { buildWitnessPrompt } from '../domain/synthetic-witness.js';
 import { buildBusinessAttendantPrompt } from '../domain/business-attendant.js';
 import { buildElRimanPromptMessages } from '../domain/el-riman-character.js';
 import { buildRemanenciaHotelPromptMessages } from '../domain/remanencia-hotel-entity.js';
+import { buildRemanenciaLaptopPromptMessages } from '../domain/remanencia-laptop-character.js';
 import {
   BoundingBox,
   IssueCategory,
@@ -31,6 +32,7 @@ import {
   MetaModelUsage,
   MetaModelUsageDetails,
   RemanenciaHotelPromptContext,
+  RemanenciaLaptopPromptContext,
   SamSegmentOptions,
   WitnessPromptContext,
 } from '../ports/meta-model-port.js';
@@ -457,6 +459,27 @@ export class MetaModelApiAdapter implements MetaModelPort {
 
     return this.executeChatCompletion(messages, {
       temperature: 0.3,
+      reasoningEffort: 'minimal',
+    });
+  }
+
+  /**
+   * Generates conversational dialogue for the independent Remanencia workstation laptop AI character.
+   */
+  public async generateRemanenciaLaptopResponse(
+    context: RemanenciaLaptopPromptContext
+  ): Promise<MetaModelResponse> {
+    const messages = buildRemanenciaLaptopPromptMessages({
+      language: context.language,
+      message: context.userMessage,
+      verificationState: context.verificationState,
+      ...(context.memoryFragment ? { memoryFragment: context.memoryFragment } : {}),
+      ...(context.correctiveReminder ? { correctiveReminder: context.correctiveReminder } : {}),
+      history: context.history,
+    });
+
+    return this.executeChatCompletion(messages, {
+      temperature: 0.45,
       reasoningEffort: 'minimal',
     });
   }

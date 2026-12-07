@@ -1493,4 +1493,35 @@ namespace MyVirtualCommunity.Client.Api
     }
 
     #endregion
+
+    #region Remanencia 07.42 Laptop AI Conversation DTOs
+
+    [Serializable]
+    public class RemanenciaLaptopConversationRequestDto
+    {
+        public string contractVersion = "1.0";
+        public string conversationId;
+        public string turnId;
+        public string language;
+        public string message;
+        public string verificationState;
+        public string memoryFragment;
+    }
+
+    [Serializable]
+    public class RemanenciaLaptopReplyDto
+    {
+        public string text;
+    }
+
+    [Serializable]
+    public class RemanenciaLaptopConversationResponseDto
+    {
+        public string contractVersion;
+        public string conversationId;
+        public string turnId;
+        public RemanenciaLaptopReplyDto reply;
+    }
+
+    #endregion
 }

@@ -43,6 +43,15 @@ import {
   InvalidRemanenciaHotelModelOutputError,
   InvalidRemanenciaHotelRequestError,
 } from '../domain/remanencia-hotel-entity.js';
+import {
+  DuplicateRemanenciaLaptopTurnError,
+  RemanenciaLaptopProviderUnavailableError,
+  TalkToRemanenciaLaptopUseCase,
+} from '../application/talk-to-remanencia-laptop.js';
+import {
+  InvalidRemanenciaLaptopModelOutputError,
+  InvalidRemanenciaLaptopRequestError,
+} from '../domain/remanencia-laptop-character.js';
 import { evaluateElRimanWorldState } from '../domain/el-riman-character.js';
 import { evaluateBonanzaSecretCode } from '../domain/bonanza-secret-code.js';
 import {
@@ -105,6 +114,7 @@ export interface AssistantServerOptions {
   readonly witnessUseCase?: TalkToSyntheticWitnessUseCase;
   readonly elRimanUseCase?: TalkToElRimanUseCase;
   readonly remanenciaHotelUseCase?: TalkToRemanenciaHotelUseCase;
+  readonly remanenciaLaptopUseCase?: TalkToRemanenciaLaptopUseCase;
   readonly conciergeUseCase?: AskBorderConciergeUseCase;
   readonly businessAttendantUseCase?: TalkToBusinessAttendantUseCase;
   readonly createDraftUseCase?: CreateCitizenReportDraftUseCase;
@@ -199,6 +209,12 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
   const remanenciaHotelUseCase =
     options.remanenciaHotelUseCase ??
     new TalkToRemanenciaHotelUseCase({
+      metaModel,
+    });
+
+  const remanenciaLaptopUseCase =
+    options.remanenciaLaptopUseCase ??
+    new TalkToRemanenciaLaptopUseCase({
       metaModel,
     });
 
@@ -1651,6 +1667,69 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
             error: {
               code: 'hotel-conversation-error',
               message: 'Hotel conversation service encountered an unexpected failure.',
+            },
+          });
+          return;
+        }
+      }
+
+      // 8f. POST /api/remanencia/laptop/conversation (Remanencia Nivel 0 Independent Laptop Character)
+      if (method === 'POST' && pathname === '/api/remanencia/laptop/conversation') {
+        let rawBody: unknown;
+        try {
+          rawBody = await readBody(req);
+        } catch {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-body', message: 'Request body must be valid JSON' },
+          });
+          return;
+        }
+
+        try {
+          const laptopResponse = await remanenciaLaptopUseCase.execute(rawBody);
+          sendJson(res, 200, laptopResponse);
+          return;
+        } catch (err) {
+          if (err instanceof InvalidRemanenciaLaptopRequestError) {
+            sendJson(res, 400, {
+              success: false,
+              error: { code: 'invalid-laptop-request', message: err.message },
+            });
+            return;
+          }
+          if (err instanceof DuplicateRemanenciaLaptopTurnError) {
+            sendJson(res, 409, {
+              success: false,
+              error: { code: 'duplicate-laptop-turn', message: err.message },
+            });
+            return;
+          }
+          if (err instanceof InvalidRemanenciaLaptopModelOutputError) {
+            sendJson(res, 502, {
+              success: false,
+              error: {
+                code: 'invalid-laptop-model-output',
+                message: 'Laptop model returned an invalid response payload.',
+              },
+            });
+            return;
+          }
+          if (err instanceof RemanenciaLaptopProviderUnavailableError) {
+            sendJson(res, 503, {
+              success: false,
+              error: {
+                code: 'laptop-provider-unavailable',
+                message: 'Laptop conversation service is temporarily unavailable.',
+              },
+            });
+            return;
+          }
+          sendJson(res, 503, {
+            success: false,
+            error: {
+              code: 'laptop-conversation-error',
+              message: 'Laptop conversation service encountered an unexpected failure.',
             },
           });
           return;

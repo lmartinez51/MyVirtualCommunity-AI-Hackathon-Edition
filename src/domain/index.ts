@@ -23,3 +23,5 @@ export * from './border-lane-barriers.js';
 export * from './exchange-rate.js';
 export * from './bonanza-secret-code.js';
 export * from './el-riman-character.js';
+export * from './remanencia-hotel-entity.js';
+export * from './remanencia-laptop-character.js';
