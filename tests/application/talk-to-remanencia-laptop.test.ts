@@ -235,7 +235,7 @@ describe('TalkToRemanenciaLaptopUseCase Application Tests', () => {
     assert.equal(persistentCalls, 2);
     assert.equal(safeReply.reply.text.includes('911'), false);
     assert.equal(safeReply.reply.text.toLowerCase().includes('emergencia'), false);
-    assert.match(safeReply.reply.text.toLowerCase(), /desconcertante|preocupa/);
+    assert.match(safeReply.reply.text.toLowerCase(), /ordenar la informaci[oó]n/);
 
     // 07.42D: meta_framing triggers one corrective regeneration with developer reminder and falls back if persistent
     let metaCalls = 0;
@@ -259,6 +259,62 @@ describe('TalkToRemanenciaLaptopUseCase Application Tests', () => {
       verificationState: 'information_insufficient',
     });
     assert.equal(metaCalls, 2);
-    assert.equal(metaFallback.reply.text, 'Entiendo. ¿Qué has intentado hasta ahora?');
+    assert.equal(
+      metaFallback.reply.text,
+      'Entiendo que la entrada está sellada. Si quieres, podemos repasar lo que ya encontraste o leíste para ver si algún detalle encaja.'
+    );
+  });
+
+  it('07.42G: retains 24 bounded message entries (12 exchanges) and limits physical_absence_disclaimer retry to 1', async () => {
+    const mockHistory = new MockMetaModelAdapter({
+      customRemanenciaLaptopResponse: (ctx) => `Respuesta sobre: ${ctx.userMessage}`,
+    });
+    const ucHistory = new TalkToRemanenciaLaptopUseCase({ metaModel: mockHistory });
+
+    // Execute 13 exchanges (26 individual entries generated -> bounded to latest 24 = 12 exchanges)
+    for (let i = 1; i <= 13; i++) {
+      await ucHistory.execute({
+        contractVersion: '1.0',
+        conversationId: 'bounded-24-check',
+        turnId: `turn-${i}`,
+        language: 'es',
+        message: `Mensaje ${i}`,
+        verificationState: 'information_insufficient',
+      });
+    }
+
+    const snapshot = ucHistory.getSessionHistorySnapshot('bounded-24-check');
+    assert.equal(snapshot.length, 24);
+    // Exchange 1 (Mensaje 1 + Respuesta sobre: Mensaje 1) evicted; Exchange 2 is now oldest
+    assert.equal(snapshot[0]?.speaker, 'player');
+    assert.equal(snapshot[0]?.text, 'Mensaje 2');
+    assert.equal(snapshot[1]?.speaker, 'assistant');
+    assert.equal(snapshot[1]?.text, 'Respuesta sobre: Mensaje 2');
+    assert.equal(snapshot[22]?.text, 'Mensaje 13');
+    assert.equal(snapshot[23]?.text, 'Respuesta sobre: Mensaje 13');
+
+    // Physical-absence disclaimer triggers at most 1 retry with reminder and falls back safely
+    let calls = 0;
+    const mockPhysicalAbsence = new MockMetaModelAdapter({
+      customRemanenciaLaptopResponse: (ctx) => {
+        calls++;
+        assert.equal(typeof ctx.correctiveReminder, calls === 1 ? 'undefined' : 'string');
+        if (calls === 2) {
+          assert.match(ctx.correctiveReminder ?? '', /physical absence/i);
+        }
+        return 'No puedo ver el lugar porque no estoy físicamente ahí.';
+      },
+    });
+    const ucAbsence = new TalkToRemanenciaLaptopUseCase({ metaModel: mockPhysicalAbsence });
+    const fallbackRes = await ucAbsence.execute({
+      contractVersion: '1.0',
+      conversationId: 'absence-retry-1',
+      turnId: 't1',
+      language: 'es',
+      message: 'Quiero salir de aquí, ayúdame.',
+      verificationState: 'information_insufficient',
+    });
+    assert.equal(calls, 2);
+    assert.match(fallbackRes.reply.text.toLowerCase(), /ordenar la informaci[oó]n/);
   });
 });

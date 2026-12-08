@@ -27,6 +27,7 @@ export class RemanenciaLaptopProviderUnavailableError extends Error {
 
 export interface TalkToRemanenciaLaptopOptions {
   readonly metaModel?: MetaModelPort;
+  /** Maximum number of individual conversation messages (1 exchange = 2 entries: player + assistant). */
   readonly maxHistoryTurns?: number;
   readonly maxTrackedConversations?: number;
   readonly maxCompletedTurnIdsPerConversation?: number;
@@ -61,6 +62,8 @@ export class TalkToRemanenciaLaptopUseCase {
 
   constructor(options: TalkToRemanenciaLaptopOptions = {}) {
     this.metaModel = options.metaModel;
+    // maxHistoryTurns counts individual conversation messages (not complete exchanges);
+    // default 24 retains 12 player/assistant exchanges while preserving the 32-entry safety cap.
     this.maxHistoryTurns = Math.max(
       0,
       Math.min(options.maxHistoryTurns ?? REMANENCIA_LAPTOP_LIMITS.maxHistoryTurns, 32)

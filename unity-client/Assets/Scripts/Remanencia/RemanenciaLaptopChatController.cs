@@ -634,8 +634,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             bool asksAboutInternet = Regex.IsMatch(lower, @"\b(internet|navegar|buscar\s+en\s+l[ií]nea|puedes\s+ver\s+el\s+enlace|browse|open\s+links?|check\s+online|web\s+access)\b");
             bool asksName = Regex.IsMatch(lower, @"\b(c[oó]mo\s+te\s+llamas|cu[aá]l\s+es\s+tu\s+nombre|qui[eé]n\s+eres|what\s+is\s+your\s+name|what's\s+your\s+name|who\s+are\s+you)\b");
             bool mentionsSealedOrDoor = Regex.IsMatch(lower, @"\b(puerta|sellada|cerrada|sealed|locked|door|bloqueada|entrance)\b");
-            bool mentionsHotelOrLeaving = Regex.IsMatch(lower, @"\b(hotel|salir\s+de\s+aqu[ií]|salida|get\s+out|leave\s+this\s+place|exit)\b");
-            bool declines = Regex.IsMatch(lower, @"\b(no quiero|despu[eé]s|luego|later|leave|decline|no recuerdo)\b");
+            bool mentionsHotelOrLeaving = Regex.IsMatch(lower, @"\b(?:hotel\b|salir\s+de\s+aqu[ií](?!\w)|quiero\s+salir\b|ay[uú]dame\s+a\s+salir\b|salida\b|get\s+out\b|leave\s+this\s+place\b|exit\b)");
+            bool declines = Regex.IsMatch(lower, @"\b(no quiero|despu[eé]s|luego|later|bye|goodbye|decline|no recuerdo)\b");
             bool isGreeting = Regex.IsMatch(lower, @"\b(hola|buenas|buenos\s+d[ií]as|buenas\s+tardes|buenas\s+noches|hello|hi|hey|good\s+(?:morning|afternoon|evening))\b");
 
             if (asksName)
@@ -653,7 +653,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (asksAboutInternet)
             {
                 return replyEs
-                    ? "No tengo forma de consultar páginas o enlaces externos directamente, así que solo puedo guiarte con lo que tú compartas aquí."
+                    ? "No tengo forma de consultar páginas o enlaces externos directamente, así que solo puedo ayudarte con lo que tú compartas aquí."
                     : "I cannot browse external pages or verify live links directly, so I can only work with what you share with me.";
             }
 
@@ -700,15 +700,15 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (mentionsSealedOrDoor)
             {
                 return replyEs
-                    ? "Entiendo. ¿Qué has intentado hasta ahora?"
-                    : "I understand. What have you tried so far?";
+                    ? "Entiendo que la entrada está sellada. Si quieres, podemos repasar lo que ya encontraste o leíste para ver si algún detalle encaja."
+                    : "I understand the entrance is sealed. If you want, we can go over what you have already found or read to see whether any detail connects.";
             }
 
             if (mentionsHotelOrLeaving)
             {
                 return replyEs
-                    ? "Vaya, eso suena desconcertante. ¿Qué es lo que más te preocupa ahora mismo?"
-                    : "That sounds unsettling. What concerns you most right now?";
+                    ? "Entiendo que quieres encontrar la manera de salir. Podemos ordenar la información que ya tienes y ver qué detalles podrían estar relacionados."
+                    : "I understand you want to find a way out. We can organize the information you already have and see which details might connect.";
             }
 
             if (isGreeting)

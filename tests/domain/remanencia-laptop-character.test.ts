@@ -6,6 +6,7 @@ import {
   CAMILA_MISSING_LEG_RECOLLECTION_INSTRUCTION,
   InvalidRemanenciaLaptopModelOutputError,
   InvalidRemanenciaLaptopRequestError,
+  REMANENCIA_LAPTOP_LIMITS,
   buildRemanenciaLaptopPromptMessages,
   detectRemanenciaLaptopOutOfCharacterViolation,
   generateDeterministicLaptopFallbackReply,
@@ -438,5 +439,113 @@ describe('Remanencia Laptop Character Domain Tests', () => {
       CAMILA_DEVELOPER_PROMPT.includes('preserve uncertainty without claiming or denying any connection'),
       true
     );
+  });
+
+  it('07.42G: contextual reasoning, Already-Seen Test, bounded 24-entry history, physical-absence OOC, and aligned fallbacks', () => {
+    // 1. Contextual reasoning & collaborative problem-solving present
+    assert.equal(CAMILA_DEVELOPER_PROMPT.includes('actively reason about the information they have already shared'), true);
+    assert.equal(CAMILA_DEVELOPER_PROMPT.includes('COLLABORATIVE PROBLEM-SOLVING'), true);
+
+    // 2. Old overbroad blanket rules replaced rather than kept alongside contradictory rules
+    for (const removedBlanket of [
+      'Let the person determine the subject and direction of the conversation.',
+      'Do not initiate investigations',
+      'Never label, classify, interpret, or explain the kind of situation',
+      'You may ask about a publication date, a name, a place mentioned',
+    ]) {
+      assert.equal(
+        CAMILA_DEVELOPER_PROMPT.includes(removedBlanket),
+        false,
+        `Removed blanket rule should not remain: "${removedBlanket}"`
+      );
+    }
+
+    // 3. Already-Seen Test, source attribution, uncertainty, and hidden-info isolation
+    assert.equal(CAMILA_DEVELOPER_PROMPT.includes('ALREADY-SEEN TEST'), true);
+    assert.equal(
+      CAMILA_DEVELOPER_PROMPT.includes('without physically inspecting something new or going somewhere else?'),
+      true
+    );
+    assert.equal(CAMILA_DEVELOPER_PROMPT.includes('attribute it to that source'), true);
+    assert.equal(CAMILA_DEVELOPER_PROMPT.includes('preserve uncertainty without claiming or denying any connection'), true);
+
+    // 4. Developer / history / user message separation preserved
+    const promptMsgs = buildRemanenciaLaptopPromptMessages({
+      language: 'es',
+      message: 'Quiero salir de aquí.',
+      verificationState: 'information_insufficient',
+      history: [
+        { speaker: 'player', text: 'La entrada está sellada.' },
+        { speaker: 'assistant', text: '¿Qué más has visto ahí?' },
+      ],
+    });
+    assert.equal(promptMsgs.length, 4);
+    assert.equal(promptMsgs[0]?.role, 'developer');
+    assert.equal(promptMsgs[1]?.role, 'user');
+    assert.equal(promptMsgs[2]?.role, 'assistant');
+    assert.equal(promptMsgs[3]?.role, 'user');
+    assert.equal(promptMsgs[3]?.content, 'Quiero salir de aquí.');
+
+    // 5. Default history limit is 24 individual message entries (12 complete exchanges)
+    assert.equal(REMANENCIA_LAPTOP_LIMITS.maxHistoryTurns, 24);
+
+    // 6. Spanish & English physical-absence disclaimers caught
+    for (const sample of [
+      'No puedo ver el lugar.',
+      'No conozco cómo es por dentro.',
+      'No te puedo guiar porque no estoy ahí.',
+      "I can't see the place.",
+      "I'm not physically there.",
+      'I cannot see your surroundings.',
+    ]) {
+      assert.equal(
+        detectRemanenciaLaptopOutOfCharacterViolation(sample, 'Ayúdame a salir.'),
+        'physical_absence_disclaimer',
+        `Expected physical_absence_disclaimer for: "${sample}"`
+      );
+    }
+
+    // 7. Ordinary uncertainty statements must NOT trigger false positives
+    for (const validUncertainty of [
+      "I can't tell what happened.",
+      'No sé qué pasó ahí.',
+      'No puedo confirmar si es cierto.',
+      "I don't know if those details are connected.",
+    ]) {
+      assert.equal(
+        detectRemanenciaLaptopOutOfCharacterViolation(validUncertainty, '¿Qué opinas?'),
+        null,
+        `Must not falsely flag ordinary uncertainty: "${validUncertainty}"`
+      );
+    }
+
+    // 8. Corrective reminder explicitly addresses physical absence / inability to see environment
+    assert.match(CAMILA_CORRECTIVE_REGENERATION_REMINDER, /physical absence/i);
+    assert.match(CAMILA_CORRECTIVE_REGENERATION_REMINDER, /inability to see their environment/i);
+
+    // 9. Problem-oriented fallbacks do not default to emotional redirection or physical inability
+    const doorFallback = generateDeterministicLaptopFallbackReply({
+      language: 'es',
+      message: 'La puerta está sellada.',
+      verificationState: 'information_insufficient',
+    });
+    const hotelFallbackEs = generateDeterministicLaptopFallbackReply({
+      language: 'es',
+      message: 'Estoy en el hotel y quiero salir de aquí.',
+      verificationState: 'information_insufficient',
+    });
+    const hotelFallbackEn = generateDeterministicLaptopFallbackReply({
+      language: 'en',
+      message: 'I want to leave this place.',
+      verificationState: 'information_insufficient',
+    });
+    for (const reply of [doorFallback, hotelFallbackEs, hotelFallbackEn]) {
+      assert.equal(detectRemanenciaLaptopOutOfCharacterViolation(reply), null);
+      for (const banned of ['preocupa', 'desconcertante', 'how are you feeling', 'cómo te sientes', 'no puedo ver']) {
+        assert.equal(reply.toLowerCase().includes(banned), false);
+      }
+    }
+    assert.match(hotelFallbackEs.toLowerCase(), /ordenar la informaci[oó]n/);
+    assert.match(hotelFallbackEn.toLowerCase(), /organize the information/);
   });
 });
