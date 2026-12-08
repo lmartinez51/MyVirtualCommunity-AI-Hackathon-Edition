@@ -131,14 +131,14 @@ export class MockSourceEvidenceEvaluatorAdapter implements SourceEvidenceEvaluat
       }
 
       if (
-        /\b(vendi[oó]\s+en\s+2024|vendido\s+en\s+2024|sold\s+in\s+2024|retomar\s+(?:un|el)\s+proyecto|resume\s+(?:a|the)\s+project|continuar\s+(?:un|el)\s+proyecto)\b/i.test(
+        /\b(vendi[oó]\s+en\s+2024|vendido\s+en\s+2024|sold\s+in\s+2024|changed\s+hands\s+in\s+2024|retomar\s+(?:un|el)\s+proyecto|resume\s+(?:a|the)\s+project|resuming\s+the\s+construction\s+project|continuar\s+(?:un|el)\s+proyecto)\b/i.test(
           msg
         )
       ) {
         addMatch(
           'sold_2024_to_resume_project',
           i,
-          /(?:vendi[oó]\s+en\s+2024|vendido\s+en\s+2024|sold\s+in\s+2024|retomar\s+(?:un|el)\s+proyecto|resume\s+(?:a|the)\s+project|continuar\s+(?:un|el)\s+proyecto)/i
+          /(?:vendi[oó]\s+en\s+2024|vendido\s+en\s+2024|sold\s+in\s+2024|changed\s+hands\s+in\s+2024|retomar\s+(?:un|el)\s+proyecto|resume\s+(?:a|the)\s+project|resuming\s+the\s+construction\s+project|continuar\s+(?:un|el)\s+proyecto)/i
         );
       }
 

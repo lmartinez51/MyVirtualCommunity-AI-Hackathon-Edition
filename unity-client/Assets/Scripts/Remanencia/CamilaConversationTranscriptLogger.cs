@@ -26,6 +26,7 @@ namespace MyVirtualCommunity.Client.Remanencia
     public sealed class CamilaShadowEvidenceRecord
     {
         public string timestampUtc;
+        public string eventType;
         public string conversationId;
         public string turnId;
         public int turnNumber;
@@ -34,6 +35,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public string status;
         public string conversationStatus;
         public string evaluatorMode;
+        public string progressionOutcome;
         public string[] newlySupportedConcepts;
         public string[] accumulatedSupportedConcepts;
         public string failureCategory;
@@ -129,6 +131,76 @@ namespace MyVirtualCommunity.Client.Remanencia
             EnqueueRecord(conversationId, turnId, turnNumber, "diagnostic", language, category, "provider_error");
         }
 
+        public void LogSourceEvidenceShadowDispatched(
+            bool enabled,
+            string conversationId,
+            string turnId,
+            int turnNumber,
+            string sourceId)
+        {
+            if (!enabled) return;
+            EnqueueShadowRecord(
+                "evaluation_dispatched",
+                conversationId,
+                turnId,
+                turnNumber,
+                sourceId,
+                "dispatched",
+                "pending",
+                "pending",
+                "none",
+                Array.Empty<string>(),
+                Array.Empty<string>(),
+                string.Empty);
+        }
+
+        public void LogSourceEvidenceShadowSkipped(
+            bool enabled,
+            string conversationId,
+            string turnId,
+            int turnNumber,
+            string sourceId)
+        {
+            if (!enabled) return;
+            EnqueueShadowRecord(
+                "evaluation_skipped_already_completed",
+                conversationId,
+                turnId,
+                turnNumber,
+                sourceId,
+                "skipped",
+                "already_completed",
+                "skipped",
+                "already_completed",
+                Array.Empty<string>(),
+                Array.Empty<string>(),
+                string.Empty);
+        }
+
+        public void LogSourceEvidenceShadowIgnored(
+            bool enabled,
+            string conversationId,
+            string turnId,
+            int turnNumber,
+            string sourceId,
+            string reason)
+        {
+            if (!enabled) return;
+            EnqueueShadowRecord(
+                "evaluation_ignored",
+                conversationId,
+                turnId,
+                turnNumber,
+                sourceId,
+                "ignored",
+                "ignored",
+                "unknown",
+                "none",
+                Array.Empty<string>(),
+                Array.Empty<string>(),
+                string.IsNullOrWhiteSpace(reason) ? "obsolete_conversation" : reason.Trim());
+        }
+
         public void LogSourceEvidenceShadowResult(
             bool enabled,
             string conversationId,
@@ -139,10 +211,12 @@ namespace MyVirtualCommunity.Client.Remanencia
             string[] newlySupportedConcepts,
             string[] accumulatedSupportedConcepts,
             string conversationStatus = null,
-            string evaluatorMode = null)
+            string evaluatorMode = null,
+            string progressionOutcome = "none")
         {
             if (!enabled) return;
             EnqueueShadowRecord(
+                "evaluation_completed",
                 conversationId,
                 turnId,
                 turnNumber,
@@ -150,6 +224,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 status,
                 string.IsNullOrEmpty(conversationStatus) ? status : conversationStatus,
                 string.IsNullOrEmpty(evaluatorMode) ? "unknown" : evaluatorMode,
+                string.IsNullOrEmpty(progressionOutcome) ? "none" : progressionOutcome,
                 newlySupportedConcepts,
                 accumulatedSupportedConcepts,
                 string.Empty);
@@ -164,13 +239,15 @@ namespace MyVirtualCommunity.Client.Remanencia
             string safeFailureCategory,
             string preservedConversationStatus = "not_indicated",
             string[] preservedAccumulatedConcepts = null,
-            string evaluatorMode = null)
+            string evaluatorMode = null,
+            string eventType = "evaluation_failed")
         {
             if (!enabled) return;
             string failure = string.IsNullOrWhiteSpace(safeFailureCategory)
                 ? "evaluator_unavailable"
                 : safeFailureCategory.Trim();
             EnqueueShadowRecord(
+                string.IsNullOrWhiteSpace(eventType) ? "evaluation_failed" : eventType,
                 conversationId,
                 turnId,
                 turnNumber,
@@ -178,6 +255,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 "failed",
                 string.IsNullOrEmpty(preservedConversationStatus) ? "not_indicated" : preservedConversationStatus,
                 string.IsNullOrEmpty(evaluatorMode) ? "unknown" : evaluatorMode,
+                "none",
                 Array.Empty<string>(),
                 preservedAccumulatedConcepts ?? Array.Empty<string>(),
                 failure);
@@ -189,6 +267,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         }
 
         private void EnqueueShadowRecord(
+            string eventType,
             string conversationId,
             string turnId,
             int turnNumber,
@@ -196,6 +275,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             string status,
             string conversationStatus,
             string evaluatorMode,
+            string progressionOutcome,
             string[] newlySupportedConcepts,
             string[] accumulatedSupportedConcepts,
             string failureCategory)
@@ -208,6 +288,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 var record = new CamilaShadowEvidenceRecord
                 {
                     timestampUtc = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+                    eventType = eventType ?? "evaluation_completed",
                     conversationId = conversationId ?? string.Empty,
                     turnId = turnId ?? string.Empty,
                     turnNumber = Math.Max(0, turnNumber),
@@ -216,6 +297,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                     status = status ?? string.Empty,
                     conversationStatus = conversationStatus ?? string.Empty,
                     evaluatorMode = evaluatorMode ?? "unknown",
+                    progressionOutcome = progressionOutcome ?? "none",
                     newlySupportedConcepts = newlySupportedConcepts ?? Array.Empty<string>(),
                     accumulatedSupportedConcepts = accumulatedSupportedConcepts ?? Array.Empty<string>(),
                     failureCategory = failureCategory ?? string.Empty

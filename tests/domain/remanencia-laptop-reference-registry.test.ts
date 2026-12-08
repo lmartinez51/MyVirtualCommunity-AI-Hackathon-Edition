@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  buildCamilaPrivateReferenceInstruction,
   getCamilaInWorldReference,
+  getCamilaLocalizedReferenceDisclosure,
 } from '../../src/domain/remanencia-laptop-reference-registry.js';
 import { getRemanenciaSourceById } from '../../src/domain/remanencia-source-registry.js';
 import {
@@ -10,7 +12,7 @@ import {
   generateDeterministicLaptopFallbackReply,
 } from '../../src/domain/remanencia-laptop-character.js';
 
-describe('Camila In-World Reference Registry Tests (07.44)', () => {
+describe('Camila In-World Reference Registry Tests (07.44 / 07.45)', () => {
   it('returns only the curated missing-leg reference record and stays isolated from source-evidence registry', () => {
     const rec = getCamilaInWorldReference('reported_missing_leg_rumor');
     assert.ok(rec);
@@ -19,6 +21,10 @@ describe('Camila In-World Reference Registry Tests (07.44)', () => {
     assert.match(rec.reportedDetail, /lost a leg/i);
     assert.match(rec.reliability, /unverified|fragmentary/i);
     assert.equal(rec.unknowns.length >= 5, true);
+
+    const instruction = buildCamilaPrivateReferenceInstruction(rec);
+    assert.equal(instruction.includes('unos registros que conservo'), true);
+    assert.equal(instruction.includes('Do NOT claim or imply that the person escaped'), true);
 
     assert.equal(getCamilaInWorldReference('nonexistent_ref'), undefined);
     assert.equal(getCamilaInWorldReference(undefined), undefined);
@@ -31,28 +37,34 @@ describe('Camila In-World Reference Registry Tests (07.44)', () => {
     );
   });
 
-  it('includes private reference instruction ONLY when memoryFragment is supplied and preserves epistemic/narrative boundaries', () => {
-    const withoutMemory = buildRemanenciaLaptopPromptMessages({
-      language: 'es',
-      message: 'Hola Camila, ¿cómo estás?',
-      verificationState: 'information_insufficient',
-    });
-    assert.equal(withoutMemory[0]?.content, `${CAMILA_DEVELOPER_PROMPT}\n\nCONFIGURED FALLBACK LANGUAGE: Spanish`);
-    assert.equal(withoutMemory[0]?.content.includes('PRIVATE IN-WORLD REFERENCE'), false);
+  it('07.45: provides authoritative localized ES/EN disclosures and prevents duplicate prompt-side memory generation', () => {
+    const esDisclosure = getCamilaLocalizedReferenceDisclosure('reported_missing_leg_rumor', 'es')!;
+    const enDisclosure = getCamilaLocalizedReferenceDisclosure('reported_missing_leg_rumor', 'en')!;
+    assert.match(esDisclosure, /registros que conservo/i);
+    assert.match(esDisclosure, /Hotel/i);
+    assert.match(esDisclosure, /perdido una pierna/i);
+    assert.match(esDisclosure, /leyenda urbana/i);
+    assert.match(esDisclosure, /sigues recorriendo el edificio/i);
+    assert.equal(/escap[oó]|sali[oó] por|el rim[aá]n|\bpista\b/i.test(esDisclosure), false);
 
-    const withMemory = buildRemanenciaLaptopPromptMessages({
+    assert.match(enDisclosure, /records I keep/i);
+    assert.match(enDisclosure, /Hotel/i);
+    assert.match(enDisclosure, /lost a leg/i);
+    assert.match(enDisclosure, /urban legend/i);
+    assert.match(enDisclosure, /keep looking around the building/i);
+    assert.equal(/escaped|found the exit|el riman|\bclue\b/i.test(enDisclosure), false);
+
+    // Prompt builder leaves ordinary conversation untouched and does not emit duplicate reference instructions
+    const withMemoryPrompt = buildRemanenciaLaptopPromptMessages({
       language: 'en',
       message: 'Thanks for checking that.',
       verificationState: 'information_sufficient',
       memoryFragment: 'reported_missing_leg_rumor',
     });
-    const devContent = withMemory[0]?.content ?? '';
-    assert.equal(devContent.includes('PRIVATE IN-WORLD REFERENCE FOR THIS RESPONSE ONLY'), true);
-    assert.equal(devContent.includes('unos registros que conservo'), true);
-    assert.equal(devContent.includes('Do NOT claim or imply that the person escaped'), true);
-    assert.equal(devContent.includes('Do NOT invent a person\'s name'), true);
+    const devContent = withMemoryPrompt[0]?.content ?? '';
+    assert.equal(devContent.startsWith(CAMILA_DEVELOPER_PROMPT), true);
+    assert.equal(devContent.includes('PRIVATE IN-WORLD REFERENCE'), false);
 
-    // Must never expose evaluator statuses, modes, concepts, rubric, or internal identifiers
     const lowerDev = devContent.toLowerCase();
     for (const forbidden of [
       'source_access_indicated',

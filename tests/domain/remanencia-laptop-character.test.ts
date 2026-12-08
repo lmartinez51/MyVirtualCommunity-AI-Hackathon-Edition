@@ -299,7 +299,8 @@ describe('Remanencia Laptop Character Domain Tests', () => {
     const memDevText = memPrompt[0]?.content ?? '';
     const memUserText = memPrompt[memPrompt.length - 1]?.content ?? '';
     assert.equal(memPrompt[0]?.role, 'developer');
-    assert.equal(memDevText.includes(CAMILA_MISSING_LEG_RECOLLECTION_INSTRUCTION), true);
+    // 07.45: model prompt does NOT duplicate memory recollection; handled deterministically post-generation
+    assert.equal(memDevText.includes(CAMILA_MISSING_LEG_RECOLLECTION_INSTRUCTION), false);
     assert.equal(memDevText.includes(CAMILA_CORRECTIVE_REGENERATION_REMINDER), true);
     assert.equal(memPrompt[memPrompt.length - 1]?.role, 'user');
     assert.equal(memUserText, 'Gracias por revisar eso.');
@@ -547,5 +548,26 @@ describe('Remanencia Laptop Character Domain Tests', () => {
     }
     assert.match(hotelFallbackEs.toLowerCase(), /ordenar la informaci[oó]n/);
     assert.match(hotelFallbackEn.toLowerCase(), /organize the information/);
+  });
+
+  it('includes private anti-loop context note when verificationState is information_sufficient without leaking internal ids', () => {
+    const sufficientPrompt = buildRemanenciaLaptopPromptMessages({
+      language: 'es',
+      message: '¿Qué me recomiendas hacer ahora?',
+      verificationState: 'information_sufficient',
+    });
+    const sufficientDev = sufficientPrompt[0]?.content ?? '';
+    assert.equal(sufficientDev.includes('CONTEXT NOTE (PRIVATE):'), true);
+    assert.equal(sufficientDev.includes('Do NOT keep asking follow-up questions about the newspaper article'), true);
+    assert.equal(sufficientDev.toLowerCase().includes('information_sufficient'), false);
+    assert.equal(sufficientDev.toLowerCase().includes('clue:remanencia'), false);
+
+    const insufficientPrompt = buildRemanenciaLaptopPromptMessages({
+      language: 'es',
+      message: '¿Qué me recomiendas hacer ahora?',
+      verificationState: 'information_insufficient',
+    });
+    const insufficientDev = insufficientPrompt[0]?.content ?? '';
+    assert.equal(insufficientDev.includes('CONTEXT NOTE (PRIVATE):'), false);
   });
 });

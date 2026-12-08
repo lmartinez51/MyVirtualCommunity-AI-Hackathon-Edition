@@ -36,6 +36,11 @@ describe('POST /api/remanencia/source-evidence/evaluate API Integration Tests (0
     const url = `http://127.0.0.1:${addr.port}`;
 
     try {
+      const healthRes = await fetch(`${url}/health`);
+      assert.equal(healthRes.status, 200);
+      const healthData = (await healthRes.json()) as any;
+      assert.equal(healthData.sourceEvidenceEvaluatorMode, 'mock');
+
       const res = await fetch(`${url}/api/remanencia/source-evidence/evaluate`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

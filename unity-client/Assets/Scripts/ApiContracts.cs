@@ -1521,6 +1521,7 @@ namespace MyVirtualCommunity.Client.Api
         public string conversationId;
         public string turnId;
         public RemanenciaLaptopReplyDto reply;
+        public bool memoryFragmentDisclosed;
     }
 
     #endregion

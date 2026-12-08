@@ -7,8 +7,10 @@ import {
   detectRemanenciaLaptopOutOfCharacterViolation,
   generateDeterministicLaptopFallbackReply,
   parseRemanenciaLaptopModelOutput,
+  resolveRemanenciaLaptopMessageLanguage,
   validateRemanenciaLaptopRequest,
 } from '../domain/remanencia-laptop-character.js';
+import { getCamilaLocalizedReferenceDisclosure } from '../domain/remanencia-laptop-reference-registry.js';
 import { MetaModelPort } from '../ports/meta-model-port.js';
 
 export class DuplicateRemanenciaLaptopTurnError extends Error {
@@ -162,6 +164,11 @@ export class TalkToRemanenciaLaptopUseCase {
       throw new RemanenciaLaptopProviderUnavailableError();
     }
 
+    const effectiveLanguage = resolveRemanenciaLaptopMessageLanguage(
+      request.message,
+      request.language
+    );
+
     session.inFlightTurnIds.add(request.turnId);
     let rawModelText: string;
     try {
@@ -170,9 +177,8 @@ export class TalkToRemanenciaLaptopUseCase {
         conversationId: request.conversationId,
         turnId: request.turnId,
         userMessage: request.message,
-        language: request.language,
+        language: effectiveLanguage,
         verificationState: request.verificationState,
-        ...(request.memoryFragment ? { memoryFragment: request.memoryFragment } : {}),
         history: historySnapshot,
       });
       rawModelText = modelResponse?.text;
@@ -192,9 +198,8 @@ export class TalkToRemanenciaLaptopUseCase {
           conversationId: request.conversationId,
           turnId: `${request.turnId}--retry`,
           userMessage: request.message,
-          language: request.language,
+          language: effectiveLanguage,
           verificationState: request.verificationState,
-          ...(request.memoryFragment ? { memoryFragment: request.memoryFragment } : {}),
           correctiveReminder,
           history: [...session.history],
         });
@@ -209,14 +214,26 @@ export class TalkToRemanenciaLaptopUseCase {
       if (!regeneratedOk) {
         reply = {
           text: generateDeterministicLaptopFallbackReply({
-            language: request.language,
+            language: effectiveLanguage,
             message: request.message,
             verificationState: request.verificationState,
-            ...(request.memoryFragment ? { memoryFragment: request.memoryFragment } : {}),
             history: [...session.history],
           }),
         };
       }
+    }
+
+    let memoryFragmentDisclosed = false;
+    const localizedDisclosure = getCamilaLocalizedReferenceDisclosure(
+      request.memoryFragment,
+      effectiveLanguage
+    );
+    if (localizedDisclosure) {
+      const alreadyIncluded = reply.text.includes(localizedDisclosure);
+      reply = {
+        text: alreadyIncluded ? reply.text : `${reply.text}\n\n${localizedDisclosure}`,
+      };
+      memoryFragmentDisclosed = true;
     }
 
     this.recordCompletedTurnId(session, request.turnId, this.nowFn());
@@ -233,6 +250,7 @@ export class TalkToRemanenciaLaptopUseCase {
       conversationId: request.conversationId,
       turnId: request.turnId,
       reply,
+      memoryFragmentDisclosed,
     };
   }
 }

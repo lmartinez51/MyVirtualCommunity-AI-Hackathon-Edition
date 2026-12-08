@@ -90,11 +90,22 @@ namespace MyVirtualCommunity.Client.Remanencia
         private Vector2 scrollPosition = Vector2.zero;
         private Vector2 sidebarScrollPosition = Vector2.zero;
         private bool requestInFlight;
-        private bool shadowSourceEvaluationActivated;
+        private bool shadowEvaluationInFlight;
+        private QueuedShadowEvaluation queuedShadowEvaluation;
         private readonly List<string> accumulatedShadowConcepts = new List<string>();
         private string accumulatedShadowStatus = "not_indicated";
         private bool hasValidatedLiveShadowPositive;
         private int highestCompletedShadowTurnNumber;
+
+        private sealed class QueuedShadowEvaluation
+        {
+            public string ConversationId;
+            public string TurnId;
+            public int TurnNumber;
+            public List<string> PlayerMessages;
+            public ApiClient Client;
+            public PlayerProgressionService Svc;
+        }
         private string statusBanner = string.Empty;
         private bool isOfflineFallbackActive;
         private bool isChatOpen;
@@ -268,7 +279,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             statusBanner = string.Empty;
             isOfflineFallbackActive = false;
             requestInFlight = false;
-            shadowSourceEvaluationActivated = false;
+            shadowEvaluationInFlight = false;
+            queuedShadowEvaluation = null;
             accumulatedShadowConcepts.Clear();
             accumulatedShadowStatus = "not_indicated";
             hasValidatedLiveShadowPositive = false;
@@ -336,7 +348,8 @@ namespace MyVirtualCommunity.Client.Remanencia
                 : string.Empty;
 
             turnCounter++;
-            string langCode = isEs ? "es" : "en";
+            bool effectiveIsEs = DetectSpanishMessage(clean, isEs);
+            string langCode = effectiveIsEs ? "es" : "en";
             string turnId = "turn-" + turnCounter + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
             transcriptLogger.LogPlayerMessage(enableLocalConversationLogging, conversationId, turnId, turnCounter, langCode, clean);
 
@@ -349,8 +362,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (!sendToBackend)
             {
                 isOfflineFallbackActive = true;
-                statusBanner = isEs ? "Modo local" : "Local mode";
-                string offlineReply = BuildOfflineFallbackReply(clean, isEs, pendingMemory);
+                statusBanner = effectiveIsEs ? "Modo local" : "Local mode";
+                string offlineReply = BuildOfflineFallbackReply(clean, effectiveIsEs, pendingMemory);
                 AppendTransientMessage("assistant", offlineReply);
                 transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, turnCounter, langCode, offlineReply, "local_fallback");
                 if (!string.IsNullOrEmpty(pendingMemory) && svc != null)
@@ -366,8 +379,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (client == null)
             {
                 isOfflineFallbackActive = true;
-                statusBanner = isEs ? "Modo local" : "Local mode";
-                string noClientReply = BuildOfflineFallbackReply(clean, isEs, pendingMemory);
+                statusBanner = effectiveIsEs ? "Modo local" : "Local mode";
+                string noClientReply = BuildOfflineFallbackReply(clean, effectiveIsEs, pendingMemory);
                 AppendTransientMessage("assistant", noClientReply);
                 transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, turnCounter, langCode, noClientReply, "local_fallback");
                 if (!string.IsNullOrEmpty(pendingMemory) && svc != null)
@@ -379,6 +392,11 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return result;
             }
 
+            bool newspaperClueCompleted = svc != null && svc.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05);
+            string effectiveVerificationState = (newspaperClueCompleted || result.IsThresholdMet)
+                ? "information_sufficient"
+                : result.VerificationState;
+
             var requestDto = new RemanenciaLaptopConversationRequestDto
             {
                 contractVersion = "1.0",
@@ -386,7 +404,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 turnId = turnId,
                 language = langCode,
                 message = clean,
-                verificationState = result.VerificationState,
+                verificationState = effectiveVerificationState,
                 memoryFragment = pendingMemory
             };
 
@@ -406,21 +424,39 @@ namespace MyVirtualCommunity.Client.Remanencia
                 {
                     requestInFlight = false;
                     string replyText = response?.reply?.text;
+                    bool disclosedPendingMemory = false;
                     if (!string.IsNullOrWhiteSpace(replyText))
                     {
                         string trimmed = replyText.Trim();
+                        if (!string.IsNullOrEmpty(pendingMemory))
+                        {
+                            if (response.memoryFragmentDisclosed)
+                            {
+                                disclosedPendingMemory = true;
+                            }
+                            else
+                            {
+                                string localizedDisclosure = GetLocalizedMissingLegDisclosure(effectiveIsEs);
+                                if (!trimmed.Contains(localizedDisclosure))
+                                {
+                                    trimmed = $"{trimmed}\n\n{localizedDisclosure}";
+                                }
+                                disclosedPendingMemory = true;
+                            }
+                        }
                         AppendTransientMessage("assistant", trimmed);
                         transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, trimmed, "live_provider");
                     }
                     else
                     {
                         isOfflineFallbackActive = true;
-                        statusBanner = isEs ? "Respuesta local" : "Local fallback";
-                        string emptyFallback = BuildOfflineFallbackReply(clean, isEs, pendingMemory);
+                        statusBanner = effectiveIsEs ? "Respuesta local" : "Local fallback";
+                        string emptyFallback = BuildOfflineFallbackReply(clean, effectiveIsEs, pendingMemory);
                         AppendTransientMessage("assistant", emptyFallback);
                         transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, emptyFallback, "local_fallback");
+                        disclosedPendingMemory = !string.IsNullOrEmpty(pendingMemory);
                     }
-                    if (!string.IsNullOrEmpty(pendingMemory) && svc != null)
+                    if (disclosedPendingMemory && svc != null)
                     {
                         svc.MarkRemanenciaLaptopLegMemoryDisclosed(autoSave: true);
                     }
@@ -431,9 +467,9 @@ namespace MyVirtualCommunity.Client.Remanencia
                 {
                     requestInFlight = false;
                     isOfflineFallbackActive = true;
-                    statusBanner = isEs ? "Modo local" : "Local mode";
+                    statusBanner = effectiveIsEs ? "Modo local" : "Local mode";
                     transcriptLogger.LogProviderDiagnostic(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, "provider_unavailable");
-                    string errFallback = BuildOfflineFallbackReply(clean, isEs, pendingMemory);
+                    string errFallback = BuildOfflineFallbackReply(clean, effectiveIsEs, pendingMemory);
                     AppendTransientMessage("assistant", errFallback);
                     transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, errFallback, "local_fallback");
                     if (!string.IsNullOrEmpty(pendingMemory) && svc != null)
@@ -666,14 +702,47 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
         }
 
+        public static bool DetectSpanishMessage(string message, bool fallbackIsEs)
+        {
+            if (string.IsNullOrWhiteSpace(message)) return fallbackIsEs;
+            string lower = message.ToLowerInvariant();
+            if (Regex.IsMatch(lower, @"[áéíóúñ¿¡]|\b(hola|estoy|tengo|puedo|pero|para|como|donde|porque|algo|aqui|cerca|buenas|buenos|dias|tardes|noches|periodico|nota|articulo|codigo|fecha|escan|gracias|no\s+se|salir|salida|puerta|sellada|internet|enlace|llamas|nombre|cobalto|un\s+hotel|del\s+hotel|el\s+hotel|habla|menciona|encontre|viejo|leyenda|rumor|dice|dicen|creo|parecer|sobre|esta|este|unos|unas|que|con|del|una|hay|pierna)\b"))
+            {
+                return true;
+            }
+            if (Regex.IsMatch(lower, @"\b(hello|hi|hey|good\s+(?:morning|afternoon|evening)|i\s+am|i'm|the\s+hotel|this\s+hotel|newspaper|article|found|date|published|scan|scanned|later|no\s+thanks|leave|exit|door|sealed|internet|link|what\s+is|what's|who\s+are\s+you|suggest|about|property|changed\s+hands)\b"))
+            {
+                return false;
+            }
+            return fallbackIsEs;
+        }
+
+        public static string GetLocalizedMissingLegDisclosure(bool isEs)
+        {
+            return isEs
+                ? "Ahora que tengo algunas referencias más concretas del Hotel, quise revisar unos registros que conservo. Encontré una mención bastante imprecisa a un accidente que podría estar relacionado con ese lugar: según ese relato, una persona habría perdido una pierna. No hay nada que permita confirmarlo ni saber exactamente dónde, cuándo o cómo ocurrió; circula casi como una leyenda urbana, aunque si sigues recorriendo el edificio quizá valga la pena fijarte bien en lo que haya quedado por ahí."
+                : "Now that I have a bit more context about the Hotel, I looked through some records I keep. I found a rather vague mention of an accident that might relate to that place: according to that account, someone may have lost a leg. There is nothing to confirm it reliably or clarify where, when, or how it happened; it reads almost like an urban legend, though if you keep looking around the building it might be worth paying close attention to whatever was left behind.";
+        }
+
+        public static string ClassifyShadowFailureCategory(string errorMessage)
+        {
+            if (string.IsNullOrWhiteSpace(errorMessage)) return "evaluator_unavailable";
+            string lower = errorMessage.ToLowerInvariant();
+            if (lower.Contains("timeout") || lower.Contains("timed out")) return "timeout";
+            if (lower.Contains("connection failed") || lower.Contains("cannot connect")) return "connection_error";
+            if (lower.Contains("http 400") || lower.Contains("(400)")) return "http_400";
+            if (lower.Contains("http 404") || lower.Contains("(404)")) return "http_404";
+            if (lower.Contains("http 502") || lower.Contains("(502)")) return "http_502";
+            if (lower.Contains("http 503") || lower.Contains("(503)")) return "http_503";
+            if (lower.Contains("parse json") || lower.Contains("empty response") || lower.Contains("invalid_dto")) return "invalid_dto";
+            if (lower.Contains("unavailable")) return "evaluator_unavailable";
+            return "unknown_error";
+        }
+
         public static bool ShouldActivateShadowSourceEvaluation(string playerMessage)
         {
-            if (string.IsNullOrWhiteSpace(playerMessage)) return false;
-            string lower = playerMessage.ToLowerInvariant();
-            return Regex.IsMatch(
-                lower,
-                @"\b(qr|art[ií]culo|article|nota|reportaje|report|enlace|link|peri[oó]dico|newspaper|cobalto|cobalt|pronaf|palomas|azteca)\b"
-            );
+            // 07.45: lexical trigger requirement removed; evaluate from the first non-empty player message.
+            return !string.IsNullOrWhiteSpace(playerMessage);
         }
 
         public List<string> ExtractActivePlayerMessagesForShadow(int maxMessages = MaxShadowPlayerMessages)
@@ -843,16 +912,66 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             if (svc != null && svc.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05))
             {
+                queuedShadowEvaluation = null;
+                transcriptLogger.LogSourceEvidenceShadowSkipped(
+                    enableLocalConversationLogging,
+                    expectedConversationId,
+                    expectedTurnId,
+                    capturedTurnNumber,
+                    DefaultShadowSourceId);
                 return;
             }
-            if (!shadowSourceEvaluationActivated && ShouldActivateShadowSourceEvaluation(latestPlayerMessage))
+            if (!ShouldActivateShadowSourceEvaluation(latestPlayerMessage))
             {
-                shadowSourceEvaluationActivated = true;
+                return;
             }
-            if (!shadowSourceEvaluationActivated) return;
 
             List<string> playerMessages = ExtractActivePlayerMessagesForShadow(MaxShadowPlayerMessages);
             if (playerMessages.Count == 0) return;
+
+            if (shadowEvaluationInFlight)
+            {
+                queuedShadowEvaluation = new QueuedShadowEvaluation
+                {
+                    ConversationId = expectedConversationId,
+                    TurnId = expectedTurnId,
+                    TurnNumber = capturedTurnNumber,
+                    PlayerMessages = playerMessages,
+                    Client = client,
+                    Svc = svc
+                };
+                return;
+            }
+
+            ExecuteShadowEvaluation(
+                expectedConversationId,
+                expectedTurnId,
+                capturedTurnNumber,
+                playerMessages,
+                client,
+                svc);
+        }
+
+        private void ExecuteShadowEvaluation(
+            string expectedConversationId,
+            string expectedTurnId,
+            int capturedTurnNumber,
+            List<string> playerMessages,
+            ApiClient client,
+            PlayerProgressionService svc)
+        {
+            if (svc != null && svc.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05))
+            {
+                queuedShadowEvaluation = null;
+                shadowEvaluationInFlight = false;
+                transcriptLogger.LogSourceEvidenceShadowSkipped(
+                    enableLocalConversationLogging,
+                    expectedConversationId,
+                    expectedTurnId,
+                    capturedTurnNumber,
+                    DefaultShadowSourceId);
+                return;
+            }
 
             var shadowReq = new RemanenciaSourceEvidenceRequestDto
             {
@@ -863,16 +982,59 @@ namespace MyVirtualCommunity.Client.Remanencia
                 playerMessages = playerMessages.ToArray()
             };
 
+            shadowEvaluationInFlight = true;
+            transcriptLogger.LogSourceEvidenceShadowDispatched(
+                enableLocalConversationLogging,
+                expectedConversationId,
+                expectedTurnId,
+                capturedTurnNumber,
+                DefaultShadowSourceId);
+
+            Action drainQueued = () =>
+            {
+                QueuedShadowEvaluation next = queuedShadowEvaluation;
+                queuedShadowEvaluation = null;
+                if (next == null) return;
+                if (!string.Equals(conversationId, next.ConversationId, StringComparison.Ordinal)) return;
+                if (next.Svc != null && next.Svc.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05))
+                {
+                    return;
+                }
+                ExecuteShadowEvaluation(
+                    next.ConversationId,
+                    next.TurnId,
+                    next.TurnNumber,
+                    next.PlayerMessages,
+                    next.Client,
+                    next.Svc);
+            };
+
             Action<RemanenciaSourceEvidenceResponseDto> onSuccess = response =>
             {
                 if (!string.Equals(conversationId, expectedConversationId, StringComparison.Ordinal))
                 {
-                    // Ignore stale evaluation response from a reset or prior conversation.
+                    transcriptLogger.LogSourceEvidenceShadowIgnored(
+                        enableLocalConversationLogging,
+                        expectedConversationId,
+                        expectedTurnId,
+                        capturedTurnNumber,
+                        DefaultShadowSourceId,
+                        "obsolete_conversation");
                     return;
                 }
+
+                shadowEvaluationInFlight = false;
+
                 if (capturedTurnNumber < highestCompletedShadowTurnNumber)
                 {
-                    // Ignore out-of-order response from an earlier turn that completed after a newer turn.
+                    transcriptLogger.LogSourceEvidenceShadowIgnored(
+                        enableLocalConversationLogging,
+                        expectedConversationId,
+                        expectedTurnId,
+                        capturedTurnNumber,
+                        DefaultShadowSourceId,
+                        "out_of_order_turn");
+                    drainQueued();
                     return;
                 }
 
@@ -897,7 +1059,9 @@ namespace MyVirtualCommunity.Client.Remanencia
                         "invalid_shadow_response",
                         accumulatedShadowStatus,
                         accumulatedShadowConcepts.ToArray(),
-                        response?.evaluatorMode);
+                        response?.evaluatorMode,
+                        "evaluation_rejected");
+                    drainQueued();
                     return;
                 }
 
@@ -939,9 +1103,14 @@ namespace MyVirtualCommunity.Client.Remanencia
                     hasValidatedLiveShadowPositive = true;
                 }
 
+                string progressionOutcome = string.Equals(accumulatedShadowStatus, "source_access_indicated", StringComparison.Ordinal)
+                    ? "diagnostic_only"
+                    : "none";
+
                 if (hasValidatedLiveShadowPositive && svc != null)
                 {
-                    svc.TryCompleteRemanenciaNewspaperEvidenceFromSemanticSourceAccess(autoSave: true);
+                    bool mutated = svc.TryCompleteRemanenciaNewspaperEvidenceFromSemanticSourceAccess(autoSave: true);
+                    progressionOutcome = mutated ? "completed" : "already_completed";
                 }
 
                 LastValidatedShadowResponse = response;
@@ -956,31 +1125,57 @@ namespace MyVirtualCommunity.Client.Remanencia
                     response.newlySupportedConcepts,
                     accumulatedShadowConcepts.ToArray(),
                     accumulatedShadowStatus,
-                    response.evaluatorMode);
+                    response.evaluatorMode,
+                    progressionOutcome);
+
+                drainQueued();
             };
 
-            Action<string> onError = _err =>
+            Action<string> onError = err =>
             {
                 if (!string.Equals(conversationId, expectedConversationId, StringComparison.Ordinal))
                 {
+                    transcriptLogger.LogSourceEvidenceShadowIgnored(
+                        enableLocalConversationLogging,
+                        expectedConversationId,
+                        expectedTurnId,
+                        capturedTurnNumber,
+                        DefaultShadowSourceId,
+                        "obsolete_conversation");
                     return;
                 }
+
+                shadowEvaluationInFlight = false;
+
                 if (capturedTurnNumber < highestCompletedShadowTurnNumber)
                 {
+                    transcriptLogger.LogSourceEvidenceShadowIgnored(
+                        enableLocalConversationLogging,
+                        expectedConversationId,
+                        expectedTurnId,
+                        capturedTurnNumber,
+                        DefaultShadowSourceId,
+                        "out_of_order_turn");
+                    drainQueued();
                     return;
                 }
+
                 highestCompletedShadowTurnNumber = Math.Max(highestCompletedShadowTurnNumber, capturedTurnNumber);
-                LastShadowFailureCategory = "evaluator_unavailable";
+                string failureCategory = ClassifyShadowFailureCategory(err);
+                LastShadowFailureCategory = failureCategory;
                 transcriptLogger.LogSourceEvidenceShadowFailure(
                     enableLocalConversationLogging,
                     expectedConversationId,
                     expectedTurnId,
                     capturedTurnNumber,
                     DefaultShadowSourceId,
-                    "evaluator_unavailable",
+                    failureCategory,
                     accumulatedShadowStatus,
                     accumulatedShadowConcepts.ToArray(),
-                    LastValidatedShadowResponse?.evaluatorMode);
+                    "unknown",
+                    "evaluation_failed");
+
+                drainQueued();
             };
 
             if (ShadowEvaluatorOverride != null)
@@ -991,22 +1186,22 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 client.EvaluateRemanenciaSourceEvidence(shadowReq, onSuccess, onError);
             }
+            else
+            {
+                shadowEvaluationInFlight = false;
+            }
         }
 
         private string BuildOfflineFallbackReply(string playerMsg, bool isEs, string pendingMemoryFragment)
         {
-            string lower = playerMsg.ToLowerInvariant();
-            bool explicitlyEs = Regex.IsMatch(lower, @"[áéíóúñ¿¡]|\b(hola|estoy|tengo|puedo|pero|para|como|donde|porque|algo|aqui|cerca|buenas|buenos\s+d[ií]as|buenas\s+tardes|buenas\s+noches|periodico|periódico|nota|articulo|artículo|codigo|código|fecha|escan|gracias|luego|salir|salida|puerta|sellada|internet|enlace|llamas|nombre|cobalto)\b");
-            bool prefersEn = !explicitlyEs && Regex.IsMatch(lower, @"\b(hello|hi|hey|good\s+(?:morning|afternoon|evening)|i\s+am|i'm|the\s+hotel|this\s+hotel|newspaper|article|found|date|published|scan|scanned|later|no thanks|leave|exit|door|sealed|internet|link|what\s+is|what's|who\s+are\s+you|suggest)\b");
-            bool replyEs = explicitlyEs ? true : (prefersEn ? false : isEs);
+            bool replyEs = DetectSpanishMessage(playerMsg, isEs);
 
             if (pendingMemoryFragment == ProgressionIds.MemoryFragmentReportedMissingLeg)
             {
-                return replyEs
-                    ? "Ahora que tengo algunas referencias más concretas del Hotel, quise revisar unos registros que conservo.\n\nEncontré una mención bastante imprecisa a un accidente que podría estar relacionado con ese lugar. Según ese relato, una persona habría perdido una pierna, pero no hay nada que permita confirmarlo ni saber exactamente dónde o cómo ocurrió; circula casi como una leyenda urbana, aunque quizá sea un dato que valga la pena tener presente."
-                    : "Now that I have a bit more context about the Hotel, I looked through some records I keep.\n\nI found a rather vague mention of an accident that might relate to that place. According to that account, someone may have lost a leg, though there is no reliable source confirming whether it actually happened or how it occurred; it reads almost like an urban legend, but it might be worth keeping in mind.";
+                return GetLocalizedMissingLegDisclosure(replyEs);
             }
 
+            string lower = playerMsg.ToLowerInvariant();
             bool notScannedYet = Regex.IsMatch(lower, @"\b(not\s+scan(?:ned)?|haven'?t\s+scan(?:ned)?|no\s+(?:lo\s+|la\s+)?(?:he\s+)?escan|sin\s+escan|a[uú]n\s+no)\b");
             bool mentionsQr = Regex.IsMatch(lower, @"\b(qr|bidimensional)\b");
             bool mentionsArticle = !notScannedYet && Regex.IsMatch(lower, @"\b(escan|scanned|opened|abrio|abrió|nota|art[ií]culo|article|report|reportaje)\b");

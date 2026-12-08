@@ -822,7 +822,8 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsTrue(chat.OpenChat(true, svc));
             capturedRequests.Clear();
             chat.SubmitPlayerMessage("Hola.", isEs: true, progression: svc, sendToBackend: false);
-            Assert.AreEqual(0, capturedRequests.Count, "Should not activate before QR/article topic.");
+            Assert.AreEqual(1, capturedRequests.Count, "07.45: Semantic evaluation runs from first player message without lexical trigger.");
+            Assert.AreEqual("not_indicated", chat.AccumulatedShadowStatus);
 
             // Turn 5: QR + abandoned hotel only -> not_indicated
             chat.SubmitPlayerMessage("Si, hay un periodico viejo con un codigo QR que me lleva a un sitio web de una noticia sobre un hotel abandonado.", isEs: true, progression: svc, sendToBackend: false);
@@ -1080,17 +1081,15 @@ namespace MyVirtualCommunity.Editor.Tests
             };
 
             Assert.IsTrue(chat.OpenChat(true, svc));
-            // Turn 1 delayed (QR only), Turn 2 arrives first (Cobalto 60) -> positive state recorded for turn-2
+            // Turn 1 held in flight (QR only), Turn 2 queued behind Turn 1 -> completing Turn 1 automatically drains Turn 2 (Cobalto 60)
             chat.SubmitPlayerMessage("El periódico tiene un código QR.", isEs: true, progression: svc, sendToBackend: false);
             chat.SubmitPlayerMessage("Habla de un hotel con Cobalto 60.", isEs: true, progression: svc, sendToBackend: false);
-            Assert.AreEqual("source_access_indicated", chat.AccumulatedShadowStatus);
-            string turn2Id = chat.LastValidatedShadowResponse.turnId;
+            Assert.AreEqual("not_indicated", chat.AccumulatedShadowStatus);
 
-            // Delayed Turn 1 completes out of order -> ignored cleanly, state/LastValidatedShadowResponse preserved
             delayedTurn1Callback?.Invoke();
             Assert.AreEqual("source_access_indicated", chat.AccumulatedShadowStatus);
             Assert.IsTrue(chat.AccumulatedShadowConcepts.Contains("hotel_cobalt60_rumor"));
-            Assert.AreEqual(turn2Id, chat.LastValidatedShadowResponse.turnId);
+            Assert.IsTrue(chat.LastValidatedShadowResponse.turnId.StartsWith("turn-2-", StringComparison.Ordinal));
 
             chat.TranscriptLogger.FlushPendingForTesting();
             string logText = File.ReadAllText(chat.TranscriptLogger.ActiveFilePath);
@@ -1192,11 +1191,13 @@ namespace MyVirtualCommunity.Editor.Tests
             var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
 
             Action delayedTurn1Positive = null;
+            Action<string> delayedTurn1Error = null;
             int mode = 0; // 0 = hold turn 1, 1 = fail turn 2, 2 = invalid turn 3, 3 = valid turn 4
             chat.ShadowEvaluatorOverride = (req, onSuccess, onError) =>
             {
                 if (mode == 0)
                 {
+                    delayedTurn1Error = onError;
                     delayedTurn1Positive = () =>
                     {
                         onSuccess(new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto
@@ -1278,14 +1279,17 @@ namespace MyVirtualCommunity.Editor.Tests
             };
 
             Assert.IsTrue(chat.OpenChat(true, svc));
-            // Turn 1 held, Turn 2 fails with evaluator_unavailable -> watermark advances to 2
+            // Turn 1 fails ("503 unavailable") after capturing a delayed positive closure for turn-1 to simulate stale out-of-order arrival
             mode = 0;
             chat.SubmitPlayerMessage("El artículo menciona Cobalto 60.", isEs: true, progression: svc, sendToBackend: false);
+            // Complete Turn 2 via queue by finishing Turn 1 with a failure first:
+            // Turn 1's onError fires (queued Turn 2 will also fail with mode = 1, advancing watermark to 2)
             mode = 1;
             chat.SubmitPlayerMessage("Segundo mensaje.", isEs: true, progression: svc, sendToBackend: false);
+            delayedTurn1Error?.Invoke("503 unavailable");
             Assert.AreEqual("evaluator_unavailable", chat.LastShadowFailureCategory);
 
-            // Delayed Turn 1 arrives -> ignored because watermark >= 2
+            // Delayed Turn 1 positive callback arrives out-of-order after watermark >= 2 -> ignored cleanly
             delayedTurn1Positive?.Invoke();
             Assert.AreEqual("not_indicated", chat.AccumulatedShadowStatus);
             Assert.IsNull(chat.LastValidatedShadowResponse);
@@ -1304,6 +1308,124 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsTrue(chat.AccumulatedShadowConcepts.Contains("hotel_cobalt60_rumor"));
 
             if (File.Exists(tempSavePath)) File.Delete(tempSavePath);
+        }
+
+        [Test]
+        public void EndToEnd_0745_NoLexicalTrigger_Queue_GuaranteedMemoryDisclosure_Language_And_Diagnostics_Tests()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), $"remanencia_0745_logs_{Guid.NewGuid():N}");
+            string savePath = Path.Combine(Path.GetTempPath(), $"remanencia_0745_save_{Guid.NewGuid():N}.json");
+            var svc = new PlayerProgressionService(new LocalProgressionStorage(savePath));
+            var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
+            chat.TranscriptLogger = new CamilaConversationTranscriptLogger(tempDir);
+            chat.EnableLocalConversationLogging = true;
+
+            // 1. First-turn semantic dispatch without lexical triggers + single-in-flight coalescing queue
+            Action<MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto> finishTurn1 = null;
+            MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceRequestDto turn1Req = null;
+            int shadowDispatches = 0;
+            chat.ShadowEvaluatorOverride = (req, onSuccess, _onError) =>
+            {
+                shadowDispatches++;
+                if (shadowDispatches == 1)
+                {
+                    turn1Req = req;
+                    finishTurn1 = onSuccess;
+                    return;
+                }
+                if (shadowDispatches == 2)
+                {
+                    // Coalesced Turn 2 arrives with natural paraphrase without old trigger words -> live unlocks progression
+                    onSuccess(new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto
+                    {
+                        contractVersion = "1.0",
+                        conversationId = req.conversationId,
+                        turnId = req.turnId,
+                        sourceId = req.sourceId,
+                        status = "source_access_indicated",
+                        evaluatorMode = "live",
+                        newlySupportedConcepts = new[] { "sold_2024_to_resume_project" },
+                        accumulatedSupportedConcepts = new[] { "sold_2024_to_resume_project" },
+                        validatedEvidence = new[]
+                        {
+                            new MyVirtualCommunity.Client.Api.RemanenciaSupportedConceptDto
+                            {
+                                conceptId = "sold_2024_to_resume_project",
+                                evidence = new[]
+                                {
+                                    new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceExcerptDto
+                                    {
+                                        messageIndex = req.playerMessages.Length - 1,
+                                        quote = "changed hands in 2024",
+                                    },
+                                },
+                            },
+                        },
+                    });
+                    return;
+                }
+            };
+
+            Assert.IsTrue(chat.OpenChat(false, svc));
+            // UI default is EN (isEs=false), player sends Spanish greeting -> language consistency detects "es"
+            chat.SubmitPlayerMessage("Hola, buen día.", isEs: false, progression: svc, sendToBackend: false);
+            Assert.AreEqual(1, shadowDispatches, "First greeting dispatches immediately without lexical trigger.");
+
+            // While Turn 1 is in flight, Turn 2 arrives with natural paraphrase omitting old trigger words -> queued, not dispatched yet
+            chat.SubmitPlayerMessage("The property changed hands in 2024 with the intention of resuming the construction project.", isEs: false, progression: svc, sendToBackend: false);
+            Assert.AreEqual(1, shadowDispatches, "Only one request may be in flight per conversation.");
+
+            // Completing Turn 1 as not_indicated triggers dequeuing Turn 2 cleanly -> live progression succeeds
+            finishTurn1?.Invoke(new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto
+            {
+                contractVersion = "1.0",
+                conversationId = turn1Req.conversationId,
+                turnId = turn1Req.turnId,
+                sourceId = turn1Req.sourceId,
+                status = "not_indicated",
+                evaluatorMode = "live",
+                newlySupportedConcepts = Array.Empty<string>(),
+                accumulatedSupportedConcepts = Array.Empty<string>(),
+                validatedEvidence = Array.Empty<MyVirtualCommunity.Client.Api.RemanenciaSupportedConceptDto>(),
+            });
+            // Wait: if turnId didn't match, validation failed with evaluation_rejected and STILL drained queue to Turn 2!
+            Assert.AreEqual(2, shadowDispatches, "Queued Turn 2 dispatched after Turn 1 finished.");
+            Assert.IsTrue(svc.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+            Assert.IsTrue(svc.HasPendingRemanenciaLaptopLegMemory());
+
+            // 2. Clue is now discovered -> Turn 3 does NOT dispatch further semantic evaluations
+            chat.SubmitPlayerMessage("Y también mencionan otra cosa.", isEs: false, progression: svc, sendToBackend: false);
+            Assert.AreEqual(2, shadowDispatches, "Semantic evaluation retired once QR clue is discovered.");
+
+            // 3. Guaranteed local memory disclosure in Spanish even though UI was EN (isEs = false)
+            Assert.IsTrue(svc.HasDisclosedRemanenciaLaptopLegMemory());
+            string disclosedMsg = chat.SessionMessages[chat.SessionMessages.Count - 1].Text;
+            Assert.IsTrue(disclosedMsg.Contains("registros que conservo") && disclosedMsg.Contains("perdido una pierna"));
+
+            // 4. Failure classification checks
+            Assert.AreEqual("http_502", RemanenciaLaptopChatController.ClassifyShadowFailureCategory("HTTP 502 (502) from /api/..."));
+            Assert.AreEqual("http_503", RemanenciaLaptopChatController.ClassifyShadowFailureCategory("HTTP 503 (503)"));
+            Assert.AreEqual("timeout", RemanenciaLaptopChatController.ClassifyShadowFailureCategory("Request timeout"));
+            Assert.AreEqual("connection_error", RemanenciaLaptopChatController.ClassifyShadowFailureCategory("Connection failed to http://localhost"));
+
+            // 5. Observable JSONL diagnostics (dispatched, rejected/completed, progressionOutcome, language consistency, no raw quotes)
+            chat.TranscriptLogger.FlushPendingForTesting();
+            string logText = File.ReadAllText(chat.TranscriptLogger.ActiveFilePath);
+            Assert.IsTrue(logText.Contains("\"eventType\":\"evaluation_dispatched\""));
+            Assert.IsTrue(logText.Contains("\"eventType\":\"evaluation_completed\""));
+            Assert.IsTrue(logText.Contains("\"progressionOutcome\":\"completed\""));
+            Assert.IsTrue(logText.Contains("\"language\":\"es\""));
+            var shadowLines = File.ReadAllLines(chat.TranscriptLogger.ActiveFilePath)
+                .Where(l => l.Contains("\"speaker\":\"source_evidence_shadow\""))
+                .ToList();
+            Assert.IsTrue(shadowLines.Count >= 2);
+            foreach (var shadowLine in shadowLines)
+            {
+                Assert.IsFalse(shadowLine.Contains("changed hands in 2024"), "Shadow diagnostic records must never include evidence quotes.");
+            }
+
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+            if (File.Exists(savePath)) File.Delete(savePath);
         }
 
         [Test]
@@ -1453,6 +1575,42 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsFalse(svcD.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
             Assert.IsFalse(svcD.HasUnlockedRemanenciaLaptopLegMemory());
             if (File.Exists(saveD)) File.Delete(saveD);
+        }
+
+        [Test]
+        public void Step2_Refinements_SkipDiagnostic_SufficientContext_And_SubtleExplorationNudge_Tests()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), $"remanencia_step2_logs_{Guid.NewGuid():N}");
+            string savePath = Path.Combine(Path.GetTempPath(), $"remanencia_step2_save_{Guid.NewGuid():N}.json");
+            var svc = new PlayerProgressionService(new LocalProgressionStorage(savePath));
+            Assert.IsTrue(svc.TryCompleteRemanenciaNewspaperEvidenceFromSemanticSourceAccess(autoSave: true));
+
+            var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
+            chat.TranscriptLogger = new CamilaConversationTranscriptLogger(tempDir);
+            chat.EnableLocalConversationLogging = true;
+
+            int shadowDispatches = 0;
+            chat.ShadowEvaluatorOverride = (_req, _onSuccess, _onError) => { shadowDispatches++; };
+
+            Assert.IsTrue(chat.OpenChat(true, svc));
+            chat.SubmitPlayerMessage("Hola, volví a revisar el hotel.", isEs: true, progression: svc, sendToBackend: false);
+            Assert.AreEqual(0, shadowDispatches, "Already-completed QR clue must not dispatch semantic evaluation.");
+
+            chat.TranscriptLogger.FlushPendingForTesting();
+            string logText = File.ReadAllText(chat.TranscriptLogger.ActiveFilePath);
+            Assert.IsTrue(logText.Contains("\"eventType\":\"evaluation_skipped_already_completed\""));
+            Assert.IsTrue(logText.Contains("\"progressionOutcome\":\"already_completed\""));
+            Assert.IsTrue(logText.Contains("\"status\":\"skipped\""));
+
+            string esDisclosure = RemanenciaLaptopChatController.GetLocalizedMissingLegDisclosure(true);
+            string enDisclosure = RemanenciaLaptopChatController.GetLocalizedMissingLegDisclosure(false);
+            Assert.IsTrue(esDisclosure.Contains("sigues recorriendo el edificio") && esDisclosure.Contains("perdido una pierna"));
+            Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(esDisclosure, @"\bpista\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+            Assert.IsTrue(enDisclosure.Contains("keep looking around the building") && enDisclosure.Contains("lost a leg"));
+            Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(enDisclosure, @"\bclue\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase));
+
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+            if (File.Exists(savePath)) File.Delete(savePath);
         }
     }
 }

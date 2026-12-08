@@ -40,6 +40,25 @@ export function getCamilaInWorldReference(
   return CAMILA_REFERENCE_REGISTRY.get(referenceId);
 }
 
+const LOCALIZED_DISCLOSURES: Readonly<
+  Record<string, { readonly es: string; readonly en: string }>
+> = {
+  reported_missing_leg_rumor: {
+    es: 'Ahora que tengo algunas referencias más concretas del Hotel, quise revisar unos registros que conservo. Encontré una mención bastante imprecisa a un accidente que podría estar relacionado con ese lugar: según ese relato, una persona habría perdido una pierna. No hay nada que permita confirmarlo ni saber exactamente dónde, cuándo o cómo ocurrió; circula casi como una leyenda urbana, aunque si sigues recorriendo el edificio quizá valga la pena fijarte bien en lo que haya quedado por ahí.',
+    en: 'Now that I have a bit more context about the Hotel, I looked through some records I keep. I found a rather vague mention of an accident that might relate to that place: according to that account, someone may have lost a leg. There is nothing to confirm it reliably or clarify where, when, or how it happened; it reads almost like an urban legend, though if you keep looking around the building it might be worth paying close attention to whatever was left behind.',
+  },
+};
+
+export function getCamilaLocalizedReferenceDisclosure(
+  referenceId: string | undefined,
+  language: 'es' | 'en'
+): string | undefined {
+  if (!referenceId) return undefined;
+  const entry = LOCALIZED_DISCLOSURES[referenceId];
+  if (!entry) return undefined;
+  return language === 'es' ? entry.es : entry.en;
+}
+
 export function buildCamilaPrivateReferenceInstruction(
   record: CamilaInWorldReferenceRecord
 ): string {

@@ -15,6 +15,7 @@ import { containsMarkupLikeContent } from './remanencia-hotel-entity.js';
 import {
   buildCamilaPrivateReferenceInstruction,
   getCamilaInWorldReference,
+  getCamilaLocalizedReferenceDisclosure,
 } from './remanencia-laptop-reference-registry.js';
 
 export const REMANENCIA_LAPTOP_CONTRACT_VERSION = '1.0' as const;
@@ -66,6 +67,7 @@ export interface RemanenciaLaptopConversationResponse {
   readonly conversationId: string;
   readonly turnId: string;
   readonly reply: RemanenciaLaptopReply;
+  readonly memoryFragmentDisclosed?: boolean;
 }
 
 export interface RemanenciaLaptopConversationTurn {
@@ -570,23 +572,55 @@ export function detectRemanenciaLaptopOutOfCharacterViolation(
 }
 
 /**
- * Builds properly separated developer, history, and user messages for Camila (07.42D).
+ * Conservatively determines whether a player message is written in Spanish or English,
+ * falling back to `fallbackLanguage` when the text is short or ambiguous.
+ */
+export function resolveRemanenciaLaptopMessageLanguage(
+  message: string,
+  fallbackLanguage: RemanenciaLaptopLanguage
+): RemanenciaLaptopLanguage {
+  const lower = (message ?? '').toLowerCase();
+  const explicitlySpanish =
+    /[áéíóúñ¿¡]|\b(hola|estoy|tengo|puedo|pero|para|como|donde|porque|algo|aqui|cerca|buenas|buenos|dias|tardes|noches|periodico|nota|articulo|codigo|fecha|escan|gracias|no\s+se|salir|salida|puerta|sellada|internet|enlace|llamas|nombre|cobalto|un\s+hotel|del\s+hotel|el\s+hotel|habla|menciona|encontre|viejo|leyenda|rumor|dice|dicen|creo|parecer|sobre|esta|este|unos|unas|que|con|del|una|hay|pierna)\b/.test(
+      lower
+    );
+  if (explicitlySpanish) {
+    return 'es';
+  }
+  const prefersEnglish =
+    /\b(hello|hi|hey|good\s+(?:morning|afternoon|evening)|i\s+am|i'm|the\s+hotel|this\s+hotel|newspaper|article|found|date|published|scan|scanned|later|sorry|leave|exit|door|sealed|internet|link|what\s+is|what's|who\s+are\s+you|suggest|about|property|changed\s+hands)\b/.test(
+      lower
+    );
+  if (prefersEnglish) {
+    return 'en';
+  }
+  return fallbackLanguage;
+}
+
+/**
+ * Builds properly separated developer, history, and user messages for Camila (07.42D / 07.45).
  * Private instructions stay strictly inside the leading developer message; the final user
  * message contains solely the player's actual words.
+ * Pending in-world memory disclosures are composed deterministically after generation (07.45)
+ * so the model does not generate duplicate or contradictory versions.
  */
 export function buildRemanenciaLaptopPromptMessages(
   input: RemanenciaLaptopModelPromptInput
 ): Array<{ role: 'developer' | 'user' | 'assistant'; content: string }> {
-  const defaultLanguage = input.language === 'es' ? 'Spanish' : 'English';
+  const defaultLanguage =
+    resolveRemanenciaLaptopMessageLanguage(input.message, input.language) === 'es'
+      ? 'Spanish'
+      : 'English';
 
   const developerSections: string[] = [
     CAMILA_DEVELOPER_PROMPT,
     `CONFIGURED FALLBACK LANGUAGE: ${defaultLanguage}`,
   ];
 
-  const privateReference = getCamilaInWorldReference(input.memoryFragment);
-  if (privateReference) {
-    developerSections.push(buildCamilaPrivateReferenceInstruction(privateReference));
+  if (input.verificationState === 'information_sufficient') {
+    developerSections.push(
+      'CONTEXT NOTE (PRIVATE): You already have enough context about the Hotel from what the person has shared. Do NOT keep asking follow-up questions about the newspaper article, its publication date, or further article details unless the person brings them up directly. Keep your response grounded, brief, and open to whatever they want to discuss or explore next.'
+    );
   }
 
   if (input.correctiveReminder) {
@@ -622,22 +656,15 @@ export function generateDeterministicLaptopFallbackReply(
   input: RemanenciaLaptopModelPromptInput
 ): string {
   const lower = input.message.toLowerCase();
-  const explicitlySpanish =
-    /[áéíóúñ¿¡]|\b(hola|estoy|tengo|puedo|pero|para|como|donde|porque|algo|aqui|cerca|est[aá]|periodico|periódico|nota|articulo|artículo|codigo|código|fecha|escan|gracias|no\s+se|salir|salida|puerta|sellada|internet|enlace|llamas|nombre|cobalto)\b/.test(
-      lower
-    );
-  const prefersEnglish =
-    !explicitlySpanish &&
-    /\b(hello|hi|hey|good\s+(?:morning|afternoon|evening)|i\s+am|i'm|the\s+hotel|this\s+hotel|newspaper|article|found|date|published|scan|scanned|sorry|later|leave|exit|door|sealed|internet|link|what\s+is|what's|who\s+are\s+you|suggest)\b/.test(
-      lower
-    );
+  const resolvedLanguage = resolveRemanenciaLaptopMessageLanguage(input.message, input.language);
+  const isEs = resolvedLanguage === 'es';
 
-  const isEs = prefersEnglish ? false : (explicitlySpanish || input.language === 'es');
-
-  if (input.memoryFragment === 'reported_missing_leg_rumor') {
-    return isEs
-      ? 'Ahora que tengo algunas referencias más concretas del Hotel, quise revisar unos registros que conservo. Encontré una mención bastante imprecisa a un accidente que podría estar relacionado con ese lugar: según ese relato, una persona habría perdido una pierna. No hay nada que permita confirmarlo ni saber exactamente dónde o cómo ocurrió; circula casi como una leyenda urbana, pero quizá sea un dato que valga la pena tener presente.'
-      : "Now that I have a bit more context about the Hotel, I looked through some records I keep and found a rather vague mention of an accident that might relate to that place. According to that account, someone may have lost a leg, though there is no reliable source confirming whether it actually happened or how it occurred; it reads almost like an urban legend, but it might be worth keeping in mind.";
+  const localizedDisclosure = getCamilaLocalizedReferenceDisclosure(
+    input.memoryFragment,
+    resolvedLanguage
+  );
+  if (localizedDisclosure) {
+    return localizedDisclosure;
   }
 
   const asksName = /\b(c[oó]mo\s+te\s+llamas|cu[aá]l\s+es\s+tu\s+nombre|qui[eé]n\s+eres|what\s+is\s+your\s+name|what's\s+your\s+name|who\s+are\s+you)\b/.test(

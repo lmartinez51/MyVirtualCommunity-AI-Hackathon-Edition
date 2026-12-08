@@ -14,7 +14,8 @@
     "verify:live-assistant": "tsx scripts/verify-live-assistant.ts",
     "test:launcher": "powershell -ExecutionPolicy Bypass -File scripts/test-launcher-compatibility.ps1",
     "verify:npcs": "tsx scripts/verify-npc-dialogue.ts",
-    "verify:recovery": "tsx scripts/verify-persistence-recovery.ts"
+    "verify:recovery": "tsx scripts/verify-persistence-recovery.ts",
+    "verify:source-evidence:live": "node --env-file=.env --import tsx scripts/verify-source-evidence-live.ts"
   },
   "devDependencies": {
     "@types/node": "^20.17.24",

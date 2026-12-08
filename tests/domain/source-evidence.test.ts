@@ -100,6 +100,7 @@ describe('Source Evidence Domain & Single-Detail OR Sufficiency Tests (07.43B / 
       ['La noticia ubica el hotel en la zona PRONAF.'],
       ['According to the report, the hotel was abandoned during the 1990s.'],
       ['Dicen que se vendió en 2024 para retomar un proyecto inconcluso.'],
+      ['The property changed hands in 2024 with the intention of resuming the construction project.'],
     ]) {
       const raw = await mock.evaluateSourceEvidence({
         conversationId: 'para-1',

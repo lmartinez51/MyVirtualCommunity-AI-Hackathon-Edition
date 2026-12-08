@@ -407,6 +407,7 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
           metaModelConfigured: config.meta.isConfigured,
           model: config.meta.model,
           metaProvider,
+          sourceEvidenceEvaluatorMode: evaluateSourceEvidenceUseCase.getEvaluatorMode(),
           worldCore: {
             mode: worldCoreMode,
             reachability,
@@ -1774,6 +1775,7 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
           return;
         }
 
+        const evaluatorMode = evaluateSourceEvidenceUseCase.getEvaluatorMode();
         try {
           const evaluationResponse = await evaluateSourceEvidenceUseCase.execute(rawBody);
           sendJson(res, 200, evaluationResponse);
@@ -1782,14 +1784,14 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
           if (err instanceof InvalidSourceEvidenceRequestError) {
             sendJson(res, 400, {
               success: false,
-              error: { code: 'invalid-source-evidence-request', message: err.message },
+              error: { code: 'invalid-source-evidence-request', message: err.message, evaluatorMode },
             });
             return;
           }
           if (err instanceof UnknownSourceEvidenceSourceError) {
             sendJson(res, 404, {
               success: false,
-              error: { code: 'unknown-source-evidence-source', message: err.message },
+              error: { code: 'unknown-source-evidence-source', message: err.message, evaluatorMode },
             });
             return;
           }
@@ -1799,6 +1801,7 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
               error: {
                 code: 'invalid-source-evidence-model-output',
                 message: 'Source evidence evaluator returned an invalid response payload.',
+                evaluatorMode,
               },
             });
             return;
@@ -1809,6 +1812,7 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
               error: {
                 code: 'source-evidence-provider-unavailable',
                 message: 'Source evidence evaluator service is temporarily unavailable.',
+                evaluatorMode,
               },
             });
             return;
@@ -1818,6 +1822,7 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
             error: {
               code: 'source-evidence-evaluation-error',
               message: 'Source evidence evaluator service encountered an unexpected failure.',
+              evaluatorMode,
             },
           });
           return;

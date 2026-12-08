@@ -127,9 +127,11 @@ describe('TalkToRemanenciaLaptopUseCase Application Tests', () => {
     assert.deepEqual(Object.keys(res).sort(), [
       'contractVersion',
       'conversationId',
+      'memoryFragmentDisclosed',
       'reply',
       'turnId',
     ]);
+    assert.equal(res.memoryFragmentDisclosed, false);
     assert.deepEqual(Object.keys(res.reply), ['text']);
   });
 
@@ -185,7 +187,9 @@ describe('TalkToRemanenciaLaptopUseCase Application Tests', () => {
       verificationState: 'information_sufficient',
       memoryFragment: 'reported_missing_leg_rumor',
     });
-    assert.equal(mockModel.lastRemanenciaLaptopContextReceived?.memoryFragment, 'reported_missing_leg_rumor');
+    // 07.45: model receives no duplicate memoryFragment instruction; disclosure is deterministically composed
+    assert.equal(mockModel.lastRemanenciaLaptopContextReceived?.memoryFragment, undefined);
+    assert.equal(memTurn.memoryFragmentDisclosed, true);
     assert.match(memTurn.reply.text.toLowerCase(), /lost a leg/);
     assert.equal(memTurn.reply.text.toLowerCase().includes('mission'), false);
     assert.equal(memTurn.reply.text.toLowerCase().includes('el riman'), false);
@@ -316,5 +320,48 @@ describe('TalkToRemanenciaLaptopUseCase Application Tests', () => {
     });
     assert.equal(calls, 2);
     assert.match(fallbackRes.reply.text.toLowerCase(), /ordenar la informaci[oó]n/);
+  });
+
+  it('07.45: deterministically composes localized memory disclosure into live replies, history, and language fallback', async () => {
+    // Live model omits the missing leg entirely; use case must append localized ES disclosure
+    // (detecting Spanish input even if UI fallback language was "en") and persist it in history.
+    const mockOmittingModel = new MockMetaModelAdapter({
+      customRemanenciaLaptopResponse: () =>
+        'Entiendo lo que mencionas sobre el artículo y el hotel.',
+    });
+    const uc = new TalkToRemanenciaLaptopUseCase({ metaModel: mockOmittingModel });
+
+    const res = await uc.execute({
+      contractVersion: '1.0',
+      conversationId: 'mem-compose-es-1',
+      turnId: 't1',
+      language: 'en',
+      message: 'Si, habla de un hotel abandonado con Cobalto 60.',
+      verificationState: 'information_sufficient',
+      memoryFragment: 'reported_missing_leg_rumor',
+    });
+
+    assert.equal(res.memoryFragmentDisclosed, true);
+    assert.equal(mockOmittingModel.lastRemanenciaLaptopContextReceived?.language, 'es');
+    assert.equal(mockOmittingModel.lastRemanenciaLaptopContextReceived?.memoryFragment, undefined);
+    assert.match(res.reply.text, /registros que conservo/i);
+    assert.match(res.reply.text, /perdido una pierna/i);
+
+    // Final composed reply (including disclosure) is stored in backend session history
+    const hist = uc.getSessionHistorySnapshot('mem-compose-es-1');
+    assert.equal(hist.length, 2);
+    assert.equal(hist[1]?.text, res.reply.text);
+
+    // When no memoryFragment is supplied, no disclosure is injected and memoryFragmentDisclosed === false
+    const plainRes = await uc.execute({
+      contractVersion: '1.0',
+      conversationId: 'mem-compose-es-1',
+      turnId: 't2',
+      language: 'es',
+      message: 'Gracias Camila.',
+      verificationState: 'information_sufficient',
+    });
+    assert.equal(plainRes.memoryFragmentDisclosed, false);
+    assert.equal(plainRes.reply.text.includes('perdido una pierna'), false);
   });
 });
