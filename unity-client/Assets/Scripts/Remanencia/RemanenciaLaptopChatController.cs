@@ -707,7 +707,9 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (!string.Equals(response.turnId, expectedTurnId, StringComparison.Ordinal)) return false;
             if (!string.Equals(response.sourceId, expectedSourceId, StringComparison.Ordinal)) return false;
             if (string.IsNullOrEmpty(response.status) || !AllowedShadowStatuses.Contains(response.status)) return false;
-            if (!string.IsNullOrEmpty(response.evaluatorMode) && !AllowedEvaluatorModes.Contains(response.evaluatorMode))
+            if (string.IsNullOrEmpty(response.evaluatorMode) || !AllowedEvaluatorModes.Contains(response.evaluatorMode))
+                return false;
+            if (response.newlySupportedConcepts == null || response.accumulatedSupportedConcepts == null)
                 return false;
 
             var priorSet = new HashSet<string>(StringComparer.Ordinal);
@@ -755,54 +757,51 @@ namespace MyVirtualCommunity.Client.Remanencia
                 }
             }
 
-            // 2. Every newlySupportedConcepts ID must be valid, unique, and backed by validatedEvidence
+            // 2. Every newlySupportedConcepts ID must be valid, unique, backed by validatedEvidence,
+            // and must not re-classify a concept already accepted in priorSet.
             var newlySet = new HashSet<string>(StringComparer.Ordinal);
-            if (response.newlySupportedConcepts != null)
+            for (int i = 0; i < response.newlySupportedConcepts.Length; i++)
             {
-                for (int i = 0; i < response.newlySupportedConcepts.Length; i++)
+                string cid = response.newlySupportedConcepts[i];
+                if (string.IsNullOrEmpty(cid) ||
+                    !AllowedShadowConceptsForDefaultSource.Contains(cid) ||
+                    !newlySet.Add(cid) ||
+                    !evidenceSupportedConcepts.Contains(cid) ||
+                    priorSet.Contains(cid))
                 {
-                    string cid = response.newlySupportedConcepts[i];
-                    if (string.IsNullOrEmpty(cid) ||
-                        !AllowedShadowConceptsForDefaultSource.Contains(cid) ||
-                        !newlySet.Add(cid) ||
-                        !evidenceSupportedConcepts.Contains(cid))
-                    {
-                        return false;
-                    }
+                    return false;
                 }
             }
 
             // 3. Every accumulatedSupportedConcepts ID must be valid, unique, and backed by prior state or current evidence
             var accumulatedSet = new HashSet<string>(StringComparer.Ordinal);
-            if (response.accumulatedSupportedConcepts != null)
+            for (int i = 0; i < response.accumulatedSupportedConcepts.Length; i++)
             {
-                for (int i = 0; i < response.accumulatedSupportedConcepts.Length; i++)
+                string cid = response.accumulatedSupportedConcepts[i];
+                if (string.IsNullOrEmpty(cid) ||
+                    !AllowedShadowConceptsForDefaultSource.Contains(cid) ||
+                    !accumulatedSet.Add(cid))
                 {
-                    string cid = response.accumulatedSupportedConcepts[i];
-                    if (string.IsNullOrEmpty(cid) ||
-                        !AllowedShadowConceptsForDefaultSource.Contains(cid) ||
-                        !accumulatedSet.Add(cid))
-                    {
-                        return false;
-                    }
-                    if (!priorSet.Contains(cid) && !evidenceSupportedConcepts.Contains(cid))
-                    {
-                        return false;
-                    }
+                    return false;
+                }
+                if (!priorSet.Contains(cid) && !evidenceSupportedConcepts.Contains(cid))
+                {
+                    return false;
                 }
             }
 
-            // Ensure evidence-backed or prior concepts are not silently contradicted/omitted when accumulated array is supplied
-            if (response.accumulatedSupportedConcepts != null)
+            // Ensure evidence-backed, newly-supported, and prior concepts are all represented in accumulatedSet
+            foreach (string evId in evidenceSupportedConcepts)
             {
-                foreach (string evId in evidenceSupportedConcepts)
-                {
-                    if (!accumulatedSet.Contains(evId)) return false;
-                }
-                foreach (string priorId in priorSet)
-                {
-                    if (!accumulatedSet.Contains(priorId)) return false;
-                }
+                if (!accumulatedSet.Contains(evId)) return false;
+            }
+            foreach (string newId in newlySet)
+            {
+                if (!accumulatedSet.Contains(newId)) return false;
+            }
+            foreach (string priorId in priorSet)
+            {
+                if (!accumulatedSet.Contains(priorId)) return false;
             }
 
             // 4. Status consistency rules
@@ -818,15 +817,14 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (!hasPriorPositiveState)
             {
                 // Rule A: Initial positive transition MUST include validated evidence for at least one qualifying concept
-                if (evidenceSupportedConcepts.Count == 0) return false;
-                if (response.accumulatedSupportedConcepts != null && accumulatedSet.Count == 0) return false;
+                if (evidenceSupportedConcepts.Count == 0 || accumulatedSet.Count == 0) return false;
             }
             else
             {
                 // Subsequent positive response may omit old evidence when rolling window moved past it,
                 // provided prior positive state already holds valid accepted concepts.
                 if (priorSet.Count == 0 && evidenceSupportedConcepts.Count == 0) return false;
-                if (response.accumulatedSupportedConcepts != null && accumulatedSet.Count == 0) return false;
+                if (accumulatedSet.Count == 0) return false;
             }
 
             return true;
@@ -880,6 +878,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                     hasPriorPositive,
                     accumulatedShadowConcepts))
                 {
+                    highestCompletedShadowTurnNumber = Math.Max(highestCompletedShadowTurnNumber, capturedTurnNumber);
                     LastShadowFailureCategory = "invalid_shadow_response";
                     transcriptLogger.LogSourceEvidenceShadowFailure(
                         enableLocalConversationLogging,
@@ -894,7 +893,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                     return;
                 }
 
-                highestCompletedShadowTurnNumber = capturedTurnNumber;
+                highestCompletedShadowTurnNumber = Math.Max(highestCompletedShadowTurnNumber, capturedTurnNumber);
 
                 if (response.accumulatedSupportedConcepts != null)
                 {
@@ -949,6 +948,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 {
                     return;
                 }
+                highestCompletedShadowTurnNumber = Math.Max(highestCompletedShadowTurnNumber, capturedTurnNumber);
                 LastShadowFailureCategory = "evaluator_unavailable";
                 transcriptLogger.LogSourceEvidenceShadowFailure(
                     enableLocalConversationLogging,
