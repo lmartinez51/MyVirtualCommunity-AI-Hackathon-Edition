@@ -44,6 +44,8 @@ describe('EvaluateSourceEvidenceUseCase Application Tests (07.43B / 07.43C Shado
       playerMessages: [turn5Msg, turn6Msg],
     });
     assert.equal(r6.status, 'source_access_indicated');
+    assert.equal(r6.evaluatorMode, 'mock');
+    assert.equal(evaluator.evaluatorMode, 'mock');
     assert.equal(r6.accumulatedSupportedConcepts.includes('hotel_cobalt60_rumor'), true);
 
     // Turn 8 -> remains source_access_indicated with optional additional detail

@@ -53,8 +53,14 @@ namespace MyVirtualCommunity.Client.Remanencia
         private static readonly HashSet<string> AllowedShadowStatuses = new HashSet<string>(StringComparer.Ordinal)
         {
             "not_indicated",
-            "source_access_indicated",
-            "failed"
+            "source_access_indicated"
+        };
+
+        private static readonly HashSet<string> AllowedEvaluatorModes = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "live",
+            "mock",
+            "custom"
         };
 
         private static readonly HashSet<string> AllowedShadowConceptsForDefaultSource = new HashSet<string>(StringComparer.Ordinal)
@@ -87,6 +93,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private bool shadowSourceEvaluationActivated;
         private readonly List<string> accumulatedShadowConcepts = new List<string>();
         private string accumulatedShadowStatus = "not_indicated";
+        private int highestCompletedShadowTurnNumber;
         private string statusBanner = string.Empty;
         private bool isOfflineFallbackActive;
         private bool isChatOpen;
@@ -262,6 +269,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             shadowSourceEvaluationActivated = false;
             accumulatedShadowConcepts.Clear();
             accumulatedShadowStatus = "not_indicated";
+            highestCompletedShadowTurnNumber = 0;
             LastValidatedShadowResponse = null;
             LastShadowFailureCategory = string.Empty;
             scrollPosition = Vector2.zero;
@@ -689,7 +697,9 @@ namespace MyVirtualCommunity.Client.Remanencia
             string expectedConversationId,
             string expectedTurnId,
             string expectedSourceId,
-            IReadOnlyList<string> submittedPlayerMessages)
+            IReadOnlyList<string> submittedPlayerMessages,
+            bool hasPriorPositiveState = false,
+            IReadOnlyCollection<string> priorAcceptedConcepts = null)
         {
             if (response == null) return false;
             if (!string.Equals(response.contractVersion, "1.0", StringComparison.Ordinal)) return false;
@@ -697,30 +707,35 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (!string.Equals(response.turnId, expectedTurnId, StringComparison.Ordinal)) return false;
             if (!string.Equals(response.sourceId, expectedSourceId, StringComparison.Ordinal)) return false;
             if (string.IsNullOrEmpty(response.status) || !AllowedShadowStatuses.Contains(response.status)) return false;
+            if (!string.IsNullOrEmpty(response.evaluatorMode) && !AllowedEvaluatorModes.Contains(response.evaluatorMode))
+                return false;
 
-            if (response.accumulatedSupportedConcepts != null)
+            var priorSet = new HashSet<string>(StringComparer.Ordinal);
+            if (priorAcceptedConcepts != null)
             {
-                for (int i = 0; i < response.accumulatedSupportedConcepts.Length; i++)
+                foreach (string priorId in priorAcceptedConcepts)
                 {
-                    if (!AllowedShadowConceptsForDefaultSource.Contains(response.accumulatedSupportedConcepts[i]))
-                        return false;
+                    if (!string.IsNullOrEmpty(priorId))
+                    {
+                        priorSet.Add(priorId);
+                    }
                 }
             }
-            if (response.newlySupportedConcepts != null)
-            {
-                for (int i = 0; i < response.newlySupportedConcepts.Length; i++)
-                {
-                    if (!AllowedShadowConceptsForDefaultSource.Contains(response.newlySupportedConcepts[i]))
-                        return false;
-                }
-            }
+
+            // 1. Validate all validatedEvidence concept entries and verbatim quotes
+            var evidenceSupportedConcepts = new HashSet<string>(StringComparer.Ordinal);
             if (response.validatedEvidence != null)
             {
                 for (int i = 0; i < response.validatedEvidence.Length; i++)
                 {
                     RemanenciaSupportedConceptDto concept = response.validatedEvidence[i];
-                    if (concept == null || !AllowedShadowConceptsForDefaultSource.Contains(concept.conceptId))
+                    if (concept == null ||
+                        string.IsNullOrEmpty(concept.conceptId) ||
+                        !AllowedShadowConceptsForDefaultSource.Contains(concept.conceptId) ||
+                        !evidenceSupportedConcepts.Add(concept.conceptId))
+                    {
                         return false;
+                    }
                     if (concept.evidence == null || concept.evidence.Length == 0)
                         return false;
                     for (int j = 0; j < concept.evidence.Length; j++)
@@ -731,6 +746,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                             submittedPlayerMessages == null ||
                             excerpt.messageIndex >= submittedPlayerMessages.Count ||
                             string.IsNullOrEmpty(excerpt.quote) ||
+                            submittedPlayerMessages[excerpt.messageIndex] == null ||
                             submittedPlayerMessages[excerpt.messageIndex].IndexOf(excerpt.quote, StringComparison.Ordinal) < 0)
                         {
                             return false;
@@ -738,6 +754,81 @@ namespace MyVirtualCommunity.Client.Remanencia
                     }
                 }
             }
+
+            // 2. Every newlySupportedConcepts ID must be valid, unique, and backed by validatedEvidence
+            var newlySet = new HashSet<string>(StringComparer.Ordinal);
+            if (response.newlySupportedConcepts != null)
+            {
+                for (int i = 0; i < response.newlySupportedConcepts.Length; i++)
+                {
+                    string cid = response.newlySupportedConcepts[i];
+                    if (string.IsNullOrEmpty(cid) ||
+                        !AllowedShadowConceptsForDefaultSource.Contains(cid) ||
+                        !newlySet.Add(cid) ||
+                        !evidenceSupportedConcepts.Contains(cid))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            // 3. Every accumulatedSupportedConcepts ID must be valid, unique, and backed by prior state or current evidence
+            var accumulatedSet = new HashSet<string>(StringComparer.Ordinal);
+            if (response.accumulatedSupportedConcepts != null)
+            {
+                for (int i = 0; i < response.accumulatedSupportedConcepts.Length; i++)
+                {
+                    string cid = response.accumulatedSupportedConcepts[i];
+                    if (string.IsNullOrEmpty(cid) ||
+                        !AllowedShadowConceptsForDefaultSource.Contains(cid) ||
+                        !accumulatedSet.Add(cid))
+                    {
+                        return false;
+                    }
+                    if (!priorSet.Contains(cid) && !evidenceSupportedConcepts.Contains(cid))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            // Ensure evidence-backed or prior concepts are not silently contradicted/omitted when accumulated array is supplied
+            if (response.accumulatedSupportedConcepts != null)
+            {
+                foreach (string evId in evidenceSupportedConcepts)
+                {
+                    if (!accumulatedSet.Contains(evId)) return false;
+                }
+                foreach (string priorId in priorSet)
+                {
+                    if (!accumulatedSet.Contains(priorId)) return false;
+                }
+            }
+
+            // 4. Status consistency rules
+            if (string.Equals(response.status, "not_indicated", StringComparison.Ordinal))
+            {
+                if (hasPriorPositiveState || priorSet.Count > 0) return false;
+                if (evidenceSupportedConcepts.Count > 0 || newlySet.Count > 0 || accumulatedSet.Count > 0)
+                    return false;
+                return true;
+            }
+
+            // status == "source_access_indicated"
+            if (!hasPriorPositiveState)
+            {
+                // Rule A: Initial positive transition MUST include validated evidence for at least one qualifying concept
+                if (evidenceSupportedConcepts.Count == 0) return false;
+                if (response.accumulatedSupportedConcepts != null && accumulatedSet.Count == 0) return false;
+            }
+            else
+            {
+                // Subsequent positive response may omit old evidence when rolling window moved past it,
+                // provided prior positive state already holds valid accepted concepts.
+                if (priorSet.Count == 0 && evidenceSupportedConcepts.Count == 0) return false;
+                if (response.accumulatedSupportedConcepts != null && accumulatedSet.Count == 0) return false;
+            }
+
             return true;
         }
 
@@ -773,7 +864,21 @@ namespace MyVirtualCommunity.Client.Remanencia
                     // Ignore stale evaluation response from a reset or prior conversation.
                     return;
                 }
-                if (!ValidateShadowEvidenceResponse(response, expectedConversationId, expectedTurnId, DefaultShadowSourceId, playerMessages))
+                if (capturedTurnNumber < highestCompletedShadowTurnNumber)
+                {
+                    // Ignore out-of-order response from an earlier turn that completed after a newer turn.
+                    return;
+                }
+
+                bool hasPriorPositive = string.Equals(accumulatedShadowStatus, "source_access_indicated", StringComparison.Ordinal);
+                if (!ValidateShadowEvidenceResponse(
+                    response,
+                    expectedConversationId,
+                    expectedTurnId,
+                    DefaultShadowSourceId,
+                    playerMessages,
+                    hasPriorPositive,
+                    accumulatedShadowConcepts))
                 {
                     LastShadowFailureCategory = "invalid_shadow_response";
                     transcriptLogger.LogSourceEvidenceShadowFailure(
@@ -784,9 +889,12 @@ namespace MyVirtualCommunity.Client.Remanencia
                         DefaultShadowSourceId,
                         "invalid_shadow_response",
                         accumulatedShadowStatus,
-                        accumulatedShadowConcepts.ToArray());
+                        accumulatedShadowConcepts.ToArray(),
+                        response?.evaluatorMode);
                     return;
                 }
+
+                highestCompletedShadowTurnNumber = capturedTurnNumber;
 
                 if (response.accumulatedSupportedConcepts != null)
                 {
@@ -827,12 +935,17 @@ namespace MyVirtualCommunity.Client.Remanencia
                     accumulatedShadowStatus,
                     response.newlySupportedConcepts,
                     accumulatedShadowConcepts.ToArray(),
-                    accumulatedShadowStatus);
+                    accumulatedShadowStatus,
+                    response.evaluatorMode);
             };
 
             Action<string> onError = _err =>
             {
                 if (!string.Equals(conversationId, expectedConversationId, StringComparison.Ordinal))
+                {
+                    return;
+                }
+                if (capturedTurnNumber < highestCompletedShadowTurnNumber)
                 {
                     return;
                 }
@@ -845,7 +958,8 @@ namespace MyVirtualCommunity.Client.Remanencia
                     DefaultShadowSourceId,
                     "evaluator_unavailable",
                     accumulatedShadowStatus,
-                    accumulatedShadowConcepts.ToArray());
+                    accumulatedShadowConcepts.ToArray(),
+                    LastValidatedShadowResponse?.evaluatorMode);
             };
 
             if (ShadowEvaluatorOverride != null)

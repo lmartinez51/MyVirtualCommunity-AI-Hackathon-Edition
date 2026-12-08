@@ -19,6 +19,9 @@ export const SOURCE_EVIDENCE_STATUSES = [
 ] as const;
 export type SourceEvidenceStatus = (typeof SOURCE_EVIDENCE_STATUSES)[number];
 
+export const SOURCE_EVIDENCE_EVALUATOR_MODES = ['live', 'mock', 'custom'] as const;
+export type SourceEvidenceEvaluatorMode = (typeof SOURCE_EVIDENCE_EVALUATOR_MODES)[number];
+
 export const SOURCE_TYPES = [
   'article',
   'social_post',
@@ -95,6 +98,7 @@ export interface SourceEvidenceEvaluateResponse {
   readonly turnId: string;
   readonly sourceId: string;
   readonly status: SourceEvidenceStatus;
+  readonly evaluatorMode: SourceEvidenceEvaluatorMode;
   readonly newlySupportedConcepts: readonly string[];
   readonly accumulatedSupportedConcepts: readonly string[];
   readonly validatedEvidence: readonly SupportedConceptEvidence[];

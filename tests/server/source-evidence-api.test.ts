@@ -52,9 +52,10 @@ describe('POST /api/remanencia/source-evidence/evaluate API Integration Tests (0
       assert.equal(res.status, 200);
       const data = (await res.json()) as any;
       assert.equal(data.status, 'source_access_indicated');
+      assert.equal(data.evaluatorMode, 'mock');
       assert.equal(worldCoreCalls, 0);
 
-      // Laptop conversation endpoint remains unaffected
+      // Laptop conversation endpoint remains unaffected and never exposes evaluatorMode
       const camilaRes = await fetch(`${url}/api/remanencia/laptop/conversation`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -70,8 +71,53 @@ describe('POST /api/remanencia/source-evidence/evaluate API Integration Tests (0
       assert.equal(camilaRes.status, 200);
       const camilaData = (await camilaRes.json()) as any;
       assert.equal(typeof camilaData.reply?.text, 'string');
+      assert.equal(Object.prototype.hasOwnProperty.call(camilaData, 'evaluatorMode'), false);
     } finally {
       await serverInstance.stop();
+    }
+
+    // Injected custom evaluator reports evaluatorMode: "custom" (never mislabeled "live")
+    const customServer = createAssistantServer({
+      worldCore: new InMemoryWorldCoreAdapter(),
+      metaModel: new MockMetaModelAdapter(),
+      sourceEvidenceEvaluator: {
+        async evaluateSourceEvidence() {
+          return {
+            rawText: JSON.stringify({
+              supportedConcepts: [
+                {
+                  conceptId: 'hotel_cobalt60_rumor',
+                  evidence: [{ messageIndex: 0, quote: 'cobalto-60' }],
+                },
+              ],
+              contradictedConcepts: [],
+            }),
+          };
+        },
+      },
+    });
+    await customServer.start(0, '127.0.0.1');
+    const customAddr = customServer.server.address() as any;
+    try {
+      const customRes = await fetch(
+        `http://127.0.0.1:${customAddr.port}/api/remanencia/source-evidence/evaluate`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contractVersion: SOURCE_EVIDENCE_CONTRACT_VERSION,
+            conversationId: 'api-shadow-custom-1',
+            turnId: 'turn-1',
+            sourceId: REMANENCIA_SOURCE_TVAZTECA_HOTEL_COBALT_2024,
+            playerMessages: ['El artículo habla del hotel y cobalto-60.'],
+          }),
+        }
+      );
+      assert.equal(customRes.status, 200);
+      const customData = (await customRes.json()) as any;
+      assert.equal(customData.evaluatorMode, 'custom');
+    } finally {
+      await customServer.stop();
     }
   });
 

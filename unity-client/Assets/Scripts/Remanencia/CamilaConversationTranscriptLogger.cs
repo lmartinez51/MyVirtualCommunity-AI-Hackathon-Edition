@@ -33,6 +33,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public string sourceId;
         public string status;
         public string conversationStatus;
+        public string evaluatorMode;
         public string[] newlySupportedConcepts;
         public string[] accumulatedSupportedConcepts;
         public string failureCategory;
@@ -137,7 +138,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             string status,
             string[] newlySupportedConcepts,
             string[] accumulatedSupportedConcepts,
-            string conversationStatus = null)
+            string conversationStatus = null,
+            string evaluatorMode = null)
         {
             if (!enabled) return;
             EnqueueShadowRecord(
@@ -147,6 +149,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 sourceId,
                 status,
                 string.IsNullOrEmpty(conversationStatus) ? status : conversationStatus,
+                string.IsNullOrEmpty(evaluatorMode) ? "unknown" : evaluatorMode,
                 newlySupportedConcepts,
                 accumulatedSupportedConcepts,
                 string.Empty);
@@ -160,7 +163,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             string sourceId,
             string safeFailureCategory,
             string preservedConversationStatus = "not_indicated",
-            string[] preservedAccumulatedConcepts = null)
+            string[] preservedAccumulatedConcepts = null,
+            string evaluatorMode = null)
         {
             if (!enabled) return;
             string failure = string.IsNullOrWhiteSpace(safeFailureCategory)
@@ -173,6 +177,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 sourceId,
                 "failed",
                 string.IsNullOrEmpty(preservedConversationStatus) ? "not_indicated" : preservedConversationStatus,
+                string.IsNullOrEmpty(evaluatorMode) ? "unknown" : evaluatorMode,
                 Array.Empty<string>(),
                 preservedAccumulatedConcepts ?? Array.Empty<string>(),
                 failure);
@@ -190,6 +195,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             string sourceId,
             string status,
             string conversationStatus,
+            string evaluatorMode,
             string[] newlySupportedConcepts,
             string[] accumulatedSupportedConcepts,
             string failureCategory)
@@ -209,6 +215,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                     sourceId = sourceId ?? string.Empty,
                     status = status ?? string.Empty,
                     conversationStatus = conversationStatus ?? string.Empty,
+                    evaluatorMode = evaluatorMode ?? "unknown",
                     newlySupportedConcepts = newlySupportedConcepts ?? Array.Empty<string>(),
                     accumulatedSupportedConcepts = accumulatedSupportedConcepts ?? Array.Empty<string>(),
                     failureCategory = failureCategory ?? string.Empty

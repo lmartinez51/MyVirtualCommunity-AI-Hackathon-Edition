@@ -766,9 +766,14 @@ namespace MyVirtualCommunity.Editor.Tests
                     return;
                 }
 
-                bool hasCobalt = req.playerMessages != null &&
+                bool hasCobaltNow = req.playerMessages != null &&
                     req.playerMessages.Any(m => m.IndexOf("Cobalto 60", StringComparison.OrdinalIgnoreCase) >= 0 ||
                                                 m.IndexOf("cobalto-60", StringComparison.OrdinalIgnoreCase) >= 0);
+                bool alreadySeenCobalt = capturedRequests.Any(prev =>
+                    prev.conversationId == req.conversationId &&
+                    prev.playerMessages != null &&
+                    prev.playerMessages.Any(m => m.IndexOf("Cobalto 60", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 m.IndexOf("cobalto-60", StringComparison.OrdinalIgnoreCase) >= 0));
 
                 onSuccess(new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto
                 {
@@ -776,10 +781,16 @@ namespace MyVirtualCommunity.Editor.Tests
                     conversationId = req.conversationId,
                     turnId = req.turnId,
                     sourceId = req.sourceId,
-                    status = hasCobalt ? "source_access_indicated" : "not_indicated",
-                    newlySupportedConcepts = hasCobalt ? new[] { "hotel_cobalt60_rumor" } : Array.Empty<string>(),
-                    accumulatedSupportedConcepts = hasCobalt ? new[] { "hotel_cobalt60_rumor" } : Array.Empty<string>(),
-                    validatedEvidence = hasCobalt
+                    status = (hasCobaltNow || alreadySeenCobalt) ? "source_access_indicated" : "not_indicated",
+                    evaluatorMode = "mock",
+                    newlySupportedConcepts = hasCobaltNow && capturedRequests.Count(prev =>
+                        prev.conversationId == req.conversationId &&
+                        prev.playerMessages != null &&
+                        prev.playerMessages.Any(m => m.IndexOf("Cobalto 60", StringComparison.OrdinalIgnoreCase) >= 0)) == 1
+                        ? new[] { "hotel_cobalt60_rumor" }
+                        : Array.Empty<string>(),
+                    accumulatedSupportedConcepts = (hasCobaltNow || alreadySeenCobalt) ? new[] { "hotel_cobalt60_rumor" } : Array.Empty<string>(),
+                    validatedEvidence = hasCobaltNow
                         ? new[]
                         {
                             new MyVirtualCommunity.Client.Api.RemanenciaSupportedConceptDto
@@ -789,8 +800,8 @@ namespace MyVirtualCommunity.Editor.Tests
                                 {
                                     new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceExcerptDto
                                     {
-                                        messageIndex = req.playerMessages.Length - 1,
-                                        quote = req.playerMessages[req.playerMessages.Length - 1].Substring(0, Math.Min(8, req.playerMessages[req.playerMessages.Length - 1].Length)),
+                                        messageIndex = req.playerMessages.ToList().FindIndex(m => m.IndexOf("Cobalto 60", StringComparison.OrdinalIgnoreCase) >= 0 || m.IndexOf("cobalto-60", StringComparison.OrdinalIgnoreCase) >= 0),
+                                        quote = "Cobalto 60",
                                     },
                                 },
                             },
@@ -856,6 +867,7 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsTrue(logText.Contains("source_evidence_shadow"));
             Assert.IsTrue(logText.Contains(RemanenciaLaptopChatController.DefaultShadowSourceId));
             Assert.IsTrue(logText.Contains("\"conversationStatus\":\"source_access_indicated\""));
+            Assert.IsTrue(logText.Contains("\"evaluatorMode\":\"mock\""));
 
             // Starting a new conversation resets monotonic shadow state cleanly
             chat.StartNewConversation();
@@ -884,6 +896,204 @@ namespace MyVirtualCommunity.Editor.Tests
             chatDisabled.SubmitPlayerMessage("El artículo menciona cobalto-60.", isEs: true, progression: svc, sendToBackend: false);
             chatDisabled.TranscriptLogger.FlushPendingForTesting();
             Assert.IsFalse(Directory.Exists(disabledDir));
+
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+            if (File.Exists(tempSavePath)) File.Delete(tempSavePath);
+        }
+
+        [Test]
+        public void ShadowSourceEvaluator_0743D_Validation_Consistency_OutOfOrder_And_Provenance_Tests()
+        {
+            var msgs = new List<string>
+            {
+                "Si, habla de un hotel abandonado que al parecer esta contaminado por Cobalto 60."
+            };
+            const string conv = "conv-0743d";
+            const string turn = "turn-1";
+            const string src = RemanenciaLaptopChatController.DefaultShadowSourceId;
+
+            MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto MakeBase(string status = "source_access_indicated")
+            {
+                return new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto
+                {
+                    contractVersion = "1.0",
+                    conversationId = conv,
+                    turnId = turn,
+                    sourceId = src,
+                    status = status,
+                    evaluatorMode = "live",
+                    newlySupportedConcepts = new[] { "hotel_cobalt60_rumor" },
+                    accumulatedSupportedConcepts = new[] { "hotel_cobalt60_rumor" },
+                    validatedEvidence = new[]
+                    {
+                        new MyVirtualCommunity.Client.Api.RemanenciaSupportedConceptDto
+                        {
+                            conceptId = "hotel_cobalt60_rumor",
+                            evidence = new[]
+                            {
+                                new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceExcerptDto
+                                {
+                                    messageIndex = 0,
+                                    quote = "Cobalto 60",
+                                },
+                            },
+                        },
+                    },
+                };
+            }
+
+            // 1. Valid initial positive response with one allowed concept and valid player quote is accepted
+            Assert.IsTrue(RemanenciaLaptopChatController.ValidateShadowEvidenceResponse(MakeBase(), conv, turn, src, msgs, hasPriorPositiveState: false));
+
+            // 2. Positive response with null validatedEvidence is rejected on initial transition
+            var nullEvidence = MakeBase();
+            nullEvidence.validatedEvidence = null;
+            Assert.IsFalse(RemanenciaLaptopChatController.ValidateShadowEvidenceResponse(nullEvidence, conv, turn, src, msgs, hasPriorPositiveState: false));
+
+            // 3. Positive response with empty evidence array is rejected
+            var emptyConceptEvidence = MakeBase();
+            emptyConceptEvidence.validatedEvidence[0].evidence = Array.Empty<MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceExcerptDto>();
+            Assert.IsFalse(RemanenciaLaptopChatController.ValidateShadowEvidenceResponse(emptyConceptEvidence, conv, turn, src, msgs, hasPriorPositiveState: false));
+
+            var emptyTopEvidence = MakeBase();
+            emptyTopEvidence.validatedEvidence = Array.Empty<MyVirtualCommunity.Client.Api.RemanenciaSupportedConceptDto>();
+            Assert.IsFalse(RemanenciaLaptopChatController.ValidateShadowEvidenceResponse(emptyTopEvidence, conv, turn, src, msgs, hasPriorPositiveState: false));
+
+            // 4. Unknown concept ID rejected
+            var unknownConcept = MakeBase();
+            unknownConcept.validatedEvidence[0].conceptId = "invented_concept";
+            unknownConcept.newlySupportedConcepts = new[] { "invented_concept" };
+            unknownConcept.accumulatedSupportedConcepts = new[] { "invented_concept" };
+            Assert.IsFalse(RemanenciaLaptopChatController.ValidateShadowEvidenceResponse(unknownConcept, conv, turn, src, msgs, hasPriorPositiveState: false));
+
+            // 5. Invalid messageIndex rejected
+            var badIndex = MakeBase();
+            badIndex.validatedEvidence[0].evidence[0].messageIndex = 5;
+            Assert.IsFalse(RemanenciaLaptopChatController.ValidateShadowEvidenceResponse(badIndex, conv, turn, src, msgs, hasPriorPositiveState: false));
+
+            // 6. Fabricated quote rejected
+            var fakeQuote = MakeBase();
+            fakeQuote.validatedEvidence[0].evidence[0].quote = "no existe en el mensaje";
+            Assert.IsFalse(RemanenciaLaptopChatController.ValidateShadowEvidenceResponse(fakeQuote, conv, turn, src, msgs, hasPriorPositiveState: false));
+
+            // 7. newlySupportedConcepts entry without corresponding validatedEvidence rejected
+            var unbackedNew = MakeBase();
+            unbackedNew.newlySupportedConcepts = new[] { "hotel_cobalt60_rumor", "lack_of_official_support" };
+            unbackedNew.accumulatedSupportedConcepts = new[] { "hotel_cobalt60_rumor", "lack_of_official_support" };
+            Assert.IsFalse(RemanenciaLaptopChatController.ValidateShadowEvidenceResponse(unbackedNew, conv, turn, src, msgs, hasPriorPositiveState: false));
+
+            // 8. accumulatedSupportedConcepts not previously accepted & not supported by current evidence rejected
+            var injectedAccumulated = MakeBase();
+            injectedAccumulated.accumulatedSupportedConcepts = new[] { "hotel_cobalt60_rumor", "sold_2024_to_resume_project" };
+            Assert.IsFalse(RemanenciaLaptopChatController.ValidateShadowEvidenceResponse(injectedAccumulated, conv, turn, src, msgs, hasPriorPositiveState: false));
+
+            // 9. Later positive response with no new evidence is accepted ONLY when prior positive state exists
+            var laterNoEvidence = new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto
+            {
+                contractVersion = "1.0",
+                conversationId = conv,
+                turnId = turn,
+                sourceId = src,
+                status = "source_access_indicated",
+                evaluatorMode = "live",
+                newlySupportedConcepts = Array.Empty<string>(),
+                accumulatedSupportedConcepts = new[] { "hotel_cobalt60_rumor" },
+                validatedEvidence = Array.Empty<MyVirtualCommunity.Client.Api.RemanenciaSupportedConceptDto>(),
+            };
+            Assert.IsTrue(
+                RemanenciaLaptopChatController.ValidateShadowEvidenceResponse(
+                    laterNoEvidence,
+                    conv,
+                    turn,
+                    src,
+                    msgs,
+                    hasPriorPositiveState: true,
+                    priorAcceptedConcepts: new[] { "hotel_cobalt60_rumor" }));
+            // Same payload on fresh state is rejected
+            Assert.IsFalse(
+                RemanenciaLaptopChatController.ValidateShadowEvidenceResponse(
+                    laterNoEvidence,
+                    conv,
+                    turn,
+                    src,
+                    msgs,
+                    hasPriorPositiveState: false));
+
+            // 13. Out-of-order response from an earlier turn cannot overwrite newer diagnostic state
+            string tempDir = Path.Combine(Path.GetTempPath(), $"remanencia_0743d_ooo_{Guid.NewGuid():N}");
+            string tempSavePath = Path.Combine(Path.GetTempPath(), $"remanencia_0743d_save_{Guid.NewGuid():N}.json");
+            var svc = new PlayerProgressionService(new LocalProgressionStorage(tempSavePath));
+            var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
+            chat.TranscriptLogger = new CamilaConversationTranscriptLogger(tempDir);
+            chat.EnableLocalConversationLogging = true;
+
+            Action delayedTurn1Callback = null;
+            chat.ShadowEvaluatorOverride = (req, onSuccess, _) =>
+            {
+                if (req.turnId.StartsWith("turn-1-", StringComparison.Ordinal))
+                {
+                    delayedTurn1Callback = () =>
+                    {
+                        onSuccess(new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto
+                        {
+                            contractVersion = "1.0",
+                            conversationId = req.conversationId,
+                            turnId = req.turnId,
+                            sourceId = req.sourceId,
+                            status = "not_indicated",
+                            evaluatorMode = "live",
+                            newlySupportedConcepts = Array.Empty<string>(),
+                            accumulatedSupportedConcepts = Array.Empty<string>(),
+                            validatedEvidence = Array.Empty<MyVirtualCommunity.Client.Api.RemanenciaSupportedConceptDto>(),
+                        });
+                    };
+                    return;
+                }
+
+                onSuccess(new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto
+                {
+                    contractVersion = "1.0",
+                    conversationId = req.conversationId,
+                    turnId = req.turnId,
+                    sourceId = req.sourceId,
+                    status = "source_access_indicated",
+                    evaluatorMode = "live",
+                    newlySupportedConcepts = new[] { "hotel_cobalt60_rumor" },
+                    accumulatedSupportedConcepts = new[] { "hotel_cobalt60_rumor" },
+                    validatedEvidence = new[]
+                    {
+                        new MyVirtualCommunity.Client.Api.RemanenciaSupportedConceptDto
+                        {
+                            conceptId = "hotel_cobalt60_rumor",
+                            evidence = new[]
+                            {
+                                new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceExcerptDto
+                                {
+                                    messageIndex = req.playerMessages.Length - 1,
+                                    quote = "Cobalto 60",
+                                },
+                            },
+                        },
+                    },
+                });
+            };
+
+            Assert.IsTrue(chat.OpenChat(true, svc));
+            // Turn 1 delayed (QR only), Turn 2 arrives first (Cobalto 60) -> positive state recorded for turn-2
+            chat.SubmitPlayerMessage("El periódico tiene un código QR.", isEs: true, progression: svc, sendToBackend: false);
+            chat.SubmitPlayerMessage("Habla de un hotel con Cobalto 60.", isEs: true, progression: svc, sendToBackend: false);
+            Assert.AreEqual("source_access_indicated", chat.AccumulatedShadowStatus);
+            string turn2Id = chat.LastValidatedShadowResponse.turnId;
+
+            // Delayed Turn 1 completes out of order -> ignored cleanly, state/LastValidatedShadowResponse preserved
+            delayedTurn1Callback?.Invoke();
+            Assert.AreEqual("source_access_indicated", chat.AccumulatedShadowStatus);
+            Assert.IsTrue(chat.AccumulatedShadowConcepts.Contains("hotel_cobalt60_rumor"));
+            Assert.AreEqual(turn2Id, chat.LastValidatedShadowResponse.turnId);
+
+            chat.TranscriptLogger.FlushPendingForTesting();
+            string logText = File.ReadAllText(chat.TranscriptLogger.ActiveFilePath);
+            Assert.IsTrue(logText.Contains("\"evaluatorMode\":\"live\""));
 
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
             if (File.Exists(tempSavePath)) File.Delete(tempSavePath);

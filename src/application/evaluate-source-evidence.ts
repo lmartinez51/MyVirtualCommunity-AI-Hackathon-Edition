@@ -3,6 +3,7 @@ import {
   SOURCE_EVIDENCE_CONTRACT_VERSION,
   SOURCE_EVIDENCE_LIMITS,
   SourceEvidenceEvaluateResponse,
+  SourceEvidenceEvaluatorMode,
   UnknownSourceEvidenceSourceError,
   computeSourceEvidenceStatus,
   parseAndValidateSourceEvidenceModelOutput,
@@ -65,6 +66,11 @@ export class EvaluateSourceEvidenceUseCase {
     return created;
   }
 
+  public getEvaluatorMode(): SourceEvidenceEvaluatorMode {
+    const mode = this.evaluator?.evaluatorMode;
+    return mode === 'live' || mode === 'mock' ? mode : 'custom';
+  }
+
   public getAccumulatedConcepts(conversationId: string, sourceId: string): readonly string[] {
     const existing = this.accumulatedBySessionSource.get(
       this.getSessionKey(conversationId, sourceId)
@@ -116,6 +122,7 @@ export class EvaluateSourceEvidenceUseCase {
 
     const accumulatedSupportedConcepts = Array.from(accumulatedSet);
     const status = computeSourceEvidenceStatus(source, accumulatedSupportedConcepts);
+    const evaluatorMode = this.getEvaluatorMode();
 
     return {
       contractVersion: SOURCE_EVIDENCE_CONTRACT_VERSION,
@@ -123,6 +130,7 @@ export class EvaluateSourceEvidenceUseCase {
       turnId: request.turnId,
       sourceId: source.sourceId,
       status,
+      evaluatorMode,
       newlySupportedConcepts,
       accumulatedSupportedConcepts,
       validatedEvidence: validated.supportedConcepts,

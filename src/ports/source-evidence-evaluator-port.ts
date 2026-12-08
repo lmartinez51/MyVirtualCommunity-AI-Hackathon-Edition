@@ -1,4 +1,4 @@
-import { SourceDefinition } from '../domain/source-evidence.js';
+import { SourceDefinition, SourceEvidenceEvaluatorMode } from '../domain/source-evidence.js';
 
 export interface SourceEvidenceEvaluationInvocation {
   readonly conversationId: string;
@@ -16,6 +16,7 @@ export interface SourceEvidenceEvaluationRawResult {
  * Kept strictly separate from conversational laptop dialogue generation.
  */
 export interface SourceEvidenceEvaluatorPort {
+  readonly evaluatorMode?: SourceEvidenceEvaluatorMode;
   evaluateSourceEvidence(
     input: SourceEvidenceEvaluationInvocation
   ): Promise<SourceEvidenceEvaluationRawResult>;

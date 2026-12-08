@@ -17,6 +17,7 @@ export interface MockSourceEvidenceEvaluatorOptions {
  * Evaluates bilingual paraphrases across playerMessages while emitting exact verbatim substrings.
  */
 export class MockSourceEvidenceEvaluatorAdapter implements SourceEvidenceEvaluatorPort {
+  public readonly evaluatorMode = 'mock' as const;
   private shouldFail: boolean;
   private customResponse?: (input: SourceEvidenceEvaluationInvocation) => string;
   public lastInvocation: SourceEvidenceEvaluationInvocation | null = null;

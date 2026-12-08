@@ -1559,6 +1559,7 @@ namespace MyVirtualCommunity.Client.Api
         public string turnId;
         public string sourceId;
         public string status;
+        public string evaluatorMode;
         public string[] newlySupportedConcepts;
         public string[] accumulatedSupportedConcepts;
         public RemanenciaSupportedConceptDto[] validatedEvidence;

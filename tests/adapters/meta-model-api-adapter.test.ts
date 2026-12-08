@@ -740,6 +740,7 @@ describe('MetaModelApiAdapter (Unit Tests with Mocked HTTP)', () => {
     });
 
     const source = getRemanenciaSourceById(REMANENCIA_SOURCE_TVAZTECA_HOTEL_COBALT_2024)!;
+    assert.equal(adapter.evaluatorMode, 'live');
     const evalRes = await adapter.evaluateSourceEvidence({
       conversationId: 'eval-conv-1',
       turnId: 't1',
@@ -761,5 +762,7 @@ describe('MetaModelApiAdapter (Unit Tests with Mocked HTTP)', () => {
       verificationState: 'information_insufficient',
     });
     assert.equal(capturedBodies[1].temperature, 1.0);
+    assert.equal(capturedBodies[1].messages[0].content.includes('evaluatorMode'), false);
+    assert.equal(capturedBodies[1].messages[0].content.includes('hotel_cobalt60_rumor'), false);
   });
 });
