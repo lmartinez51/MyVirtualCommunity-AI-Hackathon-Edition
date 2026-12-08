@@ -698,6 +698,23 @@ namespace MyVirtualCommunity.Client.Progression
             return recordedEvidence;
         }
 
+        /// <summary>
+        /// Completes the 07.44 OR progression gate from validated live semantic source-access verification:
+        /// records <see cref="ProgressionIds.ClueRemanenciaHotelNewspaperQr05"/> and unlocks the one-time
+        /// missing-leg reference memory without writing deterministic F1/F3/F_DATE facts, concept IDs, or quotes.
+        /// Idempotent and combines the save mutation once.
+        /// </summary>
+        public bool TryCompleteRemanenciaNewspaperEvidenceFromSemanticSourceAccess(bool autoSave = true)
+        {
+            bool recordedEvidence = RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelNewspaperQr05, autoSave: false);
+            bool unlockedMemory = UnlockRemanenciaLaptopLegMemory(autoSave: false);
+            if ((recordedEvidence || unlockedMemory) && autoSave)
+            {
+                SaveNow();
+            }
+            return recordedEvidence || unlockedMemory;
+        }
+
         public bool HasUnlockedRemanenciaLaptopLegMemory()
         {
             return string.Equals(

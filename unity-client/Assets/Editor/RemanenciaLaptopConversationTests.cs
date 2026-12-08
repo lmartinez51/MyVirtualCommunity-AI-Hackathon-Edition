@@ -1305,5 +1305,154 @@ namespace MyVirtualCommunity.Editor.Tests
 
             if (File.Exists(tempSavePath)) File.Delete(tempSavePath);
         }
+
+        [Test]
+        public void ORGate_0744_Deterministic_Semantic_ModeRestrictions_Provenance_And_MemoryDelivery_Tests()
+        {
+            MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto MakeLiveOrMockResponse(
+                MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceRequestDto req,
+                string mode,
+                string quote = "Cobalto 60",
+                bool includeEvidence = true)
+            {
+                return new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto
+                {
+                    contractVersion = "1.0",
+                    conversationId = req.conversationId,
+                    turnId = req.turnId,
+                    sourceId = req.sourceId,
+                    status = "source_access_indicated",
+                    evaluatorMode = mode,
+                    newlySupportedConcepts = includeEvidence ? new[] { "hotel_cobalt60_rumor" } : Array.Empty<string>(),
+                    accumulatedSupportedConcepts = new[] { "hotel_cobalt60_rumor" },
+                    validatedEvidence = includeEvidence
+                        ? new[]
+                        {
+                            new MyVirtualCommunity.Client.Api.RemanenciaSupportedConceptDto
+                            {
+                                conceptId = "hotel_cobalt60_rumor",
+                                evidence = new[]
+                                {
+                                    new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceExcerptDto
+                                    {
+                                        messageIndex = req.playerMessages.Length - 1,
+                                        quote = quote,
+                                    },
+                                },
+                            },
+                        }
+                        : Array.Empty<MyVirtualCommunity.Client.Api.RemanenciaSupportedConceptDto>(),
+                };
+            }
+
+            // A. Deterministic route completes without any semantic result
+            string saveA = Path.Combine(Path.GetTempPath(), $"remanencia_0744_a_{Guid.NewGuid():N}.json");
+            var svcA = new PlayerProgressionService(new LocalProgressionStorage(saveA));
+            var (_, _, chatA) = CreateLaptopRig(activateImmediately: true);
+            int evalCallsA = 0;
+            chatA.ShadowEvaluatorOverride = (req, onSuccess, _) => { evalCallsA++; };
+            Assert.IsTrue(chatA.OpenChat(true, svcA));
+            chatA.SubmitPlayerMessage(
+                "El artículo del 2024-11-10 dice que el Hotel de las Palomas está en PRONAF y habla de una leyenda de cobalto-60.",
+                isEs: true, progression: svcA, sendToBackend: false);
+            Assert.IsTrue(svcA.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+            Assert.IsTrue(svcA.HasUnlockedRemanenciaLaptopLegMemory());
+            Assert.AreEqual(0, evalCallsA, "Already-completed deterministic path retires further semantic evaluation.");
+            if (File.Exists(saveA)) File.Delete(saveA);
+
+            // B + F. Validated live semantic response unlocks clue & memory WITHOUT deterministic F1/F3/F_DATE facts,
+            // stops further evaluator calls, and delivers one-time memory on the NEXT eligible turn.
+            string saveB = Path.Combine(Path.GetTempPath(), $"remanencia_0744_b_{Guid.NewGuid():N}.json");
+            var svcB = new PlayerProgressionService(new LocalProgressionStorage(saveB));
+            var (_, _, chatB) = CreateLaptopRig(activateImmediately: true);
+            int evalCallsB = 0;
+            chatB.ShadowEvaluatorOverride = (req, onSuccess, _) =>
+            {
+                evalCallsB++;
+                onSuccess(MakeLiveOrMockResponse(req, "live", "Cobalto 60", includeEvidence: true));
+            };
+            Assert.IsTrue(chatB.OpenChat(true, svcB));
+            // Turn 1 triggers live semantic completion AFTER pendingMemory was evaluated -> unlocks clue + memory for NEXT turn
+            chatB.SubmitPlayerMessage("El artículo menciona Cobalto 60 en el hotel.", isEs: true, progression: svcB, sendToBackend: false);
+            Assert.AreEqual(1, evalCallsB);
+            Assert.IsTrue(chatB.HasValidatedLiveShadowPositive);
+            Assert.IsTrue(svcB.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+            Assert.IsTrue(svcB.HasUnlockedRemanenciaLaptopLegMemory());
+            Assert.IsTrue(svcB.HasPendingRemanenciaLaptopLegMemory());
+            Assert.IsFalse(svcB.HasDisclosedRemanenciaLaptopLegMemory());
+            // Zero F1/F3/F_DATE deterministic completion or semantic concept IDs/quotes written by semantic path
+            var factsB = svcB.GetRemanenciaLaptopVerifiedFacts();
+            Assert.IsFalse(factsB.Contains("F1"));
+            Assert.IsFalse(factsB.Contains("F3"));
+            Assert.IsFalse(factsB.Contains("F_DATE"));
+            Assert.IsFalse(factsB.Contains("hotel_cobalt60_rumor"));
+            Assert.IsFalse(factsB.Contains("Cobalto 60"));
+
+            // Pending memory survives StartNewConversation()
+            chatB.StartNewConversation();
+            Assert.IsFalse(chatB.HasValidatedLiveShadowPositive);
+            Assert.IsTrue(chatB.OpenChat(true, svcB));
+            Assert.IsTrue(svcB.HasPendingRemanenciaLaptopLegMemory());
+
+            // Next eligible player message stops unnecessary evaluator calls AND delivers one-time reference via offline fallback
+            chatB.SubmitPlayerMessage("¿Qué opinas de eso?", isEs: true, progression: svcB, sendToBackend: false);
+            Assert.AreEqual(1, evalCallsB, "No additional evaluator calls once QR clue is discovered.");
+            Assert.IsTrue(svcB.HasDisclosedRemanenciaLaptopLegMemory());
+            Assert.IsFalse(svcB.HasPendingRemanenciaLaptopLegMemory());
+            string deliveredReply = chatB.SessionMessages[chatB.SessionMessages.Count - 1].Text;
+            Assert.IsTrue(deliveredReply.Contains("Hotel") && deliveredReply.Contains("registros que conservo") && deliveredReply.Contains("pierna"));
+
+            // Subsequent deterministic completion causes no duplicate unlock/disclosure
+            chatB.SubmitPlayerMessage(
+                "Además dice que está en PRONAF, fecha 2024-11-10, y que no está confirmado.",
+                isEs: true, progression: svcB, sendToBackend: false);
+            string laterReply = chatB.SessionMessages[chatB.SessionMessages.Count - 1].Text;
+            Assert.IsFalse(laterReply.Contains("perdido una pierna"), "Memory must not repeat after disclosure.");
+            if (File.Exists(saveB)) File.Delete(saveB);
+
+            // C + E. Mode restrictions & live provenance vs mock-positive rolling window
+            string saveC = Path.Combine(Path.GetTempPath(), $"remanencia_0744_c_{Guid.NewGuid():N}.json");
+            var svcC = new PlayerProgressionService(new LocalProgressionStorage(saveC));
+            var (_, _, chatC) = CreateLaptopRig(activateImmediately: true);
+            int phase = 0; // 0 = mock positive, 1 = custom positive, 2 = live with empty evidence after mock
+            chatC.ShadowEvaluatorOverride = (req, onSuccess, _) =>
+            {
+                if (phase == 0) onSuccess(MakeLiveOrMockResponse(req, "mock", "Cobalto 60", includeEvidence: true));
+                else if (phase == 1) onSuccess(MakeLiveOrMockResponse(req, "custom", "Cobalto 60", includeEvidence: true));
+                else onSuccess(MakeLiveOrMockResponse(req, "live", "", includeEvidence: false));
+            };
+            Assert.IsTrue(chatC.OpenChat(true, svcC));
+            chatC.SubmitPlayerMessage("El artículo menciona Cobalto 60.", isEs: true, progression: svcC, sendToBackend: false);
+            Assert.AreEqual("source_access_indicated", chatC.AccumulatedShadowStatus);
+            Assert.IsFalse(chatC.HasValidatedLiveShadowPositive);
+            Assert.IsFalse(svcC.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+
+            phase = 1;
+            chatC.SubmitPlayerMessage("Otra nota dice Cobalto 60.", isEs: true, progression: svcC, sendToBackend: false);
+            Assert.IsFalse(chatC.HasValidatedLiveShadowPositive);
+            Assert.IsFalse(svcC.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+
+            // Earlier mock-positive followed by live-positive with empty evidence must NOT authorize progression
+            phase = 2;
+            chatC.SubmitPlayerMessage("¿Sigues ahí?", isEs: true, progression: svcC, sendToBackend: false);
+            Assert.IsFalse(chatC.HasValidatedLiveShadowPositive);
+            Assert.IsFalse(svcC.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+            Assert.IsFalse(svcC.HasUnlockedRemanenciaLaptopLegMemory());
+            if (File.Exists(saveC)) File.Delete(saveC);
+
+            // Live with invalid quote never unlocks progression
+            string saveD = Path.Combine(Path.GetTempPath(), $"remanencia_0744_d_{Guid.NewGuid():N}.json");
+            var svcD = new PlayerProgressionService(new LocalProgressionStorage(saveD));
+            var (_, _, chatD) = CreateLaptopRig(activateImmediately: true);
+            chatD.ShadowEvaluatorOverride = (req, onSuccess, _) =>
+            {
+                onSuccess(MakeLiveOrMockResponse(req, "live", "texto inventado", includeEvidence: true));
+            };
+            Assert.IsTrue(chatD.OpenChat(true, svcD));
+            chatD.SubmitPlayerMessage("El artículo menciona Cobalto 60.", isEs: true, progression: svcD, sendToBackend: false);
+            Assert.IsFalse(svcD.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+            Assert.IsFalse(svcD.HasUnlockedRemanenciaLaptopLegMemory());
+            if (File.Exists(saveD)) File.Delete(saveD);
+        }
     }
 }

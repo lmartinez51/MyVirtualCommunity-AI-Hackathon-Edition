@@ -93,6 +93,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private bool shadowSourceEvaluationActivated;
         private readonly List<string> accumulatedShadowConcepts = new List<string>();
         private string accumulatedShadowStatus = "not_indicated";
+        private bool hasValidatedLiveShadowPositive;
         private int highestCompletedShadowTurnNumber;
         private string statusBanner = string.Empty;
         private bool isOfflineFallbackActive;
@@ -123,6 +124,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public RemanenciaSourceEvidenceResponseDto LastValidatedShadowResponse { get; private set; }
         public string LastShadowFailureCategory { get; private set; } = string.Empty;
         public string AccumulatedShadowStatus => accumulatedShadowStatus;
+        public bool HasValidatedLiveShadowPositive => hasValidatedLiveShadowPositive;
         public IReadOnlyList<string> AccumulatedShadowConcepts => accumulatedShadowConcepts;
 
         public RemanenciaLaptopActivationController ActivationController
@@ -269,6 +271,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             shadowSourceEvaluationActivated = false;
             accumulatedShadowConcepts.Clear();
             accumulatedShadowStatus = "not_indicated";
+            hasValidatedLiveShadowPositive = false;
             highestCompletedShadowTurnNumber = 0;
             LastValidatedShadowResponse = null;
             LastShadowFailureCategory = string.Empty;
@@ -340,7 +343,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             int capturedTurnNumber = turnCounter;
             if (ShadowEvaluatorOverride != null)
             {
-                TryDispatchShadowSourceEvaluation(clean, conversationId, turnId, capturedTurnNumber, null);
+                TryDispatchShadowSourceEvaluation(clean, conversationId, turnId, capturedTurnNumber, null, svc);
             }
 
             if (!sendToBackend)
@@ -394,7 +397,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             if (ShadowEvaluatorOverride == null)
             {
-                TryDispatchShadowSourceEvaluation(clean, conversationId, turnId, capturedTurnNumber, client);
+                TryDispatchShadowSourceEvaluation(clean, conversationId, turnId, capturedTurnNumber, client, svc);
             }
 
             client.ChatWithRemanenciaLaptop(
@@ -835,8 +838,13 @@ namespace MyVirtualCommunity.Client.Remanencia
             string expectedConversationId,
             string expectedTurnId,
             int capturedTurnNumber,
-            ApiClient client)
+            ApiClient client,
+            PlayerProgressionService svc)
         {
+            if (svc != null && svc.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05))
+            {
+                return;
+            }
             if (!shadowSourceEvaluationActivated && ShouldActivateShadowSourceEvaluation(latestPlayerMessage))
             {
                 shadowSourceEvaluationActivated = true;
@@ -923,6 +931,19 @@ namespace MyVirtualCommunity.Client.Remanencia
                     accumulatedShadowStatus = "source_access_indicated";
                 }
 
+                bool hasCurrentValidatedEvidence = response.validatedEvidence != null && response.validatedEvidence.Length > 0;
+                if (string.Equals(response.status, "source_access_indicated", StringComparison.Ordinal) &&
+                    string.Equals(response.evaluatorMode, "live", StringComparison.Ordinal) &&
+                    hasCurrentValidatedEvidence)
+                {
+                    hasValidatedLiveShadowPositive = true;
+                }
+
+                if (hasValidatedLiveShadowPositive && svc != null)
+                {
+                    svc.TryCompleteRemanenciaNewspaperEvidenceFromSemanticSourceAccess(autoSave: true);
+                }
+
                 LastValidatedShadowResponse = response;
                 LastShadowFailureCategory = string.Empty;
                 transcriptLogger.LogSourceEvidenceShadowResult(
@@ -982,8 +1003,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (pendingMemoryFragment == ProgressionIds.MemoryFragmentReportedMissingLeg)
             {
                 return replyEs
-                    ? "Qué curioso... Revisando algunos recuerdos que conservo, encontré una referencia bastante imprecisa.\n\nHabla de una persona que habría sufrido un accidente y perdido una pierna. No encuentro ninguna fuente fiable que confirme que ocurrió realmente; parece que la historia circula como una leyenda urbana.\n\nNo sé si tendrá relación con lo que estás investigando, pero pensé que podría ser interesante mencionártelo."
-                    : "That's curious... While looking through some of the memories I retain, I found a rather vague reference.\n\nIt mentions someone who may have been involved in an accident and lost a leg. I cannot find a reliable source confirming that it actually happened; the story seems to circulate more like an urban legend.\n\nI don't know whether it relates to what you've been investigating, but I thought it might be worth mentioning.";
+                    ? "Ahora que tengo algunas referencias más concretas del Hotel, quise revisar unos registros que conservo.\n\nEncontré una mención bastante imprecisa a un accidente que podría estar relacionado con ese lugar. Según ese relato, una persona habría perdido una pierna, pero no hay nada que permita confirmarlo ni saber exactamente dónde o cómo ocurrió; circula casi como una leyenda urbana, aunque quizá sea un dato que valga la pena tener presente."
+                    : "Now that I have a bit more context about the Hotel, I looked through some records I keep.\n\nI found a rather vague mention of an accident that might relate to that place. According to that account, someone may have lost a leg, though there is no reliable source confirming whether it actually happened or how it occurred; it reads almost like an urban legend, but it might be worth keeping in mind.";
             }
 
             bool notScannedYet = Regex.IsMatch(lower, @"\b(not\s+scan(?:ned)?|haven'?t\s+scan(?:ned)?|no\s+(?:lo\s+|la\s+)?(?:he\s+)?escan|sin\s+escan|a[uú]n\s+no)\b");

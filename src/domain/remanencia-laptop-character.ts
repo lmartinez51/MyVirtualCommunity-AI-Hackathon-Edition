@@ -12,6 +12,10 @@
  */
 
 import { containsMarkupLikeContent } from './remanencia-hotel-entity.js';
+import {
+  buildCamilaPrivateReferenceInstruction,
+  getCamilaInWorldReference,
+} from './remanencia-laptop-reference-registry.js';
 
 export const REMANENCIA_LAPTOP_CONTRACT_VERSION = '1.0' as const;
 
@@ -528,13 +532,11 @@ If information is uncertain, acknowledge the uncertainty naturally rather than i
 
 Always prioritize direct, natural, and genuinely useful conversation over canned reassurance or unnecessary explanation.`;
 
-export const CAMILA_MISSING_LEG_RECOLLECTION_INSTRUCTION = `PRIVATE RECOLLECTION FOR THIS RESPONSE:
+const MISSING_LEG_RECORD = getCamilaInWorldReference('reported_missing_leg_rumor');
 
-You have a vague, unverified recollection that someone may have suffered an accident and lost a leg.
-
-No reliable confirmation is available.
-
-Mention this recollection briefly and naturally in this response only. Do not provide a person's name, a location, a date, or an explanation of why you remember it.`;
+export const CAMILA_MISSING_LEG_RECOLLECTION_INSTRUCTION = MISSING_LEG_RECORD
+  ? buildCamilaPrivateReferenceInstruction(MISSING_LEG_RECORD)
+  : '';
 
 export const CAMILA_CORRECTIVE_REGENERATION_REMINDER =
   'The previous draft did not satisfy the conversational requirements. Write a new, concise response that directly addresses the person\'s latest message. Remove any meta-commentary about the nature of their situation, avoid instructions about operating software or interfaces, and do not mention physical absence, inability to see their environment, or inability to help for those reasons.';
@@ -582,8 +584,9 @@ export function buildRemanenciaLaptopPromptMessages(
     `CONFIGURED FALLBACK LANGUAGE: ${defaultLanguage}`,
   ];
 
-  if (input.memoryFragment === 'reported_missing_leg_rumor') {
-    developerSections.push(CAMILA_MISSING_LEG_RECOLLECTION_INSTRUCTION);
+  const privateReference = getCamilaInWorldReference(input.memoryFragment);
+  if (privateReference) {
+    developerSections.push(buildCamilaPrivateReferenceInstruction(privateReference));
   }
 
   if (input.correctiveReminder) {
@@ -633,8 +636,8 @@ export function generateDeterministicLaptopFallbackReply(
 
   if (input.memoryFragment === 'reported_missing_leg_rumor') {
     return isEs
-      ? 'Qué curioso... Revisando algunos recuerdos que conservo, encontré una referencia bastante imprecisa. Habla de una persona que habría sufrido un accidente y perdido una pierna. No encuentro ninguna fuente fiable que confirme que ocurrió realmente; parece que la historia circula como una leyenda urbana. No sé si tendrá relación con lo que estás investigando, pero pensé que podría ser interesante mencionártelo.'
-      : "That's curious... While looking through some of the memories I retain, I found a rather vague reference. It mentions someone who may have been involved in an accident and lost a leg. I cannot find a reliable source confirming that it actually happened; the story seems to circulate more like an urban legend. I don't know whether it relates to what you've been investigating, but I thought it might be worth mentioning.";
+      ? 'Ahora que tengo algunas referencias más concretas del Hotel, quise revisar unos registros que conservo. Encontré una mención bastante imprecisa a un accidente que podría estar relacionado con ese lugar: según ese relato, una persona habría perdido una pierna. No hay nada que permita confirmarlo ni saber exactamente dónde o cómo ocurrió; circula casi como una leyenda urbana, pero quizá sea un dato que valga la pena tener presente.'
+      : "Now that I have a bit more context about the Hotel, I looked through some records I keep and found a rather vague mention of an accident that might relate to that place. According to that account, someone may have lost a leg, though there is no reliable source confirming whether it actually happened or how it occurred; it reads almost like an urban legend, but it might be worth keeping in mind.";
   }
 
   const asksName = /\b(c[oó]mo\s+te\s+llamas|cu[aá]l\s+es\s+tu\s+nombre|qui[eé]n\s+eres|what\s+is\s+your\s+name|what's\s+your\s+name|who\s+are\s+you)\b/.test(
