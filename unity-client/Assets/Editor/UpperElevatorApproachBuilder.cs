@@ -344,10 +344,14 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(CorridorCenterX, CeilingSoffitY + SlabThickness * 0.5f, CorridorCenterZ), Quaternion.identity,
                 new Vector3(slabWidthX, SlabThickness, CorridorLengthZ), mats.CeilingSoffit, keepCollider: true);
 
+            bool hasWestUpperGuestWing = group.parent != null &&
+                                         group.parent.parent != null &&
+                                         group.parent.parent.Find(BackroomsLevel1Builder.WestUpperGuestWingRootName) != null;
+
             // Solid enclosing concrete sidewalls (West outer face at X = +5.780 -> +0.480m clear East of SkylightCap +5.300)
             EnsureBox(group, "UpperElev_EastCorr_WallWest",
-                new Vector3(CorridorMinX - WallThickness * 0.5f, wallMidY, CorridorCenterZ), Quaternion.identity,
-                new Vector3(WallThickness, wallH, CorridorLengthZ), mats.WallConcrete, keepCollider: true);
+                new Vector3(CorridorMinX - WallThickness * 0.5f, wallMidY, hasWestUpperGuestWing ? 23.290f : CorridorCenterZ), Quaternion.identity,
+                new Vector3(WallThickness, wallH, hasWestUpperGuestWing ? 12.580f : CorridorLengthZ), mats.WallConcrete, keepCollider: true);
 
             EnsureBox(group, "UpperElev_EastCorr_WallEast",
                 new Vector3(CorridorMaxX + WallThickness * 0.5f, wallMidY, CorridorCenterZ), Quaternion.identity,
@@ -355,8 +359,8 @@ namespace MyVirtualCommunity.Editor
 
             // Baseboards (non-colliding)
             EnsureBox(group, "UpperElev_EastCorr_BaseboardW",
-                new Vector3(CorridorMinX + 0.012f, GalleryFloorY + 0.060f, CorridorCenterZ), Quaternion.identity,
-                new Vector3(0.024f, 0.120f, CorridorLengthZ - 0.020f), mats.BaseboardConcrete, keepCollider: false);
+                new Vector3(CorridorMinX + 0.012f, GalleryFloorY + 0.060f, hasWestUpperGuestWing ? 23.285f : CorridorCenterZ), Quaternion.identity,
+                new Vector3(0.024f, 0.120f, hasWestUpperGuestWing ? 12.570f : CorridorLengthZ - 0.020f), mats.BaseboardConcrete, keepCollider: false);
             EnsureBox(group, "UpperElev_EastCorr_BaseboardE",
                 new Vector3(CorridorMaxX - 0.012f, GalleryFloorY + 0.060f, CorridorCenterZ), Quaternion.identity,
                 new Vector3(0.024f, 0.120f, CorridorLengthZ - 0.020f), mats.BaseboardConcrete, keepCollider: false);

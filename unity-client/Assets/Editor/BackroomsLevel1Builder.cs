@@ -115,6 +115,8 @@ namespace MyVirtualCommunity.Editor
         public const string UpperPassengerElevatorShaftRootName = "Hotel_UpperPassengerElevatorShaft";
         public const string UpperPassengerElevatorCabinRootName = "Hotel_UpperPassengerElevatorCabin";
         public const string UpperPassengerElevatorDoorsRootName = "Hotel_UpperPassengerElevatorDoors";
+        public const string WestServiceAnnexRootName = "Hotel_WestServiceAnnex";
+        public const string WestUpperGuestWingRootName = "Hotel_WestUpperGuestWing";
         public const string OverlookSafetyGlassMatPath = "Assets/Settings/Remanencia_Level0_OverlookSafetyGlass.mat";
         public const string RoomPlaque111BTexPath = "Assets/Textures/Environment/T_Remanencia_RoomPlaque_111B.png";
         public const string RoomPlaque111BMatPath = "Assets/Settings/Remanencia_Level0_RoomPlaque_111B.mat";
@@ -2462,8 +2464,9 @@ namespace MyVirtualCommunity.Editor
                 new Vector2(-16.0f, 34.0f), new Vector2(16.0f, 34.0f), outerT, mats.WallConcrete, mats.BaseboardConcrete);
             EnsureHotelWallSegment(connLobby, "NorthWing_OuterWall_East",
                 new Vector2(16.0f, 12.0f), new Vector2(16.0f, eastOuterWallEndZ), outerT, mats.WallConcrete, mats.BaseboardConcrete);
+            float westOuterWallEndZ = shellRoot.Find(WestServiceAnnexRootName) != null ? 19.435f : 34.0f;
             EnsureHotelWallSegment(connLobby, "NorthWing_OuterWall_West",
-                new Vector2(-16.0f, 12.0f), new Vector2(-16.0f, 34.0f), outerT, mats.WallConcrete, mats.BaseboardConcrete);
+                new Vector2(-16.0f, 12.0f), new Vector2(-16.0f, westOuterWallEndZ), outerT, mats.WallConcrete, mats.BaseboardConcrete);
 
             // =========================================================================
             // 2. CONNECTION B — NORTHWEST SERVICE HALL + MID NORTH-PERIMETER SEAL

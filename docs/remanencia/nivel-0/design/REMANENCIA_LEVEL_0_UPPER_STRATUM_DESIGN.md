@@ -233,3 +233,14 @@ Following creator approval of **Alternative 1**, Implementation 07.17 physically
 - **East Overhang (`DEFERRED`):** Gallery stops solidly at `X = +16.000` (`NUGallery_TerminalWall_East`).
 - **Twin Elevator Core (`DEFERRED`):** `Hotel_Elevator_Core` (`35` children) remains 100% untouched.
 - **PlayMode Lighting Check (`PENDING MANUAL REVIEW`):** Emissive-only utility strips maintain the strict `18`-light budget; live PlayMode review should confirm corridor readability with and without flashlight `[F]`.
+
+---
+
+## 14. Nota As-Built — Expansión Occidental del Hotel (`Hotel_WestUpperGuestWing`, 2026-12-08)
+
+En la implementación posterior de la **Expansión Occidental del Hotel** (`WestUpperGuestWingBuilder.MigrateWesternHotelExpansionAndSave`), el estrato superior se extendió sobre el sector occidental con:
+- Apertura controlada del muro sur de `NWStair_UpperLandingShell` (`NWStair_UpperShell_WallSouth` en `Z = +28.80`, `X ∈ [-11.500, -9.900]`, paso libre `1.600 m × 2.240 m`).
+- Corredor Principal Oeste (`X ∈ [-11.500, -9.500]`), cuatro cascarones de habitaciones en obra (`201–204` sin mobiliario ni pistas narrativas), un cuarto de soporte/blancos superior y una bahía sellada reservada (`205`).
+- Conector Transversal (`Z ∈ [+15.000, +17.000]`) conectado al oriente con `UpperElevatorApproach_EastCorridor`, cerrando el circuito superior completo y reversible mientras preserva exactamente `+0.480 m` de holgura libre respecto a `NorthWing_Lightwell_SkylightCap` y el presupuesto de `18` luces.
+
+Ver detalle completo en [REMANENCIA_WESTERN_HOTEL_EXPANSION_DESIGN.md](./REMANENCIA_WESTERN_HOTEL_EXPANSION_DESIGN.md).

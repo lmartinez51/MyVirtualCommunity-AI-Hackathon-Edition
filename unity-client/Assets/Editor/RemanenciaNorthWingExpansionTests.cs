@@ -145,8 +145,21 @@ namespace MyVirtualCommunity.Editor
                 "M1 North outer wall at Z=+34 must be solid.");
             Assert.IsTrue(Physics.Linecast(new Vector3(15.0f, BaseY + 1.2f, 20.0f), new Vector3(17.0f, BaseY + 1.2f, 20.0f), ~0, QueryTriggerInteraction.Ignore),
                 "M1 East outer wall at X=+16 must be solid.");
-            Assert.IsTrue(Physics.Linecast(new Vector3(-15.0f, BaseY + 1.2f, 20.0f), new Vector3(-17.0f, BaseY + 1.2f, 20.0f), ~0, QueryTriggerInteraction.Ignore),
-                "M1 West outer wall at X=-16 must be solid.");
+            bool hasWestServiceAnnex = GameObject.Find(BackroomsLevel1Builder.WestServiceAnnexRootName) != null;
+            if (hasWestServiceAnnex)
+            {
+                Assert.IsFalse(Physics.Linecast(new Vector3(-15.0f, BaseY + 1.2f, 20.70f), new Vector3(-17.0f, BaseY + 1.2f, 20.70f), ~0, QueryTriggerInteraction.Ignore),
+                    "M1 West outer wall portal to West Service Annex at X=-16, Z=+20.70 must be open.");
+                Assert.IsTrue(Physics.Linecast(new Vector3(-15.0f, BaseY + 1.2f, 15.00f), new Vector3(-17.0f, BaseY + 1.2f, 15.00f), ~0, QueryTriggerInteraction.Ignore),
+                    "M1 West outer wall at X=-16, Z=+15.00 must remain solid.");
+                Assert.IsTrue(Physics.Linecast(new Vector3(-15.0f, BaseY + 1.2f, 26.00f), new Vector3(-17.0f, BaseY + 1.2f, 26.00f), ~0, QueryTriggerInteraction.Ignore),
+                    "M1 West outer wall at X=-16, Z=+26.00 must remain solid.");
+            }
+            else
+            {
+                Assert.IsTrue(Physics.Linecast(new Vector3(-15.0f, BaseY + 1.2f, 20.0f), new Vector3(-17.0f, BaseY + 1.2f, 20.0f), ~0, QueryTriggerInteraction.Ignore),
+                    "M1 West outer wall at X=-16 must be solid.");
+            }
 
             // Verify construction details introduce zero movement-blocking colliders
             Transform details = m1Root.Find("NorthWing_ConstructionDetails");

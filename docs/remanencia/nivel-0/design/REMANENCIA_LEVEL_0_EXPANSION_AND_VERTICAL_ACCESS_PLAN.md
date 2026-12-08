@@ -222,3 +222,13 @@ Legend:
 2. **Approve Elevator Bay Assignment:** Confirm **Bay 2 (North, `Z = 7.85`) = Elevator A (Unfinished Shaft)** and **Bay 1 (South, `Z = 5.75`) = Elevator B (Functional Passenger Elevator)**, or invert the assignment.
 3. **Approve Target Scale for Nivel 0 Ground Floor:** Confirm whether `~1,500–1,600 m²` (Current `960 m²` + M1) is the desired playable milestone before vertical floors, or whether M2 South Parking should also be scoped for Nivel 0.
 4. **Confirm Signage Visual Acceptance:** Verify upright orientation, Spanish accents (`RECEPCIÓN`, `ÁREA DE MANTENIMIENTO`), and readability of all 7 signs and 6 room plaques in PlayMode.
+
+---
+
+## 14. Nota As-Built — Anexo de Servicio Oeste y Ala Oeste Superior (2026-12-08)
+
+Con el crecimiento posterior hacia el sector occidental del Hotel de las Palomas (`BackroomsLevel1Scene.unity`), se añadieron en coordinación arquitectónica:
+- **Planta Baja — `Hotel_WestServiceAnnex` (`WestServiceAnnexBuilder`):** apertura del Ancla Oeste en `NorthWing_HousekeepingCore` (`X = -16.000`, `Z ∈ [+19.500, +21.900]`) preservando `NorthWing_FutureAnchor_WestFrame*`, la estación de vigilancia y las tuberías con micelio/hongos; extiende corredor espina (`2.200 m`) con taller de mantenimiento, almacén de suministros, cuarto eléctrico/mecánico y bahía en obra negra, manteniendo intacta la reserva mecánica oeste (`Z ≤ +4.8 m`).
+- **Primer Nivel Superior — `Hotel_WestUpperGuestWing` (`WestUpperGuestWingBuilder`):** cierre del circuito superior reversible entre `Hotel_NorthwestServiceStaircase` y `UpperElevatorApproach_EastCorridor` con cuatro cuartos inconclusos (`201–204`), cuarto de soporte y holgura mínima de `+0.480 m` alrededor del tragaluz central, manteniendo exactamente `18` luces en escena.
+
+Documentación completa en [REMANENCIA_WESTERN_HOTEL_EXPANSION_DESIGN.md](./REMANENCIA_WESTERN_HOTEL_EXPANSION_DESIGN.md).

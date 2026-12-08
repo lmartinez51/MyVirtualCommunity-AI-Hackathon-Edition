@@ -295,8 +295,21 @@ namespace MyVirtualCommunity.Editor
             }
             Assert.IsTrue(Physics.Linecast(new Vector3(-10.70f, uEyeY, 32.80f), new Vector3(-10.70f, uEyeY, 34.60f), ~0, QueryTriggerInteraction.Ignore),
                 "Upper landing North wall must be solid (sealed).");
-            Assert.IsTrue(Physics.Linecast(new Vector3(-10.70f, uEyeY, 29.80f), new Vector3(-10.70f, uEyeY, 28.20f), ~0, QueryTriggerInteraction.Ignore),
-                "Upper landing South wall must be solid (sealed).");
+            bool hasWestUpperGuestWing = GameObject.Find(BackroomsLevel1Builder.WestUpperGuestWingRootName) != null;
+            if (hasWestUpperGuestWing)
+            {
+                Assert.IsFalse(Physics.Linecast(new Vector3(-10.70f, uEyeY, 29.80f), new Vector3(-10.70f, uEyeY, 28.20f), ~0, QueryTriggerInteraction.Ignore),
+                    "Upper landing South portal to West Upper Guest Wing at X=-10.70 must be open.");
+                Assert.IsTrue(Physics.Linecast(new Vector3(-13.50f, uEyeY, 29.80f), new Vector3(-13.50f, uEyeY, 28.20f), ~0, QueryTriggerInteraction.Ignore),
+                    "Upper landing South wall at X=-13.50 must remain solid.");
+                Assert.IsTrue(Physics.Linecast(new Vector3(-9.80f, uEyeY, 29.80f), new Vector3(-9.80f, uEyeY, 28.20f), ~0, QueryTriggerInteraction.Ignore),
+                    "Upper landing South wall return at X=-9.80 must remain solid.");
+            }
+            else
+            {
+                Assert.IsTrue(Physics.Linecast(new Vector3(-10.70f, uEyeY, 29.80f), new Vector3(-10.70f, uEyeY, 28.20f), ~0, QueryTriggerInteraction.Ignore),
+                    "Upper landing South wall must be solid (sealed).");
+            }
             Assert.IsTrue(Physics.Linecast(new Vector3(-15.00f, uEyeY, 31.30f), new Vector3(-16.60f, uEyeY, 31.30f), ~0, QueryTriggerInteraction.Ignore),
                 "Upper stairwell West wall must be solid (sealed).");
             // Fall protection parapets along exposed stairwell drop-offs (waist height Y = -46.40 + 0.65)

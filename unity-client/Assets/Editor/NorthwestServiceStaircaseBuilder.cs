@@ -661,6 +661,9 @@ namespace MyVirtualCommunity.Editor
             bool hasNorthUpperGallery = group.parent != null &&
                                         group.parent.parent != null &&
                                         group.parent.parent.Find(BackroomsLevel1Builder.NorthUpperGalleryRootName) != null;
+            bool hasWestUpperGuestWing = group.parent != null &&
+                                         group.parent.parent != null &&
+                                         group.parent.parent.Find(BackroomsLevel1Builder.WestUpperGuestWingRootName) != null;
 
             // West wall spans strictly between South wall inner face (28.91) and North wall inner face (33.87)
             EnsureBox(group, "NWStair_UpperShell_WallWest",
@@ -676,8 +679,8 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(nsWallCenterX, wallMidY, EnvelopeMaxZ), Quaternion.identity,
                 new Vector3(nsWallLenX, wallH, 0.26f), mats.WallConcrete, keepCollider: true);
             EnsureBox(group, "NWStair_UpperShell_WallSouth",
-                new Vector3(nsWallCenterX, wallMidY, EnvelopeMinZ), Quaternion.identity,
-                new Vector3(nsWallLenX, wallH, 0.22f), mats.WallConcrete, keepCollider: true);
+                new Vector3(hasWestUpperGuestWing ? -13.815f : nsWallCenterX, wallMidY, EnvelopeMinZ), Quaternion.identity,
+                new Vector3(hasWestUpperGuestWing ? 4.630f : nsWallLenX, wallH, 0.22f), mats.WallConcrete, keepCollider: true);
 
             // Upper landing concrete baseboards trimmed cleanly clear of East/North/South corner overlap
             EnsureBox(group, "NWStair_UpperShell_BaseboardEast",
@@ -687,8 +690,8 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(upperCenterX - 0.016f, UpperLandingY + 0.061f, ClearMaxZ - 0.015f), Quaternion.identity,
                 new Vector3(UpperLandingDepth - 0.036f, 0.12f, 0.03f), mats.BaseboardConcrete, keepCollider: false);
             EnsureBox(group, "NWStair_UpperShell_BaseboardSouth",
-                new Vector3(upperCenterX - 0.016f, UpperLandingY + 0.061f, ClearMinZ + 0.015f), Quaternion.identity,
-                new Vector3(UpperLandingDepth - 0.036f, 0.12f, 0.03f), mats.BaseboardConcrete, keepCollider: false);
+                new Vector3(hasWestUpperGuestWing ? -9.811f : upperCenterX - 0.016f, UpperLandingY + 0.061f, ClearMinZ + 0.015f), Quaternion.identity,
+                new Vector3(hasWestUpperGuestWing ? 0.178f : UpperLandingDepth - 0.036f, 0.12f, 0.03f), mats.BaseboardConcrete, keepCollider: false);
 
             // 3. Solid Sealed Upper Ceiling Slab (Y in [-43.55, -43.35], 2.85m clear height above UpperLandingY)
             EnsureBox(group, "NWStair_UpperShell_CeilingSlab",

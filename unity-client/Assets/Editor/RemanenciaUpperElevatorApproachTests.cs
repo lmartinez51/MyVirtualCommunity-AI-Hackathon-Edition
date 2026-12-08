@@ -146,16 +146,30 @@ namespace MyVirtualCommunity.Editor
             }
 
             // Corridor enclosure linecasts along full 17.780m length
+            bool hasWestUpperGuestWing = GameObject.Find(BackroomsLevel1Builder.WestUpperGuestWingRootName) != null;
             float eyeY = -45.00f;
             for (int i = 0; i <= 12; i++)
             {
                 float z = Mathf.Lerp(12.20f, 29.20f, i / 12f);
                 Assert.IsTrue(SampleFloorAndHeadroom(7.20f, z, -46.400f, 0.02f, out _, out float hr), $"Missing corridor floor/ceil at Z={z:F2}.");
                 Assert.GreaterOrEqual(hr, 2.55f, $"Low corridor headroom ({hr:F2}m) at Z={z:F2}.");
-                Assert.IsTrue(Physics.Linecast(new Vector3(7.20f, eyeY, z), new Vector3(5.50f, eyeY, z), ~0, QueryTriggerInteraction.Ignore),
-                    $"Corridor West wall gap at Z={z:F2}.");
+                if (hasWestUpperGuestWing && z >= 15.00f && z <= 17.00f)
+                {
+                    Assert.IsFalse(Physics.Linecast(new Vector3(7.20f, eyeY, z), new Vector3(5.50f, eyeY, z), ~0, QueryTriggerInteraction.Ignore),
+                        $"Corridor West transverse connector opening at Z={z:F2} must be open.");
+                }
+                else
+                {
+                    Assert.IsTrue(Physics.Linecast(new Vector3(7.20f, eyeY, z), new Vector3(5.50f, eyeY, z), ~0, QueryTriggerInteraction.Ignore),
+                        $"Corridor West wall gap at Z={z:F2}.");
+                }
                 Assert.IsTrue(Physics.Linecast(new Vector3(7.20f, eyeY, z), new Vector3(8.90f, eyeY, z), ~0, QueryTriggerInteraction.Ignore),
                     $"Corridor East wall gap at Z={z:F2}.");
+            }
+            if (hasWestUpperGuestWing)
+            {
+                Assert.IsFalse(Physics.Linecast(new Vector3(7.20f, eyeY, 16.00f), new Vector3(5.50f, eyeY, 16.00f), ~0, QueryTriggerInteraction.Ignore),
+                    "Corridor West transverse connector center at Z=+16.00 must be open.");
             }
 
             // 19-25. Transition Vestibule bounds & 2.400m North and South portals
