@@ -7504,6 +7504,7 @@ namespace MyVirtualCommunity.Editor
 
             GameObject baseChassis = CreateBox("Laptop_Base", lap.transform, new Vector3(0f, 0.009f, 0f), new Vector3(0.416f, 0.018f, 0.282f), aluminumMat, keepCollider: false);
             CreateBox("Laptop_Keyboard", lap.transform, new Vector3(0f, 0.0195f, 0.024f), new Vector3(0.376f, 0.004f, 0.136f), obsidianMat, keepCollider: false);
+            EnsureLaptopKeyboardKeycaps(lap.transform);
             CreateBox("Laptop_Trackpad", lap.transform, new Vector3(-0.015f, 0.0195f, -0.092f), new Vector3(0.124f, 0.0035f, 0.072f), metalMat, keepCollider: false);
 
             GameObject lidPivot = new GameObject("Laptop_LidPivot");
@@ -7525,6 +7526,209 @@ namespace MyVirtualCommunity.Editor
                 "El único escritorio y silla en todo este nivel. Su pantalla permanece encendida buscando señal de red: preparada para futuras transmisiones reales de YouTube y archivos de misterio.",
                 "The sole desk and chair in this entire level. Its glowing screen searches for an uplink: ready for future live YouTube mystery channels and real-world web feeds.",
                 new Color(0.45f, 0.82f, 1.0f));
+        }
+
+        public static void EnsureLaptopKeyboardKeycaps(Transform laptopTr)
+        {
+            if (laptopTr == null) return;
+
+            const string KeycapMeshPath = "Assets/Settings/Backrooms_LaptopKeyboardKeys.asset";
+            const string KeycapMatPath = "Assets/Settings/Backrooms_LaptopKeycaps.mat";
+
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(KeycapMeshPath);
+            if (mesh == null)
+            {
+                mesh = BuildLaptopKeyboardKeycapsMesh();
+                AssetDatabase.CreateAsset(mesh, KeycapMeshPath);
+            }
+            else
+            {
+                Mesh rebuilt = BuildLaptopKeyboardKeycapsMesh();
+                mesh.Clear();
+                mesh.vertices = rebuilt.vertices;
+                mesh.normals = rebuilt.normals;
+                mesh.uv = rebuilt.uv;
+                mesh.triangles = rebuilt.triangles;
+                mesh.RecalculateBounds();
+                UnityEngine.Object.DestroyImmediate(rebuilt);
+                EditorUtility.SetDirty(mesh);
+            }
+
+            Material keycapMat = CreateColorMat(
+                KeycapMatPath,
+                new Color(0.125f, 0.132f, 0.146f, 1f),
+                smoothness: 0.24f,
+                metallic: 0.06f);
+
+            Transform existing = laptopTr.Find("Laptop_KeyboardKeys");
+            GameObject keysGo;
+            if (existing != null)
+            {
+                keysGo = existing.gameObject;
+            }
+            else
+            {
+                keysGo = new GameObject("Laptop_KeyboardKeys");
+                keysGo.transform.SetParent(laptopTr, false);
+            }
+
+            keysGo.transform.localPosition = new Vector3(0f, 0.0215f, 0.024f);
+            keysGo.transform.localRotation = Quaternion.identity;
+            keysGo.transform.localScale = Vector3.one;
+
+            Collider col = keysGo.GetComponent<Collider>();
+            if (col != null)
+            {
+                UnityEngine.Object.DestroyImmediate(col);
+            }
+
+            var mf = keysGo.GetComponent<MeshFilter>();
+            if (mf == null) mf = keysGo.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+
+            var mr = keysGo.GetComponent<MeshRenderer>();
+            if (mr == null) mr = keysGo.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = keycapMat;
+            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            mr.receiveShadows = true;
+        }
+
+        private static Mesh BuildLaptopKeyboardKeycapsMesh()
+        {
+            // Well dimensions: 0.376m x 0.136m. Key layout covers 0.360m x 0.114m centered on well.
+            float totalWidth = 0.360f;
+            float keyGapX = 0.0024f;
+            float keyGapZ = 0.0026f;
+            float keyHeight = 0.0020f;
+
+            float[][] rowUnitWidths =
+            {
+                // Row 0: Function row (14 keys = 14.0u)
+                new[] { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f },
+                // Row 1: Number row (13 keys + Backspace = 15.0u)
+                new[] { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 2.0f },
+                // Row 2: Tab + QWERTY (1.5 + 12 + 1.5 = 15.0u)
+                new[] { 1.5f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1.5f },
+                // Row 3: Caps + ASDF + Enter (1.75 + 11 + 2.25 = 15.0u)
+                new[] { 1.75f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 2.25f },
+                // Row 4: Shift + ZXCV + Shift (2.25 + 10 + 2.75 = 15.0u)
+                new[] { 2.25f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f, 2.75f },
+                // Row 5: Bottom row with spacebar & compact arrows (15.0u)
+                new[] { 1.25f, 1.15f, 1.25f, 5.60f, 1.25f, 1.20f, 1.10f, 1.10f, 1.10f }
+            };
+
+            float[] rowDepths = { 0.0110f, 0.0176f, 0.0176f, 0.0176f, 0.0176f, 0.0180f };
+
+            float totalZ = 0f;
+            for (int r = 0; r < rowDepths.Length; r++) totalZ += rowDepths[r];
+            totalZ += (rowDepths.Length - 1) * keyGapZ;
+
+            var verts = new System.Collections.Generic.List<Vector3>(2048);
+            var normals = new System.Collections.Generic.List<Vector3>(2048);
+            var uvs = new System.Collections.Generic.List<Vector2>(2048);
+            var tris = new System.Collections.Generic.List<int>(4096);
+
+            // Row 0 is closest to hinge (+Z), Row 5 is closest to trackpad (-Z)
+            float zTop = totalZ * 0.5f;
+            for (int r = 0; r < rowUnitWidths.Length; r++)
+            {
+                float depth = rowDepths[r];
+                float zCenter = zTop - depth * 0.5f;
+                float[] units = rowUnitWidths[r];
+
+                float sumUnits = 0f;
+                for (int c = 0; c < units.Length; c++) sumUnits += units[c];
+                float availW = totalWidth - (units.Length - 1) * keyGapX;
+                float unitW = availW / sumUnits;
+
+                float xCursor = -totalWidth * 0.5f;
+                for (int c = 0; c < units.Length; c++)
+                {
+                    float kw = units[c] * unitW;
+                    float xCenter = xCursor + kw * 0.5f;
+                    AppendKeycapGeometry(verts, normals, uvs, tris, new Vector3(xCenter, 0f, zCenter), kw, keyHeight, depth);
+                    xCursor += kw + keyGapX;
+                }
+
+                zTop -= depth + keyGapZ;
+            }
+
+            var mesh = new Mesh { name = "Backrooms_LaptopKeyboardKeys" };
+            mesh.SetVertices(verts);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        private static void AppendKeycapGeometry(
+            System.Collections.Generic.List<Vector3> verts,
+            System.Collections.Generic.List<Vector3> normals,
+            System.Collections.Generic.List<Vector2> uvs,
+            System.Collections.Generic.List<int> tris,
+            Vector3 centerBase,
+            float w,
+            float h,
+            float d)
+        {
+            float hx = w * 0.5f;
+            float hz = d * 0.5f;
+            float inset = Mathf.Min(0.0008f, hx * 0.14f, hz * 0.14f);
+            float tx = hx - inset;
+            float tz = hz - inset;
+
+            // Top face (+Y)
+            AddQuad(verts, normals, uvs, tris,
+                centerBase + new Vector3(-tx, h, -tz),
+                centerBase + new Vector3( tx, h, -tz),
+                centerBase + new Vector3( tx, h,  tz),
+                centerBase + new Vector3(-tx, h,  tz),
+                Vector3.up);
+            // Front slope (-Z)
+            AddQuad(verts, normals, uvs, tris,
+                centerBase + new Vector3(-hx, 0f, -hz),
+                centerBase + new Vector3( hx, 0f, -hz),
+                centerBase + new Vector3( tx, h,  -tz),
+                centerBase + new Vector3(-tx, h,  -tz),
+                new Vector3(0f, 0.35f, -0.94f).normalized);
+            // Back slope (+Z)
+            AddQuad(verts, normals, uvs, tris,
+                centerBase + new Vector3( hx, 0f, hz),
+                centerBase + new Vector3(-hx, 0f, hz),
+                centerBase + new Vector3(-tx, h,  tz),
+                centerBase + new Vector3( tx, h,  tz),
+                new Vector3(0f, 0.35f, 0.94f).normalized);
+            // Left slope (-X)
+            AddQuad(verts, normals, uvs, tris,
+                centerBase + new Vector3(-hx, 0f,  hz),
+                centerBase + new Vector3(-hx, 0f, -hz),
+                centerBase + new Vector3(-tx, h,  -tz),
+                centerBase + new Vector3(-tx, h,   tz),
+                new Vector3(-0.94f, 0.35f, 0f).normalized);
+            // Right slope (+X)
+            AddQuad(verts, normals, uvs, tris,
+                centerBase + new Vector3(hx, 0f, -hz),
+                centerBase + new Vector3(hx, 0f,  hz),
+                centerBase + new Vector3(tx, h,   tz),
+                centerBase + new Vector3(tx, h,  -tz),
+                new Vector3(0.94f, 0.35f, 0f).normalized);
+        }
+
+        private static void AddQuad(
+            System.Collections.Generic.List<Vector3> verts,
+            System.Collections.Generic.List<Vector3> normals,
+            System.Collections.Generic.List<Vector2> uvs,
+            System.Collections.Generic.List<int> tris,
+            Vector3 v0, Vector3 v1, Vector3 v2, Vector3 v3,
+            Vector3 normal)
+        {
+            int idx = verts.Count;
+            verts.Add(v0); verts.Add(v1); verts.Add(v2); verts.Add(v3);
+            normals.Add(normal); normals.Add(normal); normals.Add(normal); normals.Add(normal);
+            uvs.Add(new Vector2(0f, 0f)); uvs.Add(new Vector2(1f, 0f)); uvs.Add(new Vector2(1f, 1f)); uvs.Add(new Vector2(0f, 1f));
+            tris.Add(idx); tris.Add(idx + 3); tris.Add(idx + 2);
+            tris.Add(idx); tris.Add(idx + 2); tris.Add(idx + 1);
         }
 
         private static void BuildFmRadioTable(

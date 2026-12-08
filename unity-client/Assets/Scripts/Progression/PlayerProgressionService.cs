@@ -764,6 +764,20 @@ namespace MyVirtualCommunity.Client.Progression
             return SetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopMemoryLegDisclosed, "true", autoSave);
         }
 
+        public bool HasRemanenciaLaptopBatteryDepleted()
+        {
+            return string.Equals(
+                GetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopBatteryDepleted),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        public bool RecordRemanenciaLaptopBatteryDepleted(bool autoSave = true)
+        {
+            if (HasRemanenciaLaptopBatteryDepleted()) return false;
+            return SetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopBatteryDepleted, "true", autoSave);
+        }
+
         public bool RecordOjoDelUmbralAcquired(bool autoSave = true)
         {
             EnsureInitialized();

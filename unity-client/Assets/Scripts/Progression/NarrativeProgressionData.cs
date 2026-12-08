@@ -48,6 +48,9 @@ namespace MyVirtualCommunity.Client.Progression
         public const string FlagRemanenciaLaptopMemoryLegDisclosed = "remanencia_laptop_memory_leg_disclosed";
         public const string MemoryFragmentReportedMissingLeg = "reported_missing_leg_rumor";
 
+        // Remanencia Nivel 0 — Simulated laptop battery depletion (Implementation 07.46)
+        public const string FlagRemanenciaLaptopBatteryDepleted = "remanencia_laptop_battery_depleted";
+
         public static bool IsRemanenciaHotelNarrativeClue(string evidenceId)
         {
             if (string.IsNullOrWhiteSpace(evidenceId)) return false;

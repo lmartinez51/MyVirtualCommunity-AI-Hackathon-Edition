@@ -34,13 +34,27 @@ namespace MyVirtualCommunity.Client.Remanencia
         }
     }
 
+    public struct LaptopTerminalLayoutRects
+    {
+        public Rect PanelRect;
+        public Rect SidebarRect;
+        public Rect DividerRect;
+        public Rect MainRect;
+        public Rect HeaderRect;
+        public Rect MessagesRect;
+        public Rect ComposerRect;
+        public Rect InputRect;
+        public Rect SendButtonRect;
+        public Rect TaskbarRect;
+    }
+
     /// <summary>
-    /// Interactive conversational terminal attached to the physical 17.8-inch laptop display (07.42 / 07.42A / 07.42B).
+    /// Interactive conversational terminal attached to the physical 17.8-inch laptop display (07.42 / 07.46).
     /// - Locked until <see cref="RemanenciaLaptopActivationController.IsScreenVisuallyIlluminated"/> is true.
-    /// - Evaluates player-submitted text locally via <see cref="RemanenciaLaptopArticleVerifier"/> without
-    ///   sending answers, article text, or hidden progression flags to the backend LLM character.
-    /// - Records <see cref="ProgressionIds.ClueRemanenciaHotelNewspaperQr05"/> and unlocks the one-time
-    ///   narrative memory fragment strictly when deterministic F1 + F3 + F_DATE verification succeeds.
+    /// - Evaluates player-submitted text locally via <see cref="RemanenciaLaptopArticleVerifier"/> and semantic
+    ///   source-access evaluator without sending answers, article text, or hidden progression flags to Camila.
+    /// - Coordinates terminal visibility, typing activity, and missing-leg disclosure delivery with
+    ///   <see cref="RemanenciaLaptopActivationController"/> for the diegetic battery-depletion lifecycle.
     /// </summary>
     public sealed class RemanenciaLaptopChatController : MonoBehaviour
     {
@@ -110,38 +124,56 @@ namespace MyVirtualCommunity.Client.Remanencia
         private bool isOfflineFallbackActive;
         private bool isChatOpen;
         private bool shouldFocusInputField;
+        private bool shouldClearInputFocus;
+        private bool shouldScrollToBottom;
+        private bool hasNotifiedMissingLegDelivery;
+        private RemanenciaLaptopActivationController subscribedActivationController;
 
         private Canvas worldSpaceMirrorCanvas;
         private Text worldSpaceMessagesText;
 
+        private int styledFontSize = -1;
         private GUIStyle panelBgStyle;
         private GUIStyle sidebarBgStyle;
         private GUIStyle sidebarHeaderStyle;
-        private GUIStyle dividerStyle;
+        private GUIStyle sidebarEmptyTextStyle;
+        private GUIStyle sidebarItemStyle;
         private GUIStyle headerStyle;
+        private GUIStyle headerBadgeStyle;
+        private GUIStyle dividerStyle;
         private GUIStyle messageViewportStyle;
         private GUIStyle assistantCardStyle;
         private GUIStyle userCardStyle;
         private GUIStyle roleLabelStyle;
+        private GUIStyle userRoleLabelStyle;
         private GUIStyle messageTextStyle;
         private GUIStyle inputFieldStyle;
         private GUIStyle placeholderStyle;
         private GUIStyle sendButtonStyle;
+        private GUIStyle sendButtonDisabledStyle;
         private GUIStyle closeButtonStyle;
         private GUIStyle statusTextStyle;
         private readonly List<Texture2D> guiTextures = new List<Texture2D>();
 
         public Action<RemanenciaSourceEvidenceRequestDto, Action<RemanenciaSourceEvidenceResponseDto>, Action<string>> ShadowEvaluatorOverride { get; set; }
+        public Action<RemanenciaLaptopConversationRequestDto, Action<RemanenciaLaptopConversationResponseDto>, Action<string>> LaptopChatTransportOverride { get; set; }
         public RemanenciaSourceEvidenceResponseDto LastValidatedShadowResponse { get; private set; }
         public string LastShadowFailureCategory { get; private set; } = string.Empty;
         public string AccumulatedShadowStatus => accumulatedShadowStatus;
         public bool HasValidatedLiveShadowPositive => hasValidatedLiveShadowPositive;
         public IReadOnlyList<string> AccumulatedShadowConcepts => accumulatedShadowConcepts;
+        public event Action OnMissingLegDisclosureDelivered;
 
         public RemanenciaLaptopActivationController ActivationController
         {
             get => activationController;
-            set => activationController = value;
+            set
+            {
+                if (activationController == value) return;
+                UnbindActivationControllerEvents();
+                activationController = value;
+                BindActivationControllerEvents();
+            }
         }
 
         public MeshRenderer DisplayScreenRenderer
@@ -166,7 +198,10 @@ namespace MyVirtualCommunity.Client.Remanencia
         }
 
         public static string GetSidebarHeaderText(bool isEs) => isEs ? "Historial" : "History";
+        public static string GetSidebarEmptyStateText(bool isEs) =>
+            isEs ? "Sin conversaciones anteriores" : "No previous conversations";
         public static string GetAssistantDisplayName(bool isEs) => isEs ? "Camila IA" : "Camila AI";
+        public static string GetHeaderSessionTag(bool isEs) => isEs ? "SESIÓN LOCAL" : "LOCAL SESSION";
 
         public static void ComputeSidebarAndMainRects(
             Rect innerRect,
@@ -185,6 +220,106 @@ namespace MyVirtualCommunity.Client.Remanencia
             mainRect = new Rect(mainX, innerRect.y, mainW, innerRect.height);
         }
 
+        public static LaptopTerminalLayoutRects ComputeTerminalLayout(Rect panelRect)
+        {
+            float taskbarH = Mathf.Clamp(Mathf.Round(panelRect.height * RemanenciaLaptopTaskbarVisual.TaskbarHeightFraction), 24f, 34f);
+            Rect taskbarRect = new Rect(panelRect.x, panelRect.yMax - taskbarH, panelRect.width, taskbarH);
+
+            float outerPadX = Mathf.Clamp(Mathf.Round(panelRect.width * 0.020f), 8f, 14f);
+            float outerPadTop = Mathf.Clamp(Mathf.Round(panelRect.height * 0.020f), 6f, 12f);
+            float gapY = Mathf.Clamp(Mathf.Round(panelRect.height * 0.016f), 5f, 9f);
+
+            Rect innerContentRect = new Rect(
+                panelRect.x + outerPadX,
+                panelRect.y + outerPadTop,
+                Mathf.Max(280f, panelRect.width - outerPadX * 2f),
+                Mathf.Max(100f, taskbarRect.y - gapY - (panelRect.y + outerPadTop)));
+
+            ComputeSidebarAndMainRects(
+                innerContentRect,
+                out Rect sidebarRect,
+                out Rect dividerRect,
+                out Rect mainRect);
+
+            float headerH = Mathf.Clamp(Mathf.Round(panelRect.height * 0.095f), 30f, 40f);
+            Rect headerRect = new Rect(mainRect.x, mainRect.y, mainRect.width, headerH);
+
+            float composerH = Mathf.Clamp(Mathf.Round(panelRect.height * 0.145f), 44f, 64f);
+            float composerY = mainRect.yMax - composerH;
+            Rect composerRect = new Rect(mainRect.x, composerY, mainRect.width, composerH);
+
+            float sendGap = 8f;
+            float sendW = Mathf.Clamp(Mathf.Round(mainRect.width * 0.17f), 64f, 94f);
+            float inputW = Mathf.Max(80f, composerRect.width - sendW - sendGap);
+            Rect inputRect = new Rect(composerRect.x, composerRect.y, inputW, composerRect.height);
+            Rect sendButtonRect = new Rect(inputRect.xMax + sendGap, composerRect.y, sendW, composerRect.height);
+
+            float messagesY = headerRect.yMax + gapY;
+            float messagesH = Mathf.Max(40f, composerRect.y - gapY - messagesY);
+            Rect messagesRect = new Rect(mainRect.x, messagesY, mainRect.width, messagesH);
+
+            return new LaptopTerminalLayoutRects
+            {
+                PanelRect = panelRect,
+                SidebarRect = sidebarRect,
+                DividerRect = dividerRect,
+                MainRect = mainRect,
+                HeaderRect = headerRect,
+                MessagesRect = messagesRect,
+                ComposerRect = composerRect,
+                InputRect = inputRect,
+                SendButtonRect = sendButtonRect,
+                TaskbarRect = taskbarRect
+            };
+        }
+
+        public static void ConfigureInputAndPlaceholderStyles(
+            GUIStyle baseTextAreaStyle,
+            GUIStyle baseLabelStyle,
+            int fontSize,
+            Texture2D inputNormalBg,
+            Texture2D inputFocusedBg,
+            out GUIStyle configuredInputStyle,
+            out GUIStyle configuredPlaceholderStyle)
+        {
+            var pad = new RectOffset(10, 10, 8, 8);
+            Color textCol = new Color(0.93f, 0.96f, 0.99f, 1f);
+
+            configuredInputStyle = baseTextAreaStyle != null ? new GUIStyle(baseTextAreaStyle) : new GUIStyle();
+            configuredInputStyle.alignment = TextAnchor.UpperLeft;
+            configuredInputStyle.wordWrap = true;
+            configuredInputStyle.clipping = TextClipping.Clip;
+            configuredInputStyle.richText = false;
+            configuredInputStyle.fontSize = fontSize;
+            configuredInputStyle.padding = pad;
+            configuredInputStyle.margin = new RectOffset(0, 0, 0, 0);
+            configuredInputStyle.border = new RectOffset(3, 3, 3, 3);
+            configuredInputStyle.normal.textColor = textCol;
+            configuredInputStyle.hover.textColor = textCol;
+            configuredInputStyle.focused.textColor = textCol;
+            configuredInputStyle.active.textColor = textCol;
+            if (inputNormalBg != null)
+            {
+                configuredInputStyle.normal.background = inputNormalBg;
+                configuredInputStyle.hover.background = inputNormalBg;
+            }
+            if (inputFocusedBg != null)
+            {
+                configuredInputStyle.focused.background = inputFocusedBg;
+                configuredInputStyle.active.background = inputFocusedBg;
+            }
+
+            configuredPlaceholderStyle = baseLabelStyle != null ? new GUIStyle(baseLabelStyle) : new GUIStyle();
+            configuredPlaceholderStyle.alignment = TextAnchor.UpperLeft;
+            configuredPlaceholderStyle.wordWrap = true;
+            configuredPlaceholderStyle.clipping = TextClipping.Clip;
+            configuredPlaceholderStyle.richText = false;
+            configuredPlaceholderStyle.fontSize = fontSize;
+            configuredPlaceholderStyle.padding = new RectOffset(pad.left, pad.right, pad.top, pad.bottom);
+            configuredPlaceholderStyle.margin = new RectOffset(0, 0, 0, 0);
+            configuredPlaceholderStyle.normal.textColor = new Color(0.52f, 0.60f, 0.69f, 0.85f);
+        }
+
         public bool CanInteract =>
             activationController != null && activationController.IsScreenVisuallyIlluminated;
 
@@ -194,10 +329,49 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 activationController = GetComponent<RemanenciaLaptopActivationController>();
             }
+            BindActivationControllerEvents();
+        }
+
+        private void OnEnable()
+        {
+            BindActivationControllerEvents();
+        }
+
+        private void OnDisable()
+        {
+            UnbindActivationControllerEvents();
+        }
+
+        private void BindActivationControllerEvents()
+        {
+            if (activationController == null) return;
+            if (subscribedActivationController == activationController) return;
+            UnbindActivationControllerEvents();
+            activationController.OnLaptopBatteryDepleted += HandleLaptopBatteryDepleted;
+            if (activationController.LinkedChatController == null)
+            {
+                activationController.LinkedChatController = this;
+            }
+            subscribedActivationController = activationController;
+        }
+
+        private void UnbindActivationControllerEvents()
+        {
+            if (subscribedActivationController != null)
+            {
+                subscribedActivationController.OnLaptopBatteryDepleted -= HandleLaptopBatteryDepleted;
+                subscribedActivationController = null;
+            }
+        }
+
+        private void HandleLaptopBatteryDepleted()
+        {
+            CloseChat();
         }
 
         private void OnDestroy()
         {
+            UnbindActivationControllerEvents();
             for (int i = 0; i < guiTextures.Count; i++)
             {
                 if (guiTextures[i] == null) continue;
@@ -253,6 +427,10 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             isChatOpen = true;
             shouldFocusInputField = true;
+            shouldClearInputFocus = false;
+            shouldScrollToBottom = true;
+            activationController?.SetTerminalOpen(true);
+
             if (string.IsNullOrEmpty(conversationId))
             {
                 conversationId = "laptop-" + Guid.NewGuid().ToString("N").Substring(0, 12);
@@ -287,6 +465,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             highestCompletedShadowTurnNumber = 0;
             LastValidatedShadowResponse = null;
             LastShadowFailureCategory = string.Empty;
+            shouldScrollToBottom = true;
             scrollPosition = Vector2.zero;
             RefreshWorldSpaceScreenMirror();
         }
@@ -295,7 +474,29 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             isChatOpen = false;
             shouldFocusInputField = false;
+            shouldClearInputFocus = true;
+            activationController?.SetTerminalOpen(false);
             RefreshWorldSpaceScreenMirror();
+        }
+
+        private void FinalizeAssistantReplyDelivery(PlayerProgressionService svc, bool deliveredPendingMemory)
+        {
+            if (deliveredPendingMemory)
+            {
+                bool marked = svc == null
+                    ? !hasNotifiedMissingLegDelivery
+                    : svc.MarkRemanenciaLaptopLegMemoryDisclosed(autoSave: true);
+                if (marked && !hasNotifiedMissingLegDelivery)
+                {
+                    hasNotifiedMissingLegDelivery = true;
+                    activationController?.NotifyMissingLegDisclosureDelivered();
+                    OnMissingLegDisclosureDelivered?.Invoke();
+                }
+            }
+            else
+            {
+                activationController?.NotifyAssistantReplyDisplayed();
+            }
         }
 
         public ArticleVerificationResult SubmitPlayerMessage(
@@ -366,28 +567,22 @@ namespace MyVirtualCommunity.Client.Remanencia
                 string offlineReply = BuildOfflineFallbackReply(clean, effectiveIsEs, pendingMemory);
                 AppendTransientMessage("assistant", offlineReply);
                 transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, turnCounter, langCode, offlineReply, "local_fallback");
-                if (!string.IsNullOrEmpty(pendingMemory) && svc != null)
-                {
-                    svc.MarkRemanenciaLaptopLegMemoryDisclosed(autoSave: true);
-                }
-                scrollPosition.y = float.MaxValue;
+                FinalizeAssistantReplyDelivery(svc, !string.IsNullOrEmpty(pendingMemory));
                 RefreshWorldSpaceScreenMirror();
                 return result;
             }
 
-            ApiClient client = apiClientOverride ?? FindFirstObjectByType<ApiClient>();
-            if (client == null)
+            ApiClient client = LaptopChatTransportOverride == null
+                ? (apiClientOverride ?? FindFirstObjectByType<ApiClient>())
+                : null;
+            if (LaptopChatTransportOverride == null && client == null)
             {
                 isOfflineFallbackActive = true;
                 statusBanner = effectiveIsEs ? "Modo local" : "Local mode";
                 string noClientReply = BuildOfflineFallbackReply(clean, effectiveIsEs, pendingMemory);
                 AppendTransientMessage("assistant", noClientReply);
                 transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, turnCounter, langCode, noClientReply, "local_fallback");
-                if (!string.IsNullOrEmpty(pendingMemory) && svc != null)
-                {
-                    svc.MarkRemanenciaLaptopLegMemoryDisclosed(autoSave: true);
-                }
-                scrollPosition.y = float.MaxValue;
+                FinalizeAssistantReplyDelivery(svc, !string.IsNullOrEmpty(pendingMemory));
                 RefreshWorldSpaceScreenMirror();
                 return result;
             }
@@ -413,201 +608,367 @@ namespace MyVirtualCommunity.Client.Remanencia
             statusBanner = string.Empty;
             RefreshWorldSpaceScreenMirror();
 
-            if (ShadowEvaluatorOverride == null)
+            if (ShadowEvaluatorOverride == null && client != null)
             {
                 TryDispatchShadowSourceEvaluation(clean, conversationId, turnId, capturedTurnNumber, client, svc);
             }
 
-            client.ChatWithRemanenciaLaptop(
-                requestDto,
-                response =>
+            Action<RemanenciaLaptopConversationResponseDto> onChatResponse = response =>
+            {
+                requestInFlight = false;
+                string replyText = response?.reply?.text;
+                bool disclosedPendingMemory = false;
+                if (!string.IsNullOrWhiteSpace(replyText))
                 {
-                    requestInFlight = false;
-                    string replyText = response?.reply?.text;
-                    bool disclosedPendingMemory = false;
-                    if (!string.IsNullOrWhiteSpace(replyText))
+                    string trimmed = replyText.Trim();
+                    if (!string.IsNullOrEmpty(pendingMemory))
                     {
-                        string trimmed = replyText.Trim();
-                        if (!string.IsNullOrEmpty(pendingMemory))
+                        if (response.memoryFragmentDisclosed)
                         {
-                            if (response.memoryFragmentDisclosed)
-                            {
-                                disclosedPendingMemory = true;
-                            }
-                            else
-                            {
-                                string localizedDisclosure = GetLocalizedMissingLegDisclosure(effectiveIsEs);
-                                if (!trimmed.Contains(localizedDisclosure))
-                                {
-                                    trimmed = $"{trimmed}\n\n{localizedDisclosure}";
-                                }
-                                disclosedPendingMemory = true;
-                            }
+                            disclosedPendingMemory = true;
                         }
-                        AppendTransientMessage("assistant", trimmed);
-                        transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, trimmed, "live_provider");
+                        else
+                        {
+                            string localizedDisclosure = GetLocalizedMissingLegDisclosure(effectiveIsEs);
+                            if (!trimmed.Contains(localizedDisclosure))
+                            {
+                                trimmed = $"{trimmed}\n\n{localizedDisclosure}";
+                            }
+                            disclosedPendingMemory = true;
+                        }
                     }
-                    else
-                    {
-                        isOfflineFallbackActive = true;
-                        statusBanner = effectiveIsEs ? "Respuesta local" : "Local fallback";
-                        string emptyFallback = BuildOfflineFallbackReply(clean, effectiveIsEs, pendingMemory);
-                        AppendTransientMessage("assistant", emptyFallback);
-                        transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, emptyFallback, "local_fallback");
-                        disclosedPendingMemory = !string.IsNullOrEmpty(pendingMemory);
-                    }
-                    if (disclosedPendingMemory && svc != null)
-                    {
-                        svc.MarkRemanenciaLaptopLegMemoryDisclosed(autoSave: true);
-                    }
-                    scrollPosition.y = float.MaxValue;
-                    RefreshWorldSpaceScreenMirror();
-                },
-                _err =>
+                    AppendTransientMessage("assistant", trimmed);
+                    transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, trimmed, "live_provider");
+                }
+                else
                 {
-                    requestInFlight = false;
                     isOfflineFallbackActive = true;
-                    statusBanner = effectiveIsEs ? "Modo local" : "Local mode";
-                    transcriptLogger.LogProviderDiagnostic(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, "provider_unavailable");
-                    string errFallback = BuildOfflineFallbackReply(clean, effectiveIsEs, pendingMemory);
-                    AppendTransientMessage("assistant", errFallback);
-                    transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, errFallback, "local_fallback");
-                    if (!string.IsNullOrEmpty(pendingMemory) && svc != null)
-                    {
-                        svc.MarkRemanenciaLaptopLegMemoryDisclosed(autoSave: true);
-                    }
-                    scrollPosition.y = float.MaxValue;
-                    RefreshWorldSpaceScreenMirror();
-                });
+                    statusBanner = effectiveIsEs ? "Respuesta local" : "Local fallback";
+                    string emptyFallback = BuildOfflineFallbackReply(clean, effectiveIsEs, pendingMemory);
+                    AppendTransientMessage("assistant", emptyFallback);
+                    transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, emptyFallback, "local_fallback");
+                    disclosedPendingMemory = !string.IsNullOrEmpty(pendingMemory);
+                }
+                FinalizeAssistantReplyDelivery(svc, disclosedPendingMemory);
+                RefreshWorldSpaceScreenMirror();
+            };
+
+            Action<string> onChatError = _err =>
+            {
+                requestInFlight = false;
+                isOfflineFallbackActive = true;
+                statusBanner = effectiveIsEs ? "Modo local" : "Local mode";
+                transcriptLogger.LogProviderDiagnostic(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, "provider_unavailable");
+                string errFallback = BuildOfflineFallbackReply(clean, effectiveIsEs, pendingMemory);
+                AppendTransientMessage("assistant", errFallback);
+                transcriptLogger.LogCamilaMessage(enableLocalConversationLogging, conversationId, turnId, capturedTurnNumber, langCode, errFallback, "local_fallback");
+                FinalizeAssistantReplyDelivery(svc, !string.IsNullOrEmpty(pendingMemory));
+                RefreshWorldSpaceScreenMirror();
+            };
+
+            if (LaptopChatTransportOverride != null)
+            {
+                LaptopChatTransportOverride(requestDto, onChatResponse, onChatError);
+            }
+            else
+            {
+                client.ChatWithRemanenciaLaptop(requestDto, onChatResponse, onChatError);
+            }
 
             return result;
         }
 
         public void DrawAttachedChatOverlay(Camera viewCamera, bool isEs)
         {
-            if (!isChatOpen) return;
+            if (shouldClearInputFocus)
+            {
+                GUI.FocusControl(string.Empty);
+                shouldClearInputFocus = false;
+            }
 
-            EnsureGuiStyles();
+            if (!isChatOpen || !CanInteract)
+            {
+                if (isChatOpen) CloseChat();
+                return;
+            }
+
             Rect panelRect = ComputeAttachedScreenRect(viewCamera);
+            EnsureGuiStyles(panelRect.height);
 
-            // Handle Enter to send and Shift+Enter for newline before TextArea eats key
             Event ev = Event.current;
             bool submitPressed = false;
-            if (ev != null && ev.type == EventType.KeyDown &&
-                (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter))
+            if (ev != null && ev.type == EventType.KeyDown)
             {
-                if (!ev.shift)
+                if (ev.keyCode == KeyCode.Escape)
                 {
-                    submitPressed = true;
+                    GUI.FocusControl(string.Empty);
+                    CloseChat();
                     ev.Use();
+                    return;
+                }
+
+                activationController?.NotifyKeyboardActivity();
+
+                if (ev.keyCode == KeyCode.Return || ev.keyCode == KeyCode.KeypadEnter)
+                {
+                    if (!ev.shift)
+                    {
+                        submitPressed = true;
+                        ev.Use();
+                    }
                 }
             }
 
-            GUI.Box(panelRect, GUIContent.none, panelBgStyle);
-
-            float pad = Mathf.Clamp(panelRect.width * 0.022f, 8f, 12f);
-            Rect inner = new Rect(
-                panelRect.x + pad,
-                panelRect.y + pad,
-                panelRect.width - pad * 2f,
-                panelRect.height - pad * 2f);
-
-            ComputeSidebarAndMainRects(inner, out Rect sidebarRect, out Rect dividerRect, out Rect mainRect);
-
-            // Left-side History sidebar (intentionally empty for 07.42B; future-compatible container)
-            GUILayout.BeginArea(sidebarRect, sidebarBgStyle);
-            GUILayout.Label(GetSidebarHeaderText(isEs), sidebarHeaderStyle);
-            GUILayout.Space(4f);
-            GUILayout.Box(GUIContent.none, dividerStyle, GUILayout.ExpandWidth(true), GUILayout.Height(1f));
-            GUILayout.Space(4f);
-            sidebarScrollPosition = GUILayout.BeginScrollView(sidebarScrollPosition, false, false, GUILayout.ExpandHeight(true));
-            for (int i = 0; i < sidebarEntries.Count; i++)
+            Color prevGuiColor = GUI.color;
+            if (activationController != null && activationController.State == LaptopActivationState.ShuttingDown)
             {
-                GUILayout.Label(sidebarEntries[i].Title, statusTextStyle);
+                float b = activationController.ShutdownVisualBrightness;
+                GUI.color = new Color(prevGuiColor.r * b, prevGuiColor.g * b, prevGuiColor.b * b, prevGuiColor.a);
             }
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
 
-            // Subtle vertical divider separating sidebar and main conversation column
-            GUI.Box(dividerRect, GUIContent.none, dividerStyle);
-
-            // Right-side Main conversation column
-            GUILayout.BeginArea(mainRect);
-
-            // Restrained header bar
-            GUILayout.BeginHorizontal(headerStyle, GUILayout.Height(30f));
-            GUILayout.Label(
-                "● " + GetAssistantDisplayName(isEs),
-                roleLabelStyle);
-            GUILayout.FlexibleSpace();
-            if (!string.IsNullOrEmpty(statusBanner))
+            try
             {
-                GUILayout.Label(statusBanner, statusTextStyle);
-                GUILayout.Space(8f);
+                GUI.Box(panelRect, GUIContent.none, panelBgStyle);
+                LaptopTerminalLayoutRects layout = ComputeTerminalLayout(panelRect);
+
+                // 1. Left Conversation History Sidebar + Subtle Vertical Divider (07.46A)
+                DrawTerminalSidebar(layout.SidebarRect, isEs);
+                GUI.Box(layout.DividerRect, GUIContent.none, dividerStyle);
+
+                // 2. Main Conversation Header Bar
+                DrawTerminalHeader(layout.HeaderRect, isEs);
+
+                // 3. Conversation Viewport (explicit bubble geometry, crisp wrapping, clean scrolling)
+                DrawTerminalMessages(layout.MessagesRect, isEs);
+
+                // 4. Composer (UpperLeft aligned input + aligned Send button)
+                bool sendClicked = DrawTerminalComposer(layout.InputRect, layout.SendButtonRect, isEs);
+                if (sendClicked)
+                {
+                    submitPressed = true;
+                }
+
+                // 5. Shared OS Bottom Taskbar + Critical Low-Battery Tray (5%)
+                Texture2D taskbarTex = RemanenciaLaptopTaskbarVisual.GetOrCreateTaskbarTexture();
+                if (taskbarTex != null)
+                {
+                    GUI.DrawTexture(layout.TaskbarRect, taskbarTex, ScaleMode.StretchToFill, alphaBlend: true);
+                }
+
+                if (submitPressed && !requestInFlight && !string.IsNullOrWhiteSpace(draftInput))
+                {
+                    SubmitPlayerMessage(draftInput, isEs);
+                    shouldFocusInputField = true;
+                }
             }
-            if (GUILayout.Button(isEs ? "Cerrar [Esc]" : "Close [Esc]", closeButtonStyle, GUILayout.Width(96f), GUILayout.Height(24f)))
+            finally
             {
-                CloseChat();
-                GUILayout.EndHorizontal();
-                GUILayout.EndArea();
+                GUI.color = prevGuiColor;
+            }
+        }
+
+        private void DrawTerminalSidebar(Rect sidebarRect, bool isEs)
+        {
+            GUI.Box(sidebarRect, GUIContent.none, sidebarBgStyle);
+
+            float padX = 10f;
+            float padTop = 8f;
+            float usableW = Mathf.Max(40f, sidebarRect.width - padX * 2f);
+
+            string headerText = GetSidebarHeaderText(isEs);
+            float headerH = Mathf.Max(18f, sidebarHeaderStyle.CalcHeight(new GUIContent(headerText), usableW));
+            Rect hdrRect = new Rect(sidebarRect.x + padX, sidebarRect.y + padTop, usableW, headerH);
+            GUI.Label(hdrRect, headerText, sidebarHeaderStyle);
+
+            float divY = hdrRect.yMax + 6f;
+            GUI.Box(new Rect(sidebarRect.x + 8f, divY, Mathf.Max(20f, sidebarRect.width - 16f), 1f), GUIContent.none, dividerStyle);
+
+            float bodyY = divY + 8f;
+            Rect bodyRect = new Rect(
+                sidebarRect.x + padX,
+                bodyY,
+                usableW,
+                Mathf.Max(20f, sidebarRect.yMax - 8f - bodyY));
+
+            if (sidebarEntries.Count == 0)
+            {
+                GUI.Label(bodyRect, GetSidebarEmptyStateText(isEs), sidebarEmptyTextStyle);
                 return;
             }
-            GUILayout.EndHorizontal();
 
-            GUILayout.Space(6f);
+            float itemGap = 6f;
+            float scrollReserve = 12f;
+            float itemW = Mathf.Max(32f, usableW - scrollReserve);
+            float totalH = 0f;
+            var heights = new float[sidebarEntries.Count];
+            for (int i = 0; i < sidebarEntries.Count; i++)
+            {
+                float h = Mathf.Max(18f, sidebarItemStyle.CalcHeight(new GUIContent(sidebarEntries[i].Title), itemW));
+                heights[i] = h;
+                totalH += h + itemGap;
+            }
 
-            // Scrollable message history (intentionally clean and empty before the first player message)
-            scrollPosition = GUILayout.BeginScrollView(
-                scrollPosition,
-                false,
-                true,
-                GUI.skin.horizontalScrollbar,
-                GUI.skin.verticalScrollbar,
-                messageViewportStyle,
-                GUILayout.ExpandHeight(true));
+            Rect viewRect = new Rect(0f, 0f, itemW, Mathf.Max(bodyRect.height - 2f, totalH));
+            sidebarScrollPosition = GUI.BeginScrollView(bodyRect, sidebarScrollPosition, viewRect, false, false);
+            float y = 0f;
+            for (int i = 0; i < sidebarEntries.Count; i++)
+            {
+                GUI.Label(new Rect(0f, y, itemW, heights[i]), sidebarEntries[i].Title, sidebarItemStyle);
+                y += heights[i] + itemGap;
+            }
+            GUI.EndScrollView();
+        }
+
+        private void DrawTerminalHeader(Rect headerRect, bool isEs)
+        {
+            GUI.Box(headerRect, GUIContent.none, headerStyle);
+            GUI.Box(new Rect(headerRect.x, headerRect.yMax - 1f, headerRect.width, 1f), GUIContent.none, dividerStyle);
+
+            float closeW = Mathf.Clamp(Mathf.Round(headerRect.width * 0.17f), 78f, 108f);
+            float closeH = Mathf.Max(22f, headerRect.height - 10f);
+            Rect closeRect = new Rect(headerRect.xMax - closeW - 8f, headerRect.y + (headerRect.height - closeH) * 0.5f, closeW, closeH);
+
+            float leftX = headerRect.x + 12f;
+            float titleW = Mathf.Min(132f, Mathf.Max(70f, closeRect.x - leftX - 8f));
+            Rect titleRect = new Rect(leftX, headerRect.y, titleW, headerRect.height);
+            GUI.Label(titleRect, "●  " + GetAssistantDisplayName(isEs), roleLabelStyle);
+
+            string secondaryTag = !string.IsNullOrEmpty(statusBanner)
+                ? statusBanner.ToUpperInvariant()
+                : GetHeaderSessionTag(isEs);
+            float tagX = titleRect.xMax + 6f;
+            float tagW = closeRect.x - tagX - 8f;
+            if (tagW > 64f)
+            {
+                Rect tagRect = new Rect(tagX, headerRect.y, tagW, headerRect.height);
+                GUI.Label(tagRect, secondaryTag, headerBadgeStyle);
+            }
+
+            if (GUI.Button(closeRect, isEs ? "Cerrar [Esc]" : "Close [Esc]", closeButtonStyle))
+            {
+                GUI.FocusControl(string.Empty);
+                CloseChat();
+            }
+        }
+
+        private void DrawTerminalMessages(Rect viewportRect, bool isEs)
+        {
+            GUI.Box(viewportRect, GUIContent.none, messageViewportStyle);
+
+            float innerPad = 10f;
+            float scrollbarReserve = 16f;
+            float bubbleGap = 8f;
+            float bubblePadX = 12f;
+            float bubblePadTop = 7f;
+            float bubblePadBottom = 8f;
+            float roleHeight = Mathf.Max(14f, roleLabelStyle.CalcHeight(new GUIContent("Camila"), 120f));
+            float roleGap = 3f;
+
+            float viewInnerW = Mathf.Max(100f, viewportRect.width - 2f);
+            float usableW = Mathf.Max(80f, viewInnerW - innerPad * 2f - scrollbarReserve);
+            float maxUserBubbleW = usableW * 0.74f;
+            float maxAssistantBubbleW = usableW * 0.78f;
+
+            int renderCount = sessionMessages.Count + (requestInFlight ? 1 : 0);
+            var bubbleRects = new Rect[renderCount];
+            var bubbleTexts = new string[renderCount];
+            var bubbleRoles = new string[renderCount];
+            var bubbleIsUser = new bool[renderCount];
+
+            float cursorY = innerPad;
+            string assistantName = GetAssistantDisplayName(isEs);
+            string userName = isEs ? "TÚ" : "YOU";
+
             for (int i = 0; i < sessionMessages.Count; i++)
             {
                 LaptopChatMessageEntry entry = sessionMessages[i];
                 bool isUser = entry.Speaker == "player";
+                string role = isUser ? userName : assistantName;
+                string body = entry.Text ?? string.Empty;
 
-                GUILayout.BeginHorizontal();
-                if (isUser) GUILayout.Space(mainRect.width * 0.16f);
+                float maxBubbleW = isUser ? maxUserBubbleW : maxAssistantBubbleW;
+                float maxTextW = Mathf.Max(48f, maxBubbleW - bubblePadX * 2f);
+                float naturalTextW = messageTextStyle.CalcSize(new GUIContent(body)).x;
+                float roleW = roleLabelStyle.CalcSize(new GUIContent(role)).x;
+                float targetTextW = Mathf.Min(maxTextW, Mathf.Max(naturalTextW, roleW, 72f));
+                float bubbleW = Mathf.Min(maxBubbleW, targetTextW + bubblePadX * 2f);
+                float textH = messageTextStyle.CalcHeight(new GUIContent(body), bubbleW - bubblePadX * 2f);
+                float bubbleH = bubblePadTop + roleHeight + roleGap + textH + bubblePadBottom;
 
-                GUILayout.BeginVertical(isUser ? userCardStyle : assistantCardStyle);
-                GUILayout.Label(isUser ? (isEs ? "TÚ" : "YOU") : GetAssistantDisplayName(isEs), roleLabelStyle);
-                GUILayout.Label(entry.Text, messageTextStyle);
-                GUILayout.EndVertical();
+                float bubbleX = isUser ? (innerPad + usableW - bubbleW) : innerPad;
+                bubbleRects[i] = new Rect(bubbleX, cursorY, bubbleW, bubbleH);
+                bubbleTexts[i] = body;
+                bubbleRoles[i] = role;
+                bubbleIsUser[i] = isUser;
 
-                if (!isUser) GUILayout.Space(mainRect.width * 0.12f);
-                GUILayout.EndHorizontal();
-                GUILayout.Space(6f);
+                cursorY += bubbleH + bubbleGap;
             }
 
             if (requestInFlight)
             {
-                GUILayout.BeginHorizontal();
-                GUILayout.BeginVertical(assistantCardStyle);
-                GUILayout.Label(GetAssistantDisplayName(isEs), roleLabelStyle);
-                GUILayout.Label(isEs ? "Procesando respuesta..." : "Thinking...", statusTextStyle);
-                GUILayout.EndVertical();
-                GUILayout.Space(mainRect.width * 0.25f);
-                GUILayout.EndHorizontal();
+                int idx = sessionMessages.Count;
+                string thinking = isEs ? "Respondiendo..." : "Responding...";
+                float bubbleW = Mathf.Min(maxAssistantBubbleW, Mathf.Max(148f, statusTextStyle.CalcSize(new GUIContent(thinking)).x + bubblePadX * 2f));
+                float textH = statusTextStyle.CalcHeight(new GUIContent(thinking), bubbleW - bubblePadX * 2f);
+                float bubbleH = bubblePadTop + roleHeight + roleGap + textH + bubblePadBottom;
+
+                bubbleRects[idx] = new Rect(innerPad, cursorY, bubbleW, bubbleH);
+                bubbleTexts[idx] = thinking;
+                bubbleRoles[idx] = assistantName;
+                bubbleIsUser[idx] = false;
+                cursorY += bubbleH + bubbleGap;
             }
-            GUILayout.EndScrollView();
 
-            GUILayout.Space(6f);
+            float totalContentH = Mathf.Max(viewportRect.height - 4f, cursorY + 4f);
+            if (shouldScrollToBottom)
+            {
+                scrollPosition.y = Mathf.Max(0f, totalContentH - (viewportRect.height - 2f));
+                shouldScrollToBottom = false;
+            }
 
-            // Bottom composer bar
-            GUILayout.BeginHorizontal(GUILayout.Height(52f));
+            Rect contentRect = new Rect(0f, 0f, viewInnerW - scrollbarReserve, totalContentH);
+            scrollPosition = GUI.BeginScrollView(
+                new Rect(viewportRect.x + 1f, viewportRect.y + 1f, viewInnerW, viewportRect.height - 2f),
+                scrollPosition,
+                contentRect,
+                false,
+                true);
+
+            for (int i = 0; i < renderCount; i++)
+            {
+                Rect br = bubbleRects[i];
+                bool isUser = bubbleIsUser[i];
+                bool isThinkingBubble = requestInFlight && i == sessionMessages.Count;
+
+                GUI.Box(br, GUIContent.none, isUser ? userCardStyle : assistantCardStyle);
+                Rect roleRect = new Rect(br.x + bubblePadX, br.y + bubblePadTop, br.width - bubblePadX * 2f, roleHeight);
+                GUI.Label(roleRect, bubbleRoles[i], isUser ? userRoleLabelStyle : roleLabelStyle);
+
+                float msgY = roleRect.yMax + roleGap;
+                Rect msgRect = new Rect(br.x + bubblePadX, msgY, br.width - bubblePadX * 2f, br.yMax - bubblePadBottom - msgY);
+                GUI.Label(msgRect, bubbleTexts[i], isThinkingBubble ? statusTextStyle : messageTextStyle);
+            }
+
+            GUI.EndScrollView();
+        }
+
+        private bool DrawTerminalComposer(Rect inputRect, Rect sendButtonRect, bool isEs)
+        {
+            bool prevEnabled = GUI.enabled;
             GUI.SetNextControlName("RemanenciaLaptopChatInput");
             GUI.enabled = !requestInFlight;
-            draftInput = GUILayout.TextArea(draftInput, 1000, inputFieldStyle, GUILayout.ExpandWidth(true), GUILayout.Height(48f));
-            Rect inputRect = GUILayoutUtility.GetLastRect();
+
+            string updatedDraft = GUI.TextArea(inputRect, draftInput ?? string.Empty, 1000, inputFieldStyle);
+            if (!string.Equals(updatedDraft, draftInput, StringComparison.Ordinal))
+            {
+                draftInput = updatedDraft;
+                activationController?.NotifyKeyboardActivity();
+            }
+
             if (string.IsNullOrEmpty(draftInput) && (Event.current == null || Event.current.type == EventType.Repaint))
             {
                 GUI.Label(inputRect, isEs ? "Escribe un mensaje..." : "Write a message...", placeholderStyle);
             }
-            GUI.enabled = true;
 
             if (shouldFocusInputField)
             {
@@ -615,22 +976,15 @@ namespace MyVirtualCommunity.Client.Remanencia
                 shouldFocusInputField = false;
             }
 
-            GUILayout.Space(6f);
-            GUI.enabled = !requestInFlight && !string.IsNullOrWhiteSpace(draftInput);
-            if (GUILayout.Button(isEs ? "Enviar" : "Send", sendButtonStyle, GUILayout.Width(84f), GUILayout.Height(48f)))
-            {
-                submitPressed = true;
-            }
-            GUI.enabled = true;
-            GUILayout.EndHorizontal();
+            bool canSend = !requestInFlight && !string.IsNullOrWhiteSpace(draftInput);
+            GUI.enabled = canSend;
+            bool clicked = GUI.Button(
+                sendButtonRect,
+                isEs ? "Enviar" : "Send",
+                canSend ? sendButtonStyle : sendButtonDisabledStyle);
 
-            GUILayout.EndArea();
-
-            if (submitPressed && !requestInFlight && !string.IsNullOrWhiteSpace(draftInput))
-            {
-                SubmitPlayerMessage(draftInput, isEs);
-                shouldFocusInputField = true;
-            }
+            GUI.enabled = prevEnabled;
+            return clicked;
         }
 
         private Rect ComputeAttachedScreenRect(Camera viewCamera)
@@ -700,6 +1054,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 sessionMessages.RemoveAt(0);
             }
+            shouldScrollToBottom = true;
         }
 
         public static bool DetectSpanishMessage(string message, bool fallbackIsEs)
@@ -1298,77 +1653,213 @@ namespace MyVirtualCommunity.Client.Remanencia
                 : "Tell me what you have found so far. We can try to make sense of it together.";
         }
 
-        private void EnsureGuiStyles()
+        private void EnsureGuiStyles(float panelHeight)
         {
-            if (panelBgStyle != null) return;
+            int targetFontSize = Mathf.Clamp(Mathf.RoundToInt(panelHeight * 0.030f), 11, 14);
+            if (panelBgStyle != null && styledFontSize == targetFontSize) return;
 
-            panelBgStyle = MakeBoxStyle(new Color(0.063f, 0.078f, 0.102f, 0.96f), 4);
-            sidebarBgStyle = MakeBoxStyle(new Color(0.043f, 0.055f, 0.074f, 1f), 6);
-            dividerStyle = MakeBoxStyle(new Color(0.18f, 0.23f, 0.30f, 0.85f), 0);
+            styledFontSize = targetFontSize;
+            int roleFontSize = Mathf.Max(10, targetFontSize - 2);
+
+            panelBgStyle = MakeBorderedStyle(
+                GUI.skin.box,
+                new Color(0.055f, 0.075f, 0.106f, 0.99f),
+                new Color(0.15f, 0.20f, 0.27f, 1f),
+                0);
+
+            sidebarBgStyle = MakeBorderedStyle(
+                GUI.skin.box,
+                new Color(0.043f, 0.059f, 0.086f, 1f),
+                new Color(0.12f, 0.16f, 0.22f, 1f),
+                0);
+
             sidebarHeaderStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 11,
+                fontSize = roleFontSize,
                 fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color(0.68f, 0.76f, 0.84f, 1f) }
+                alignment = TextAnchor.MiddleLeft,
+                normal = { textColor = new Color(0.56f, 0.66f, 0.77f, 1f) }
             };
-            headerStyle = MakeBoxStyle(new Color(0.086f, 0.110f, 0.145f, 1f), 4);
-            messageViewportStyle = MakeBoxStyle(new Color(0.047f, 0.060f, 0.080f, 1f), 8);
-            assistantCardStyle = MakeBoxStyle(new Color(0.106f, 0.137f, 0.184f, 1f), 8);
-            userCardStyle = MakeBoxStyle(new Color(0.141f, 0.220f, 0.302f, 1f), 8);
+
+            sidebarEmptyTextStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.Max(10, targetFontSize - 2),
+                wordWrap = true,
+                alignment = TextAnchor.UpperLeft,
+                normal = { textColor = new Color(0.42f, 0.50f, 0.60f, 0.90f) }
+            };
+
+            sidebarItemStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.Max(10, targetFontSize - 1),
+                wordWrap = true,
+                alignment = TextAnchor.UpperLeft,
+                normal = { textColor = new Color(0.75f, 0.81f, 0.88f, 1f) }
+            };
+
+            headerStyle = MakeBorderedStyle(
+                GUI.skin.box,
+                new Color(0.082f, 0.110f, 0.157f, 1f),
+                new Color(0.14f, 0.19f, 0.26f, 1f),
+                0);
+
+            dividerStyle = MakeSolidStyle(GUI.skin.box, new Color(0.15f, 0.20f, 0.27f, 1f), 0);
+
+            messageViewportStyle = MakeBorderedStyle(
+                GUI.skin.box,
+                new Color(0.043f, 0.059f, 0.086f, 1f),
+                new Color(0.12f, 0.16f, 0.22f, 1f),
+                0);
+
+            assistantCardStyle = MakeBorderedStyle(
+                GUI.skin.box,
+                new Color(0.086f, 0.118f, 0.169f, 1f),
+                new Color(0.15f, 0.21f, 0.28f, 1f),
+                0);
+
+            userCardStyle = MakeBorderedStyle(
+                GUI.skin.box,
+                new Color(0.114f, 0.184f, 0.259f, 1f),
+                new Color(0.18f, 0.29f, 0.40f, 1f),
+                0);
 
             roleLabelStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 11,
+                fontSize = roleFontSize,
                 fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color(0.31f, 0.65f, 0.77f, 1f) }
+                alignment = TextAnchor.MiddleLeft,
+                normal = { textColor = new Color(0.35f, 0.69f, 0.81f, 1f) }
             };
+
+            userRoleLabelStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = roleFontSize,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleLeft,
+                normal = { textColor = new Color(0.68f, 0.80f, 0.91f, 1f) }
+            };
+
+            headerBadgeStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = Mathf.Max(9, roleFontSize - 1),
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleLeft,
+                normal = { textColor = new Color(0.45f, 0.54f, 0.64f, 1f) }
+            };
+
             messageTextStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 13,
+                fontSize = targetFontSize,
                 wordWrap = true,
+                alignment = TextAnchor.UpperLeft,
                 normal = { textColor = new Color(0.91f, 0.94f, 0.97f, 1f) }
             };
+
             statusTextStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = 11,
+                fontSize = Mathf.Max(10, targetFontSize - 1),
                 fontStyle = FontStyle.Italic,
+                alignment = TextAnchor.UpperLeft,
+                wordWrap = true,
                 normal = { textColor = new Color(0.62f, 0.71f, 0.80f, 1f) }
             };
 
-            inputFieldStyle = MakeBoxStyle(new Color(0.055f, 0.071f, 0.094f, 1f), 6);
-            inputFieldStyle.fontSize = 13;
-            inputFieldStyle.wordWrap = true;
-            inputFieldStyle.normal.textColor = new Color(0.92f, 0.95f, 0.98f, 1f);
-            inputFieldStyle.focused.textColor = inputFieldStyle.normal.textColor;
+            Texture2D inputNormalBg = CreateBorderedBoxTexture(
+                new Color(0.047f, 0.067f, 0.098f, 1f),
+                new Color(0.16f, 0.22f, 0.30f, 1f));
+            Texture2D inputFocusedBg = CreateBorderedBoxTexture(
+                new Color(0.055f, 0.078f, 0.114f, 1f),
+                new Color(0.28f, 0.52f, 0.65f, 1f));
 
-            placeholderStyle = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 13,
-                padding = new RectOffset(8, 6, 8, 6),
-                normal = { textColor = new Color(0.50f, 0.58f, 0.67f, 0.85f) }
-            };
+            ConfigureInputAndPlaceholderStyles(
+                GUI.skin.textArea,
+                GUI.skin.label,
+                targetFontSize,
+                inputNormalBg,
+                inputFocusedBg,
+                out inputFieldStyle,
+                out placeholderStyle);
 
-            sendButtonStyle = MakeBoxStyle(new Color(0.23f, 0.43f, 0.55f, 1f), 6);
+            sendButtonStyle = MakeBorderedStyle(
+                GUI.skin.button,
+                new Color(0.15f, 0.34f, 0.44f, 1f),
+                new Color(0.24f, 0.48f, 0.60f, 1f),
+                0);
             sendButtonStyle.alignment = TextAnchor.MiddleCenter;
             sendButtonStyle.fontStyle = FontStyle.Bold;
-            sendButtonStyle.fontSize = 12;
-            sendButtonStyle.normal.textColor = Color.white;
+            sendButtonStyle.fontSize = targetFontSize;
+            sendButtonStyle.normal.textColor = new Color(0.96f, 0.98f, 1.00f, 1f);
+            sendButtonStyle.hover.textColor = Color.white;
 
-            closeButtonStyle = MakeBoxStyle(new Color(0.16f, 0.20f, 0.27f, 1f), 4);
+            sendButtonDisabledStyle = MakeBorderedStyle(
+                GUI.skin.button,
+                new Color(0.086f, 0.122f, 0.165f, 1f),
+                new Color(0.14f, 0.19f, 0.25f, 1f),
+                0);
+            sendButtonDisabledStyle.alignment = TextAnchor.MiddleCenter;
+            sendButtonDisabledStyle.fontStyle = FontStyle.Bold;
+            sendButtonDisabledStyle.fontSize = targetFontSize;
+            sendButtonDisabledStyle.normal.textColor = new Color(0.38f, 0.45f, 0.53f, 1f);
+
+            closeButtonStyle = MakeBorderedStyle(
+                GUI.skin.button,
+                new Color(0.12f, 0.16f, 0.22f, 1f),
+                new Color(0.19f, 0.25f, 0.33f, 1f),
+                0);
             closeButtonStyle.alignment = TextAnchor.MiddleCenter;
-            closeButtonStyle.fontSize = 11;
-            closeButtonStyle.normal.textColor = new Color(0.84f, 0.88f, 0.93f, 1f);
+            closeButtonStyle.fontSize = roleFontSize;
+            closeButtonStyle.normal.textColor = new Color(0.84f, 0.89f, 0.94f, 1f);
+            closeButtonStyle.hover.textColor = Color.white;
         }
 
-        private GUIStyle MakeBoxStyle(Color bg, int padding)
+        private Texture2D CreateBorderedBoxTexture(Color fill, Color border)
+        {
+            const int size = 9;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            Color clear = new Color(0f, 0f, 0f, 0f);
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    bool isCorner = (x == 0 || x == size - 1) && (y == 0 || y == size - 1);
+                    bool isEdge = x == 0 || x == size - 1 || y == 0 || y == size - 1;
+                    tex.SetPixel(x, y, isCorner ? clear : (isEdge ? border : fill));
+                }
+            }
+            tex.Apply(false, false);
+            guiTextures.Add(tex);
+            return tex;
+        }
+
+        private GUIStyle MakeBorderedStyle(GUIStyle baseStyle, Color fill, Color border, int padding)
+        {
+            Texture2D tex = CreateBorderedBoxTexture(fill, border);
+            return new GUIStyle(baseStyle)
+            {
+                border = new RectOffset(3, 3, 3, 3),
+                padding = new RectOffset(padding, padding, padding, padding),
+                margin = new RectOffset(0, 0, 0, 0),
+                normal = { background = tex, textColor = Color.white },
+                hover = { background = tex, textColor = Color.white },
+                active = { background = tex, textColor = Color.white },
+                focused = { background = tex, textColor = Color.white }
+            };
+        }
+
+        private GUIStyle MakeSolidStyle(GUIStyle baseStyle, Color bg, int padding)
         {
             var tex = new Texture2D(1, 1);
             tex.SetPixel(0, 0, bg);
             tex.Apply();
             guiTextures.Add(tex);
-            return new GUIStyle(GUI.skin.box)
+            return new GUIStyle(baseStyle)
             {
                 padding = new RectOffset(padding, padding, padding, padding),
+                margin = new RectOffset(0, 0, 0, 0),
                 normal = { background = tex, textColor = Color.white },
                 hover = { background = tex, textColor = Color.white },
                 active = { background = tex, textColor = Color.white },

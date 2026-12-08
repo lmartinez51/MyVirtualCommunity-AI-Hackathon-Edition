@@ -130,6 +130,7 @@ namespace MyVirtualCommunity.Editor
 
                 SetLocal(laptopTr, "Laptop_Base", new Vector3(0f, 0.009f, 0f), Quaternion.identity, new Vector3(0.416f, 0.018f, 0.282f));
                 SetLocal(laptopTr, "Laptop_Keyboard", new Vector3(0f, 0.0195f, 0.024f), Quaternion.identity, new Vector3(0.376f, 0.004f, 0.136f));
+                BackroomsLevel1Builder.EnsureLaptopKeyboardKeycaps(laptopTr);
                 SetLocal(laptopTr, "Laptop_Trackpad", new Vector3(-0.015f, 0.0195f, -0.092f), Quaternion.identity, new Vector3(0.124f, 0.0035f, 0.072f));
 
                 Transform lidPivot = laptopTr.Find("Laptop_LidPivot");
