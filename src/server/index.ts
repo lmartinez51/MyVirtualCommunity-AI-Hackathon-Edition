@@ -52,6 +52,17 @@ import {
   InvalidRemanenciaLaptopModelOutputError,
   InvalidRemanenciaLaptopRequestError,
 } from '../domain/remanencia-laptop-character.js';
+import {
+  EvaluateSourceEvidenceUseCase,
+  SourceEvidenceProviderUnavailableError,
+} from '../application/evaluate-source-evidence.js';
+import {
+  InvalidSourceEvidenceModelOutputError,
+  InvalidSourceEvidenceRequestError,
+  UnknownSourceEvidenceSourceError,
+} from '../domain/source-evidence.js';
+import { SourceEvidenceEvaluatorPort } from '../ports/source-evidence-evaluator-port.js';
+import { MockSourceEvidenceEvaluatorAdapter } from '../adapters/mock-source-evidence-evaluator-adapter.js';
 import { evaluateElRimanWorldState } from '../domain/el-riman-character.js';
 import { evaluateBonanzaSecretCode } from '../domain/bonanza-secret-code.js';
 import {
@@ -115,6 +126,8 @@ export interface AssistantServerOptions {
   readonly elRimanUseCase?: TalkToElRimanUseCase;
   readonly remanenciaHotelUseCase?: TalkToRemanenciaHotelUseCase;
   readonly remanenciaLaptopUseCase?: TalkToRemanenciaLaptopUseCase;
+  readonly sourceEvidenceEvaluator?: SourceEvidenceEvaluatorPort;
+  readonly evaluateSourceEvidenceUseCase?: EvaluateSourceEvidenceUseCase;
   readonly conciergeUseCase?: AskBorderConciergeUseCase;
   readonly businessAttendantUseCase?: TalkToBusinessAttendantUseCase;
   readonly createDraftUseCase?: CreateCitizenReportDraftUseCase;
@@ -216,6 +229,18 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
     options.remanenciaLaptopUseCase ??
     new TalkToRemanenciaLaptopUseCase({
       metaModel,
+    });
+
+  const sourceEvidenceEvaluator: SourceEvidenceEvaluatorPort =
+    options.sourceEvidenceEvaluator ??
+    (metaModel instanceof MetaModelApiAdapter
+      ? metaModel
+      : new MockSourceEvidenceEvaluatorAdapter());
+
+  const evaluateSourceEvidenceUseCase =
+    options.evaluateSourceEvidenceUseCase ??
+    new EvaluateSourceEvidenceUseCase({
+      evaluator: sourceEvidenceEvaluator,
     });
 
   const conciergeUseCase =
@@ -1730,6 +1755,69 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
             error: {
               code: 'laptop-conversation-error',
               message: 'Laptop conversation service encountered an unexpected failure.',
+            },
+          });
+          return;
+        }
+      }
+
+      // 8g. POST /api/remanencia/source-evidence/evaluate (07.43B Source-Aware Semantic Evidence Evaluator — Shadow Mode)
+      if (method === 'POST' && pathname === '/api/remanencia/source-evidence/evaluate') {
+        let rawBody: unknown;
+        try {
+          rawBody = await readBody(req);
+        } catch {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-body', message: 'Request body must be valid JSON' },
+          });
+          return;
+        }
+
+        try {
+          const evaluationResponse = await evaluateSourceEvidenceUseCase.execute(rawBody);
+          sendJson(res, 200, evaluationResponse);
+          return;
+        } catch (err) {
+          if (err instanceof InvalidSourceEvidenceRequestError) {
+            sendJson(res, 400, {
+              success: false,
+              error: { code: 'invalid-source-evidence-request', message: err.message },
+            });
+            return;
+          }
+          if (err instanceof UnknownSourceEvidenceSourceError) {
+            sendJson(res, 404, {
+              success: false,
+              error: { code: 'unknown-source-evidence-source', message: err.message },
+            });
+            return;
+          }
+          if (err instanceof InvalidSourceEvidenceModelOutputError) {
+            sendJson(res, 502, {
+              success: false,
+              error: {
+                code: 'invalid-source-evidence-model-output',
+                message: 'Source evidence evaluator returned an invalid response payload.',
+              },
+            });
+            return;
+          }
+          if (err instanceof SourceEvidenceProviderUnavailableError) {
+            sendJson(res, 503, {
+              success: false,
+              error: {
+                code: 'source-evidence-provider-unavailable',
+                message: 'Source evidence evaluator service is temporarily unavailable.',
+              },
+            });
+            return;
+          }
+          sendJson(res, 503, {
+            success: false,
+            error: {
+              code: 'source-evidence-evaluation-error',
+              message: 'Source evidence evaluator service encountered an unexpected failure.',
             },
           });
           return;

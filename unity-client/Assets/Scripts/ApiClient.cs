@@ -210,6 +210,24 @@ namespace MyVirtualCommunity.Client.Api
             ));
         }
 
+        /// <summary>
+        /// Calls POST /api/remanencia/source-evidence/evaluate for diagnostic Shadow Mode source evaluation (07.43B).
+        /// Independent from Camila dialogue generation and never writes progression or UI state.
+        /// </summary>
+        public void EvaluateRemanenciaSourceEvidence(
+            RemanenciaSourceEvidenceRequestDto request,
+            Action<RemanenciaSourceEvidenceResponseDto> onSuccess,
+            Action<string> onError)
+        {
+            StartCoroutine(SendPostRequest<RemanenciaSourceEvidenceRequestDto, RemanenciaSourceEvidenceResponseDto>(
+                "/api/remanencia/source-evidence/evaluate",
+                request,
+                onSuccess,
+                onError,
+                bypassBackgroundSuspension: true
+            ));
+        }
+
         #endregion
 
         #region Citizen Reporting Endpoints (Increment 5.11)

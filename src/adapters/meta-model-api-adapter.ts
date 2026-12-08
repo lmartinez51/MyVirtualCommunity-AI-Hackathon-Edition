@@ -7,6 +7,7 @@ import { buildBusinessAttendantPrompt } from '../domain/business-attendant.js';
 import { buildElRimanPromptMessages } from '../domain/el-riman-character.js';
 import { buildRemanenciaHotelPromptMessages } from '../domain/remanencia-hotel-entity.js';
 import { buildRemanenciaLaptopPromptMessages } from '../domain/remanencia-laptop-character.js';
+import { buildSourceEvidenceEvaluationMessages } from '../domain/source-evidence.js';
 import {
   BoundingBox,
   IssueCategory,
@@ -36,6 +37,11 @@ import {
   SamSegmentOptions,
   WitnessPromptContext,
 } from '../ports/meta-model-port.js';
+import {
+  SourceEvidenceEvaluationInvocation,
+  SourceEvidenceEvaluationRawResult,
+  SourceEvidenceEvaluatorPort,
+} from '../ports/source-evidence-evaluator-port.js';
 
 export class MetaApiError extends Error {
   public readonly statusCode?: number;
@@ -71,7 +77,7 @@ export interface MetaModelApiAdapterOptions {
  * - Supports injection of fetchFn for 100% offline automated testing.
  * - Zero external dependencies.
  */
-export class MetaModelApiAdapter implements MetaModelPort {
+export class MetaModelApiAdapter implements MetaModelPort, SourceEvidenceEvaluatorPort {
   public readonly mode = 'live-api' as const;
   private readonly config: MetaConfig;
   private readonly fetchFn: typeof fetch;
@@ -482,6 +488,21 @@ export class MetaModelApiAdapter implements MetaModelPort {
       temperature: 1.0,
       reasoningEffort: 'minimal',
     });
+  }
+
+  /**
+   * Evaluates player-authored messages against a registered Remanencia source definition (07.43B Shadow Mode).
+   * Separate invocation with low-variance settings; never routed through generateRemanenciaLaptopResponse().
+   */
+  public async evaluateSourceEvidence(
+    input: SourceEvidenceEvaluationInvocation
+  ): Promise<SourceEvidenceEvaluationRawResult> {
+    const messages = buildSourceEvidenceEvaluationMessages(input.source, input.playerMessages);
+    const response = await this.executeChatCompletion(messages, {
+      temperature: 0.1,
+      reasoningEffort: 'minimal',
+    });
+    return { rawText: response.text };
   }
 
   /**

@@ -46,7 +46,25 @@ namespace MyVirtualCommunity.Client.Remanencia
     {
         public const float MaxInteractionDistance = 2.60f;
         public const int MaxTransientMessages = 24;
+        public const int MaxShadowPlayerMessages = 12;
         public const float SidebarWidthFraction = 0.22f;
+        public const string DefaultShadowSourceId = "remanencia-tvazteca-hotel-cobalt-2024";
+
+        private static readonly HashSet<string> AllowedShadowStatuses = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "not_indicated",
+            "source_access_indicated",
+            "failed"
+        };
+
+        private static readonly HashSet<string> AllowedShadowConceptsForDefaultSource = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "hotel_cobalt60_rumor",
+            "lack_of_official_support",
+            "abandoned_since_1990s",
+            "sold_2024_to_resume_project",
+            "article_places_hotel_in_pronaf"
+        };
 
         [Header("Scene References")]
         [SerializeField] private RemanenciaLaptopActivationController activationController;
@@ -66,6 +84,9 @@ namespace MyVirtualCommunity.Client.Remanencia
         private Vector2 scrollPosition = Vector2.zero;
         private Vector2 sidebarScrollPosition = Vector2.zero;
         private bool requestInFlight;
+        private bool shadowSourceEvaluationActivated;
+        private readonly List<string> accumulatedShadowConcepts = new List<string>();
+        private string accumulatedShadowStatus = "not_indicated";
         private string statusBanner = string.Empty;
         private bool isOfflineFallbackActive;
         private bool isChatOpen;
@@ -90,6 +111,12 @@ namespace MyVirtualCommunity.Client.Remanencia
         private GUIStyle closeButtonStyle;
         private GUIStyle statusTextStyle;
         private readonly List<Texture2D> guiTextures = new List<Texture2D>();
+
+        public Action<RemanenciaSourceEvidenceRequestDto, Action<RemanenciaSourceEvidenceResponseDto>, Action<string>> ShadowEvaluatorOverride { get; set; }
+        public RemanenciaSourceEvidenceResponseDto LastValidatedShadowResponse { get; private set; }
+        public string LastShadowFailureCategory { get; private set; } = string.Empty;
+        public string AccumulatedShadowStatus => accumulatedShadowStatus;
+        public IReadOnlyList<string> AccumulatedShadowConcepts => accumulatedShadowConcepts;
 
         public RemanenciaLaptopActivationController ActivationController
         {
@@ -232,6 +259,11 @@ namespace MyVirtualCommunity.Client.Remanencia
             statusBanner = string.Empty;
             isOfflineFallbackActive = false;
             requestInFlight = false;
+            shadowSourceEvaluationActivated = false;
+            accumulatedShadowConcepts.Clear();
+            accumulatedShadowStatus = "not_indicated";
+            LastValidatedShadowResponse = null;
+            LastShadowFailureCategory = string.Empty;
             scrollPosition = Vector2.zero;
             RefreshWorldSpaceScreenMirror();
         }
@@ -297,6 +329,12 @@ namespace MyVirtualCommunity.Client.Remanencia
             string turnId = "turn-" + turnCounter + "-" + Guid.NewGuid().ToString("N").Substring(0, 8);
             transcriptLogger.LogPlayerMessage(enableLocalConversationLogging, conversationId, turnId, turnCounter, langCode, clean);
 
+            int capturedTurnNumber = turnCounter;
+            if (ShadowEvaluatorOverride != null)
+            {
+                TryDispatchShadowSourceEvaluation(clean, conversationId, turnId, capturedTurnNumber, null);
+            }
+
             if (!sendToBackend)
             {
                 isOfflineFallbackActive = true;
@@ -346,7 +384,11 @@ namespace MyVirtualCommunity.Client.Remanencia
             statusBanner = string.Empty;
             RefreshWorldSpaceScreenMirror();
 
-            int capturedTurnNumber = turnCounter;
+            if (ShadowEvaluatorOverride == null)
+            {
+                TryDispatchShadowSourceEvaluation(clean, conversationId, turnId, capturedTurnNumber, client);
+            }
+
             client.ChatWithRemanenciaLaptop(
                 requestDto,
                 response =>
@@ -610,6 +652,209 @@ namespace MyVirtualCommunity.Client.Remanencia
             while (sessionMessages.Count > MaxTransientMessages)
             {
                 sessionMessages.RemoveAt(0);
+            }
+        }
+
+        public static bool ShouldActivateShadowSourceEvaluation(string playerMessage)
+        {
+            if (string.IsNullOrWhiteSpace(playerMessage)) return false;
+            string lower = playerMessage.ToLowerInvariant();
+            return Regex.IsMatch(
+                lower,
+                @"\b(qr|art[ií]culo|article|nota|reportaje|report|enlace|link|peri[oó]dico|newspaper|cobalto|cobalt|pronaf|palomas|azteca)\b"
+            );
+        }
+
+        public List<string> ExtractActivePlayerMessagesForShadow(int maxMessages = MaxShadowPlayerMessages)
+        {
+            int cap = Mathf.Clamp(maxMessages, 1, MaxShadowPlayerMessages);
+            var playerOnly = new List<string>();
+            for (int i = 0; i < sessionMessages.Count; i++)
+            {
+                LaptopChatMessageEntry entry = sessionMessages[i];
+                if (entry != null && entry.Speaker == "player" && !string.IsNullOrWhiteSpace(entry.Text))
+                {
+                    playerOnly.Add(entry.Text);
+                }
+            }
+            if (playerOnly.Count > cap)
+            {
+                playerOnly.RemoveRange(0, playerOnly.Count - cap);
+            }
+            return playerOnly;
+        }
+
+        public static bool ValidateShadowEvidenceResponse(
+            RemanenciaSourceEvidenceResponseDto response,
+            string expectedConversationId,
+            string expectedTurnId,
+            string expectedSourceId,
+            IReadOnlyList<string> submittedPlayerMessages)
+        {
+            if (response == null) return false;
+            if (!string.Equals(response.contractVersion, "1.0", StringComparison.Ordinal)) return false;
+            if (!string.Equals(response.conversationId, expectedConversationId, StringComparison.Ordinal)) return false;
+            if (!string.Equals(response.turnId, expectedTurnId, StringComparison.Ordinal)) return false;
+            if (!string.Equals(response.sourceId, expectedSourceId, StringComparison.Ordinal)) return false;
+            if (string.IsNullOrEmpty(response.status) || !AllowedShadowStatuses.Contains(response.status)) return false;
+
+            if (response.accumulatedSupportedConcepts != null)
+            {
+                for (int i = 0; i < response.accumulatedSupportedConcepts.Length; i++)
+                {
+                    if (!AllowedShadowConceptsForDefaultSource.Contains(response.accumulatedSupportedConcepts[i]))
+                        return false;
+                }
+            }
+            if (response.newlySupportedConcepts != null)
+            {
+                for (int i = 0; i < response.newlySupportedConcepts.Length; i++)
+                {
+                    if (!AllowedShadowConceptsForDefaultSource.Contains(response.newlySupportedConcepts[i]))
+                        return false;
+                }
+            }
+            if (response.validatedEvidence != null)
+            {
+                for (int i = 0; i < response.validatedEvidence.Length; i++)
+                {
+                    RemanenciaSupportedConceptDto concept = response.validatedEvidence[i];
+                    if (concept == null || !AllowedShadowConceptsForDefaultSource.Contains(concept.conceptId))
+                        return false;
+                    if (concept.evidence == null || concept.evidence.Length == 0)
+                        return false;
+                    for (int j = 0; j < concept.evidence.Length; j++)
+                    {
+                        RemanenciaSourceEvidenceExcerptDto excerpt = concept.evidence[j];
+                        if (excerpt == null ||
+                            excerpt.messageIndex < 0 ||
+                            submittedPlayerMessages == null ||
+                            excerpt.messageIndex >= submittedPlayerMessages.Count ||
+                            string.IsNullOrEmpty(excerpt.quote) ||
+                            submittedPlayerMessages[excerpt.messageIndex].IndexOf(excerpt.quote, StringComparison.Ordinal) < 0)
+                        {
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        private void TryDispatchShadowSourceEvaluation(
+            string latestPlayerMessage,
+            string expectedConversationId,
+            string expectedTurnId,
+            int capturedTurnNumber,
+            ApiClient client)
+        {
+            if (!shadowSourceEvaluationActivated && ShouldActivateShadowSourceEvaluation(latestPlayerMessage))
+            {
+                shadowSourceEvaluationActivated = true;
+            }
+            if (!shadowSourceEvaluationActivated) return;
+
+            List<string> playerMessages = ExtractActivePlayerMessagesForShadow(MaxShadowPlayerMessages);
+            if (playerMessages.Count == 0) return;
+
+            var shadowReq = new RemanenciaSourceEvidenceRequestDto
+            {
+                contractVersion = "1.0",
+                conversationId = expectedConversationId,
+                turnId = expectedTurnId,
+                sourceId = DefaultShadowSourceId,
+                playerMessages = playerMessages.ToArray()
+            };
+
+            Action<RemanenciaSourceEvidenceResponseDto> onSuccess = response =>
+            {
+                if (!string.Equals(conversationId, expectedConversationId, StringComparison.Ordinal))
+                {
+                    // Ignore stale evaluation response from a reset or prior conversation.
+                    return;
+                }
+                if (!ValidateShadowEvidenceResponse(response, expectedConversationId, expectedTurnId, DefaultShadowSourceId, playerMessages))
+                {
+                    LastShadowFailureCategory = "invalid_shadow_response";
+                    transcriptLogger.LogSourceEvidenceShadowFailure(
+                        enableLocalConversationLogging,
+                        expectedConversationId,
+                        expectedTurnId,
+                        capturedTurnNumber,
+                        DefaultShadowSourceId,
+                        "invalid_shadow_response",
+                        accumulatedShadowStatus,
+                        accumulatedShadowConcepts.ToArray());
+                    return;
+                }
+
+                if (response.accumulatedSupportedConcepts != null)
+                {
+                    for (int i = 0; i < response.accumulatedSupportedConcepts.Length; i++)
+                    {
+                        string cid = response.accumulatedSupportedConcepts[i];
+                        if (!string.IsNullOrEmpty(cid) && !accumulatedShadowConcepts.Contains(cid))
+                        {
+                            accumulatedShadowConcepts.Add(cid);
+                        }
+                    }
+                }
+                if (response.newlySupportedConcepts != null)
+                {
+                    for (int i = 0; i < response.newlySupportedConcepts.Length; i++)
+                    {
+                        string cid = response.newlySupportedConcepts[i];
+                        if (!string.IsNullOrEmpty(cid) && !accumulatedShadowConcepts.Contains(cid))
+                        {
+                            accumulatedShadowConcepts.Add(cid);
+                        }
+                    }
+                }
+                if (string.Equals(response.status, "source_access_indicated", StringComparison.Ordinal) ||
+                    accumulatedShadowConcepts.Count > 0)
+                {
+                    accumulatedShadowStatus = "source_access_indicated";
+                }
+
+                LastValidatedShadowResponse = response;
+                LastShadowFailureCategory = string.Empty;
+                transcriptLogger.LogSourceEvidenceShadowResult(
+                    enableLocalConversationLogging,
+                    expectedConversationId,
+                    expectedTurnId,
+                    capturedTurnNumber,
+                    DefaultShadowSourceId,
+                    accumulatedShadowStatus,
+                    response.newlySupportedConcepts,
+                    accumulatedShadowConcepts.ToArray(),
+                    accumulatedShadowStatus);
+            };
+
+            Action<string> onError = _err =>
+            {
+                if (!string.Equals(conversationId, expectedConversationId, StringComparison.Ordinal))
+                {
+                    return;
+                }
+                LastShadowFailureCategory = "evaluator_unavailable";
+                transcriptLogger.LogSourceEvidenceShadowFailure(
+                    enableLocalConversationLogging,
+                    expectedConversationId,
+                    expectedTurnId,
+                    capturedTurnNumber,
+                    DefaultShadowSourceId,
+                    "evaluator_unavailable",
+                    accumulatedShadowStatus,
+                    accumulatedShadowConcepts.ToArray());
+            };
+
+            if (ShadowEvaluatorOverride != null)
+            {
+                ShadowEvaluatorOverride(shadowReq, onSuccess, onError);
+            }
+            else if (client != null)
+            {
+                client.EvaluateRemanenciaSourceEvidence(shadowReq, onSuccess, onError);
             }
         }
 

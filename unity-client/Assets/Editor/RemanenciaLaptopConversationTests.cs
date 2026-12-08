@@ -726,5 +726,167 @@ namespace MyVirtualCommunity.Editor.Tests
 
             if (File.Exists(tempSavePath)) File.Delete(tempSavePath);
         }
+
+        [Test]
+        public void ShadowSourceEvaluator_Sends_Only_Player_Messages_UpTo12_Ignores_Stale_And_Never_Unlocks_Progression()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), $"remanencia_shadow_logs_{Guid.NewGuid():N}");
+            string tempSavePath = Path.Combine(Path.GetTempPath(), $"remanencia_shadow_save_{Guid.NewGuid():N}.json");
+            var svc = new PlayerProgressionService(new LocalProgressionStorage(tempSavePath));
+
+            var (_, _, chat) = CreateLaptopRig(activateImmediately: true);
+            chat.TranscriptLogger = new CamilaConversationTranscriptLogger(tempDir);
+            chat.EnableLocalConversationLogging = true;
+
+            var capturedRequests = new List<MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceRequestDto>();
+            Action<
+                MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceRequestDto,
+                Action<MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto>,
+                Action<string>> pendingStaleCallback = null;
+
+            chat.ShadowEvaluatorOverride = (req, onSuccess, onError) =>
+            {
+                capturedRequests.Add(req);
+                if (req.playerMessages != null && req.playerMessages.Length == 1 && req.playerMessages[0].Contains("STALE_HOLD"))
+                {
+                    // Hold callback to simulate late arrival after StartNewConversation()
+                    pendingStaleCallback = (_, __, ___) =>
+                    {
+                        onSuccess(new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto
+                        {
+                            contractVersion = "1.0",
+                            conversationId = req.conversationId,
+                            turnId = req.turnId,
+                            sourceId = req.sourceId,
+                            status = "source_access_indicated",
+                            newlySupportedConcepts = new[] { "hotel_cobalt60_rumor" },
+                            accumulatedSupportedConcepts = new[] { "hotel_cobalt60_rumor" },
+                        });
+                    };
+                    return;
+                }
+
+                bool hasCobalt = req.playerMessages != null &&
+                    req.playerMessages.Any(m => m.IndexOf("Cobalto 60", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                m.IndexOf("cobalto-60", StringComparison.OrdinalIgnoreCase) >= 0);
+
+                onSuccess(new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto
+                {
+                    contractVersion = "1.0",
+                    conversationId = req.conversationId,
+                    turnId = req.turnId,
+                    sourceId = req.sourceId,
+                    status = hasCobalt ? "source_access_indicated" : "not_indicated",
+                    newlySupportedConcepts = hasCobalt ? new[] { "hotel_cobalt60_rumor" } : Array.Empty<string>(),
+                    accumulatedSupportedConcepts = hasCobalt ? new[] { "hotel_cobalt60_rumor" } : Array.Empty<string>(),
+                    validatedEvidence = hasCobalt
+                        ? new[]
+                        {
+                            new MyVirtualCommunity.Client.Api.RemanenciaSupportedConceptDto
+                            {
+                                conceptId = "hotel_cobalt60_rumor",
+                                evidence = new[]
+                                {
+                                    new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceExcerptDto
+                                    {
+                                        messageIndex = req.playerMessages.Length - 1,
+                                        quote = req.playerMessages[req.playerMessages.Length - 1].Substring(0, Math.Min(8, req.playerMessages[req.playerMessages.Length - 1].Length)),
+                                    },
+                                },
+                            },
+                        }
+                        : Array.Empty<MyVirtualCommunity.Client.Api.RemanenciaSupportedConceptDto>(),
+                });
+            };
+
+            Assert.IsTrue(chat.OpenChat(true, svc));
+            // Trigger stale response from conv 1
+            chat.SubmitPlayerMessage("Leí el artículo STALE_HOLD sobre cobalto-60.", isEs: true, progression: svc, sendToBackend: false);
+            chat.StartNewConversation();
+            pendingStaleCallback?.Invoke(null, null, null);
+            Assert.IsNull(chat.LastValidatedShadowResponse);
+            Assert.AreEqual("not_indicated", chat.AccumulatedShadowStatus);
+
+            // Start fresh conversation
+            Assert.IsTrue(chat.OpenChat(true, svc));
+            capturedRequests.Clear();
+            chat.SubmitPlayerMessage("Hola.", isEs: true, progression: svc, sendToBackend: false);
+            Assert.AreEqual(0, capturedRequests.Count, "Should not activate before QR/article topic.");
+
+            // Turn 5: QR + abandoned hotel only -> not_indicated
+            chat.SubmitPlayerMessage("Si, hay un periodico viejo con un codigo QR que me lleva a un sitio web de una noticia sobre un hotel abandonado.", isEs: true, progression: svc, sendToBackend: false);
+            Assert.AreEqual("not_indicated", chat.AccumulatedShadowStatus);
+
+            // Turn 6: single Cobalt-60 claim -> source_access_indicated
+            chat.SubmitPlayerMessage("Si, habla de un hotel abandonado que al parecer esta contaminado por Cobalto 60.", isEs: true, progression: svc, sendToBackend: false);
+            Assert.AreEqual("source_access_indicated", chat.AccumulatedShadowStatus);
+
+            // Push >12 unrelated messages so Turn 6 drops out of the 12-player window -> monotonic preservation holds
+            for (int i = 1; i <= 13; i++)
+            {
+                chat.SubmitPlayerMessage($"Mensaje adicional {i} sin nuevos datos del artículo.", isEs: true, progression: svc, sendToBackend: false);
+            }
+
+            Assert.AreEqual("source_access_indicated", chat.AccumulatedShadowStatus);
+            Assert.IsTrue(chat.AccumulatedShadowConcepts.Contains("hotel_cobalt60_rumor"));
+
+            var latestReq = capturedRequests[capturedRequests.Count - 1];
+            Assert.LessOrEqual(latestReq.playerMessages.Length, 12);
+            foreach (var m in latestReq.playerMessages)
+            {
+                Assert.IsFalse(m.Contains("Camila"));
+            }
+
+            // Shadow results NEVER unlock clues or write into remanencia_laptop_verified_facts without F_DATE
+            Assert.AreEqual(0, svc.GetRemanenciaLaptopVerifiedFacts().Count(f => f == "hotel_cobalt60_rumor"));
+            Assert.IsFalse(svc.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+
+            // Evaluator failure does NOT interrupt Camila AND preserves accumulatedShadowStatus + concepts
+            chat.ShadowEvaluatorOverride = (req, _, onError) => onError("503 unavailable");
+            int beforeCount = chat.SessionMessages.Count;
+            chat.SubmitPlayerMessage("¿Qué opinas?", isEs: true, progression: svc, sendToBackend: false);
+            Assert.AreEqual(Math.Min(RemanenciaLaptopChatController.MaxTransientMessages, beforeCount + 2), chat.SessionMessages.Count);
+            Assert.AreEqual("evaluator_unavailable", chat.LastShadowFailureCategory);
+            Assert.AreEqual("source_access_indicated", chat.AccumulatedShadowStatus);
+            Assert.IsTrue(chat.AccumulatedShadowConcepts.Contains("hotel_cobalt60_rumor"));
+
+            // Diagnostic log contains source_evidence_shadow record AND preserved conversationStatus on failure
+            chat.TranscriptLogger.FlushPendingForTesting();
+            string logText = File.ReadAllText(chat.TranscriptLogger.ActiveFilePath);
+            Assert.IsTrue(logText.Contains("source_evidence_shadow"));
+            Assert.IsTrue(logText.Contains(RemanenciaLaptopChatController.DefaultShadowSourceId));
+            Assert.IsTrue(logText.Contains("\"conversationStatus\":\"source_access_indicated\""));
+
+            // Starting a new conversation resets monotonic shadow state cleanly
+            chat.StartNewConversation();
+            Assert.AreEqual("not_indicated", chat.AccumulatedShadowStatus);
+            Assert.AreEqual(0, chat.AccumulatedShadowConcepts.Count);
+
+            // Logging can be disabled cleanly
+            string disabledDir = Path.Combine(tempDir, "disabled");
+            var (_, _, chatDisabled) = CreateLaptopRig(activateImmediately: true);
+            chatDisabled.TranscriptLogger = new CamilaConversationTranscriptLogger(disabledDir);
+            chatDisabled.EnableLocalConversationLogging = false;
+            chatDisabled.ShadowEvaluatorOverride = (req, onSuccess, _) =>
+            {
+                onSuccess(new MyVirtualCommunity.Client.Api.RemanenciaSourceEvidenceResponseDto
+                {
+                    contractVersion = "1.0",
+                    conversationId = req.conversationId,
+                    turnId = req.turnId,
+                    sourceId = req.sourceId,
+                    status = "source_access_indicated",
+                    newlySupportedConcepts = new[] { "hotel_cobalt60_rumor" },
+                    accumulatedSupportedConcepts = new[] { "hotel_cobalt60_rumor" },
+                });
+            };
+            Assert.IsTrue(chatDisabled.OpenChat(true, svc));
+            chatDisabled.SubmitPlayerMessage("El artículo menciona cobalto-60.", isEs: true, progression: svc, sendToBackend: false);
+            chatDisabled.TranscriptLogger.FlushPendingForTesting();
+            Assert.IsFalse(Directory.Exists(disabledDir));
+
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+            if (File.Exists(tempSavePath)) File.Delete(tempSavePath);
+        }
     }
 }

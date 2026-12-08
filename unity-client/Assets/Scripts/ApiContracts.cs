@@ -1524,4 +1524,46 @@ namespace MyVirtualCommunity.Client.Api
     }
 
     #endregion
+
+    #region Remanencia Source Evidence Evaluator (07.43B Shadow Mode)
+
+    [Serializable]
+    public class RemanenciaSourceEvidenceRequestDto
+    {
+        public string contractVersion = "1.0";
+        public string conversationId;
+        public string turnId;
+        public string sourceId;
+        public string[] playerMessages;
+    }
+
+    [Serializable]
+    public class RemanenciaSourceEvidenceExcerptDto
+    {
+        public int messageIndex;
+        public string quote;
+    }
+
+    [Serializable]
+    public class RemanenciaSupportedConceptDto
+    {
+        public string conceptId;
+        public RemanenciaSourceEvidenceExcerptDto[] evidence;
+    }
+
+    [Serializable]
+    public class RemanenciaSourceEvidenceResponseDto
+    {
+        public string contractVersion;
+        public string conversationId;
+        public string turnId;
+        public string sourceId;
+        public string status;
+        public string[] newlySupportedConcepts;
+        public string[] accumulatedSupportedConcepts;
+        public RemanenciaSupportedConceptDto[] validatedEvidence;
+        public RemanenciaSupportedConceptDto[] contradictedConcepts;
+    }
+
+    #endregion
 }

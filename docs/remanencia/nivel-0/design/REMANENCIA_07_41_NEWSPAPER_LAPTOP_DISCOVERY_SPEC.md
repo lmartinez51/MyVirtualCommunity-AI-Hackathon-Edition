@@ -167,4 +167,13 @@ Therefore:
   - `RemanenciaLaptopChatController.SubmitPlayerMessage` automatically persists newly matched fact IDs (including partial components) via `RecordRemanenciaLaptopVerifiedFacts(..., autoSave: true)` into `remanencia_laptop_verified_facts` in schema-v1 `EvolvingProgressionState.flags`, while raw chat transcripts remain strictly transient in memory.
   - `CAMILA_DEVELOPER_PROMPT` explicitly instructs Camila to attribute external article claims/locations to the source rather than endorsing them as independently established facts, and to preserve uncertainty when discussing uncertain recollections or rumors without claiming or denying any connection to the player's surroundings.
 
+### 5.4 Source-Aware Semantic Evidence Evaluator (`07.43B` / `07.43C` — Shadow Mode Only)
+
+- **Objective:** One meaningful, source-specific detail is sufficient to indicate that the player accessed the linked source. Additional details may provide further evidence, but they are not required. We are **not** measuring reading comprehension, requiring multi-concept combinations, requiring a three-fact summary, or requiring metadata (dates/authors).
+- **Shadow Mode Guarantee:** This semantic evaluator runs strictly in **Shadow Mode** as a diagnostic side-channel (`POST /api/remanencia/source-evidence/evaluate`). It **does not** unlock narrative progression, modify `clue:remanencia-hotel-newspaper-qr-05`, write to `remanencia_laptop_verified_facts`, alter `RemanenciaLaptopArticleVerifier` (`F1 && F3 && F_DATE`), or modify Camila's prompt/reply.
+- **Simplified Status Model & OR Policy (`remanencia-tvazteca-hotel-cobalt-2024`):**
+  - `not_indicated`: no sufficiently distinctive source-specific information has been provided yet (generic statements about finding a QR code, opening a website, or mentioning an abandoned hotel alone remain `not_indicated`).
+  - `source_access_indicated`: any **one** qualifying detail from the registered source is validated with a verbatim quote from a player-authored message (e.g., Cobalt-60 association including tentative wording such as `"al parecer"`, lack of official support, 1990s abandonment / 2024 sale to resume project, or article-attributed PRONAF location).
+  - `failed`: transient evaluation attempt failure (logged separately with `failureCategory`, preserving monotonic `conversationStatus` and previously accumulated concepts across subsequent turns, outages, and rolling window trimming).
+
 

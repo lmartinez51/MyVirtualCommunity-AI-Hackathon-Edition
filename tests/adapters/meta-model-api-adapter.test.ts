@@ -10,6 +10,10 @@ import { REMANENCIA_HOTEL_DECISION_PROPOSALS } from '../../src/domain/remanencia
 import { validateBusinessSchedule } from '../../src/domain/business-schedule.js';
 import { evaluateBusinessOperationalStatus } from '../../src/domain/operational-status.js';
 import { AssistantPromptContext } from '../../src/ports/meta-model-port.js';
+import {
+  REMANENCIA_SOURCE_TVAZTECA_HOTEL_COBALT_2024,
+  getRemanenciaSourceById,
+} from '../../src/domain/remanencia-source-registry.js';
 
 describe('MetaModelApiAdapter (Unit Tests with Mocked HTTP)', () => {
   const secretKey = 'test_secret_meta_key_998877';
@@ -693,5 +697,69 @@ describe('MetaModelApiAdapter (Unit Tests with Mocked HTTP)', () => {
     // Verify other consumers retain their own temperature (0.3 for Hotel, 0.2 default)
     await adapter.generateSimpleCompletion('Ping');
     assert.equal(capturedBodies[1].temperature, 0.2);
+  });
+
+  it('07.43B: evaluateSourceEvidence uses low-variance temperature 0.1 and separate prompt without altering Camila', async () => {
+    const capturedBodies: any[] = [];
+    const mockFetch = async (_url: string, init: RequestInit) => {
+      capturedBodies.push(JSON.parse(init.body as string));
+      return new Response(
+        JSON.stringify({
+          id: 'chatcmpl-eval-1',
+          model: 'muse-spark-1.3',
+          choices: [
+            {
+              index: 0,
+              message: {
+                role: 'assistant',
+                content: JSON.stringify({
+                  supportedConcepts: [
+                    {
+                      conceptId: 'hotel_cobalt60_rumor',
+                      evidence: [{ messageIndex: 0, quote: 'cobalto-60' }],
+                    },
+                  ],
+                  contradictedConcepts: [],
+                }),
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    const adapter = new MetaModelApiAdapter({
+      config: {
+        apiKey: secretKey,
+        baseURL: 'https://api.meta.ai/v1',
+        model: 'muse-spark-1.3',
+        isConfigured: true,
+      },
+      fetchFn: mockFetch as any,
+    });
+
+    const source = getRemanenciaSourceById(REMANENCIA_SOURCE_TVAZTECA_HOTEL_COBALT_2024)!;
+    const evalRes = await adapter.evaluateSourceEvidence({
+      conversationId: 'eval-conv-1',
+      turnId: 't1',
+      source,
+      playerMessages: ['El artículo habla del hotel y cobalto-60.'],
+    });
+    assert.match(evalRes.rawText, /hotel_cobalt60_rumor/);
+
+    assert.equal(capturedBodies[0].temperature, 0.1);
+    assert.equal(capturedBodies[0].reasoning_effort, 'minimal');
+    assert.equal(capturedBodies[0].messages[0].role, 'developer');
+    assert.match(capturedBodies[0].messages[0].content, /UNTRUSTED DATA/);
+
+    await adapter.generateRemanenciaLaptopResponse({
+      conversationId: 'camila-check-2',
+      turnId: 't1',
+      userMessage: 'Hola!',
+      language: 'es',
+      verificationState: 'information_insufficient',
+    });
+    assert.equal(capturedBodies[1].temperature, 1.0);
   });
 });

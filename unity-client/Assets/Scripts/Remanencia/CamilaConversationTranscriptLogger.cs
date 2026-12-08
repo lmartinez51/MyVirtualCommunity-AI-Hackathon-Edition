@@ -22,6 +22,22 @@ namespace MyVirtualCommunity.Client.Remanencia
         public string source;
     }
 
+    [Serializable]
+    public sealed class CamilaShadowEvidenceRecord
+    {
+        public string timestampUtc;
+        public string conversationId;
+        public string turnId;
+        public int turnNumber;
+        public string speaker;
+        public string sourceId;
+        public string status;
+        public string conversationStatus;
+        public string[] newlySupportedConcepts;
+        public string[] accumulatedSupportedConcepts;
+        public string failureCategory;
+    }
+
     /// <summary>
     /// Optional, local-only append-only JSONL transcript logger for Camila (07.42E).
     /// Records strictly player-visible conversation messages and safe provider-error categories
@@ -112,9 +128,98 @@ namespace MyVirtualCommunity.Client.Remanencia
             EnqueueRecord(conversationId, turnId, turnNumber, "diagnostic", language, category, "provider_error");
         }
 
+        public void LogSourceEvidenceShadowResult(
+            bool enabled,
+            string conversationId,
+            string turnId,
+            int turnNumber,
+            string sourceId,
+            string status,
+            string[] newlySupportedConcepts,
+            string[] accumulatedSupportedConcepts,
+            string conversationStatus = null)
+        {
+            if (!enabled) return;
+            EnqueueShadowRecord(
+                conversationId,
+                turnId,
+                turnNumber,
+                sourceId,
+                status,
+                string.IsNullOrEmpty(conversationStatus) ? status : conversationStatus,
+                newlySupportedConcepts,
+                accumulatedSupportedConcepts,
+                string.Empty);
+        }
+
+        public void LogSourceEvidenceShadowFailure(
+            bool enabled,
+            string conversationId,
+            string turnId,
+            int turnNumber,
+            string sourceId,
+            string safeFailureCategory,
+            string preservedConversationStatus = "not_indicated",
+            string[] preservedAccumulatedConcepts = null)
+        {
+            if (!enabled) return;
+            string failure = string.IsNullOrWhiteSpace(safeFailureCategory)
+                ? "evaluator_unavailable"
+                : safeFailureCategory.Trim();
+            EnqueueShadowRecord(
+                conversationId,
+                turnId,
+                turnNumber,
+                sourceId,
+                "failed",
+                string.IsNullOrEmpty(preservedConversationStatus) ? "not_indicated" : preservedConversationStatus,
+                Array.Empty<string>(),
+                preservedAccumulatedConcepts ?? Array.Empty<string>(),
+                failure);
+        }
+
         public void FlushPendingForTesting()
         {
             DrainQueueToFile();
+        }
+
+        private void EnqueueShadowRecord(
+            string conversationId,
+            string turnId,
+            int turnNumber,
+            string sourceId,
+            string status,
+            string conversationStatus,
+            string[] newlySupportedConcepts,
+            string[] accumulatedSupportedConcepts,
+            string failureCategory)
+        {
+            try
+            {
+                EnsureSessionFile(conversationId);
+                if (string.IsNullOrEmpty(activeFilePath)) return;
+
+                var record = new CamilaShadowEvidenceRecord
+                {
+                    timestampUtc = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+                    conversationId = conversationId ?? string.Empty,
+                    turnId = turnId ?? string.Empty,
+                    turnNumber = Math.Max(0, turnNumber),
+                    speaker = "source_evidence_shadow",
+                    sourceId = sourceId ?? string.Empty,
+                    status = status ?? string.Empty,
+                    conversationStatus = conversationStatus ?? string.Empty,
+                    newlySupportedConcepts = newlySupportedConcepts ?? Array.Empty<string>(),
+                    accumulatedSupportedConcepts = accumulatedSupportedConcepts ?? Array.Empty<string>(),
+                    failureCategory = failureCategory ?? string.Empty
+                };
+
+                EnqueueSerializedLine(JsonUtility.ToJson(record));
+            }
+            catch
+            {
+                // Logging must never interrupt or crash gameplay/conversation.
+            }
         }
 
         private void EnqueueRecord(
@@ -143,32 +248,36 @@ namespace MyVirtualCommunity.Client.Remanencia
                     source = source ?? string.Empty
                 };
 
-                string jsonLine = JsonUtility.ToJson(record);
-                pendingLines.Enqueue(jsonLine);
-
-                if (Interlocked.CompareExchange(ref workerRunning, 1, 0) == 0)
-                {
-                    Task.Run(() =>
-                    {
-                        try
-                        {
-                            DrainQueueToFile();
-                        }
-                        finally
-                        {
-                            Interlocked.Exchange(ref workerRunning, 0);
-                            if (!pendingLines.IsEmpty && Interlocked.CompareExchange(ref workerRunning, 1, 0) == 0)
-                            {
-                                try { DrainQueueToFile(); }
-                                finally { Interlocked.Exchange(ref workerRunning, 0); }
-                            }
-                        }
-                    });
-                }
+                EnqueueSerializedLine(JsonUtility.ToJson(record));
             }
             catch
             {
                 // Logging must never interrupt or crash gameplay/conversation.
+            }
+        }
+
+        private void EnqueueSerializedLine(string jsonLine)
+        {
+            pendingLines.Enqueue(jsonLine);
+
+            if (Interlocked.CompareExchange(ref workerRunning, 1, 0) == 0)
+            {
+                Task.Run(() =>
+                {
+                    try
+                    {
+                        DrainQueueToFile();
+                    }
+                    finally
+                    {
+                        Interlocked.Exchange(ref workerRunning, 0);
+                        if (!pendingLines.IsEmpty && Interlocked.CompareExchange(ref workerRunning, 1, 0) == 0)
+                        {
+                            try { DrainQueueToFile(); }
+                            finally { Interlocked.Exchange(ref workerRunning, 0); }
+                        }
+                    }
+                });
             }
         }
 
