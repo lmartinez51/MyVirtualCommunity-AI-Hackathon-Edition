@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -251,6 +252,231 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.AreEqual(annexChildCount, annexChildCountAfter, "WestServiceAnnexBuilder must be strictly idempotent.");
             Assert.AreEqual(wingChildCount, wingChildCountAfter, "WestUpperGuestWingBuilder must be strictly idempotent.");
             Assert.AreEqual(lightCountBefore, lightCountAfter, "Idempotent re-run must not alter total scene lights.");
+        }
+
+        [Test]
+        public void WesternExpansion_CriticalMaterialsRetainEmissionBlendingAndQueues()
+        {
+            string[] emissiveMatPaths =
+            {
+                BackroomsLevel1Builder.UtilityWarmOnMatPath,
+                BackroomsLevel1Builder.FluorOnMatPath,
+                BackroomsLevel1Builder.ElevatorCallButtonLitMatPath,
+                BackroomsLevel1Builder.ElevatorIndicatorActiveMatPath,
+                BackroomsLevel1Builder.ElevatorIndicatorSinServicioMatPath,
+                BackroomsLevel1Builder.LightwellDiffuserMatPath,
+                BackroomsLevel1Builder.ThresholdOvercastMatPath,
+                "Assets/Settings/West_SecretVault_SafeLedAmber.mat",
+            };
+
+            foreach (string path in emissiveMatPaths)
+            {
+                Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                Assert.IsNotNull(mat, $"Expected critical emissive material at '{path}'.");
+                Assert.IsTrue(mat.IsKeywordEnabled("_EMISSION"),
+                    $"Material '{mat.name}' lost _EMISSION keyword.");
+                if (mat.HasProperty("_EmissionColor"))
+                {
+                    Color ec = mat.GetColor("_EmissionColor");
+                    Assert.Greater(ec.r + ec.g + ec.b, 0.01f,
+                        $"Material '{mat.name}' has unexpectedly black _EmissionColor ({ec}).");
+                }
+            }
+
+            Material safetyGlass = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.OverlookSafetyGlassMatPath);
+            Assert.IsNotNull(safetyGlass);
+            Assert.IsFalse(safetyGlass.IsKeywordEnabled("_ALPHAPREMULTIPLY_ON"),
+                "Remanencia_Level0_OverlookSafetyGlass must preserve straight Alpha blending, not premultiply.");
+            Assert.AreEqual(5, Mathf.RoundToInt(safetyGlass.GetFloat("_SrcBlend")),
+                "Remanencia_Level0_OverlookSafetyGlass _SrcBlend must remain 5 (SrcAlpha).");
+            Assert.AreEqual(10, Mathf.RoundToInt(safetyGlass.GetFloat("_DstBlend")),
+                "Remanencia_Level0_OverlookSafetyGlass _DstBlend must remain 10 (OneMinusSrcAlpha).");
+
+            var expectedQueues = new Dictionary<string, int>
+            {
+                { BackroomsLevel1Builder.EcologyMyceliumMatPath, 3005 },
+                { BackroomsLevel1Builder.DampStainFloorPoolMatPath, 3001 },
+                { BackroomsLevel1Builder.DampStainWallRunoffMatPath, 3001 },
+                { BackroomsLevel1Builder.AnomalyMineralJointMatPath, 3002 },
+                { BackroomsLevel1Builder.AnomalySurfaceStainMatPath, 3001 },
+                { BackroomsLevel1Builder.ElevatorPitStainMatPath, 3001 },
+            };
+            foreach (var kv in expectedQueues)
+            {
+                Material mat = AssetDatabase.LoadAssetAtPath<Material>(kv.Key);
+                Assert.IsNotNull(mat, $"Expected queue-sensitive material at '{kv.Key}'.");
+                Assert.AreEqual(kv.Value, mat.renderQueue,
+                    $"Material '{mat.name}' renderQueue drifted (expected {kv.Value}, got {mat.renderQueue}).");
+            }
+        }
+
+        [Test]
+        public void WesternExpansion_NoCoplanarFloorThresholdOverlaps()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            Physics.SyncTransforms();
+
+            GameObject root = GameObject.Find("BackroomsLevel1_Root");
+            Transform shell = root.transform.Find("Backrooms_Architecture");
+            Transform annexRoot = shell.Find(WestServiceAnnexBuilder.RootName);
+            Transform upperWingRoot = shell.Find(WestUpperGuestWingBuilder.RootName);
+            Assert.IsNotNull(annexRoot);
+            Assert.IsNotNull(upperWingRoot);
+
+            // Verify zero duplicate *_SubfloorKick meshes exist where a continuous floor slab already spans
+            Transform roomsGroup = upperWingRoot.Find("WestUpper_GuestRooms_201_204");
+            Transform supportGroup = upperWingRoot.Find("WestUpper_SupportRoom");
+            Transform eastPortalGroup = upperWingRoot.Find("WestUpper_EastCorrPortal");
+            Assert.IsNotNull(roomsGroup);
+            Assert.IsNotNull(supportGroup);
+            Assert.IsNotNull(eastPortalGroup);
+            foreach (Transform g in new[] { roomsGroup, supportGroup, eastPortalGroup })
+            {
+                foreach (Transform t in g.GetComponentsInChildren<Transform>(true))
+                {
+                    Assert.IsFalse(t.name.EndsWith("_SubfloorKick"),
+                        $"Duplicate coplanar subfloor kick '{t.name}' must not exist over continuous upper slab.");
+                }
+            }
+
+            // Verify zero coplanar XZ-overlapping floor/threshold surfaces (|deltaY| < 0.002 m) on both floors
+            var upperFloors = new List<Renderer>();
+            upperFloors.AddRange(upperWingRoot.GetComponentsInChildren<Renderer>(true));
+            GameObject stairFloor = GameObject.Find("NWStair_UpperLanding_FloorSlab");
+            GameObject eastFloor = GameObject.Find("UpperElev_EastCorr_FloorSlab");
+            if (stairFloor != null) upperFloors.Add(stairFloor.GetComponent<Renderer>());
+            if (eastFloor != null) upperFloors.Add(eastFloor.GetComponent<Renderer>());
+            AssertNoCoplanarTopSurfaces(upperFloors, targetY: -46.400f, label: "Upper Floor");
+
+            var groundFloors = new List<Renderer>();
+            groundFloors.AddRange(annexRoot.GetComponentsInChildren<Renderer>(true));
+            GameObject northWingFloor = GameObject.Find("NorthWing_FloorSlab");
+            if (northWingFloor != null) groundFloors.Add(northWingFloor.GetComponent<Renderer>());
+            AssertNoCoplanarTopSurfaces(groundFloors, targetY: -50.000f, label: "Ground Floor");
+        }
+
+        [Test]
+        public void WesternExpansion_RoomNumberingAndSignageAreUniqueAndComplete()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+
+            // 1. All canonical guest room numbers exist once each (101-110, 111-B, 201-204); Future Room 205 has no plaque
+            string[] expectedPlaques =
+            {
+                "Hotel_Room101_CorridorWall_RoomPlaque",
+                "Hotel_Room102_CorridorWall_RoomPlaque",
+                "Hotel_Room103_CorridorWall_RoomPlaque",
+                "Hotel_Room104_CorridorWall_RoomPlaque",
+                "Hotel_Room105_CorridorWall_RoomPlaque",
+                "Hotel_Room106_CorridorWall_RoomPlaque",
+                "Hotel_Room107_CorridorWall_RoomPlaque",
+                "Hotel_Room108_CorridorWall_RoomPlaque",
+                "Hotel_Room109_CorridorWall_RoomPlaque",
+                "Hotel_Room110_CorridorWall_RoomPlaque",
+                "Room111B_Plaque_111B",
+                "WestUpper_Room201_RoomPlaque",
+                "WestUpper_Room202_RoomPlaque",
+                "WestUpper_Room203_RoomPlaque",
+                "WestUpper_Room204_RoomPlaque",
+            };
+            var seenNames = new HashSet<string>();
+            foreach (string plaqueName in expectedPlaques)
+            {
+                GameObject go = GameObject.Find(plaqueName);
+                Assert.IsNotNull(go, $"Missing required guest room plaque '{plaqueName}'.");
+                Assert.IsTrue(seenNames.Add(plaqueName), $"Duplicate plaque name '{plaqueName}'.");
+                Assert.IsNull(go.GetComponent<Collider>(), $"Room plaque '{plaqueName}' must not have a collider.");
+                Assert.Greater(Vector3.Dot(go.transform.up, Vector3.up), 0.99f, $"Plaque '{plaqueName}' must be upright.");
+                Renderer mr = go.GetComponent<Renderer>();
+                Assert.IsNotNull(mr);
+                Assert.IsNotNull(mr.sharedMaterial);
+                Assert.IsNotNull(mr.sharedMaterial.mainTexture, $"Plaque '{plaqueName}' material missing texture.");
+            }
+            Assert.IsNull(GameObject.Find("WestUpper_Room205_RoomPlaque"),
+                "Reserved Future Room 205 Bay must remain unnumbered.");
+
+            // 2. All Ground-Floor and Upper-Floor expansion/missing signs exist under dedicated signage groups
+            string[] groundSigns =
+            {
+                "Hotel_Sign_BanquetHall",
+                "Hotel_Sign_HousekeepingUtility",
+                "Hotel_Sign_HousekeepingLinen",
+                "Hotel_Sign_NWServiceStaircase",
+                "WestAnnex_Sign_EntryPortal",
+                "WestAnnex_Sign_MaintenanceWorkshop",
+                "WestAnnex_Sign_SupplyStorage",
+                "WestAnnex_Sign_ElectricalMechanical",
+                "WestAnnex_Sign_UnfinishedBay",
+            };
+            Transform annexSignGroup = GameObject.Find(WestServiceAnnexBuilder.RootName)?.transform.Find("WestAnnex_Signage");
+            Assert.IsNotNull(annexSignGroup, "WestAnnex_Signage subgroup missing.");
+            foreach (string signName in groundSigns)
+            {
+                Transform s = annexSignGroup.Find(signName);
+                Assert.IsNotNull(s, $"Missing Ground-Floor sign '{signName}' under WestAnnex_Signage.");
+                Assert.IsNull(s.GetComponent<Collider>(), $"Sign '{signName}' must not block movement.");
+                Assert.Greater(Vector3.Dot(s.up, Vector3.up), 0.99f, $"Sign '{signName}' must be upright.");
+                Renderer mr = s.GetComponent<Renderer>();
+                Assert.IsNotNull(mr?.sharedMaterial?.mainTexture, $"Sign '{signName}' missing readable texture.");
+            }
+
+            string[] upperSigns =
+            {
+                "WestUpper_Sign_StairToWestWing",
+                "WestUpper_Sign_StairToNorthGallery",
+                "WestUpper_Sign_SupportRoom",
+                "WestUpper_Sign_LightwellOverlook",
+                "WestUpper_Sign_NorthGalleryToElevators",
+                "WestUpper_Sign_TransverseToElevators",
+                "WestUpper_Sign_EastCorrToWestWing",
+                "WestUpper_Sign_UpperElevatorsHeader",
+            };
+            Transform upperSignGroup = GameObject.Find(WestUpperGuestWingBuilder.RootName)?.transform.Find("WestUpper_Signage");
+            Assert.IsNotNull(upperSignGroup, "WestUpper_Signage subgroup missing.");
+            foreach (string signName in upperSigns)
+            {
+                Transform s = upperSignGroup.Find(signName);
+                Assert.IsNotNull(s, $"Missing Upper-Floor sign '{signName}' under WestUpper_Signage.");
+                Assert.IsNull(s.GetComponent<Collider>(), $"Sign '{signName}' must not block movement.");
+                Assert.Greater(Vector3.Dot(s.up, Vector3.up), 0.99f, $"Sign '{signName}' must be upright.");
+                Renderer mr = s.GetComponent<Renderer>();
+                Assert.IsNotNull(mr?.sharedMaterial?.mainTexture, $"Sign '{signName}' missing readable texture.");
+            }
+        }
+
+        private static void AssertNoCoplanarTopSurfaces(List<Renderer> renderers, float targetY, string label)
+        {
+            var topSurfaces = new List<Renderer>();
+            foreach (Renderer r in renderers)
+            {
+                if (r == null) continue;
+                Bounds b = r.bounds;
+                if (b.size.y < 0.001f) continue;
+                // Only surfaces whose top face sits at/near floor elevation (not vertical walls/columns extending high above)
+                if (Mathf.Abs(b.max.y - targetY) <= 0.015f && b.size.y <= 0.50f)
+                {
+                    topSurfaces.Add(r);
+                }
+            }
+
+            for (int i = 0; i < topSurfaces.Count; i++)
+            {
+                Bounds a = topSurfaces[i].bounds;
+                for (int j = i + 1; j < topSurfaces.Count; j++)
+                {
+                    Bounds b = topSurfaces[j].bounds;
+                    float overlapX = Mathf.Min(a.max.x, b.max.x) - Mathf.Max(a.min.x, b.min.x);
+                    float overlapZ = Mathf.Min(a.max.z, b.max.z) - Mathf.Max(a.min.z, b.min.z);
+                    if (overlapX > 0.02f && overlapZ > 0.02f)
+                    {
+                        float deltaTopY = Mathf.Abs(a.max.y - b.max.y);
+                        Assert.GreaterOrEqual(deltaTopY, 0.002f,
+                            $"{label} Z-fighting risk: '{topSurfaces[i].name}' (maxY={a.max.y:F4}) overlaps coplanarly in XZ ({overlapX:F2}x{overlapZ:F2}m) with '{topSurfaces[j].name}' (maxY={b.max.y:F4}).");
+                    }
+                }
+            }
         }
 
         private static bool SampleFloorAndHeadroom(float x, float z, float expectedFloorY, float floorTol, out float hitFloorY, out float headroom)

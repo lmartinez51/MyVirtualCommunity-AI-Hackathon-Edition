@@ -85,7 +85,6 @@ namespace MyVirtualCommunity.Editor
                 throw new InvalidOperationException($"Failed to save {BackroomsLevel1Builder.ScenePath} after Western Hotel Expansion.");
             }
 
-            AssetDatabase.SaveAssets();
             Debug.Log("[WestUpperGuestWingBuilder] Western Hotel Expansion (Modules A + B) migrated and saved cleanly.");
         }
 
@@ -106,7 +105,6 @@ namespace MyVirtualCommunity.Editor
                 throw new InvalidOperationException($"Failed to save {BackroomsLevel1Builder.ScenePath} after Module B migration.");
             }
 
-            AssetDatabase.SaveAssets();
             Debug.Log("[WestUpperGuestWingBuilder] Module B — West Upper Guest Wing migrated and saved cleanly.");
         }
 
@@ -139,6 +137,7 @@ namespace MyVirtualCommunity.Editor
             BuildTransverseConnector(RemanenciaHotelExpansionShared.EnsureSubgroup(wingRoot, "WestUpper_TransverseConnector"), mats);
             BuildEastCorridorPortal(RemanenciaHotelExpansionShared.EnsureSubgroup(wingRoot, "WestUpper_EastCorrPortal"), mats);
             BuildSupportPlenumGirders(RemanenciaHotelExpansionShared.EnsureSubgroup(wingRoot, "WestUpper_SupportStructure"), mats);
+            BuildSignage(RemanenciaHotelExpansionShared.EnsureSubgroup(wingRoot, "WestUpper_Signage"));
 
             Physics.SyncTransforms();
         }
@@ -154,7 +153,8 @@ namespace MyVirtualCommunity.Editor
                    root.Find("WestUpper_SupportRoom") != null &&
                    root.Find("WestUpper_TransverseConnector") != null &&
                    root.Find("WestUpper_EastCorrPortal") != null &&
-                   root.Find("WestUpper_SupportStructure") != null;
+                   root.Find("WestUpper_SupportStructure") != null &&
+                   root.Find("WestUpper_Signage") != null;
         }
 
         private static void TrimNorthwestLandingSouthWallInPlace(Transform shell)
@@ -347,7 +347,7 @@ namespace MyVirtualCommunity.Editor
             RemanenciaHotelExpansionShared.EnsureDoorwayWallZ(
                 group, "WestUpper_Room201_WallE",
                 CorridorWallWMinX, CorridorMinX, 24.300f, CorridorMaxZ, 26.200f, 27.300f,
-                FloorY, PortalClearHeightY, SlabBottomY, CeilingSoffitY,
+                FloorY, PortalClearHeightY, FloorY, CeilingSoffitY,
                 mats.PlasterWall, mats.BaseboardConcrete, mats.IndustrialMetal,
                 baseboardWest: true, baseboardEast: true);
             RemanenciaHotelExpansionShared.EnsureSolidWallRect(
@@ -374,7 +374,7 @@ namespace MyVirtualCommunity.Editor
             RemanenciaHotelExpansionShared.EnsureDoorwayWallZ(
                 group, "WestUpper_Room202_WallE",
                 CorridorWallWMinX, CorridorMinX, 19.800f, 24.080f, 21.700f, 22.800f,
-                FloorY, PortalClearHeightY, SlabBottomY, CeilingSoffitY,
+                FloorY, PortalClearHeightY, FloorY, CeilingSoffitY,
                 mats.WallConcrete, mats.BaseboardConcrete, mats.ColumnConcrete,
                 baseboardWest: true, baseboardEast: true);
             RemanenciaHotelExpansionShared.EnsureSolidWallRect(
@@ -396,7 +396,7 @@ namespace MyVirtualCommunity.Editor
             RemanenciaHotelExpansionShared.EnsureDoorwayWallZ(
                 group, "WestUpper_Room203_WallE",
                 CorridorWallWMinX, CorridorMinX, CorridorMinZ, 19.580f, 17.200f, 18.300f,
-                FloorY, PortalClearHeightY, SlabBottomY, CeilingSoffitY,
+                FloorY, PortalClearHeightY, FloorY, CeilingSoffitY,
                 mats.WallConcrete, mats.BaseboardConcrete, mats.IndustrialMetal,
                 baseboardWest: true, baseboardEast: true);
             Transform r203 = RemanenciaHotelExpansionShared.EnsureSubgroup(group, "WestUpper_GuestRoom_203");
@@ -433,7 +433,7 @@ namespace MyVirtualCommunity.Editor
             RemanenciaHotelExpansionShared.EnsureDoorwayWallZ(
                 group, "WestUpper_Room204_WallW",
                 CorridorMaxX, CorridorWallEMaxX, 20.580f, 25.100f, 22.400f, 23.500f,
-                FloorY, PortalClearHeightY, SlabBottomY, CeilingSoffitY,
+                FloorY, PortalClearHeightY, FloorY, CeilingSoffitY,
                 mats.WallConcrete, mats.BaseboardConcrete, mats.IndustrialMetal,
                 baseboardWest: true, baseboardEast: true);
             RemanenciaHotelExpansionShared.EnsureSolidWallRect(
@@ -483,7 +483,7 @@ namespace MyVirtualCommunity.Editor
             RemanenciaHotelExpansionShared.EnsureDoorwayWallZ(
                 group, "WestUpper_Support_WallW",
                 CorridorMaxX, CorridorWallEMaxX, 25.320f, CorridorMaxZ, 26.400f, 27.500f,
-                FloorY, PortalClearHeightY, SlabBottomY, CeilingSoffitY,
+                FloorY, PortalClearHeightY, FloorY, CeilingSoffitY,
                 mats.WallConcrete, mats.BaseboardConcrete, mats.IndustrialMetal,
                 baseboardWest: true, baseboardEast: true);
             RemanenciaHotelExpansionShared.EnsureSolidWallRect(
@@ -582,16 +582,15 @@ namespace MyVirtualCommunity.Editor
                 FloorY, SlabBottomY, CeilingSoffitY, mats.WallConcrete, mats.BaseboardConcrete,
                 baseboardEast: true);
 
-            // Overhead transom & subfloor kick framing 2.00 m x 2.24 m opening into East Corridor (Z in [15.000, 17.000])
+            // Overhead transom framing 2.00 m x 2.24 m opening into East Corridor (Z in [15.000, 17.000]); UpperElev_EastCorr_FloorSlab already covers X=[5.780, 6.000]
             float portalCenterX = 0.5f * (ConnectorMaxX + EastCorrPortalWallMaxX);
             float portalCenterZ = 0.5f * (ConnectorMinZ + ConnectorMaxZ);
             float portalWidthZ = ConnectorMaxZ - ConnectorMinZ;
             RemanenciaHotelExpansionShared.EnsureBox(group, "WestUpper_EastCorrPortal_Transom",
                 new Vector3(portalCenterX, 0.5f * (headerBotY + CeilingSoffitY), portalCenterZ), Quaternion.identity,
                 new Vector3(WallT, CeilingSoffitY - headerBotY, portalWidthZ), mats.WallConcrete, keepCollider: true);
-            RemanenciaHotelExpansionShared.EnsureBox(group, "WestUpper_EastCorrPortal_SubfloorKick",
-                new Vector3(portalCenterX, 0.5f * (SlabBottomY + FloorY), portalCenterZ), Quaternion.identity,
-                new Vector3(WallT, FloorY - SlabBottomY, portalWidthZ), mats.WallConcrete, keepCollider: true);
+            Transform staleEastKick = group.Find("WestUpper_EastCorrPortal_SubfloorKick");
+            if (staleEastKick != null) UnityEngine.Object.DestroyImmediate(staleEastKick.gameObject);
 
             // Restrained architectural concrete reveals & flush threshold plate (non-colliding)
             float revealH = PortalClearHeightY - 0.004f;
@@ -630,6 +629,60 @@ namespace MyVirtualCommunity.Editor
                     new Vector3(transGirderXs[i], girderMidY, 16.00f), Quaternion.identity,
                     new Vector3(0.30f, girderH, 2.20f), mats.ColumnConcrete, keepCollider: false);
             }
+        }
+
+        private static void BuildSignage(Transform group)
+        {
+            float plaqueY = FloorY + 1.58f; // -44.820 m (matches Ground Floor room plaques 101-110)
+            float signY = FloorY + 2.50f;   // -43.900 m (matches Hotel signage convention)
+
+            // 1. Upper-floor guest room number plaques (201-204; Future Room 205 Bay intentionally remains unnumbered)
+            RemanenciaHotelExpansionShared.EnsureRoomPlaque(
+                group, "WestUpper_Room201_RoomPlaque", "201",
+                new Vector3(CorridorMinX + 0.012f, plaqueY, 25.92f), Quaternion.Euler(0f, 90f, 0f));
+            RemanenciaHotelExpansionShared.EnsureRoomPlaque(
+                group, "WestUpper_Room202_RoomPlaque", "202",
+                new Vector3(CorridorMinX + 0.012f, plaqueY, 21.42f), Quaternion.Euler(0f, 90f, 0f));
+            RemanenciaHotelExpansionShared.EnsureRoomPlaque(
+                group, "WestUpper_Room203_RoomPlaque", "203",
+                new Vector3(CorridorMinX + 0.012f, plaqueY, 16.92f), Quaternion.Euler(0f, 90f, 0f));
+            RemanenciaHotelExpansionShared.EnsureRoomPlaque(
+                group, "WestUpper_Room204_RoomPlaque", "204",
+                new Vector3(CorridorMaxX - 0.012f, plaqueY, 22.12f), Quaternion.Euler(0f, -90f, 0f));
+
+            // 2. Bilingual wayfinding & functional identification across First Upper Floor
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestUpper_Sign_StairToWestWing", "WestGuestWing",
+                "HABITACIONES 201-204", "WEST GUEST WING", darkBronzeStyle: false,
+                new Vector3(-10.70f, signY, StairWallMaxZ + 0.015f), Quaternion.identity, widthMeters: 1.52f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestUpper_Sign_StairToNorthGallery", "NorthUpperGallery",
+                "GALERÍA NORTE - NIVEL 1", "NORTH UPPER GALLERY", darkBronzeStyle: true,
+                new Vector3(NorthwestServiceStaircaseBuilder.ClearMaxX - 0.015f, signY, 31.30f), Quaternion.Euler(0f, -90f, 0f), widthMeters: 1.56f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestUpper_Sign_SupportRoom", "UpperSupportRoom",
+                "CUARTO DE BLANCOS - NIVEL 1", "UPPER LINEN & SUPPORT", darkBronzeStyle: false,
+                new Vector3(CorridorMaxX - 0.015f, signY, 26.95f), Quaternion.Euler(0f, -90f, 0f), widthMeters: 1.56f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestUpper_Sign_LightwellOverlook", "LightwellOverlook",
+                "MIRADOR DEL PATIO DE LUZ", "LIGHTWELL OVERLOOK", darkBronzeStyle: true,
+                new Vector3(0.00f, signY, NorthUpperGalleryBuilder.GalleryClearMinZ + 0.012f), Quaternion.identity, widthMeters: 1.56f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestUpper_Sign_NorthGalleryToElevators", "NorthGalleryToElevators",
+                "ELEVADORES - NIVEL 1", "UPPER ELEVATORS", darkBronzeStyle: true,
+                new Vector3(7.20f, signY, NorthUpperGalleryBuilder.GalleryClearMinZ + 0.012f), Quaternion.identity, widthMeters: 1.48f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestUpper_Sign_TransverseToElevators", "TransverseToElevators",
+                "PASILLO TRANSVERSAL - ELEVADORES", "EAST CONNECTOR - ELEVATORS", darkBronzeStyle: false,
+                new Vector3(-10.50f, signY, CorridorMinZ + 0.015f), Quaternion.identity, widthMeters: 1.60f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestUpper_Sign_EastCorrToWestWing", "EastCorrToWestWing",
+                "ALA OESTE - HABITACIONES 201-204", "WEST WING - ROOMS 201-204", darkBronzeStyle: false,
+                new Vector3(UpperElevatorApproachBuilder.CorridorMinX + 0.015f, signY, 16.00f), Quaternion.Euler(0f, 90f, 0f), widthMeters: 1.60f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestUpper_Sign_UpperElevatorsHeader", "UpperElevatorsHeader",
+                "ELEVADORES - NIVEL 1", "ELEVATORS - FLOOR 1", darkBronzeStyle: true,
+                new Vector3(3.445f, FloorY + 2.66f, 6.80f), Quaternion.Euler(0f, 90f, 0f), widthMeters: 1.60f);
         }
     }
 }

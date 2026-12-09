@@ -571,7 +571,7 @@ namespace MyVirtualCommunity.Editor
             EditorUtility.SetDirty(frontPageMat);
         }
 
-        private static void ConfigureSignTextureImporter(string assetPath)
+        internal static void ConfigureSignTextureImporter(string assetPath)
         {
             if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
             {
@@ -587,7 +587,7 @@ namespace MyVirtualCommunity.Editor
             }
         }
 
-        private static void ConfigurePlaqueTextureImporter(string assetPath)
+        internal static void ConfigurePlaqueTextureImporter(string assetPath)
         {
             if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
             {
@@ -6762,7 +6762,7 @@ namespace MyVirtualCommunity.Editor
             return go;
         }
 
-        private static string EnsureRoomNumberPlaqueTexture(string assetPath, string roomNumber)
+        internal static string EnsureRoomNumberPlaqueTexture(string assetPath, string roomNumber)
         {
             string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
@@ -6841,7 +6841,7 @@ namespace MyVirtualCommunity.Editor
         }
 
 
-        private static string EnsureArchitecturalSignTexture(
+        internal static string EnsureArchitecturalSignTexture(
             string assetPath, int w, int h, string line1, string line2, bool darkBronzeStyle, bool weatheredIncomplete, bool fadeLastChar = false)
         {
             string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
@@ -7216,11 +7216,14 @@ namespace MyVirtualCommunity.Editor
                 case 'G': return new[] { "01110", "10001", "10000", "10111", "10001", "10001", "01110" };
                 case 'H': return new[] { "10001", "10001", "10001", "11111", "10001", "10001", "10001" };
                 case 'I': return new[] { "01110", "00100", "00100", "00100", "00100", "00100", "01110" };
+                case 'J': return new[] { "00111", "00010", "00010", "00010", "10010", "10010", "01100" };
+                case 'K': return new[] { "10001", "10010", "10100", "11000", "10100", "10010", "10001" };
                 case 'L': return new[] { "10000", "10000", "10000", "10000", "10000", "10000", "11111" };
                 case 'M': return new[] { "10001", "11011", "10101", "10101", "10001", "10001", "10001" };
                 case 'N': return new[] { "10001", "11001", "10101", "10011", "10001", "10001", "10001" };
                 case 'O': return new[] { "01110", "10001", "10001", "10001", "10001", "10001", "01110" };
                 case 'P': return new[] { "11110", "10001", "10001", "11110", "10000", "10000", "10000" };
+                case 'Q': return new[] { "01110", "10001", "10001", "10001", "10101", "10010", "01101" };
                 case 'R': return new[] { "11110", "10001", "10001", "11110", "10100", "10010", "10001" };
                 case 'S': return new[] { "01111", "10000", "10000", "01110", "00001", "00001", "11110" };
                 case 'T': return new[] { "11111", "00100", "00100", "00100", "00100", "00100", "00100" };
@@ -7232,11 +7235,16 @@ namespace MyVirtualCommunity.Editor
                 case 'Z': return new[] { "11111", "00001", "00010", "00100", "01000", "10000", "11111" };
                 case '0': return new[] { "01110", "10001", "10011", "10101", "11001", "10001", "01110" };
                 case '1': return new[] { "00100", "01100", "00100", "00100", "00100", "00100", "01110" };
+                case '2': return new[] { "01110", "10001", "00001", "00110", "01000", "10000", "11111" };
+                case '3': return new[] { "11110", "00001", "00001", "01110", "00001", "00001", "11110" };
+                case '4': return new[] { "00010", "00110", "01010", "10010", "11111", "00010", "00010" };
+                case '5': return new[] { "11111", "10000", "11110", "00001", "00001", "10001", "01110" };
                 case '6': return new[] { "01110", "10000", "11110", "10001", "10001", "10001", "01110" };
                 case '7': return new[] { "11111", "00001", "00010", "00100", "01000", "01000", "01000" };
                 case '8': return new[] { "01110", "10001", "10001", "01110", "10001", "10001", "01110" };
                 case '9': return new[] { "01110", "10001", "10001", "01111", "00001", "10001", "01110" };
                 case '-': return new[] { "00000", "00000", "00000", "11111", "00000", "00000", "00000" };
+                case '&': return new[] { "01100", "10010", "10100", "01000", "10101", "10010", "01101" };
                 default: return null;
             }
         }
@@ -13230,7 +13238,7 @@ namespace MyVirtualCommunity.Editor
             return mat;
         }
 
-        private static Material CreateTexturedMat(string assetPath, string texPath, Color tint, float smoothness, Vector2 tiling)
+        internal static Material CreateTexturedMat(string assetPath, string texPath, Color tint, float smoothness, Vector2 tiling)
         {
             Texture2D tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
             Material mat = CreateColorMat(assetPath, tint, smoothness, 0f);

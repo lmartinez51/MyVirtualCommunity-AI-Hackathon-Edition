@@ -212,6 +212,11 @@ namespace MyVirtualCommunity.Editor
                     new Vector3(cx, (botY + floorY) * 0.5f, cz), Quaternion.identity,
                     new Vector3(thickX, floorY - botY, doorW), wallMat, keepCollider: true);
             }
+            else
+            {
+                Transform staleKick = parent.Find($"{prefix}_SubfloorKick");
+                if (staleKick != null) UnityEngine.Object.DestroyImmediate(staleKick.gameObject);
+            }
 
             if (jambMat != null)
             {
@@ -276,6 +281,11 @@ namespace MyVirtualCommunity.Editor
                 EnsureBox(parent, $"{prefix}_SubfloorKick",
                     new Vector3(cx, (botY + floorY) * 0.5f, cz), Quaternion.identity,
                     new Vector3(doorW, floorY - botY, thickZ), wallMat, keepCollider: true);
+            }
+            else
+            {
+                Transform staleKick = parent.Find($"{prefix}_SubfloorKick");
+                if (staleKick != null) UnityEngine.Object.DestroyImmediate(staleKick.gameObject);
             }
 
             if (jambMat != null)
@@ -373,6 +383,56 @@ namespace MyVirtualCommunity.Editor
             var mr = go.GetComponent<MeshRenderer>();
             if (mr == null) mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
+        }
+
+        public static void EnsureRoomPlaque(
+            Transform parent,
+            string objectName,
+            string roomNumber,
+            Vector3 worldPos,
+            Quaternion worldRot)
+        {
+            string texPath = $"Assets/Textures/Environment/T_Remanencia_RoomPlaque_{roomNumber}.png";
+            string matPath = $"Assets/Settings/Remanencia_Level0_RoomPlaque_{roomNumber}.mat";
+
+            BackroomsLevel1Builder.EnsureRoomNumberPlaqueTexture(texPath, roomNumber);
+            AssetDatabase.Refresh();
+            BackroomsLevel1Builder.ConfigurePlaqueTextureImporter(texPath);
+            Material mat = BackroomsLevel1Builder.CreateTexturedMat(matPath, texPath, Color.white, 0.28f, Vector2.one);
+            AssetDatabase.SaveAssetIfDirty(mat);
+
+            EnsureBox(parent, objectName, worldPos, worldRot,
+                new Vector3(0.22f, 0.11f, 0.016f), mat, keepCollider: false);
+        }
+
+        public static void EnsureBilingualSign(
+            Transform parent,
+            string objectName,
+            string assetKey,
+            string lineEs,
+            string lineEn,
+            bool darkBronzeStyle,
+            Vector3 worldPos,
+            Quaternion worldRot,
+            float widthMeters = 1.44f,
+            int texWidth = 512,
+            int texHeight = 112)
+        {
+            string texPath = $"Assets/Textures/Environment/T_Remanencia_Sign_{assetKey}.png";
+            string matPath = $"Assets/Settings/Remanencia_Sign_{assetKey}.mat";
+
+            BackroomsLevel1Builder.EnsureArchitecturalSignTexture(
+                texPath, texWidth, texHeight, lineEs, lineEn,
+                darkBronzeStyle: darkBronzeStyle,
+                weatheredIncomplete: true,
+                fadeLastChar: false);
+            AssetDatabase.Refresh();
+            BackroomsLevel1Builder.ConfigureSignTextureImporter(texPath);
+            Material mat = BackroomsLevel1Builder.CreateTexturedMat(matPath, texPath, Color.white, 0.24f, Vector2.one);
+            AssetDatabase.SaveAssetIfDirty(mat);
+
+            EnsureBox(parent, objectName, worldPos, worldRot,
+                new Vector3(widthMeters, 0.24f, 0.020f), mat, keepCollider: false);
         }
     }
 }

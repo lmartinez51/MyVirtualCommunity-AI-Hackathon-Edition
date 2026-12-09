@@ -78,7 +78,6 @@ namespace MyVirtualCommunity.Editor
                 throw new InvalidOperationException($"Failed to save {BackroomsLevel1Builder.ScenePath} after Module A migration.");
             }
 
-            AssetDatabase.SaveAssets();
             Debug.Log("[WestServiceAnnexBuilder] Module A — Ground-Floor West Service Annex migrated and saved cleanly.");
         }
 
@@ -112,6 +111,7 @@ namespace MyVirtualCommunity.Editor
             BuildSupplyStorage(RemanenciaHotelExpansionShared.EnsureSubgroup(annexRoot, "WestAnnex_SupplyStorage"), mats);
             BuildElectricalMechanicalRoom(RemanenciaHotelExpansionShared.EnsureSubgroup(annexRoot, "WestAnnex_ElectricalMechanicalRoom"), mats, pipeMesh);
             BuildUnfinishedConstructionBay(RemanenciaHotelExpansionShared.EnsureSubgroup(annexRoot, "WestAnnex_UnfinishedConstructionBay"), mats, pipeMesh);
+            BuildSignage(RemanenciaHotelExpansionShared.EnsureSubgroup(annexRoot, "WestAnnex_Signage"));
 
             Physics.SyncTransforms();
         }
@@ -127,7 +127,8 @@ namespace MyVirtualCommunity.Editor
                    root.Find("WestAnnex_MaintenanceWorkshop") != null &&
                    root.Find("WestAnnex_SupplyStorage") != null &&
                    root.Find("WestAnnex_ElectricalMechanicalRoom") != null &&
-                   root.Find("WestAnnex_UnfinishedConstructionBay") != null;
+                   root.Find("WestAnnex_UnfinishedConstructionBay") != null &&
+                   root.Find("WestAnnex_Signage") != null;
         }
 
         private static void TrimNorthWingOuterWallWestInPlace(Transform m1Root)
@@ -188,8 +189,8 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(PortalWallCenterX, headerBotY - 0.022f, portalMidZ), Quaternion.identity,
                 new Vector3(OuterWallT + 0.03f, 0.044f, PortalClearWidthZ), mats.IndustrialMetal, false);
             RemanenciaHotelExpansionShared.EnsureBox(group, "WestAnnex_UtilityPortal_ThresholdPlate",
-                new Vector3(PortalWallCenterX, FloorY - 0.002f, portalMidZ), Quaternion.identity,
-                new Vector3(OuterWallT + 0.04f, 0.005f, PortalClearWidthZ - 0.02f), mats.IndustrialMetal, false);
+                new Vector3(PortalWallCenterX, FloorY - 0.001f, portalMidZ), Quaternion.identity,
+                new Vector3(OuterWallT + 0.04f, 0.004f, PortalClearWidthZ - 0.02f), mats.IndustrialMetal, false);
         }
 
         private static void BuildAnnexShellAndPerimeter(Transform group, ExpansionMaterials mats)
@@ -412,6 +413,51 @@ namespace MyVirtualCommunity.Editor
                 group, "WestAnnex_Unfinished_SealedWestFrame",
                 new Vector3(AnnexMinX + 0.035f, FloorY, 17.60f),
                 alongZ: true, openingWidth: 2.20f, height: 2.30f, frameMat: mats.ColumnConcrete);
+        }
+
+        private static void BuildSignage(Transform group)
+        {
+            float signY = FloorY + 2.50f; // -47.500 m (matches Hotel_Sign_SurveillanceRoom & SWMaintenance)
+
+            // 1. Existing unnamed Ground-Floor functional rooms/sections in North Wing M1
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "Hotel_Sign_BanquetHall", "BanquetHall",
+                "SALÓN DE EVENTOS", "BANQUET HALL", darkBronzeStyle: true,
+                new Vector3(11.60f, signY, 26.122f), Quaternion.identity, widthMeters: 1.56f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "Hotel_Sign_HousekeepingUtility", "HousekeepingUtility",
+                "CUARTO DE SERVICIO", "UTILITY ROOM", darkBronzeStyle: false,
+                new Vector3(-11.878f, signY, 20.50f), Quaternion.Euler(0f, 90f, 0f), widthMeters: 1.44f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "Hotel_Sign_HousekeepingLinen", "HousekeepingLinen",
+                "ROPERÍA", "LINEN ROOM", darkBronzeStyle: false,
+                new Vector3(-11.878f, signY, 26.10f), Quaternion.Euler(0f, 90f, 0f), widthMeters: 1.32f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "Hotel_Sign_NWServiceStaircase", "NWServiceStaircase",
+                "ESCALERA DE SERVICIO", "SERVICE STAIRCASE", darkBronzeStyle: false,
+                new Vector3(-10.80f, signY, 28.645f), Quaternion.Euler(0f, 180f, 0f), widthMeters: 1.56f);
+
+            // 2. Newly added Module A — West Service Annex portal & 4 functional bays
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestAnnex_Sign_EntryPortal", "WestServiceAnnex",
+                "ANEXO DE SERVICIO OESTE", "WEST SERVICE ANNEX", darkBronzeStyle: false,
+                new Vector3(-15.855f, FloorY + 2.70f, 20.70f), Quaternion.Euler(0f, 90f, 0f), widthMeters: 1.56f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestAnnex_Sign_MaintenanceWorkshop", "MaintenanceWorkshop",
+                "TALLER DE MANTENIMIENTO", "MAINTENANCE WORKSHOP", darkBronzeStyle: false,
+                new Vector3(-19.415f, signY, 16.90f), Quaternion.Euler(0f, -90f, 0f), widthMeters: 1.56f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestAnnex_Sign_SupplyStorage", "SupplyStorage",
+                "ALMACÉN DE SUMINISTROS", "SUPPLY STORAGE", darkBronzeStyle: false,
+                new Vector3(-19.415f, signY, 24.30f), Quaternion.Euler(0f, -90f, 0f), widthMeters: 1.52f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestAnnex_Sign_ElectricalMechanical", "ElectricalMechanical",
+                "CUARTO ELÉCTRICO Y MECÁNICO", "ELECTRICAL & MECHANICAL", darkBronzeStyle: false,
+                new Vector3(-21.585f, signY, 24.30f), Quaternion.Euler(0f, 90f, 0f), widthMeters: 1.60f);
+            RemanenciaHotelExpansionShared.EnsureBilingualSign(
+                group, "WestAnnex_Sign_UnfinishedBay", "UnfinishedBayWest",
+                "ÁREA EN OBRA - OESTE", "UNFINISHED BAY - WEST", darkBronzeStyle: false,
+                new Vector3(-21.585f, signY, 17.60f), Quaternion.Euler(0f, 90f, 0f), widthMeters: 1.52f);
         }
     }
 }
