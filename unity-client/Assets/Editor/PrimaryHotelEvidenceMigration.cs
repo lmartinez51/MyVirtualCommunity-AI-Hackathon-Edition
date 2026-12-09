@@ -179,40 +179,43 @@ namespace MyVirtualCommunity.Editor
                 UnityEngine.Object.DestroyImmediate(existing.gameObject);
             }
 
-            Material boneMat = EnsureSolidMat(BoneMatPath, new Color(0.74f, 0.70f, 0.61f), 0.18f);
-            Texture2D badgeTex = EnsureDamagedBadgeTexture(BadgeTexPath);
-            Material badgeMat = EnsureTexturedMat(BadgeMatPath, badgeTex, 0.25f);
+            Material boneMat = EnsureSolidMat(BoneMatPath, Color.white, 0.08f);
+            Texture2D boneAlbedo = ElRimanSkeletalLegMeshGenerator.EnsureBoneAlbedoTexture();
+            Texture2D boneNormal = ElRimanSkeletalLegMeshGenerator.EnsureBoneNormalTexture();
+            if (boneAlbedo != null)
+            {
+                if (boneMat.HasProperty("_BaseMap")) boneMat.SetTexture("_BaseMap", boneAlbedo);
+                if (boneMat.HasProperty("_MainTex")) boneMat.SetTexture("_MainTex", boneAlbedo);
+            }
+            if (boneNormal != null && boneMat.HasProperty("_BumpMap"))
+            {
+                boneMat.SetTexture("_BumpMap", boneNormal);
+                if (boneMat.HasProperty("_BumpScale")) boneMat.SetFloat("_BumpScale", 0.55f);
+                boneMat.EnableKeyword("_NORMALMAP");
+            }
+            if (boneMat.HasProperty("_Metallic")) boneMat.SetFloat("_Metallic", 0f);
+            EditorUtility.SetDirty(boneMat);
+            AssetDatabase.SaveAssetIfDirty(boneMat);
+
+            Mesh legMesh = ElRimanSkeletalLegMeshGenerator.GetOrCreateLegMeshAsset();
 
             var remainsRoot = new GameObject("Hotel_Evidence_RiemannRemains");
             remainsRoot.transform.SetParent(narrativeRoot, false);
             remainsRoot.transform.position = new Vector3(-10.10f, -50.00f, 22.10f);
             remainsRoot.transform.rotation = Quaternion.Euler(0f, 22f, 0f);
 
+            var mf = remainsRoot.AddComponent<MeshFilter>();
+            mf.sharedMesh = legMesh;
+            var mr = remainsRoot.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = boneMat;
+
             BoxCollider remCol = remainsRoot.AddComponent<BoxCollider>();
             remCol.isTrigger = true;
-            remCol.center = new Vector3(0f, 0.16f, 0f);
-            remCol.size = new Vector3(1.10f, 0.65f, 1.10f);
+            remCol.center = new Vector3(0f, 0.12f, 0.06f);
+            remCol.size = new Vector3(0.45f, 0.35f, 1.15f);
 
             var remInteractable = remainsRoot.AddComponent<RemanenciaPrimaryClueInteractable>();
             remInteractable.Configure(PrimaryClueKind.RiemannRemains);
-
-            // Displaced skeletal fragments (matte bone primitives, restrained scale)
-            CreateBonePart("Riemann_Cranium", remainsRoot.transform, PrimitiveType.Sphere,
-                new Vector3(-0.18f, 0.085f, 0.14f), Quaternion.Euler(14f, 38f, -22f), new Vector3(0.17f, 0.19f, 0.21f), boneMat);
-            CreateBonePart("Riemann_JawFragment", remainsRoot.transform, PrimitiveType.Cube,
-                new Vector3(-0.10f, 0.025f, 0.23f), Quaternion.Euler(0f, 52f, 6f), new Vector3(0.09f, 0.04f, 0.08f), boneMat);
-            CreateBonePart("Riemann_RibArc_A", remainsRoot.transform, PrimitiveType.Capsule,
-                new Vector3(0.08f, 0.028f, 0.04f), Quaternion.Euler(84f, -28f, 12f), new Vector3(0.032f, 0.14f, 0.032f), boneMat);
-            CreateBonePart("Riemann_RibArc_B", remainsRoot.transform, PrimitiveType.Capsule,
-                new Vector3(0.15f, 0.026f, -0.04f), Quaternion.Euler(86f, -15f, -8f), new Vector3(0.030f, 0.13f, 0.030f), boneMat);
-            CreateBonePart("Riemann_Femur_Displaced", remainsRoot.transform, PrimitiveType.Capsule,
-                new Vector3(0.24f, 0.024f, 0.19f), Quaternion.Euler(88f, 64f, 0f), new Vector3(0.036f, 0.22f, 0.036f), boneMat);
-            CreateBonePart("Riemann_Tibia_Displaced", remainsRoot.transform, PrimitiveType.Capsule,
-                new Vector3(-0.26f, 0.022f, -0.16f), Quaternion.Euler(89f, -42f, 0f), new Vector3(0.028f, 0.19f, 0.028f), boneMat);
-
-            // Worn laminated identification badge resting beside the remains
-            CreateBonePart("Riemann_DamagedBadge", remainsRoot.transform, PrimitiveType.Cube,
-                new Vector3(0.02f, 0.008f, 0.28f), Quaternion.Euler(0f, -18f, 0f), new Vector3(0.11f, 0.006f, 0.075f), badgeMat);
         }
 
         private static void CreateBonePart(string name, Transform parent, PrimitiveType type, Vector3 localPos, Quaternion localRot, Vector3 localScale, Material mat)

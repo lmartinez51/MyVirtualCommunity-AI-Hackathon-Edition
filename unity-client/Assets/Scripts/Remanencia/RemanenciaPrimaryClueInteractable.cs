@@ -35,7 +35,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private PrimaryClueScanState state = PrimaryClueScanState.Idle;
         private float scanProgress;
-        private bool badgeExamined;
+        private bool legExamined;
 
         public PrimaryClueKind ClueKind => clueKind;
         public bool IsActiveGameplayInteractable => clueKind == PrimaryClueKind.RiemannRemains;
@@ -71,14 +71,14 @@ namespace MyVirtualCommunity.Client.Remanencia
                     : "Press [E] — Read El Umbral Fronterizo";
             }
             return isEs
-                ? "Presiona [E] — Examinar restos"
-                : "Press [E] — Examine remains";
+                ? "Presiona [E] — Examinar pierna esquelética"
+                : "Press [E] — Examine skeletal leg";
         }
 
         public void OpenInspection()
         {
             scanProgress = 0f;
-            badgeExamined = false;
+            legExamined = false;
             state = PrimaryClueScanState.Inspecting;
         }
 
@@ -119,12 +119,12 @@ namespace MyVirtualCommunity.Client.Remanencia
             return true;
         }
 
-        public bool CompleteBadgeExamination(bool recordToProgression = true)
+        public bool CompleteLegExamination(bool recordToProgression = true)
         {
             if (clueKind != PrimaryClueKind.RiemannRemains) return false;
             if (state != PrimaryClueScanState.Inspecting) return false;
 
-            badgeExamined = true;
+            legExamined = true;
             state = PrimaryClueScanState.Completed;
             if (recordToProgression && Application.isPlaying)
             {
@@ -133,14 +133,20 @@ namespace MyVirtualCommunity.Client.Remanencia
             return true;
         }
 
+        /// <summary>Compatibility wrapper; badge is no longer required.</summary>
+        public bool CompleteBadgeExamination(bool recordToProgression = true)
+        {
+            return CompleteLegExamination(recordToProgression);
+        }
+
         public void CancelOrClose()
         {
             scanProgress = 0f;
-            badgeExamined = false;
+            legExamined = false;
             state = PrimaryClueScanState.Idle;
         }
 
         public bool HasCompletedExamination => state == PrimaryClueScanState.Completed &&
-            (clueKind == PrimaryClueKind.NewspaperQr ? scanProgress >= 1.0f : badgeExamined);
+            (clueKind == PrimaryClueKind.NewspaperQr ? scanProgress >= 1.0f : legExamined);
     }
 }

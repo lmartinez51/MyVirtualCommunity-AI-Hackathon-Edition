@@ -176,7 +176,8 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsNotNull(rem);
             Assert.AreEqual(PrimaryClueKind.RiemannRemains, rem.ClueKind);
             Assert.IsTrue(rem.IsActiveGameplayInteractable);
-            Assert.IsNotNull(remains.transform.Find("Riemann_DamagedBadge"));
+            Assert.IsNotNull(remains.GetComponent<MeshFilter>()?.sharedMesh, "Hotel_Evidence_RiemannRemains must have procedural skeletal leg mesh.");
+            Assert.IsNull(remains.transform.Find("Riemann_DamagedBadge"), "Legacy Riemann_DamagedBadge must be removed.");
 
             Assert.IsNotNull(GameObject.Find("ElRiman_AbandonedLeftShoe"), "Existing ElRiman_AbandonedLeftShoe must be preserved.");
         }
