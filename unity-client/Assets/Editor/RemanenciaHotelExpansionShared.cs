@@ -20,6 +20,23 @@ namespace MyVirtualCommunity.Editor
         public Material FluorOff;
     }
 
+    internal struct ExpansionEcologyAssets
+    {
+        public Mesh DecalQuad;
+        public Mesh MyceliumWeb;
+        public Mesh FungalCluster;
+        public Mesh FungalBracket;
+        public Mesh VegetalRoot;
+        public Mesh VegetalLeaf;
+        public Material DampFloorPool;
+        public Material DampWallRunoff;
+        public Material DampSeepage;
+        public Material Mycelium;
+        public Material FungalCap;
+        public Material VegetalRootMat;
+        public Material VegetalLeafMat;
+    }
+
     /// <summary>
     /// Shared deterministic geometry, fixture, pipe-riser, and material helpers reused by
     /// <see cref="WestServiceAnnexBuilder"/> and <see cref="WestUpperGuestWingBuilder"/>.
@@ -49,6 +66,39 @@ namespace MyVirtualCommunity.Editor
         public static Mesh LoadOptionalPipeMesh()
         {
             return AssetDatabase.LoadAssetAtPath<Mesh>(BackroomsLevel1Builder.PipeCylinderMeshPath);
+        }
+
+        public static ExpansionEcologyAssets LoadEcologyAssets()
+        {
+            return new ExpansionEcologyAssets
+            {
+                DecalQuad = AssetDatabase.LoadAssetAtPath<Mesh>(BackroomsLevel1Builder.DecalQuadMeshPath),
+                MyceliumWeb = AssetDatabase.LoadAssetAtPath<Mesh>(BackroomsLevel1Builder.EcologyMyceliumMeshPath),
+                FungalCluster = AssetDatabase.LoadAssetAtPath<Mesh>(BackroomsLevel1Builder.EcologyFungalClusterMeshPath),
+                FungalBracket = AssetDatabase.LoadAssetAtPath<Mesh>(BackroomsLevel1Builder.EcologyFungalBracketMeshPath),
+                VegetalRoot = AssetDatabase.LoadAssetAtPath<Mesh>(BackroomsLevel1Builder.EcologyVegetalRootMeshPath),
+                VegetalLeaf = AssetDatabase.LoadAssetAtPath<Mesh>(BackroomsLevel1Builder.EcologyVegetalLeafMeshPath),
+                DampFloorPool = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.DampStainFloorPoolMatPath),
+                DampWallRunoff = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.DampStainWallRunoffMatPath),
+                DampSeepage = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.DampStainSeepageMatPath),
+                Mycelium = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.EcologyMyceliumMatPath),
+                FungalCap = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.EcologyFungalCapMatPath),
+                VegetalRootMat = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.EcologyVegetalRootMatPath),
+                VegetalLeafMat = AssetDatabase.LoadAssetAtPath<Material>(BackroomsLevel1Builder.EcologyVegetalLeafMatPath),
+            };
+        }
+
+        public static void EnsureEcologyMesh(
+            Transform parent,
+            string name,
+            Mesh mesh,
+            Material mat,
+            Vector3 worldPos,
+            Quaternion worldRot,
+            Vector3 scale)
+        {
+            if (mesh == null || mat == null) return;
+            EnsurePipeStub(parent, name, mesh, mat, worldPos, scale, worldRot);
         }
 
         private static Material LoadRequiredMat(string assetPath)

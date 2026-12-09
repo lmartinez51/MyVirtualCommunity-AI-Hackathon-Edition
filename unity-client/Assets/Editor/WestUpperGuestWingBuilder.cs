@@ -138,6 +138,7 @@ namespace MyVirtualCommunity.Editor
             BuildEastCorridorPortal(RemanenciaHotelExpansionShared.EnsureSubgroup(wingRoot, "WestUpper_EastCorrPortal"), mats);
             BuildSupportPlenumGirders(RemanenciaHotelExpansionShared.EnsureSubgroup(wingRoot, "WestUpper_SupportStructure"), mats);
             BuildSignage(RemanenciaHotelExpansionShared.EnsureSubgroup(wingRoot, "WestUpper_Signage"));
+            BuildAmbientEcology(RemanenciaHotelExpansionShared.EnsureSubgroup(wingRoot, "WestUpper_AmbientEcology"));
 
             Physics.SyncTransforms();
         }
@@ -292,7 +293,7 @@ namespace MyVirtualCommunity.Editor
             // Deliberate recessed future south continuation frame on Corridor South wall (X in [-11.50, -9.50])
             RemanenciaHotelExpansionShared.EnsureSealedContinuationFrame(
                 group, "WestUpper_MainCorr_SouthFutureFrame",
-                new Vector3(0.5f * (CorridorMinX + CorridorMaxX), FloorY, CorridorMinZ + 0.035f),
+                new Vector3(0.5f * (CorridorMinX + CorridorMaxX), FloorY, CorridorMinZ + 0.025f),
                 alongZ: false, openingWidth: 1.40f, height: 2.24f, frameMat: mats.ColumnConcrete);
 
             // Outer West Wall behind Guest Rooms 201–203 (X in [-16.130, -15.870], Z in [15.000, 28.690])
@@ -473,7 +474,7 @@ namespace MyVirtualCommunity.Editor
                 baseboardWest: true);
             RemanenciaHotelExpansionShared.EnsureSealedContinuationFrame(
                 group, "WestUpper_FutureRoom205Bay_SealedFrame",
-                new Vector3(CorridorMaxX + 0.035f, FloorY, 18.80f),
+                new Vector3(CorridorMaxX - 0.025f, FloorY, 18.80f),
                 alongZ: true, openingWidth: 1.10f, height: PortalClearHeightY, frameMat: mats.ColumnConcrete);
         }
 
@@ -683,6 +684,44 @@ namespace MyVirtualCommunity.Editor
                 group, "WestUpper_Sign_UpperElevatorsHeader", "UpperElevatorsHeader",
                 "ELEVADORES - NIVEL 1", "ELEVATORS - FLOOR 1", darkBronzeStyle: true,
                 new Vector3(3.445f, FloorY + 2.66f, 6.80f), Quaternion.Euler(0f, 90f, 0f), widthMeters: 1.60f);
+        }
+
+        private static void BuildAmbientEcology(Transform group)
+        {
+            ExpansionEcologyAssets eco = RemanenciaHotelExpansionShared.LoadEcologyAssets();
+
+            // 1. Room 201: 1 wall runoff stain inside bath alcove
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestUpper_Eco_Room201_BathRunoff",
+                eco.DecalQuad, eco.DampWallRunoff,
+                new Vector3(-11.755f, FloorY + 0.92f, 25.00f), Quaternion.Euler(0f, -90f, 0f), new Vector3(0.70f, 1.15f, 1f));
+
+            // (Room 202 intentionally left clean/dry for contrast)
+
+            // 2. Room 203: 1 floor damp pool at drain stub + small bracket fungi on copper riser
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestUpper_Eco_Room203_FloorPool",
+                eco.DecalQuad, eco.DampFloorPool,
+                new Vector3(-12.70f, FloorY + 0.003f, 15.90f), Quaternion.Euler(90f, 42f, 0f), new Vector3(0.95f, 0.78f, 1f));
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestUpper_Eco_Room203_FungalBracket",
+                eco.FungalBracket, eco.FungalCap,
+                new Vector3(-12.20f, FloorY + 0.34f, 15.65f), Quaternion.Euler(0f, -45f, 0f), new Vector3(0.65f, 0.65f, 0.65f));
+
+            // 3. Room 204: 1 restrained vegetal root/leaf tuft in SE corner
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestUpper_Eco_Room204_Root",
+                eco.VegetalRoot, eco.VegetalRootMat,
+                new Vector3(-6.50f, FloorY + 0.004f, 21.15f), Quaternion.Euler(0f, 125f, 0f), new Vector3(0.60f, 0.60f, 0.60f));
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestUpper_Eco_Room204_Leaf",
+                eco.VegetalLeaf, eco.VegetalLeafMat,
+                new Vector3(-6.46f, FloorY + 0.004f, 21.12f), Quaternion.Euler(0f, 70f, 0f), new Vector3(0.55f, 0.55f, 0.55f));
+
+            // 4. Upper Support Room: 1 subtle floor seepage near riser
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestUpper_Eco_SupportSeepage",
+                eco.DecalQuad, eco.DampSeepage,
+                new Vector3(-6.50f, FloorY + 0.003f, 25.65f), Quaternion.Euler(90f, -15f, 0f), new Vector3(0.85f, 0.65f, 1f));
+
+            // 5. Transverse Connector: 1 subtle wall runoff on North wall
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestUpper_Eco_TransverseRunoff",
+                eco.DecalQuad, eco.DampWallRunoff,
+                new Vector3(-1.80f, FloorY + 0.85f, 16.985f), Quaternion.Euler(0f, 180f, 0f), new Vector3(0.80f, 1.10f, 1f));
         }
     }
 }

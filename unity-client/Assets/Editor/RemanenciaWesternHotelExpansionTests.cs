@@ -362,7 +362,22 @@ namespace MyVirtualCommunity.Editor.Tests
             Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
             Assert.IsTrue(scene.IsValid());
 
-            // 1. All canonical guest room numbers exist once each (101-110, 111-B, 201-204); Future Room 205 has no plaque
+            // Build complete scene-wide name-to-Transform index so duplicate GameObjects sharing a name are caught
+            var nameIndex = new Dictionary<string, List<Transform>>();
+            foreach (GameObject rootGo in scene.GetRootGameObjects())
+            {
+                foreach (Transform t in rootGo.GetComponentsInChildren<Transform>(true))
+                {
+                    if (!nameIndex.TryGetValue(t.name, out List<Transform> list))
+                    {
+                        list = new List<Transform>();
+                        nameIndex[t.name] = list;
+                    }
+                    list.Add(t);
+                }
+            }
+
+            // 1. All canonical guest room numbers exist exactly once (101-110, 111-B, 201-204); Future Room 205 has no plaque
             string[] expectedPlaques =
             {
                 "Hotel_Room101_CorridorWall_RoomPlaque",
@@ -381,23 +396,58 @@ namespace MyVirtualCommunity.Editor.Tests
                 "WestUpper_Room203_RoomPlaque",
                 "WestUpper_Room204_RoomPlaque",
             };
-            var seenNames = new HashSet<string>();
+            var allowedPlaqueNames = new HashSet<string>(expectedPlaques);
             foreach (string plaqueName in expectedPlaques)
             {
-                GameObject go = GameObject.Find(plaqueName);
-                Assert.IsNotNull(go, $"Missing required guest room plaque '{plaqueName}'.");
-                Assert.IsTrue(seenNames.Add(plaqueName), $"Duplicate plaque name '{plaqueName}'.");
-                Assert.IsNull(go.GetComponent<Collider>(), $"Room plaque '{plaqueName}' must not have a collider.");
-                Assert.Greater(Vector3.Dot(go.transform.up, Vector3.up), 0.99f, $"Plaque '{plaqueName}' must be upright.");
-                Renderer mr = go.GetComponent<Renderer>();
+                Assert.IsTrue(nameIndex.TryGetValue(plaqueName, out List<Transform> matches) && matches.Count == 1,
+                    $"Expected exactly 1 instance of guest room plaque '{plaqueName}', found {(matches != null ? matches.Count : 0)}.");
+                Transform t = matches[0];
+                Assert.IsNull(t.GetComponent<Collider>(), $"Room plaque '{plaqueName}' must not have a collider.");
+                Assert.Greater(Vector3.Dot(t.up, Vector3.up), 0.99f, $"Plaque '{plaqueName}' must be upright.");
+                Renderer mr = t.GetComponent<Renderer>();
                 Assert.IsNotNull(mr);
                 Assert.IsNotNull(mr.sharedMaterial);
                 Assert.IsNotNull(mr.sharedMaterial.mainTexture, $"Plaque '{plaqueName}' material missing texture.");
             }
-            Assert.IsNull(GameObject.Find("WestUpper_Room205_RoomPlaque"),
-                "Reserved Future Room 205 Bay must remain unnumbered.");
 
-            // 2. All Ground-Floor and Upper-Floor expansion/missing signs exist under dedicated signage groups
+            // Ensure no unexpected or duplicate RoomPlaque objects exist anywhere in the scene
+            foreach (var kv in nameIndex)
+            {
+                if (kv.Key.IndexOf("RoomPlaque", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    Assert.IsTrue(allowedPlaqueNames.Contains(kv.Key),
+                        $"Unexpected room plaque '{kv.Key}' found in scene (not in authoritative inventory).");
+                }
+            }
+            Assert.IsFalse(nameIndex.ContainsKey("WestUpper_Room205_RoomPlaque"),
+                "Reserved Future Room 205 Bay must remain unnumbered.");
+            Assert.IsTrue(nameIndex.ContainsKey("WestUpper_FutureRoom205Bay_SealedFrame_Header"),
+                "Reserved Future Room 205 Bay sealed frame must remain present.");
+
+            // 2. Every inventory entry requiring physical signage references a unique, valid scene object
+            string[] existingLegacySigns =
+            {
+                "Hotel_Sign_EntranceMarquee",
+                "Hotel_Sign_ReceptionBackdrop",
+                "Hotel_Sign_ElevatorsHeader",
+                "Hotel_Sign_GuestRoomsWayfinding",
+                "Hotel_Sign_ServiceWing",
+                "Hotel_Sign_SWMaintenance",
+                "Hotel_NorthCorridor_PublicDirectory",
+                "Room111B_NorthCorridorDirectory",
+                "Hotel_Sign_SurveillanceRoom",
+            };
+            foreach (string legacySign in existingLegacySigns)
+            {
+                Assert.IsTrue(nameIndex.TryGetValue(legacySign, out List<Transform> matches) && matches.Count == 1,
+                    $"Expected exactly 1 instance of existing inventory sign '{legacySign}', found {(matches != null ? matches.Count : 0)}.");
+                Transform s = matches[0];
+                Assert.IsNull(s.GetComponent<Collider>(), $"Sign '{legacySign}' must not block movement.");
+                Assert.Greater(Vector3.Dot(s.up, Vector3.up), 0.99f, $"Sign '{legacySign}' must be upright.");
+                Renderer mr = s.GetComponentInChildren<Renderer>(true);
+                Assert.IsNotNull(mr?.sharedMaterial?.mainTexture, $"Sign '{legacySign}' missing readable texture.");
+            }
+
             string[] groundSigns =
             {
                 "Hotel_Sign_BanquetHall",
@@ -414,8 +464,10 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsNotNull(annexSignGroup, "WestAnnex_Signage subgroup missing.");
             foreach (string signName in groundSigns)
             {
-                Transform s = annexSignGroup.Find(signName);
-                Assert.IsNotNull(s, $"Missing Ground-Floor sign '{signName}' under WestAnnex_Signage.");
+                Assert.IsTrue(nameIndex.TryGetValue(signName, out List<Transform> matches) && matches.Count == 1,
+                    $"Expected exactly 1 instance of Ground-Floor sign '{signName}', found {(matches != null ? matches.Count : 0)}.");
+                Transform s = matches[0];
+                Assert.AreEqual(annexSignGroup, s.parent, $"Ground-Floor sign '{signName}' must live under WestAnnex_Signage.");
                 Assert.IsNull(s.GetComponent<Collider>(), $"Sign '{signName}' must not block movement.");
                 Assert.Greater(Vector3.Dot(s.up, Vector3.up), 0.99f, $"Sign '{signName}' must be upright.");
                 Renderer mr = s.GetComponent<Renderer>();
@@ -437,8 +489,10 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsNotNull(upperSignGroup, "WestUpper_Signage subgroup missing.");
             foreach (string signName in upperSigns)
             {
-                Transform s = upperSignGroup.Find(signName);
-                Assert.IsNotNull(s, $"Missing Upper-Floor sign '{signName}' under WestUpper_Signage.");
+                Assert.IsTrue(nameIndex.TryGetValue(signName, out List<Transform> matches) && matches.Count == 1,
+                    $"Expected exactly 1 instance of Upper-Floor sign '{signName}', found {(matches != null ? matches.Count : 0)}.");
+                Transform s = matches[0];
+                Assert.AreEqual(upperSignGroup, s.parent, $"Upper-Floor sign '{signName}' must live under WestUpper_Signage.");
                 Assert.IsNull(s.GetComponent<Collider>(), $"Sign '{signName}' must not block movement.");
                 Assert.Greater(Vector3.Dot(s.up, Vector3.up), 0.99f, $"Sign '{signName}' must be upright.");
                 Renderer mr = s.GetComponent<Renderer>();

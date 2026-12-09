@@ -112,6 +112,7 @@ namespace MyVirtualCommunity.Editor
             BuildElectricalMechanicalRoom(RemanenciaHotelExpansionShared.EnsureSubgroup(annexRoot, "WestAnnex_ElectricalMechanicalRoom"), mats, pipeMesh);
             BuildUnfinishedConstructionBay(RemanenciaHotelExpansionShared.EnsureSubgroup(annexRoot, "WestAnnex_UnfinishedConstructionBay"), mats, pipeMesh);
             BuildSignage(RemanenciaHotelExpansionShared.EnsureSubgroup(annexRoot, "WestAnnex_Signage"));
+            BuildAmbientEcology(RemanenciaHotelExpansionShared.EnsureSubgroup(annexRoot, "WestAnnex_AmbientEcology"));
 
             Physics.SyncTransforms();
         }
@@ -272,10 +273,10 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(spineMidX, FloorY + 0.002f, 0.5f * (AnnexMinZ + AnnexMaxZ)), Quaternion.identity,
                 new Vector3(0.024f, 0.004f, spineSpanZ - 0.30f), mats.IndustrialMetal, keepCollider: false);
 
-            // North terminal wall recessed concrete maintenance chase frame (Z = 28.36)
+            // North terminal wall recessed concrete maintenance chase frame (Z = 28.375)
             RemanenciaHotelExpansionShared.EnsureSealedContinuationFrame(
                 group, "WestAnnex_Corr_NorthChaseFrame",
-                new Vector3(spineMidX, FloorY, AnnexMaxZ - 0.035f),
+                new Vector3(spineMidX, FloorY, AnnexMaxZ - 0.025f),
                 alongZ: false, openingWidth: 1.30f, height: 2.24f, frameMat: mats.ColumnConcrete);
 
             // Emissive-only ceiling utility strip fixtures (0 Unity Light components)
@@ -411,7 +412,7 @@ namespace MyVirtualCommunity.Editor
             // Deliberate recessed sealed West continuation frame on far West wall (Z = 17.60)
             RemanenciaHotelExpansionShared.EnsureSealedContinuationFrame(
                 group, "WestAnnex_Unfinished_SealedWestFrame",
-                new Vector3(AnnexMinX + 0.035f, FloorY, 17.60f),
+                new Vector3(AnnexMinX + 0.025f, FloorY, 17.60f),
                 alongZ: true, openingWidth: 2.20f, height: 2.30f, frameMat: mats.ColumnConcrete);
         }
 
@@ -458,6 +459,48 @@ namespace MyVirtualCommunity.Editor
                 group, "WestAnnex_Sign_UnfinishedBay", "UnfinishedBayWest",
                 "ÁREA EN OBRA - OESTE", "UNFINISHED BAY - WEST", darkBronzeStyle: false,
                 new Vector3(-21.585f, signY, 17.60f), Quaternion.Euler(0f, 90f, 0f), widthMeters: 1.52f);
+        }
+
+        private static void BuildAmbientEcology(Transform group)
+        {
+            ExpansionEcologyAssets eco = RemanenciaHotelExpansionShared.LoadEcologyAssets();
+            Quaternion floorRotA = Quaternion.Euler(90f, 22f, 0f);
+            Quaternion floorRotB = Quaternion.Euler(90f, -48f, 0f);
+            Quaternion floorRotC = Quaternion.Euler(90f, 115f, 0f);
+
+            // 1. Spine Corridor: 1 restrained seepage stain near North chase
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestAnnex_Eco_CorrSeepageN",
+                eco.DecalQuad, eco.DampSeepage,
+                new Vector3(-20.42f, FloorY + 0.003f, 26.80f), floorRotA, new Vector3(1.15f, 0.85f, 1f));
+
+            // 2. Maintenance Workshop (SE): 1 wall runoff + small mycelium at copper riser base
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestAnnex_Eco_WorkshopWallRunoff",
+                eco.DecalQuad, eco.DampWallRunoff,
+                new Vector3(-16.145f, FloorY + 1.05f, 14.30f), Quaternion.Euler(0f, -90f, 0f), new Vector3(0.75f, 1.35f, 1f));
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestAnnex_Eco_WorkshopMycelium",
+                eco.MyceliumWeb, eco.Mycelium,
+                new Vector3(-16.32f, FloorY + 0.008f, 14.30f), Quaternion.Euler(0f, 35f, 0f), new Vector3(0.62f, 0.62f, 0.62f));
+
+            // 3. Supply Storage (NE): 1 floor damp pool in NE corner (no fungi/flora)
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestAnnex_Eco_StorageFloorPool",
+                eco.DecalQuad, eco.DampFloorPool,
+                new Vector3(-17.05f, FloorY + 0.003f, 27.10f), floorRotB, new Vector3(1.30f, 0.95f, 1f));
+
+            // 4. Electrical / Mechanical (NW): 1 subtle seepage stain in NW corner (kept dry/clean otherwise)
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestAnnex_Eco_ElecSeepageNW",
+                eco.DecalQuad, eco.DampSeepage,
+                new Vector3(-25.80f, FloorY + 0.003f, 27.55f), floorRotC, new Vector3(0.95f, 0.72f, 1f));
+
+            // 5. Unfinished Construction Bay (SW): small fungi cluster + vegetal root/leaf tuft near drain stub
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestAnnex_Eco_UnfinishedFungi",
+                eco.FungalCluster, eco.FungalCap,
+                new Vector3(-25.82f, FloorY + 0.002f, 14.38f), Quaternion.Euler(0f, 64f, 0f), new Vector3(0.70f, 0.65f, 0.70f));
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestAnnex_Eco_UnfinishedRoot",
+                eco.VegetalRoot, eco.VegetalRootMat,
+                new Vector3(-25.65f, FloorY + 0.004f, 14.52f), Quaternion.Euler(0f, -28f, 0f), new Vector3(0.75f, 0.75f, 0.75f));
+            RemanenciaHotelExpansionShared.EnsureEcologyMesh(group, "WestAnnex_Eco_UnfinishedLeaf",
+                eco.VegetalLeaf, eco.VegetalLeafMat,
+                new Vector3(-25.78f, FloorY + 0.004f, 14.45f), Quaternion.Euler(0f, 18f, 0f), new Vector3(0.68f, 0.68f, 0.68f));
         }
     }
 }

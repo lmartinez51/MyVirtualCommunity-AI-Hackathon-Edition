@@ -17,10 +17,11 @@ namespace MyVirtualCommunity.Editor
     ///   3. Project-relative gitignored default: &lt;unity-client&gt;/scratch/western_expansion_verify
     ///
     /// Separates two strictly independent capture modes:
-    ///   - diagnostic/ : Uses a temporary camera-mounted inspection PointLight (destroyed before cleanup)
-    ///                   and an elevated ceiling-hidden cutaway view to inspect geometry &amp; clearances.
-    ///   - gameplay/   : Uses zero temporary lights and zero material/ambient overrides, capturing exact
-    ///                   in-game lighting, emissives, room signs, and downward doorway-threshold views.
+    ///   - diagnostic/    : Uses a temporary camera-mounted inspection PointLight (destroyed before cleanup)
+    ///                      and an elevated ceiling-hidden cutaway view to inspect geometry &amp; clearances.
+    ///   - scene-lighting/: Uses a temporary Editor camera with normal scene lighting and actual material
+    ///                      settings (zero temporary lights or rendering overrides; does not simulate
+    ///                      runtime player camera or post-processing).
     /// </summary>
     public static class RemanenciaWesternExpansionVisualVerifier
     {
@@ -50,9 +51,9 @@ namespace MyVirtualCommunity.Editor
         {
             string baseDir = ResolveOutputDirectory();
             string diagDir = Path.Combine(baseDir, "diagnostic");
-            string gpDir = Path.Combine(baseDir, "gameplay");
+            string slDir = Path.Combine(baseDir, "scene-lighting");
             Directory.CreateDirectory(diagDir);
-            Directory.CreateDirectory(gpDir);
+            Directory.CreateDirectory(slDir);
 
             Scene scene = EditorSceneManager.OpenScene(BackroomsLevel1Builder.ScenePath, OpenSceneMode.Single);
             if (!scene.IsValid())
@@ -72,63 +73,63 @@ namespace MyVirtualCommunity.Editor
             try
             {
                 // =========================================================================
-                // PART A: GAMEPLAY-CONDITION CAPTURES (0 temporary lights, true lighting)
+                // PART A: SCENE-LIGHTING EDITOR CAPTURES (0 temporary lights, normal lighting)
                 // =========================================================================
-                Debug.Log($"[RemanenciaWesternExpansionVisualVerifier] Rendering GAMEPLAY captures (0 extra lights) -> {gpDir}");
+                Debug.Log($"[RemanenciaWesternExpansionVisualVerifier] Rendering SCENE-LIGHTING Editor captures (0 extra lights) -> {slDir}");
 
-                // GP-01: Utility Room West Portal downward threshold & new entry signage + preserved fungi/risers
-                RenderLookAt(cam, gpDir,
+                // SL-01: Utility Room West Portal downward threshold & new entry signage + preserved fungi/risers
+                RenderLookAt(cam, slDir,
                     new Vector3(-13.80f, -48.38f, 20.10f),
                     new Vector3(-16.10f, -49.55f, 20.70f),
-                    "gp_01_utility_portal_and_threshold.png");
+                    "sl_01_utility_portal_and_threshold.png");
 
-                // GP-02: Spine Corridor with real URP _EMISSION strips and functional bay signs
-                RenderLookAt(cam, gpDir,
+                // SL-02: Spine Corridor with real URP _EMISSION strips and functional bay signs
+                RenderLookAt(cam, slDir,
                     new Vector3(-20.50f, -48.38f, 27.60f),
                     new Vector3(-20.50f, -48.55f, 15.00f),
-                    "gp_02_annex_spine_and_signs.png");
+                    "sl_02_annex_spine_and_signs.png");
 
-                // GP-03: Housekeeping preserved surveillance station, CCTV, and Utility/Linen signs
-                RenderLookAt(cam, gpDir,
+                // SL-03: Housekeeping preserved surveillance station, CCTV, and Utility/Linen signs
+                RenderLookAt(cam, slDir,
                     new Vector3(-10.20f, -48.38f, 21.50f),
                     new Vector3(-13.80f, -48.65f, 16.50f),
-                    "gp_03_housekeeping_surveillance_intact.png");
+                    "sl_03_housekeeping_surveillance_intact.png");
 
-                // GP-04: NW Staircase Upper Landing -> South Portal + West Wing & North Gallery signs
-                RenderLookAt(cam, gpDir,
+                // SL-04: NW Staircase Upper Landing -> South Portal + West Wing & North Gallery signs
+                RenderLookAt(cam, slDir,
                     new Vector3(-12.20f, -44.78f, 31.60f),
                     new Vector3(-10.30f, -45.05f, 25.50f),
-                    "gp_04_nw_stair_upper_portal_and_signs.png");
+                    "sl_04_nw_stair_upper_portal_and_signs.png");
 
-                // GP-05: Downward threshold inspection of Rooms 201 & 202 (verifies zero SubfloorKick Z-fighting)
-                RenderLookAt(cam, gpDir,
+                // SL-05: Downward threshold inspection of Rooms 201 & 202 (verifies zero SubfloorKick Z-fighting)
+                RenderLookAt(cam, slDir,
                     new Vector3(-10.20f, -44.78f, 26.75f),
                     new Vector3(-12.10f, -46.40f, 26.65f),
-                    "gp_05_room201_threshold_downward.png");
+                    "sl_05_room201_threshold_downward.png");
 
-                // GP-06: Rooms 203, 204 & Support Room corridor thresholds + Room 202/204 plaques
-                RenderLookAt(cam, gpDir,
+                // SL-06: Rooms 203, 204 & Support Room corridor thresholds + Room 202/204 plaques
+                RenderLookAt(cam, slDir,
                     new Vector3(-10.50f, -44.78f, 24.40f),
                     new Vector3(-10.50f, -45.75f, 17.50f),
-                    "gp_06_rooms202_204_corridor_and_plaques.png");
+                    "sl_06_rooms202_204_corridor_and_plaques.png");
 
-                // GP-07: Transverse Connector real URP _EMISSION utility strips looking East
-                RenderLookAt(cam, gpDir,
+                // SL-07: Transverse Connector real URP _EMISSION utility strips looking East
+                RenderLookAt(cam, slDir,
                     new Vector3(-9.30f, -44.78f, 16.00f),
                     new Vector3(6.60f, -44.90f, 16.00f),
-                    "gp_07_transverse_connector_emissives.png");
+                    "sl_07_transverse_connector_emissives.png");
 
-                // GP-08: East Corridor junction downward threshold inspection + West Wing directional sign
-                RenderLookAt(cam, gpDir,
+                // SL-08: East Corridor junction downward threshold inspection + West Wing directional sign
+                RenderLookAt(cam, slDir,
                     new Vector3(7.40f, -44.78f, 17.40f),
                     new Vector3(5.85f, -46.25f, 15.95f),
-                    "gp_08_east_corr_portal_threshold.png");
+                    "sl_08_east_corr_portal_threshold.png");
 
-                // GP-09: Lightwell Overlook glass, LightwellDiffuser emission & Overlook sign
-                RenderLookAt(cam, gpDir,
+                // SL-09: Lightwell Overlook glass, LightwellDiffuser emission & Overlook sign
+                RenderLookAt(cam, slDir,
                     new Vector3(0.00f, -44.78f, 30.80f),
                     new Vector3(0.00f, -45.25f, 24.00f),
-                    "gp_09_gallery_lightwell_overlook_return.png");
+                    "sl_09_gallery_lightwell_overlook_return.png");
 
                 // =========================================================================
                 // PART B: DIAGNOSTIC GEOMETRY CAPTURES (temporary camera inspection light)
@@ -237,7 +238,7 @@ namespace MyVirtualCommunity.Editor
                 throw new InvalidOperationException($"Scene light budget contaminated after visual verification: expected 18, found {sceneLights}.");
             }
 
-            Debug.Log($"[RemanenciaWesternExpansionVisualVerifier] Completed gameplay + diagnostic captures cleanly in {baseDir} (scene lights verified: {sceneLights}).");
+            Debug.Log($"[RemanenciaWesternExpansionVisualVerifier] Completed scene-lighting + diagnostic captures cleanly in {baseDir} (scene lights verified: {sceneLights}).");
         }
 
         private static void RenderLookAt(Camera cam, string dir, Vector3 pos, Vector3 target, string fileName)
