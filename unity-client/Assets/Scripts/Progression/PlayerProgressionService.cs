@@ -333,6 +333,10 @@ namespace MyVirtualCommunity.Client.Progression
 
         public bool IsSewerOutflowGateOpened => CurrentData.evolving.sewerOutflowGateOpened;
 
+        public bool HasTunnelKey => CurrentData.evolving.hasTunnelKey;
+
+        public bool IsSewerTunnelDoorOpened => CurrentData.evolving.sewerTunnelDoorOpened;
+
         public string GetEvolvingFlag(string key, string defaultValue = "")
         {
             if (string.IsNullOrWhiteSpace(key)) return defaultValue;
@@ -398,6 +402,51 @@ namespace MyVirtualCommunity.Client.Progression
                 ? new ProgressionDiscoveryNotification(DiscoveryNotificationKind.Milestone, ProgressionIds.MilestoneRioBravoOutflowOpened)
                 : null;
             return FinalizeMutation(changed, autoSave, notification);
+        }
+
+        /// <summary>
+        /// Records that the player acquired the unique key to the steel door in the
+        /// Gardenias East sewer branch (Sewer Tunnel, Phase 2).
+        /// </summary>
+        /// <remarks>
+        /// TODO (HOOK for El Señor de Los Suelos): this is the method he will call
+        /// when he hands the key to the player. His location and price are PENDING
+        /// Lorenzo's decision — do NOT invent them here.
+        /// </remarks>
+        public bool RecordTunnelKeyAcquired(bool autoSave = true)
+        {
+            EnsureInitialized();
+            if (currentData.evolving.hasTunnelKey) return false;
+            currentData.evolving.hasTunnelKey = true;
+            return FinalizeMutation(true, autoSave);
+        }
+
+        /// <summary>
+        /// Records the open/closed state of the Sewer Tunnel steel door. Mirror of
+        /// RecordSewerOutflowGateState without the milestone: opening this door is
+        /// not itself a milestone; entering the tunnel is (see RecordSewerTunnelEntered).
+        /// </summary>
+        public bool RecordSewerTunnelDoorState(bool isOpen, bool autoSave = true)
+        {
+            EnsureInitialized();
+            if (currentData.evolving.sewerTunnelDoorOpened == isOpen) return false;
+            currentData.evolving.sewerTunnelDoorOpened = isOpen;
+            return FinalizeMutation(true, autoSave);
+        }
+
+        /// <summary>
+        /// Records the player's first entry into the hand-dug Sewer Tunnel (Phase 2).
+        /// Mirror of RecordUndergroundEntered: milestone only, no checkpoint advance
+        /// (no tunnel checkpoint exists yet).
+        /// </summary>
+        public bool RecordSewerTunnelEntered(bool autoSave = true)
+        {
+            EnsureInitialized();
+            bool addedMilestone = AddUnique(currentData.permanent.unlockedMilestoneIds, ProgressionIds.MilestoneSewerTunnelEntered);
+            ProgressionDiscoveryNotification notification = addedMilestone
+                ? new ProgressionDiscoveryNotification(DiscoveryNotificationKind.Milestone, ProgressionIds.MilestoneSewerTunnelEntered)
+                : null;
+            return FinalizeMutation(addedMilestone, autoSave, notification);
         }
 
         public bool RecordKeypadDoorUnlocked(string doorId, bool autoSave = true)

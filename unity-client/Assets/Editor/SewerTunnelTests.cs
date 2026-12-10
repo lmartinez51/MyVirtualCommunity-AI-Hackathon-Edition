@@ -90,6 +90,34 @@ namespace MyVirtualCommunity.Editor.Tests
         }
 
         [Test]
+        public void SewerTunnel_Hardening_CriticalEmissiveMaterialsRetainEmission()
+        {
+            // Local re-serialization can silently drop the _EMISSION keyword (and/or
+            // zero the _EmissionColor) — it happened twice to the vault LED. The
+            // helper re-affirms all 8 critical emissive materials and persists the
+            // repair to disk; this test only VERIFIES what the helper did. It must
+            // NOT re-enable the keyword itself, or it would hide the drift it
+            // exists to catch.
+            CriticalEmissiveMaterialsHardening.EnsureCriticalEmissiveMaterials();
+
+            Assert.AreEqual(8, CriticalEmissiveMaterialsHardening.CriticalMaterialPaths.Length,
+                "The critical emissive materials list must hold exactly 8 materials.");
+
+            foreach (string path in CriticalEmissiveMaterialsHardening.CriticalMaterialPaths)
+            {
+                Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+                Assert.IsNotNull(mat, $"Critical emissive material missing: {path}");
+                Assert.IsTrue(mat.IsKeywordEnabled("_EMISSION"),
+                    $"_EMISSION keyword lost on {path} (local re-serialization drift).");
+                Assert.IsTrue(mat.HasProperty("_EmissionColor"),
+                    $"{path} has no _EmissionColor property.");
+                Color emission = mat.GetColor("_EmissionColor");
+                Assert.Greater(emission.r + emission.g + emission.b, 0.01f,
+                    $"_EmissionColor is black on {path} (local re-serialization drift).");
+            }
+        }
+
+        [Test]
         public void SewerTunnel_Phase1_GeometrySpansFullRoute()
         {
             Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);

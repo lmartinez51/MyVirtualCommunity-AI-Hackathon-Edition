@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using MyVirtualCommunity.Client.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -121,6 +122,12 @@ namespace MyVirtualCommunity.Editor
             {
                 throw new InvalidOperationException($"Refusing migration outside {ScenePath}.");
             }
+
+            // Re-affirm the 8 critical emissive materials (hotel lights + vault
+            // LED) BEFORE building: local re-serialization can drop the _EMISSION
+            // keyword (SafeLedAmber did it twice) and the repair must be saved to
+            // disk before the tests run in their own Unity process.
+            CriticalEmissiveMaterialsHardening.EnsureCriticalEmissiveMaterials();
 
             // Root: create if missing, never destroy or disable anything.
             GameObject root = GameObject.Find(TunnelRootName);
@@ -261,6 +268,7 @@ namespace MyVirtualCommunity.Editor
             BuildRampStepsAndHandrail(geo.transform, timberMat);
             BuildProps(geo.transform, dirtMat, dirtDarkMat, timberMat);
             BuildNorthEndBulkhead(geo.transform, dirtMat);
+            BuildReturnTrigger(geo.transform);
         }
 
         // One straight run of irregular hand-dug segments. The run direction is a
@@ -716,6 +724,30 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(0f, 0f, 0f),
                 new Vector3(2.20f, 2.50f, 0.30f),
                 Quaternion.identity, dirtMat, true);
+        }
+
+        // Return trigger (Phase 2): lets the player walk back west out of the
+        // hand-dug tunnel into the sewer branch. Follows the Ensure pattern:
+        // creates the trigger volume + component only if missing, and never
+        // destroys or disables anything. The player enters the tunnel at
+        // X = 25.5, east of this volume, so it does not fire on arrival;
+        // walking back west across X = 24.4 triggers the return.
+        private static void BuildReturnTrigger(Transform geo)
+        {
+            GameObject trigger = EnsureChild(geo, "Tunnel_ReturnTrigger");
+            trigger.transform.position = new Vector3(23.8f, -3.20f, 28f);
+            trigger.transform.rotation = Quaternion.identity;
+
+            var col = trigger.GetComponent<BoxCollider>();
+            if (col == null) col = trigger.AddComponent<BoxCollider>();
+            col.isTrigger = true;
+            col.center = new Vector3(0f, 0.9f, 0f);
+            col.size = new Vector3(1.2f, 1.8f, 1.6f);
+
+            if (trigger.GetComponent<SewerTunnelReturnTrigger>() == null)
+            {
+                trigger.AddComponent<SewerTunnelReturnTrigger>();
+            }
         }
     }
 }

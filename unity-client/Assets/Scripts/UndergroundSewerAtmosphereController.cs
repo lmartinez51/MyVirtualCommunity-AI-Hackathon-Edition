@@ -119,6 +119,10 @@ namespace MyVirtualCommunity.Client.World
 
         private float ComputeTargetBlend(Vector3 pos)
         {
+            // Sewer Tunnel (Fase 2): while the player is inside the hand-dug tunnel the blend
+            // must stay fully underground. Without this, the Z-based outflow daylight
+            // (Z >= 190.5) would wrongly light the deep tunnel as if it were the surface.
+            if (SewerTunnelDoorController.IsPlayerInTunnel) return 1f;
             if (pos.y < -20f) return 0f;
             if (backroomsTransition != null && (backroomsTransition.IsPlayerInBackrooms || backroomsTransition.IsTransitioning))
                 return 0f;

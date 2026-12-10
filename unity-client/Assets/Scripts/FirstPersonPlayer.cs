@@ -114,6 +114,8 @@ namespace MyVirtualCommunity.Client.World
         private bool currentManholeGoingDown = true;
         private SewerOutflowGateController cachedOutflowGate = null;
         private SewerOutflowGateController currentNearbyOutflowGate = null;
+        private SewerTunnelDoorController cachedTunnelDoor = null;
+        private SewerTunnelDoorController currentNearbyTunnelDoor = null;
 
         private bool IsInBackroomsMode()
         {
@@ -891,6 +893,11 @@ namespace MyVirtualCommunity.Client.World
             {
                 gate.ResetRuntimeStateToDefault();
             }
+            SewerTunnelDoorController tunnelDoor = FindFirstObjectByType<SewerTunnelDoorController>();
+            if (tunnelDoor != null)
+            {
+                tunnelDoor.ResetRuntimeStateToDefault();
+            }
 
             bool isEs = currentLanguage == "es";
             SetPauseProgressionFeedback(
@@ -1191,6 +1198,10 @@ namespace MyVirtualCommunity.Client.World
                         else if (!inBackroomsNow && currentNearbyOutflowGate != null)
                         {
                             currentNearbyOutflowGate.ToggleGate();
+                        }
+                        else if (!inBackroomsNow && currentNearbyTunnelDoor != null)
+                        {
+                            currentNearbyTunnelDoor.ToggleDoor();
                         }
                         else if (!inBackroomsNow && ShouldPreferKeypadDoorOverNpc())
                         {
@@ -3217,6 +3228,10 @@ namespace MyVirtualCommunity.Client.World
                         else if (!inBackroomsHud && currentNearbyOutflowGate != null && isCursorLocked)
                         {
                             DrawSewerInteractPrompt(currentNearbyOutflowGate.GetPromptText(currentLanguage == "es"));
+                        }
+                        else if (!inBackroomsHud && currentNearbyTunnelDoor != null && isCursorLocked)
+                        {
+                            DrawSewerInteractPrompt(currentNearbyTunnelDoor.GetPromptText(currentLanguage == "es"));
                         }
                         else if (!inBackroomsHud && ShouldPreferKeypadDoorOverNpc() && isCursorLocked)
                         {
@@ -8997,6 +9012,7 @@ namespace MyVirtualCommunity.Client.World
 
             currentNearbyManhole = null;
             currentNearbyOutflowGate = null;
+            currentNearbyTunnelDoor = null;
             if (IsInBackroomsOrTransitioning()) return;
 
             if (cachedSewerManholes == null || cachedSewerManholes.Length == 0)
@@ -9032,6 +9048,15 @@ namespace MyVirtualCommunity.Client.World
             if (cachedOutflowGate != null && cachedOutflowGate.IsPlayerInRange(transform.position))
             {
                 currentNearbyOutflowGate = cachedOutflowGate;
+            }
+
+            if (cachedTunnelDoor == null)
+            {
+                cachedTunnelDoor = FindFirstObjectByType<SewerTunnelDoorController>();
+            }
+            if (cachedTunnelDoor != null && cachedTunnelDoor.IsPlayerInRange(transform.position))
+            {
+                currentNearbyTunnelDoor = cachedTunnelDoor;
             }
         }
 

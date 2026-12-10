@@ -155,6 +155,7 @@ namespace MyVirtualCommunity.Client.Progression
         // Personal access & narrative milestones
         public const string MilestoneUndergroundNetworkEntered = "milestone:underground-network-entered";
         public const string MilestoneRioBravoOutflowOpened = "milestone:rio-bravo-outflow-opened";
+        public const string MilestoneSewerTunnelEntered = "milestone:sewer-tunnel-entered";
         public const string MilestoneSecretRoomKeypadUnlocked = "milestone:secret-room-keypad-unlocked";
         public const string MilestoneBackroomsEntered = "milestone:backrooms-entered";
         public const string MilestoneBackroomsEnteredViaVeil = "milestone:backrooms-entered-via-veil";
@@ -384,6 +385,8 @@ namespace MyVirtualCommunity.Client.Progression
         public string ojoDelUmbralPlacement = ProgressionIds.PlacementNone;
         public bool lasserPortalCurrentlyActive = false;
         public bool sewerOutflowGateOpened = false;
+        public bool hasTunnelKey = false;
+        public bool sewerTunnelDoorOpened = false;
         public List<NarrativeStateEntry> flags = new List<NarrativeStateEntry>();
 
         public void Normalize()
@@ -447,6 +450,8 @@ namespace MyVirtualCommunity.Client.Progression
                 ojoDelUmbralPlacement = ojoDelUmbralPlacement ?? ProgressionIds.PlacementNone,
                 lasserPortalCurrentlyActive = lasserPortalCurrentlyActive,
                 sewerOutflowGateOpened = sewerOutflowGateOpened,
+                hasTunnelKey = hasTunnelKey,
+                sewerTunnelDoorOpened = sewerTunnelDoorOpened,
                 flags = clonedFlags
             };
         }
