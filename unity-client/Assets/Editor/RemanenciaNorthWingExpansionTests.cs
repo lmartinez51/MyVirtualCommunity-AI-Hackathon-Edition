@@ -382,6 +382,10 @@ namespace MyVirtualCommunity.Editor
                     // 1990s desk telephone on the Housekeeping surveillance console (0a67866).
                     if (term == "Desk" && t.name.IndexOf("Phone", StringComparison.OrdinalIgnoreCase) >= 0)
                         continue;
+                    // "Worktable" is the surveillance console workbench, not a furniture
+                    // table: Worktable_TopSlab and the other console parts (0a67866).
+                    if (term == "Table" && t.name.IndexOf("Worktable", StringComparison.OrdinalIgnoreCase) >= 0)
+                        continue;
                     Assert.IsTrue(
                         t.name.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0,
                         $"Prohibited term '{term}' found on North Wing object '{t.name}'.");
