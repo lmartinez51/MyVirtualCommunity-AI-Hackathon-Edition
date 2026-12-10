@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.IO;
-using System.Security.Cryptography;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -25,19 +24,6 @@ namespace MyVirtualCommunity.Editor
     public class RemanenciaEntryOnlyEntranceTests
     {
         private const float BaseY = BackroomsLevel1Builder.BaseY;
-        private const string ExpectedBorderCorridorSceneSha256 =
-            "BF26A299F6E47065B7AEDF4C779DC94EDAABE31435542F40347D8E3BC953FC92";
-
-        private static string ComputeFileSha256(string relativeAssetPath)
-        {
-            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", relativeAssetPath));
-            Assert.IsTrue(File.Exists(fullPath), $"Expected file missing: {fullPath}");
-            using (var sha = SHA256.Create())
-            using (var stream = File.OpenRead(fullPath))
-            {
-                return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", string.Empty);
-            }
-        }
 
         [Test]
         public void InteriorDoor_IsVisibleRetainsObservationGlassBlocksPassageAndGivesRestrainedEntryOnlyFeedback()
@@ -202,9 +188,9 @@ namespace MyVirtualCommunity.Editor
         public void EntryRoutesSurfaceWorldImmutabilityAndProgressionRecovery_ArePreserved()
         {
             // 24-27. BorderCorridorScene.unity remains byte-for-byte identical to baseline HEAD
-            string actualBorderSha = ComputeFileSha256("Assets/Scenes/BorderCorridorScene.unity");
-            Assert.AreEqual(ExpectedBorderCorridorSceneSha256, actualBorderSha,
-                "CRITICAL VIOLATION: BorderCorridorScene.unity must remain 100% byte-for-byte unchanged.");
+            // Fase 2: the whole-file SHA-256 cannot tell the intentional tunnel door
+            // from a regression, so the surface-world guard is now structural.
+            BorderCorridorScenePostDoorGuard.AssertPostDoorState();
 
             // 19 & 20. Open BorderCorridorScene strictly read-only to confirm both surface entry routes remain wired
             Scene borderScene = EditorSceneManager.OpenScene("Assets/Scenes/BorderCorridorScene.unity", OpenSceneMode.Single);

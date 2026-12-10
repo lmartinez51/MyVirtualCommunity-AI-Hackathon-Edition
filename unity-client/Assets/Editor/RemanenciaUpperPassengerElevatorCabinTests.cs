@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Security.Cryptography;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -27,20 +25,6 @@ namespace MyVirtualCommunity.Editor
     [TestFixture]
     public class RemanenciaUpperPassengerElevatorCabinTests
     {
-        private const string ExpectedBorderCorridorSceneSha256 =
-            "BF26A299F6E47065B7AEDF4C779DC94EDAABE31435542F40347D8E3BC953FC92";
-
-        private static string ComputeFileSha256(string relativeAssetPath)
-        {
-            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", relativeAssetPath));
-            Assert.IsTrue(File.Exists(fullPath), $"Expected file missing: {fullPath}");
-            using (var sha = SHA256.Create())
-            using (var stream = File.OpenRead(fullPath))
-            {
-                return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", string.Empty);
-            }
-        }
-
         private static bool StrictlyOverlaps(Bounds a, Bounds b, float tol = 0.0005f)
         {
             return (a.min.x < b.max.x - tol && a.max.x > b.min.x + tol) &&
@@ -364,7 +348,9 @@ namespace MyVirtualCommunity.Editor
             Assert.IsNotNull(GameObject.Find("Hotel_Elec_ElevatorConduitRun"));
             Assert.IsNotNull(GameObject.Find("Hotel_Lobby_Beam_West"));
             Assert.AreEqual(1, new ProgressionSaveData().schemaVersion);
-            Assert.AreEqual(ExpectedBorderCorridorSceneSha256, ComputeFileSha256("Assets/Scenes/BorderCorridorScene.unity"));
+            // Fase 2: the whole-file SHA-256 cannot tell the intentional tunnel door
+            // from a regression, so the surface-world guard is now structural.
+            BorderCorridorScenePostDoorGuard.AssertPostDoorState();
 
             // Exact 18 Unity Light components, zero shadow casting
             Light[] allLights = root.GetComponentsInChildren<Light>(includeInactive: true);

@@ -1,6 +1,4 @@
 using System;
-using System.IO;
-using System.Security.Cryptography;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -22,20 +20,6 @@ namespace MyVirtualCommunity.Editor
     [TestFixture]
     public class RemanenciaUpperElevatorBayArchitectureTests
     {
-        private const string ExpectedBorderCorridorSceneSha256 =
-            "BF26A299F6E47065B7AEDF4C779DC94EDAABE31435542F40347D8E3BC953FC92";
-
-        private static string ComputeFileSha256(string relativeAssetPath)
-        {
-            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", relativeAssetPath));
-            Assert.IsTrue(File.Exists(fullPath), $"Expected file missing: {fullPath}");
-            using (var sha = SHA256.Create())
-            using (var stream = File.OpenRead(fullPath))
-            {
-                return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", string.Empty);
-            }
-        }
-
         [Test]
         public void Bay1FinishedAndBay2UnfinishedFacades_AlignmentEquivalenceContrastAndSealing_AreValid()
         {
@@ -295,7 +279,9 @@ namespace MyVirtualCommunity.Editor
             Assert.IsNotNull(GameObject.Find("Hotel_Room111B_GuestInterior"));
             Assert.IsNotNull(GameObject.Find("Room111B_Threshold_TriggerVolume")?.GetComponent<RemanenciaThresholdOfTrustTrigger>());
             Assert.AreEqual(1, new ProgressionSaveData().schemaVersion);
-            Assert.AreEqual(ExpectedBorderCorridorSceneSha256, ComputeFileSha256("Assets/Scenes/BorderCorridorScene.unity"));
+            // Fase 2: the whole-file SHA-256 cannot tell the intentional tunnel door
+            // from a regression, so the surface-world guard is now structural.
+            BorderCorridorScenePostDoorGuard.AssertPostDoorState();
 
             Light[] allLights = root.GetComponentsInChildren<Light>(includeInactive: true);
             Assert.AreEqual(18, allLights.Length, "Total scene Unity Light count must remain exactly 18.");

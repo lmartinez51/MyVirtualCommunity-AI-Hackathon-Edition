@@ -86,6 +86,14 @@ namespace MyVirtualCommunity.Editor
 
                 mat.EnableKeyword("_EMISSION");
 
+                // Belt and suspenders: EnableKeyword alone did NOT reliably persist
+                // the keyword to the .mat file — Remanencia_Threshold_OvercastHaze
+                // lost _EMISSION again even after this helper ran (in the migrate
+                // AND in the hardening test that calls the helper and then checks).
+                // Directly edit the serialized m_ValidKeywords / m_InvalidKeywords
+                // so the keyword is in the file on disk, not just in memory.
+                EnsureKeywordInSerializedKeywords(mat, "_EMISSION");
+
                 if (mat.HasProperty("_EmissionColor"))
                 {
                     Color emission = mat.GetColor("_EmissionColor");
@@ -106,6 +114,43 @@ namespace MyVirtualCommunity.Editor
 
             Debug.Log($"[CriticalEmissiveMaterialsHardening] Checked {CriticalMaterialPaths.Length} critical emissive materials " +
                       $"({restoredColors} emission color(s) restored, {missing} missing).");
+        }
+
+        /// <summary>
+        /// Directly ensures a keyword is in the material's serialized
+        /// m_ValidKeywords and absent from m_InvalidKeywords. EnableKeyword
+        /// alone does not reliably persist to the .mat file (Threshold_OvercastHaze
+        /// lost _EMISSION even after this helper ran), so the serialized lists
+        /// are edited explicitly and applied.
+        /// </summary>
+        private static void EnsureKeywordInSerializedKeywords(Material mat, string keyword)
+        {
+            SerializedObject so = new SerializedObject(mat);
+            SerializedProperty valid = so.FindProperty("m_ValidKeywords");
+            SerializedProperty invalid = so.FindProperty("m_InvalidKeywords");
+            if (valid == null || invalid == null) return;
+
+            bool changed = false;
+            for (int k = invalid.arraySize - 1; k >= 0; k--)
+            {
+                if (invalid.GetArrayElementAtIndex(k).stringValue == keyword)
+                {
+                    invalid.DeleteArrayElementAtIndex(k);
+                    changed = true;
+                }
+            }
+            bool hasValid = false;
+            for (int k = 0; k < valid.arraySize; k++)
+            {
+                if (valid.GetArrayElementAtIndex(k).stringValue == keyword) { hasValid = true; break; }
+            }
+            if (!hasValid)
+            {
+                valid.arraySize++;
+                valid.GetArrayElementAtIndex(valid.arraySize - 1).stringValue = keyword;
+                changed = true;
+            }
+            if (changed) so.ApplyModifiedProperties();
         }
     }
 }

@@ -1,7 +1,5 @@
 using System;
 using System.Collections;
-using System.IO;
-using System.Security.Cryptography;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -25,9 +23,6 @@ namespace MyVirtualCommunity.Editor
     {
         private const float BaseY = BackroomsLevel1Builder.BaseY;
         private const float PlayerRadius = 0.32f;
-
-        private const string ExpectedBorderCorridorSceneSha256 =
-            "BF26A299F6E47065B7AEDF4C779DC94EDAABE31435542F40347D8E3BC953FC92";
 
         private static bool IsCapsuleClear(float x, float z)
         {
@@ -73,17 +68,6 @@ namespace MyVirtualCommunity.Editor
                     Assert.IsTrue(HasValidGroundFloor(p.x, p.y), $"{routeName}: missing walkable floor at ({p.x:F2}, {p.y:F2}).");
                     Assert.IsTrue(IsCapsuleClear(p.x, p.y), $"{routeName}: solid collision obstruction at ({p.x:F2}, {p.y:F2}).");
                 }
-            }
-        }
-
-        private static string ComputeFileSha256(string relativeAssetPath)
-        {
-            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", relativeAssetPath));
-            Assert.IsTrue(File.Exists(fullPath), $"Missing expected file: {fullPath}");
-            using (var sha = SHA256.Create())
-            using (var stream = File.OpenRead(fullPath))
-            {
-                return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", string.Empty);
             }
         }
 
@@ -358,9 +342,9 @@ namespace MyVirtualCommunity.Editor
                 "Entry-only interior door must display no English proximity prompt.");
 
             // 19, 20, 21. Strict Surface-World Preservation: BorderCorridorScene.unity byte-for-byte identical
-            string actualBorderSha = ComputeFileSha256("Assets/Scenes/BorderCorridorScene.unity");
-            Assert.AreEqual(ExpectedBorderCorridorSceneSha256, actualBorderSha,
-                "CRITICAL VIOLATION: BorderCorridorScene.unity must remain 100% byte-for-byte identical.");
+            // Fase 2: the whole-file SHA-256 cannot tell the intentional tunnel door
+            // from a regression, so the surface-world guard is now structural.
+            BorderCorridorScenePostDoorGuard.AssertPostDoorState();
 
             // 22. One-way observation view is strictly confined to BackroomsLevel1Scene & dedicated material
             Transform entIllusion = root.transform.Find($"{BackroomsLevel1Builder.HotelRoom111BGuestInteriorRootName}/Room111B_InteriorEntranceIllusion");

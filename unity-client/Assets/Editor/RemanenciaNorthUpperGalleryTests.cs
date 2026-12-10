@@ -1,6 +1,4 @@
 using System;
-using System.IO;
-using System.Security.Cryptography;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -21,20 +19,6 @@ namespace MyVirtualCommunity.Editor
     [TestFixture]
     public class RemanenciaNorthUpperGalleryTests
     {
-        private const string ExpectedBorderCorridorSceneSha256 =
-            "BF26A299F6E47065B7AEDF4C779DC94EDAABE31435542F40347D8E3BC953FC92";
-
-        private static string ComputeFileSha256(string relativeAssetPath)
-        {
-            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", relativeAssetPath));
-            Assert.IsTrue(File.Exists(fullPath), $"Expected file missing: {fullPath}");
-            using (var sha = SHA256.Create())
-            using (var stream = File.OpenRead(fullPath))
-            {
-                return BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", string.Empty);
-            }
-        }
-
         private static bool SampleFloorAndHeadroom(float x, float z, float expectedY, float tol, out float actualY, out float headroom)
         {
             actualY = float.NaN;
@@ -336,7 +320,9 @@ namespace MyVirtualCommunity.Editor
             Assert.IsTrue(SecretBackroomsTransitionController.IsAuthorizedInWorldExitSource(RemanenciaThresholdOfTrustTrigger.ExitSourceId));
             Assert.IsFalse(SecretBackroomsTransitionController.IsAuthorizedInWorldExitSource(SecretBackroomsTransitionController.LegacyInteriorDoorExitSource));
             Assert.AreEqual(1, new ProgressionSaveData().schemaVersion);
-            Assert.AreEqual(ExpectedBorderCorridorSceneSha256, ComputeFileSha256("Assets/Scenes/BorderCorridorScene.unity"));
+            // Fase 2: the whole-file SHA-256 cannot tell the intentional tunnel door
+            // from a regression, so the surface-world guard is now structural.
+            BorderCorridorScenePostDoorGuard.AssertPostDoorState();
 
             Assert.IsTrue(BackroomsLevel1Builder.RunVerificationChecks());
 

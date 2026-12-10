@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using System.Security.Cryptography;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -13,19 +12,13 @@ namespace MyVirtualCommunity.Editor.Tests
     public class ElRimanVerificationTests
     {
         private const string BorderScenePath = "Assets/Scenes/BorderCorridorScene.unity";
-        private const string ExpectedBorderSceneSha256 = "BF26A299F6E47065B7AEDF4C779DC94EDAABE31435542F40347D8E3BC953FC92";
 
         [Test]
         public void BorderCorridorScene_RemainsByteForByteUntouched()
         {
-            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", BorderScenePath));
-            Assert.IsTrue(File.Exists(fullPath), $"Expected scene at {fullPath}");
-            using (var sha = SHA256.Create())
-            using (var stream = File.OpenRead(fullPath))
-            {
-                string hash = BitConverter.ToString(sha.ComputeHash(stream)).Replace("-", "");
-                Assert.AreEqual(ExpectedBorderSceneSha256, hash, "BorderCorridorScene.unity must remain untouched byte-for-byte.");
-            }
+            // Fase 2: the whole-file SHA-256 cannot tell the intentional tunnel door
+            // from a regression, so the surface-world guard is now structural.
+            BorderCorridorScenePostDoorGuard.AssertPostDoorState();
         }
 
         [Test]

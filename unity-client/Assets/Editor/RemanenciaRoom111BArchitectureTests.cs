@@ -1,6 +1,4 @@
 using System;
-using System.IO;
-using System.Security.Cryptography;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -22,12 +20,6 @@ namespace MyVirtualCommunity.Editor
         private const float BaseY = BackroomsLevel1Builder.BaseY;
         private const float CeilingY = BackroomsLevel1Builder.CeilingY;
         private const float PlayerRadius = 0.32f;
-
-        // Baseline SHA-256 of unity-client/Assets/Scenes/BorderCorridorScene.unity
-        // as of 23b80c6 (Lorenzo, 2026-11-30: Gardenias East street markings + rebuild).
-        // Re-baseline only after a deliberate, reviewed change to that scene.
-        private const string ExpectedBorderCorridorSceneSha256 =
-            "BF26A299F6E47065B7AEDF4C779DC94EDAABE31435542F40347D8E3BC953FC92";
 
         private static bool IsCapsuleClear(float x, float z)
         {
@@ -89,18 +81,6 @@ namespace MyVirtualCommunity.Editor
                     Assert.IsTrue(HasSolidCeiling(p.x, p.y),
                         $"{routeName}: missing solid ceiling slab above ({p.x:F2}, {p.y:F2}).");
                 }
-            }
-        }
-
-        private static string ComputeFileSha256(string relativeAssetPath)
-        {
-            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", relativeAssetPath));
-            Assert.IsTrue(File.Exists(fullPath), $"Expected file missing: {fullPath}");
-            using (var sha = SHA256.Create())
-            using (var stream = File.OpenRead(fullPath))
-            {
-                byte[] hash = sha.ComputeHash(stream);
-                return BitConverter.ToString(hash).Replace("-", string.Empty);
             }
         }
 
@@ -382,9 +362,9 @@ namespace MyVirtualCommunity.Editor
             }
 
             // 17 & 18. Strict Surface-World Preservation: BorderCorridorScene.unity is byte-for-byte unchanged
-            string actualBorderSha = ComputeFileSha256("Assets/Scenes/BorderCorridorScene.unity");
-            Assert.AreEqual(ExpectedBorderCorridorSceneSha256, actualBorderSha,
-                "CRITICAL VIOLATION: BorderCorridorScene.unity must remain 100% byte-for-byte identical to pre-07.11 baseline.");
+            // Fase 2: the whole-file SHA-256 cannot tell the intentional tunnel door
+            // from a regression, so the surface-world guard is now structural.
+            BorderCorridorScenePostDoorGuard.AssertPostDoorState();
 
             Assert.IsTrue(BackroomsLevel1Builder.RunVerificationChecks(), "BackroomsLevel1Builder.RunVerificationChecks() must pass.");
         }
