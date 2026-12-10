@@ -134,8 +134,10 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsTrue(cctvReveal.enabled);
             Assert.AreSame(feedMr, cctvReveal.TargetScreenRenderer);
             Assert.IsTrue(cctvReveal.AutoStartOnLoad);
-            Assert.AreEqual("111-B", cctvReveal.MessagePayload);
-            Assert.AreEqual(0.174f, cctvReveal.ModulationDepthM, 1e-4f);
+            // Validated surveillance station optical settings (0a67866): the CCTV was
+            // re-validated to payload "108-B" and depth 0.150 with no horizontal flip.
+            Assert.AreEqual("108-B", cctvReveal.MessagePayload);
+            Assert.AreEqual(0.150f, cctvReveal.ModulationDepthM, 1e-4f);
             Assert.AreEqual(1.0f, cctvReveal.FrontFaceNormalSign, 1e-4f, "CctvFrame_Feed front face is local +Z.");
             Assert.AreEqual(0.58f / 0.36f, cctvReveal.ScreenAspect, 1e-3f);
 
@@ -150,7 +152,9 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsNotNull(laptopReveal);
             Assert.IsFalse(laptopReveal.enabled, "Laptop reveal must be disabled in 07.39A.");
 
-            var auxPhone = workstation.transform.Find("Hotel_AuxDeskPhone")?.GetComponent<RemanenciaAuxDeskPhone>();
+            // The aux phone moved from the laptop workstation to the Housekeeping
+            // surveillance console in 0a67866; look it up by its full path there.
+            var auxPhone = GameObject.Find("BackroomsLevel1_Root/Backrooms_Architecture/Hotel_NorthWing_M1/NorthWing_HousekeepingCore/Housekeeping_SurveillanceConsole/Hotel_AuxDeskPhone")?.GetComponent<RemanenciaAuxDeskPhone>();
             Assert.IsNotNull(auxPhone);
             Assert.IsFalse(auxPhone.enabled, "Aux desk phone must be disabled in 07.39A.");
 

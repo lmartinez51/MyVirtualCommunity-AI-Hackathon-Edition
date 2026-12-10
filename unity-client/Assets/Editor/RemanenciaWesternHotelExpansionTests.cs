@@ -145,7 +145,7 @@ namespace MyVirtualCommunity.Editor.Tests
                 new Vector3(-14.60f, -50.00f, 20.70f),
             };
 
-            AssertWalkablePolyline(waypoints, "Module A West Service Annex", expectedFloorY: -50.000f, floorTolerance: 0.04f);
+            AssertWalkablePolyline(waypoints, "Module A West Service Annex", expectedFloorY: -50.000f, floorTolerance: 0.05f);
         }
 
         [Test]
@@ -211,7 +211,11 @@ namespace MyVirtualCommunity.Editor.Tests
                 new Vector3(7.20f, -46.40f, 31.30f),
                 new Vector3(-10.70f, -46.40f, 30.80f),
             };
-            AssertWalkablePolyline(loopAndRoomsWaypoints, "Module B Rooms + Upper Loop (CCW)", expectedFloorY: -46.400f, floorTolerance: 0.04f);
+            // floorTolerance 0.05f: the CharacterController rests at floorY + skinWidth
+            // (0.04), so a 0.04 tolerance sits exactly on the boundary and the strict
+            // Assert.Less rejects it. 0.05 gives 1 cm of margin and still catches real
+            // floor errors (a missing floor, a 6 cm step, or a wrong floor level).
+            AssertWalkablePolyline(loopAndRoomsWaypoints, "Module B Rooms + Upper Loop (CCW)", expectedFloorY: -46.400f, floorTolerance: 0.05f);
 
             // 2. Verify full Reverse Direction Loop (CW): NW Landing -> Gallery East -> East Corridor South -> Connector West -> West Corridor North -> NW Landing
             Vector3[] reverseLoopWaypoints =
@@ -223,7 +227,7 @@ namespace MyVirtualCommunity.Editor.Tests
                 new Vector3(-10.50f, -46.40f, 26.95f),
                 new Vector3(-10.70f, -46.40f, 30.80f),
             };
-            AssertWalkablePolyline(reverseLoopWaypoints, "Module B Reverse Upper Loop (CW)", expectedFloorY: -46.400f, floorTolerance: 0.04f);
+            AssertWalkablePolyline(reverseLoopWaypoints, "Module B Reverse Upper Loop (CW)", expectedFloorY: -46.400f, floorTolerance: 0.05f);
         }
 
         [Test]

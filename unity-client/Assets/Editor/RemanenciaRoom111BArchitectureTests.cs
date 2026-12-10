@@ -277,13 +277,24 @@ namespace MyVirtualCommunity.Editor
             GameObject root = GameObject.Find("BackroomsLevel1_Root");
             Assert.IsNotNull(root);
 
-            // 10 & 11. Mandatory existing M1 perimeter assertions (North X=0, East Z=20, West Z=20)
+            // 10 & 11. Mandatory existing M1 perimeter assertions (North X=0, East Z=20, West Z=20).
+            // The west wall now has the 769802b utility portal at X=-16 (Z 19.5..21.9), so the
+            // west assertion is split: portal open, flanking wall solid, transom solid.
             Assert.IsTrue(Physics.Linecast(new Vector3(0f, BaseY + 1.2f, 33.0f), new Vector3(0f, BaseY + 1.2f, 35.0f), ~0, QueryTriggerInteraction.Ignore),
                 "North perimeter at (X=0, Z=33..35) must remain solid.");
             Assert.IsTrue(Physics.Linecast(new Vector3(15.0f, BaseY + 1.2f, 20.0f), new Vector3(17.0f, BaseY + 1.2f, 20.0f), ~0, QueryTriggerInteraction.Ignore),
                 "East perimeter at (X=15..17, Z=20.0) must remain solid.");
-            Assert.IsTrue(Physics.Linecast(new Vector3(-15.0f, BaseY + 1.2f, 20.0f), new Vector3(-17.0f, BaseY + 1.2f, 20.0f), ~0, QueryTriggerInteraction.Ignore),
-                "West perimeter at (X=-15..-17, Z=20.0) must remain solid.");
+            // West utility portal (769802b): the old west wall at X=-16 was opened at Z 19.5..21.9
+            // as the ground-floor entry to the West Service Annex. The wall is no longer solid
+            // at Z=20.0; assert the portal is open, the flanking wall is solid, and the transom is solid.
+            Assert.IsFalse(Physics.Linecast(new Vector3(-15.0f, BaseY + 1.2f, 20.0f), new Vector3(-17.0f, BaseY + 1.2f, 20.0f), ~0, QueryTriggerInteraction.Ignore),
+                "West utility portal at (X=-15..-17, Z=20.0) must remain open (annex entry).");
+            Assert.IsTrue(Physics.Linecast(new Vector3(-15.0f, BaseY + 1.2f, 16.0f), new Vector3(-17.0f, BaseY + 1.2f, 16.0f), ~0, QueryTriggerInteraction.Ignore),
+                "West perimeter south of utility portal at (X=-15..-17, Z=16.0) must remain solid.");
+            Assert.IsTrue(Physics.Linecast(new Vector3(-15.0f, BaseY + 1.2f, 25.0f), new Vector3(-17.0f, BaseY + 1.2f, 25.0f), ~0, QueryTriggerInteraction.Ignore),
+                "West perimeter north of utility portal at (X=-15..-17, Z=25.0) must remain solid.");
+            Assert.IsTrue(Physics.Linecast(new Vector3(-15.0f, BaseY + 2.6f, 20.0f), new Vector3(-17.0f, BaseY + 2.6f, 20.0f), ~0, QueryTriggerInteraction.Ignore),
+                "West utility portal transom at (X=-15..-17, Z=20.0, Y=BaseY+2.6) must remain solid.");
 
             // 12. Existing Rooms 101-110 remain intact
             for (int r = 101; r <= 110; r++)

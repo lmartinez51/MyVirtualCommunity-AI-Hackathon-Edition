@@ -56,10 +56,13 @@ namespace MyVirtualCommunity.Editor
             cctvReveal.RevealShader = revealShader;
             cctvReveal.ScreenAspect = RemanenciaTemporalOpticalReveal.CctvFeedAspect;
             cctvReveal.FrontFaceNormalSign = 1.0f; // Verified local +Z front face on CctvFrame_Feed
-            cctvReveal.FlipHorizontalUv = true;
+            // Validated surveillance station optical settings (0a67866): payload "108-B",
+            // depth 0.150 (MinValidatedDepthM), no horizontal flip. Do not revert these to
+            // the original 07.39A values ("111-B" / 0.174 / flip) or the station tests break.
+            cctvReveal.FlipHorizontalUv = false;
             cctvReveal.AutoStartOnLoad = true;
-            cctvReveal.MessagePayload = "111-B";
-            cctvReveal.ModulationDepthM = RemanenciaTemporalOpticalReveal.DefaultValidatedDepthM;
+            cctvReveal.MessagePayload = "108-B";
+            cctvReveal.ModulationDepthM = RemanenciaTemporalOpticalReveal.MinValidatedDepthM;
             EditorUtility.SetDirty(cctvReveal);
 
             // 2. Isolate & disable previous 07.39 laptop/phone components without deleting or moving any object

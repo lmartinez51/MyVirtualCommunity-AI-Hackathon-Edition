@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using MyVirtualCommunity.Client.Progression;
+using MyVirtualCommunity.Client.Remanencia;
 using MyVirtualCommunity.Client.World;
 
 namespace MyVirtualCommunity.Editor
@@ -377,15 +378,27 @@ namespace MyVirtualCommunity.Editor
             {
                 foreach (string term in forbiddenTerms)
                 {
+                    // "DeskPhone" is a telephone, not a desk: Hotel_AuxDeskPhone is the
+                    // 1990s desk telephone on the Housekeeping surveillance console (0a67866).
+                    if (term == "Desk" && t.name.IndexOf("Phone", StringComparison.OrdinalIgnoreCase) >= 0)
+                        continue;
                     Assert.IsTrue(
                         t.name.IndexOf(term, StringComparison.OrdinalIgnoreCase) < 0,
                         $"Prohibited term '{term}' found on North Wing object '{t.name}'.");
                 }
             }
 
-            // 2. ZERO new MonoBehaviours (no enemies, NPCs, triggers, locks, puzzles, or stealth scripts) inside M1
-            Assert.AreEqual(0, m1Root.GetComponentsInChildren<MonoBehaviour>(includeInactive: true).Length,
-                "Hotel_NorthWing_M1 must be pure architecture with zero MonoBehaviour gameplay/enemy scripts.");
+            // 2. No NEW MonoBehaviours inside M1 except the sanctioned Housekeeping
+            // surveillance station component: RemanenciaAuxDeskPhone on the 1990s desk
+            // telephone (moved to the surveillance console in 0a67866). M1 is no longer
+            // pure architecture, but it must not gain enemies, NPCs, triggers, locks,
+            // puzzles, or stealth scripts.
+            MonoBehaviour[] m1Behaviours = m1Root.GetComponentsInChildren<MonoBehaviour>(includeInactive: true);
+            foreach (MonoBehaviour mb in m1Behaviours)
+            {
+                Assert.IsTrue(mb is RemanenciaAuxDeskPhone,
+                    $"Unexpected MonoBehaviour '{mb.GetType().Name}' on North Wing object '{mb.name}'. Only the sanctioned surveillance station phone component is allowed inside Hotel_NorthWing_M1.");
+            }
 
             // 3. ZERO new Light components inside M1 & exact 18 total scene lights with 0 shadow-casting lights
             Assert.AreEqual(0, m1Root.GetComponentsInChildren<Light>(includeInactive: true).Length,
