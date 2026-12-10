@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -112,8 +114,23 @@ namespace MyVirtualCommunity.Editor
             // and the emission test still fails.
             AssetDatabase.SaveAssets();
 
+            // Verify on disk and repair by direct file edit if needed.
+            // EnableKeyword + SerializedObject did NOT reliably persist for
+            // West_SecretVault_SafeLedAmber (3rd drift: the hardening test
+            // itself, which calls this helper and then checks, still failed
+            // on it, while Threshold_OvercastHaze was repaired by the
+            // SerializedObject fix). So if a .mat file still lacks the keyword
+            // after the API fix, the file text itself is edited and the asset
+            // reimported. This runs only when the API fix did not stick.
+            int yamlFixed = 0;
+            foreach (string path in CriticalMaterialPaths)
+            {
+                if (EnsureEmissionKeywordInMatFile(path, "_EMISSION"))
+                    yamlFixed++;
+            }
+
             Debug.Log($"[CriticalEmissiveMaterialsHardening] Checked {CriticalMaterialPaths.Length} critical emissive materials " +
-                      $"({restoredColors} emission color(s) restored, {missing} missing).");
+                      $"({restoredColors} emission color(s) restored, {missing} missing, {yamlFixed} file(s) repaired by direct .mat edit).");
         }
 
         /// <summary>
@@ -151,6 +168,99 @@ namespace MyVirtualCommunity.Editor
                 changed = true;
             }
             if (changed) so.ApplyModifiedProperties();
+        }
+
+        /// <summary>
+        /// Last-resort repair: ensures a keyword is in the .mat file's
+        /// m_ValidKeywords (and absent from m_InvalidKeywords) by editing the
+        /// file text directly, then reimports the asset so the in-memory
+        /// material reflects the file. Used when EnableKeyword +
+        /// SerializedObject do not persist (observed with
+        /// West_SecretVault_SafeLedAmber: the keyword was still missing from
+        /// the file after both). Returns true if the file was changed.
+        /// Only touches the two keyword lists; the rest of the YAML is
+        /// preserved byte-for-byte.
+        /// </summary>
+        private static bool EnsureEmissionKeywordInMatFile(string assetPath, string keyword)
+        {
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+            if (!File.Exists(fullPath)) return false;
+
+            var lines = new List<string>(File.ReadAllLines(fullPath));
+            bool changed = false;
+
+            // m_ValidKeywords: add the keyword if it is missing.
+            int validIndex = FindYamlKeyLine(lines, "m_ValidKeywords");
+            if (validIndex >= 0)
+            {
+                if (lines[validIndex].TrimEnd().EndsWith("[]"))
+                {
+                    // Empty inline list: expand to a one-item list.
+                    lines[validIndex] = "  m_ValidKeywords:";
+                    lines.Insert(validIndex + 1, "  - " + keyword);
+                    changed = true;
+                }
+                else
+                {
+                    int itemEnd = validIndex + 1;
+                    bool hasKeyword = false;
+                    while (itemEnd < lines.Count && IsYamlListItem(lines[itemEnd]))
+                    {
+                        if (lines[itemEnd].Trim() == "- " + keyword) hasKeyword = true;
+                        itemEnd++;
+                    }
+                    if (!hasKeyword)
+                    {
+                        lines.Insert(itemEnd, "  - " + keyword);
+                        changed = true;
+                    }
+                }
+            }
+
+            // m_InvalidKeywords: remove the keyword if it is listed there.
+            int invalidIndex = FindYamlKeyLine(lines, "m_InvalidKeywords");
+            if (invalidIndex >= 0 && !lines[invalidIndex].TrimEnd().EndsWith("[]"))
+            {
+                int itemStart = invalidIndex + 1;
+                int itemEnd = itemStart;
+                int keywordLine = -1;
+                int itemCount = 0;
+                while (itemEnd < lines.Count && IsYamlListItem(lines[itemEnd]))
+                {
+                    if (lines[itemEnd].Trim() == "- " + keyword) keywordLine = itemEnd;
+                    itemCount++;
+                    itemEnd++;
+                }
+                if (keywordLine >= 0)
+                {
+                    lines.RemoveAt(keywordLine);
+                    changed = true;
+                    if (itemCount == 1)
+                        lines[invalidIndex] = "  m_InvalidKeywords: []";
+                }
+            }
+
+            if (!changed) return false;
+
+            File.WriteAllLines(fullPath, lines.ToArray());
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            Debug.Log($"[CriticalEmissiveMaterialsHardening] Repaired {assetPath} by direct .mat edit (keyword '{keyword}' was missing from m_ValidKeywords).");
+            return true;
+        }
+
+        private static int FindYamlKeyLine(List<string> lines, string key)
+        {
+            for (int i = 0; i < lines.Count; i++)
+            {
+                if (lines[i].TrimStart().StartsWith(key + ":", System.StringComparison.Ordinal))
+                    return i;
+            }
+            return -1;
+        }
+
+        private static bool IsYamlListItem(string line)
+        {
+            return line.TrimStart().StartsWith("- ", System.StringComparison.Ordinal);
         }
     }
 }

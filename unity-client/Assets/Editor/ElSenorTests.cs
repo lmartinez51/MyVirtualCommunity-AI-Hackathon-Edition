@@ -185,8 +185,11 @@ namespace MyVirtualCommunity.Editor.Tests
             ElSenorWorldStateDto returning = EvalAt(415.0);
             Assert.AreEqual("door_close_and_return", returning.presencePhase,
                 "Unpaid, there is no walk_to_door phase after the wait.");
-            // 4.56 s into the return: 5.47 m west from El Nudo along Z = 28.
-            Assert.AreEqual(3.53f, returning.position.x, 0.05f);
+            // 4.56 s into the return: 5.47 m EAST from El Nudo along Z = 28,
+            // back toward the entry manhole #4 at x = 21.15. The return route
+            // is the underground route reversed (El Nudo -> manhole), so x
+            // GROWS from 9.0; the earlier "west" reading was a sign error.
+            Assert.AreEqual(14.47f, returning.position.x, 0.05f);
             Assert.AreEqual(28.0f, returning.position.z, 0.01f);
             Assert.IsFalse(returning.canInteract, "No interaction while leaving unpaid.");
 
@@ -560,8 +563,10 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.AreEqual("surface_entry", testDto.presencePhase);
 
             // Same civil time WITHOUT a test anchor is a later night: fade-in.
+            // 1 s into the 3 s surface-arrival fade (at +5 s the fade is done
+            // and he is already descending the manhole).
             ElSenorWorldStateDto liveDto = ElSenorPeripheralController.EvaluateLocalFallback(
-                new DateTime(2026, 12, 11, 23, 50, 5), false, false, null);
+                new DateTime(2026, 12, 11, 23, 50, 1), false, false, null);
             Assert.IsFalse(liveDto.testMode);
             Assert.AreEqual("surface_arrival", liveDto.presencePhase);
         }
