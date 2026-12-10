@@ -1783,7 +1783,19 @@ namespace MyVirtualCommunity.Client.World
                 movementController.SetActivePlayerInteractionNpc(point.characterId ?? "");
             }
 
-            if (string.Equals(point.characterId, ElRimanRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase) ||
+            // El Señor and El Riman share the PeripheralResident category but
+            // have separate controllers: branch on characterId first, so opening
+            // El Señor's dialogue never notifies El Riman's controller (and
+            // vice versa). Without this, talking to El Señor would freeze El Riman.
+            if (string.Equals(point.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                var senorCtrl = point.GetComponent<ElSenorPeripheralController>() ?? FindFirstObjectByType<ElSenorPeripheralController>();
+                if (senorCtrl != null)
+                {
+                    senorCtrl.NotifyDialogueState(true);
+                }
+            }
+            else if (string.Equals(point.characterId, ElRimanRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase) ||
                 point.category == InteractionCategory.PeripheralResident)
             {
                 var rimanCtrl = point.GetComponent<ElRimanPeripheralController>() ?? FindFirstObjectByType<ElRimanPeripheralController>();
@@ -1979,6 +1991,15 @@ namespace MyVirtualCommunity.Client.World
                 movementController.SetActivePlayerInteractionNpc("");
             }
 
+            if (string.Equals(closingCharId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                var senorCtrl = FindFirstObjectByType<ElSenorPeripheralController>();
+                if (senorCtrl != null)
+                {
+                    senorCtrl.NotifyDialogueState(false);
+                }
+            }
+
             if (string.Equals(closingCharId, ElRimanRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
             {
                 var rimanCtrl = FindFirstObjectByType<ElRimanPeripheralController>();
@@ -2035,6 +2056,20 @@ namespace MyVirtualCommunity.Client.World
             {
                 string ctxGreeting = point.GetContextualGreeting(currentLanguage);
                 string greeting = !string.IsNullOrEmpty(ctxGreeting) ? ctxGreeting : GetDefaultGreeting(point);
+
+                // Last call: if the player opens El Señor's chat in the final
+                // 30 s of his wait, the greeting IS the warning, so it is
+                // seen even if the player never looked at the [E] prompt.
+                if (string.Equals(point.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+                {
+                    var senorCtrl = FindFirstObjectByType<ElSenorPeripheralController>();
+                    if (senorCtrl != null && senorCtrl.IsLastCallWindow)
+                    {
+                        greeting = (currentLanguage == "es")
+                            ? "Me voy en treinta segundos. Si vienes, paga ahora."
+                            : "I'm leaving in thirty seconds. If you're coming, pay now.";
+                    }
+                }
                 string badge = GetProvenanceBadge(point);
 
                 history.Add(new DialogueMessage
@@ -2052,6 +2087,15 @@ namespace MyVirtualCommunity.Client.World
         private string GetDefaultGreeting(InteractionPoint point)
         {
             bool isEs = currentLanguage == "es";
+
+            // El Señor shares the PeripheralResident category with El Riman:
+            // check characterId first, or he would greet as El Riman.
+            if (string.Equals(point.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                return isEs
+                    ? "*Se ajusta el polo azul marino y mira hacia la puerta metálica.* \"Buenas noches. Un cruce, un precio. Yo abro, tú pasas, yo cierro.\""
+                    : "*Straightens his navy polo and glances at the steel door.* \"Good evening. One crossing, one price. I open, you pass, I close.\"";
+            }
 
             switch (point.category)
             {
@@ -2088,6 +2132,15 @@ namespace MyVirtualCommunity.Client.World
         private string GetProvenanceBadge(InteractionPoint point)
         {
             bool isEs = currentLanguage == "es";
+
+            // El Señor shares the PeripheralResident category with El Riman:
+            // check characterId first, or he would carry El Riman's badge.
+            if (string.Equals(point.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                return isEs
+                    ? "[Señor] Habitante IA Periférico · Alcantarillado (11:50 PM – 12:00 AM)"
+                    : "[Señor] Peripheral AI Resident · Sewer (11:50 PM – 12:00 AM)";
+            }
 
             switch (point.category)
             {
@@ -2183,7 +2236,16 @@ namespace MyVirtualCommunity.Client.World
                     break;
 
                 case InteractionCategory.PeripheralResident:
-                    ExecuteElRimanChat(msg, charKey);
+                    // El Señor and El Riman share the category: route by
+                    // characterId, or El Señor's messages would go to El Riman.
+                    if (string.Equals(activeModalPoint.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        ExecuteElSenorChat(msg, charKey);
+                    }
+                    else
+                    {
+                        ExecuteElRimanChat(msg, charKey);
+                    }
                     break;
 
                 default:
@@ -2444,6 +2506,145 @@ namespace MyVirtualCommunity.Client.World
                 },
                 error => HandleApiError(error)
             );
+        }
+
+        private void ExecuteElSenorChat(string message, string expectedCharKey)
+        {
+            var req = new ElSenorChatRequestDto
+            {
+                playerId = AuthoritativePlayerId,
+                message = message,
+                language = currentLanguage
+            };
+
+            apiClient.ChatWithElSenor(req,
+                response =>
+                {
+                    isRequestPending = false;
+                    if (response == null || !response.success || response.response == null)
+                    {
+                        HandleApiError(response?.error?.message ?? "El Señor de Los Suelos returned an empty response.");
+                        return;
+                    }
+
+                    if (!dialogueHistories.ContainsKey(expectedCharKey))
+                    {
+                        dialogueHistories[expectedCharKey] = new List<DialogueMessage>();
+                    }
+
+                    string baseBadge = (currentLanguage == "es")
+                        ? "[Señor] Habitante IA Periférico · Alcantarillado (11:50 PM – 12:00 AM)"
+                        : "[Señor] Peripheral AI Resident · Sewer (11:50 PM – 12:00 AM)";
+                    string badge = FormatProviderBadge(response.response.provenance?.provider, baseBadge, currentLanguage);
+
+                    dialogueHistories[expectedCharKey].Add(new DialogueMessage
+                    {
+                        isUser = false,
+                        senderName = response.response.characterName ?? "El Señor de Los Suelos",
+                        avatar = FormatSafeAvatar(response.response.avatar, response.response.characterName ?? "El Señor de Los Suelos"),
+                        text = response.response.text,
+                        provenanceBadge = badge,
+                        timestamp = DateTime.Now.ToString("HH:mm")
+                    });
+
+                    dialogueScrollPosition.y = float.MaxValue;
+                },
+                error => HandleApiError(error)
+            );
+        }
+
+        /// <summary>
+        /// Pay affordance for El Señor de Los Suelos: visible only while
+        /// talking to him during wait_at_nudo and before paying
+        /// (controller.CanPay). Records the simulated payment locally FIRST
+        /// (offline-first: the local fallback is the contract when the server
+        /// is unreachable) and then syncs it to the server with POST /pay;
+        /// a failed sync only logs a warning — the local payment stands.
+        /// The payment buys ONE crossing, never the tunnel key.
+        /// </summary>
+        private bool IsElSenorPayAvailable(InteractionPoint point)
+        {
+            if (point == null ||
+                !string.Equals(point.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            var senorCtrl = FindFirstObjectByType<ElSenorPeripheralController>();
+            // Fail closed: without the controller the phase is unknown, so no Pay button.
+            return senorCtrl != null && senorCtrl.CanPay;
+        }
+
+        private bool HasElSenorBeenPaid(InteractionPoint point)
+        {
+            if (point == null ||
+                !string.Equals(point.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            var senorCtrl = FindFirstObjectByType<ElSenorPeripheralController>();
+            if (senorCtrl != null) return senorCtrl.HasPaidSenor;
+            return PlayerProgressionService.HasSharedInstance && PlayerProgressionService.Shared.HasPaidSenor;
+        }
+
+        private void DoElSenorPayment(InteractionPoint point)
+        {
+            if (point == null) return;
+
+            PlayerProgressionService.Shared.RecordSenorPaymentSimulated();
+
+            var senorCtrl = FindFirstObjectByType<ElSenorPeripheralController>();
+            if (senorCtrl != null)
+            {
+                senorCtrl.NotifyLocalPaymentRecorded();
+            }
+
+            string charKey = point.characterId;
+            if (!dialogueHistories.ContainsKey(charKey))
+            {
+                dialogueHistories[charKey] = new List<DialogueMessage>();
+            }
+            bool isEs = currentLanguage == "es";
+            dialogueHistories[charKey].Add(new DialogueMessage
+            {
+                isUser = false,
+                senderName = point.characterName,
+                avatar = point.avatar,
+                text = isEs
+                    ? "\"Pagado. Un cruce. Cuando abra, pasas y no te detienes.\""
+                    : "\"Paid. One crossing. When I open, you walk through and don't stop.\"",
+                provenanceBadge = GetProvenanceBadge(point),
+                timestamp = DateTime.Now.ToString("HH:mm")
+            });
+            dialogueScrollPosition.y = float.MaxValue;
+
+            EnsureApiClient();
+            if (apiClient != null)
+            {
+                apiClient.SetElSenorMoney(
+                    new ElSenorPayRequestDto { playerId = AuthoritativePlayerId },
+                    _ => { },
+                    error => Debug.LogWarning($"[FirstPersonPlayer] El Señor /pay sync failed (local payment stands): {error}"));
+            }
+        }
+
+        /// <summary>
+        /// Last-call warning for the proximity [E] prompt: true only while
+        /// talking distance applies — El Señor in his final 30 s of waiting
+        /// (waitElapsedSeconds &gt;= 270) and the player within ~15 m. The prompt
+        /// itself only renders inside the interaction radius (2.15 m), so the
+        /// 15 m check is subsumed in practice but kept explicit so the rule
+        /// survives any future radius change.
+        /// </summary>
+        private bool IsElSenorLastCall(InteractionPoint point)
+        {
+            if (point == null ||
+                !string.Equals(point.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            var senorCtrl = FindFirstObjectByType<ElSenorPeripheralController>();
+            if (senorCtrl == null || !senorCtrl.IsLastCallWindow) return false;
+            return Vector3.Distance(transform.position, senorCtrl.transform.position) < 15f;
         }
 
         private void ExecuteAttendantChat(string message, string expectedCharKey)
@@ -3556,8 +3757,9 @@ namespace MyVirtualCommunity.Client.World
 
         private void DrawInteractionPrompt(InteractionPoint point)
         {
+            bool elSenorLastCall = IsElSenorLastCall(point);
             float width = 560;
-            float height = 54;
+            float height = elSenorLastCall ? 78f : 54f;
             float x = (Screen.width - width) * 0.5f;
             float y = Screen.height - 105;
 
@@ -3622,6 +3824,22 @@ namespace MyVirtualCommunity.Client.World
                 ? (isEs ? "Validando con el servidor..." : "Validating with server...")
                 : (isEs ? $"{point.subtitle}{statusTag} • Presiona E" : $"{point.subtitle}{statusTag} • Press E");
             GUILayout.Label(subText, subStyle);
+
+            // Last call: in the final 30 s of his wait, the proximity prompt
+            // itself carries the warning (primary hook; the chat greeting
+            // carries it as well — see EnsureInitialGreeting).
+            if (elSenorLastCall)
+            {
+                GUIStyle lastCallStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 13,
+                    fontStyle = FontStyle.Bold,
+                    normal = { textColor = new Color(1f, 0.55f, 0.25f) }
+                };
+                GUILayout.Label(isEs
+                    ? "Me voy en treinta segundos. Si vienes, paga ahora."
+                    : "I'm leaving in thirty seconds. If you're coming, pay now.", lastCallStyle);
+            }
 
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
@@ -4805,6 +5023,35 @@ namespace MyVirtualCommunity.Client.World
 
             // 5. Suggested Prompts Chips
             DrawSuggestedPromptChips(point);
+
+            // 5.5 Pay El Señor for one crossing: visible ONLY while talking to
+            // him during wait_at_nudo and before paying (IsElSenorPayAvailable).
+            // Once paid, the button is replaced by a confirmation line.
+            if (string.Equals(point.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                if (IsElSenorPayAvailable(point))
+                {
+                    GUILayout.Space(6);
+                    GUI.color = new Color(1f, 0.85f, 0.3f);
+                    if (GUILayout.Button(isEs ? "[Pagar] Pagar un cruce" : "[Pay] Pay for one crossing", GUILayout.Height(30)))
+                    {
+                        DoElSenorPayment(point);
+                    }
+                    GUI.color = Color.white;
+                    GUILayout.Label(isEs ? "Un cruce, un precio. El pago no es la llave." : "One crossing, one price. The payment is not the key.", GetMutedStyle());
+                }
+                else if (HasElSenorBeenPaid(point))
+                {
+                    GUILayout.Space(6);
+                    GUIStyle paidStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        fontSize = 12,
+                        fontStyle = FontStyle.Bold,
+                        normal = { textColor = new Color(0.4f, 1f, 0.5f) }
+                    };
+                    GUILayout.Label(isEs ? "[OK] Cruce pagado — El Señor abrirá la puerta." : "[OK] Crossing paid — El Señor will open the door.", paidStyle);
+                }
+            }
 
             GUILayout.Space(6);
 

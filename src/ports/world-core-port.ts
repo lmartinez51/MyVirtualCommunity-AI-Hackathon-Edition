@@ -27,6 +27,7 @@ import {
   BarrierPhysicalState,
 } from '../domain/border-lane-barriers.js';
 import { ElRimanWorldStateSnapshot } from '../domain/el-riman-character.js';
+import { ElSenorWorldStateSnapshot } from '../domain/el-senor-de-los-suelos-character.js';
 
 /**
  * A coherent point-in-time snapshot of business operational data from the World Core.
@@ -258,4 +259,15 @@ export interface WorldCorePort {
     playerId?: string,
     hasReceivedMoney?: boolean
   ): Promise<ElRimanWorldStateSnapshot>;
+
+  /**
+   * Evaluates deterministic nightly presence for "El Señor de Los Suelos"
+   * (11:50 PM arrival, sewer routes to El Nudo, 300 s wait, 60 s door
+   * window when the player paid for one crossing).
+   */
+  getElSenorWorldState?(
+    evaluatedAt?: Date | string | number,
+    playerId?: string,
+    hasPaidSenor?: boolean
+  ): Promise<ElSenorWorldStateSnapshot>;
 }

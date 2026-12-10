@@ -68,6 +68,12 @@ import {
   evaluateElRimanWorldState,
 } from '../domain/el-riman-character.js';
 import {
+  EL_SENOR_TEST_MODE,
+  ElSenorWorldStateSnapshot,
+  deriveElSenorNightKey,
+  evaluateElSenorWorldState,
+} from '../domain/el-senor-de-los-suelos-character.js';
+import {
   BorderLaneBarriersRoster,
   BorderLaneBarrierSnapshot,
   LaneBarrierId,
@@ -112,6 +118,22 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
   private laneBarriers: BorderLaneBarriersRoster = createDefaultBorderLaneBarriers();
   private players: Map<string, PlayerSpatialState> = new Map();
   private interactionPauseIntervals: Map<string, NpcInteractionPauseInterval[]> = new Map();
+  /**
+   * El Señor de Los Suelos, first-night tracking: night key (YYYY-MM-DD) →
+   * whether that night was the first-night surface entry. The first night
+   * ever evaluated fixes `true` for its date; every later night fixes
+   * `false`. The value is frozen per night so repeated evaluations mid-night
+   * cannot flip it. A server restart repeats the surface walk once for the
+   * next evaluated night — acceptable, and useful for tests.
+   */
+  private elSenorFirstNightByDate: Map<string, boolean> = new Map();
+  /**
+   * El Señor de Los Suelos, test-mode arrival anchor (epoch ms). Fixed on the
+   * first getElSenorWorldState call while EL_SENOR_TEST_MODE is true:
+   * anchor = Date.now() + 30000, so the visit starts 30 s after the first
+   * evaluation instead of at 23:50:00 local.
+   */
+  private elSenorTestArrivalAnchorMs: number | null = null;
   private readonly nowFn: () => number;
 
   constructor(optionsOrSchedules?: readonly BusinessSchedule[] | InMemoryWorldCoreOptions) {
@@ -626,6 +648,63 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       pauseIntervals: pauseList,
       activePlayerId: cleanPlayerId,
       hasReceivedMoney,
+    });
+  }
+
+  /**
+   * Evaluates deterministic nightly presence for "El Señor de Los Suelos"
+   * (mirror of getElRimanWorldState). El Señor never pauses for conversation,
+   * so no pause intervals are passed: his schedule is absolute.
+   *
+   * First-night rule: the first night ever evaluated on this server instance
+   * is the surface-entry night (on foot along Av. Juárez); every later night
+   * enters through the date-hash manhole. The flag is frozen per night in
+   * `elSenorFirstNightByDate`. In test mode every night counts as the first
+   * night and arrival is "now + 30 s" (anchor fixed on first call).
+   *
+   * NOTE: `hasPaidSenor` buys ONE CROSSING, never the key. HasTunnelKey is
+   * untouched and RecordTunnelKeyAcquired is never called here (Unity-side).
+   */
+  public async getElSenorWorldState(
+    evaluatedAt?: Date | string | number,
+    // Accepted for signature parity with getElRimanWorldState; El Señor never
+    // suspends for interaction, so the player is not used here.
+    _playerId: string = DEFAULT_PLAYER_ID,
+    hasPaidSenor: boolean = false
+  ): Promise<ElSenorWorldStateSnapshot> {
+    const effectiveTime =
+      evaluatedAt !== undefined
+        ? typeof evaluatedAt === 'string'
+          ? evaluatedAt
+          : new Date(evaluatedAt).toISOString()
+        : await this.getCurrentWorldTime();
+    const nightDate = deriveElSenorNightKey(effectiveTime);
+
+    let isFirstNight: boolean;
+    if (EL_SENOR_TEST_MODE) {
+      isFirstNight = true;
+    } else {
+      const recorded = this.elSenorFirstNightByDate.get(nightDate);
+      if (recorded === undefined) {
+        isFirstNight = this.elSenorFirstNightByDate.size === 0;
+        this.elSenorFirstNightByDate.set(nightDate, isFirstNight);
+      } else {
+        isFirstNight = recorded;
+      }
+    }
+
+    let testArrivalAnchorMs: number | undefined;
+    if (EL_SENOR_TEST_MODE) {
+      if (this.elSenorTestArrivalAnchorMs === null) {
+        this.elSenorTestArrivalAnchorMs = Date.now() + 30000;
+      }
+      testArrivalAnchorMs = this.elSenorTestArrivalAnchorMs;
+    }
+
+    return evaluateElSenorWorldState(effectiveTime, {
+      isFirstNight,
+      hasPaidSenor,
+      testArrivalAnchorMs,
     });
   }
 

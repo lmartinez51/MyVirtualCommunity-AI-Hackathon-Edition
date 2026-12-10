@@ -35,6 +35,10 @@ import {
   TalkToElRimanUseCase,
 } from '../application/talk-to-el-riman.js';
 import {
+  InvalidElSenorMessageError,
+  TalkToElSenorUseCase,
+} from '../application/talk-to-el-senor-de-los-suelos.js';
+import {
   DuplicateRemanenciaHotelTurnError,
   RemanenciaHotelProviderUnavailableError,
   TalkToRemanenciaHotelUseCase,
@@ -64,6 +68,10 @@ import {
 import { SourceEvidenceEvaluatorPort } from '../ports/source-evidence-evaluator-port.js';
 import { MockSourceEvidenceEvaluatorAdapter } from '../adapters/mock-source-evidence-evaluator-adapter.js';
 import { evaluateElRimanWorldState } from '../domain/el-riman-character.js';
+import {
+  deriveElSenorNightKey,
+  evaluateElSenorWorldState,
+} from '../domain/el-senor-de-los-suelos-character.js';
 import { evaluateBonanzaSecretCode } from '../domain/bonanza-secret-code.js';
 import {
   AskBorderConciergeUseCase,
@@ -124,6 +132,7 @@ export interface AssistantServerOptions {
   readonly archMediaDir?: string;
   readonly witnessUseCase?: TalkToSyntheticWitnessUseCase;
   readonly elRimanUseCase?: TalkToElRimanUseCase;
+  readonly elSenorUseCase?: TalkToElSenorUseCase;
   readonly remanenciaHotelUseCase?: TalkToRemanenciaHotelUseCase;
   readonly remanenciaLaptopUseCase?: TalkToRemanenciaLaptopUseCase;
   readonly sourceEvidenceEvaluator?: SourceEvidenceEvaluatorPort;
@@ -218,6 +227,10 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
     new TalkToElRimanUseCase({
       metaModel,
     });
+
+  // El Señor de Los Suelos speaks only through the closed deterministic set:
+  // no MetaModelPort is passed (or exists) for him.
+  const elSenorUseCase = options.elSenorUseCase ?? new TalkToElSenorUseCase();
 
   const remanenciaHotelUseCase =
     options.remanenciaHotelUseCase ??
@@ -1630,6 +1643,143 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
             error: {
               code: 'server-error',
               message: 'Internal server error processing El Riman conversation.',
+            },
+          });
+          return;
+        }
+      }
+
+      // 8b-3. GET /api/world/peripheral-npcs/el-senor-de-los-suelos(/state) (Nightly Sewer Keeper "El Señor de Los Suelos" State & Profile)
+      if (
+        method === 'GET' &&
+        (pathname === '/api/world/peripheral-npcs/el-senor-de-los-suelos' ||
+          pathname === '/api/world/peripheral-npcs/el-senor-de-los-suelos/state' ||
+          pathname === '/api/peripheral-npcs/el-senor-de-los-suelos/state')
+      ) {
+        const atParam = parsedUrl.searchParams.get('at');
+        if (atParam !== null && Number.isNaN(Date.parse(atParam))) {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-evaluation-time', message: `Invalid "at" timestamp: "${atParam}"` },
+          });
+          return;
+        }
+        const playerIdParam = parsedUrl.searchParams.get('playerId') ?? DEFAULT_PLAYER_ID;
+        const evalTimeForNight = atParam ?? (await worldCore.getCurrentWorldTime());
+        const nightDate = deriveElSenorNightKey(evalTimeForNight);
+        const hasPaid = elSenorUseCase.hasPlayerPaid(playerIdParam, nightDate);
+        const state =
+          typeof worldCore.getElSenorWorldState === 'function'
+            ? await worldCore.getElSenorWorldState(atParam ?? undefined, playerIdParam, hasPaid)
+            : evaluateElSenorWorldState(
+                atParam ?? (await worldCore.getCurrentWorldTime()),
+                { hasPaidSenor: hasPaid }
+              );
+        sendJson(res, 200, {
+          success: true,
+          profile: elSenorUseCase.getProfile(),
+          state,
+        });
+        return;
+      }
+
+      // 8c-2. POST /api/world/peripheral-npcs/el-senor-de-los-suelos/pay (Simulated Crossing Payment for El Señor de Los Suelos)
+      // Simulated and free (there is no currency). One payment buys ONE
+      // CROSSING for this player on this night — never the key: HasTunnelKey
+      // is untouched and RecordTunnelKeyAcquired is never called from here
+      // (Unity-side). `/money` is accepted as an alias for symmetry with
+      // El Riman's endpoint. Phase gating lives in the client (canPay in the
+      // world state); the server records the payment for the night regardless.
+      if (
+        method === 'POST' &&
+        (pathname === '/api/world/peripheral-npcs/el-senor-de-los-suelos/pay' ||
+          pathname === '/api/world/peripheral-npcs/el-senor-de-los-suelos/money' ||
+          pathname === '/api/peripheral-npcs/el-senor-de-los-suelos/pay' ||
+          pathname === '/api/peripheral-npcs/el-senor-de-los-suelos/money')
+      ) {
+        let rawBody: any;
+        try {
+          rawBody = await readBody(req);
+        } catch {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-body', message: 'Request body must be valid JSON' },
+          });
+          return;
+        }
+        const playerId =
+          typeof rawBody?.playerId === 'string' && rawBody.playerId.trim() !== ''
+            ? rawBody.playerId.trim()
+            : DEFAULT_PLAYER_ID;
+        const granted = rawBody?.granted !== false;
+        const nightDate = deriveElSenorNightKey(await worldCore.getCurrentWorldTime());
+        const hasPaidSenor = elSenorUseCase.setPlayerHasPaid(playerId, nightDate, granted);
+        sendJson(res, 200, {
+          success: true,
+          playerId,
+          nightDate,
+          hasPaidSenor,
+        });
+        return;
+      }
+
+      // 8d-2. POST /api/world/peripheral-npcs/el-senor-de-los-suelos/chat (Deterministic Conversations with "El Señor de Los Suelos")
+      if (
+        method === 'POST' &&
+        (pathname === '/api/world/peripheral-npcs/el-senor-de-los-suelos/chat' ||
+          pathname === '/api/peripheral-npcs/el-senor-de-los-suelos/chat')
+      ) {
+        let rawBody: any;
+        try {
+          rawBody = await readBody(req);
+        } catch {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-body', message: 'Request body must be valid JSON' },
+          });
+          return;
+        }
+
+        const { playerId, message, language } = rawBody ?? {};
+        try {
+          const evalTime = await worldCore.getCurrentWorldTime();
+          const nightDate = deriveElSenorNightKey(evalTime);
+          const cleanPlayerId =
+            typeof playerId === 'string' && playerId.trim() !== ''
+              ? playerId.trim()
+              : DEFAULT_PLAYER_ID;
+          const hasPaid = elSenorUseCase.hasPlayerPaid(cleanPlayerId, nightDate);
+          const state =
+            typeof worldCore.getElSenorWorldState === 'function'
+              ? await worldCore.getElSenorWorldState(evalTime, cleanPlayerId, hasPaid)
+              : evaluateElSenorWorldState(evalTime, { hasPaidSenor: hasPaid });
+          const chatResult = await elSenorUseCase.execute({
+            playerId: cleanPlayerId,
+            message,
+            language,
+            evaluatedAt: evalTime,
+            nightDate,
+            hasPaidSenorOverride: state.hasPaidSenor,
+            isLastCallWindow: state.isLastCallWindow,
+          });
+          sendJson(res, 200, {
+            success: true,
+            response: chatResult,
+          });
+          return;
+        } catch (err) {
+          if (err instanceof InvalidElSenorMessageError) {
+            sendJson(res, 400, {
+              success: false,
+              error: { code: 'invalid-message', message: err.message },
+            });
+            return;
+          }
+          sendJson(res, 500, {
+            success: false,
+            error: {
+              code: 'server-error',
+              message: 'Internal server error processing El Señor de Los Suelos conversation.',
             },
           });
           return;

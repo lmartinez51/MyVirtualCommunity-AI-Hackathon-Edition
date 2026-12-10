@@ -353,6 +353,125 @@ namespace MyVirtualCommunity.Client.Api
         public ApiErrorDto error;
     }
 
+    #endregion
+
+    #region Peripheral Corridor Character DTOs ("El Señor de Los Suelos")
+
+    /// <summary>
+    /// Authoritative World Core state for El Señor de Los Suelos
+    /// (`el-senor-de-los-suelos`). Mirror of ElRimanWorldStateDto plus the
+    /// El Señor extras: entry manhole (hash of the date), first-night flag,
+    /// per-night payment, pay eligibility, wait / last-call / door-window
+    /// timers and test-mode flag. The client never invents these values:
+    /// when the server answers they come from the DTO; when it does not,
+    /// the local fallback (ElSenorPeripheralController.EvaluateLocalFallback)
+    /// fills the same shape deterministically.
+    /// </summary>
+    [Serializable]
+    public class ElSenorWorldStateDto
+    {
+        public string npcId;
+        public string canonicalName;
+        public string presencePhase;
+        public bool isPresentInScene;
+        public bool canInteract;
+        public string movementState;
+        public string activityState;
+        public Vector3Dto position;
+        public HeadingDto forwardHeading;
+        public float currentSpeedMps;
+        public float progression;
+        public string currentWaypointId;
+        public string destinationWaypointId;
+        public string activeRouteId;
+        public Vector3Dto activeSegmentEndPosition;
+        public bool isSuspendedByPlayerInteraction;
+        public string suspendedByPlayerId;
+        public float peripheralFadeFactor;
+        public BilingualTextDto activityTitle;
+        public BilingualTextDto activityDescription;
+        public string evaluatedAt;
+        public string timeZone;
+        public string localCivilTime;
+
+        // El Señor extras (absent from ElRimanWorldStateDto).
+        public string entryManholeId;
+        public bool isFirstNight;
+        public bool hasPaidSenor;
+        public bool canPay;
+        public float waitElapsedSeconds;
+        public float waitRemainingSeconds;
+        public bool isLastCallWindow;
+        public float doorWindowRemainingSeconds;
+        public bool testMode;
+    }
+
+    [Serializable]
+    public class ElSenorStateResponseDto
+    {
+        public bool success;
+        public ElSenorWorldStateDto state;
+        public ApiErrorDto error;
+    }
+
+    [Serializable]
+    public class ElSenorChatProvenanceDto
+    {
+        public string type;
+        public BilingualTextDto marker;
+        public string locationId;
+        public string provider;
+        public bool hasPaidSenor;
+        public string inquiryCategory;
+    }
+
+    [Serializable]
+    public class ElSenorChatRequestDto
+    {
+        public string playerId;
+        public string message;
+        public string language;
+    }
+
+    [Serializable]
+    public class ElSenorChatResponseDataDto
+    {
+        public string npcId;
+        public string characterName;
+        public string avatar;
+        public BilingualTextDto role;
+        public string text;
+        public string language;
+        public bool hasPaidSenor;
+        public ElSenorChatProvenanceDto provenance;
+    }
+
+    [Serializable]
+    public class ElSenorChatResponseDto
+    {
+        public bool success;
+        public ElSenorChatResponseDataDto response;
+        public ApiErrorDto error;
+    }
+
+    /// <summary>
+    /// Simulated payment for ONE crossing with El Señor de Los Suelos.
+    /// The payment buys a single crossing, never the tunnel key.
+    /// </summary>
+    [Serializable]
+    public class ElSenorPayRequestDto
+    {
+        public string playerId;
+    }
+
+    [Serializable]
+    public class ElSenorPayResponseDto
+    {
+        public bool success;
+        public bool hasPaidSenor;
+        public ApiErrorDto error;
+    }
+
     [Serializable]
     public class BonanzaSecretSignDto
     {

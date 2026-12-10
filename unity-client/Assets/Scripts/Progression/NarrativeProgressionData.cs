@@ -156,6 +156,7 @@ namespace MyVirtualCommunity.Client.Progression
         public const string MilestoneUndergroundNetworkEntered = "milestone:underground-network-entered";
         public const string MilestoneRioBravoOutflowOpened = "milestone:rio-bravo-outflow-opened";
         public const string MilestoneSewerTunnelEntered = "milestone:sewer-tunnel-entered";
+        public const string MilestoneElSenorPaid = "milestone:el-senor-paid";
         public const string MilestoneSecretRoomKeypadUnlocked = "milestone:secret-room-keypad-unlocked";
         public const string MilestoneBackroomsEntered = "milestone:backrooms-entered";
         public const string MilestoneBackroomsEnteredViaVeil = "milestone:backrooms-entered-via-veil";
@@ -387,6 +388,10 @@ namespace MyVirtualCommunity.Client.Progression
         public bool sewerOutflowGateOpened = false;
         public bool hasTunnelKey = false;
         public bool sewerTunnelDoorOpened = false;
+        // True once the player has paid El Señor de Los Suelos for ONE crossing
+        // this night. Per-night evolving state: cleared when he despawns
+        // (ElSenorPeripheralController). Never grants the tunnel key.
+        public bool hasPaidSenor = false;
         public List<NarrativeStateEntry> flags = new List<NarrativeStateEntry>();
 
         public void Normalize()
@@ -452,6 +457,7 @@ namespace MyVirtualCommunity.Client.Progression
                 sewerOutflowGateOpened = sewerOutflowGateOpened,
                 hasTunnelKey = hasTunnelKey,
                 sewerTunnelDoorOpened = sewerTunnelDoorOpened,
+                hasPaidSenor = hasPaidSenor,
                 flags = clonedFlags
             };
         }

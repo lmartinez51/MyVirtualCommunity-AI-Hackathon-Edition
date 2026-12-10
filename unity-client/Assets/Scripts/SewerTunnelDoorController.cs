@@ -52,7 +52,20 @@ namespace MyVirtualCommunity.Client.World
         private AudioClip thunkClip;
         private PlayerProgressionService progressionServiceOverride;
 
+        // Keyholder window (El Señor de Los Suelos): while true the door was
+        // opened by him, not by the player, and closes itself after 60 s.
+        // Runtime-only — never persisted in progression (see OpenByKeyholder).
+        private bool openedByKeyholder = false;
+        private float keyholderWindowRemaining = 0f;
+        public const float KeyholderWindowSeconds = 60f;
+
         public bool IsOpen => isOpen;
+
+        /// <summary>True while the door stands open because El Señor opened it.</summary>
+        public bool IsOpenByKeyholder => openedByKeyholder && isOpen;
+
+        /// <summary>Seconds left of El Señor's 60 s window; 0 when he did not open the door.</summary>
+        public float KeyholderWindowRemainingSeconds => openedByKeyholder ? Mathf.Max(0f, keyholderWindowRemaining) : 0f;
 
         // Locked while the player does not hold the tunnel key. Without a
         // progression service (e.g. EditMode without an injected service) the
@@ -81,6 +94,10 @@ namespace MyVirtualCommunity.Client.World
         {
             if (progression == null) return;
             isOpen = progression.IsSewerTunnelDoorOpened;
+            // The persisted state is the player's own door state: a keyholder
+            // window never survives a (re)load, so it is cleared here.
+            openedByKeyholder = false;
+            keyholderWindowRemaining = 0f;
             currentYaw = isOpen ? openYaw : closedYaw;
             if (doorHingePivot != null)
             {
@@ -94,6 +111,8 @@ namespace MyVirtualCommunity.Client.World
             isOpen = false;
             isTransitioning = false;
             IsPlayerInTunnel = false;
+            openedByKeyholder = false;
+            keyholderWindowRemaining = 0f;
             currentYaw = closedYaw;
             if (doorHingePivot != null)
             {
@@ -149,7 +168,72 @@ namespace MyVirtualCommunity.Client.World
             {
                 audioSource.PlayOneShot(creakClip, 0.7f);
             }
+            // The player (who holds the key) closing the door ends El Señor's
+            // window too: the door is now in the player's own state again.
+            if (!isOpen)
+            {
+                openedByKeyholder = false;
+                keyholderWindowRemaining = 0f;
+            }
             GetActiveProgressionService()?.RecordSewerTunnelDoorState(isOpen);
+        }
+
+        /// <summary>
+        /// Opens the door as El Señor de Los Suelos does on entering the
+        /// door_open_window phase. Does NOT consult HasTunnelKey and does NOT
+        /// touch the player's key flag: the player never gains the key from
+        /// this, and a keyless player still cannot close the door afterwards
+        /// (ToggleDoor returns early while IsLocked). The open state is
+        /// runtime-only and is NOT recorded in progression, so a reload never
+        /// leaves the door open for a keyless player.
+        /// </summary>
+        public void OpenByKeyholder()
+        {
+            if (isTransitioning) return;
+            if (isOpen && openedByKeyholder) return;
+            isOpen = true;
+            openedByKeyholder = true;
+            keyholderWindowRemaining = KeyholderWindowSeconds;
+            if (creakClip != null && audioSource != null)
+            {
+                audioSource.PlayOneShot(creakClip, 0.7f);
+            }
+        }
+
+        /// <summary>
+        /// Closes a door opened by El Señor (end of his 60 s window, or his
+        /// departure). No-op unless the door is open by the keyholder: it
+        /// never closes a door the player opened with the key.
+        /// </summary>
+        public void CloseByKeyholder()
+        {
+            if (isTransitioning) return;
+            if (!isOpen || !openedByKeyholder) return;
+            isOpen = false;
+            openedByKeyholder = false;
+            keyholderWindowRemaining = 0f;
+            if (creakClip != null && audioSource != null)
+            {
+                audioSource.PlayOneShot(creakClip, 0.7f);
+            }
+        }
+
+        /// <summary>
+        /// Advances El Señor's 60 s window. Called from Update with
+        /// Time.deltaTime; exposed so EditMode tests can drive the countdown
+        /// without a running Update loop. At 0 the door closes itself via
+        /// CloseByKeyholder. Never fights another close: if the door was
+        /// already closed (ReturnToSewer / ToggleDoor) the flag is clear and
+        /// this is a no-op.
+        /// </summary>
+        public void TickKeyholderWindow(float deltaSeconds)
+        {
+            if (!openedByKeyholder || !isOpen) return;
+            keyholderWindowRemaining -= deltaSeconds;
+            if (keyholderWindowRemaining <= 0f)
+            {
+                CloseByKeyholder();
+            }
         }
 
         /// <summary>
@@ -231,6 +315,11 @@ namespace MyVirtualCommunity.Client.World
 
             // Close the door behind the player (it swings shut on its own).
             isOpen = false;
+            // Returning from the tunnel also ends El Señor's window, if one
+            // was somehow still running: the door is closed, so the countdown
+            // must not re-close (or fight) anything afterwards.
+            openedByKeyholder = false;
+            keyholderWindowRemaining = 0f;
             GetActiveProgressionService()?.RecordSewerTunnelDoorState(false);
 
             if (atmos != null)
@@ -256,6 +345,7 @@ namespace MyVirtualCommunity.Client.World
 
         private void Update()
         {
+            TickKeyholderWindow(Time.deltaTime);
             if (doorHingePivot == null) return;
             float target = isOpen ? openYaw : closedYaw;
             if (Mathf.Abs(currentYaw - target) > 0.05f)

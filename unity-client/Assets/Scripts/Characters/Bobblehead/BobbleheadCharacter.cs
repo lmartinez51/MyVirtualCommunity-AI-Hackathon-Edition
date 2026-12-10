@@ -249,7 +249,59 @@ namespace MyVirtualCommunity.Character
                 tm.color = Color.black;
             }
 
-            // 2c. Backpack if configured
+            // 2c. Gold chain + "BLC" pendant (El Señor de Los Suelos).
+            // Torus ring around the neck base, two Cuban-link rows draped down
+            // the chest front (kept ~0.01 m proud of the torso surface so they
+            // never sink into the jacket), and a flat gold plate on the chest
+            // with a black "BLC" TextMesh. All gold parts share one emissive
+            // runtime material (GetEmissiveGoldMaterial) so the chain reads in
+            // the dark sewer; the black text on emissive gold gives contrast.
+            if (config.hasGoldChain)
+            {
+                Material goldMat = GetEmissiveGoldMaterial();
+
+                var chainTorus = CreatePart(Torso, "Gold_Chain_Torus", new Vector3(0f, 0.19f, 0.005f));
+                var torusMesh = TrackMesh(BobbleheadGeometry.CreateTorusMesh(0.13f, 0.013f, 12, 28));
+                AttachMeshRenderer(chainTorus.gameObject, torusMesh, goldMat, false);
+
+                // Cuban links: small flat gold boxes in two rows from the torus
+                // front down to the pendant plate, alternating tilt like links.
+                Vector3[] linkPositions = new[]
+                {
+                    new Vector3(-0.085f, 0.175f, 0.115f),
+                    new Vector3(-0.045f, 0.115f, 0.198f),
+                    new Vector3(-0.018f, 0.055f, 0.198f),
+                    new Vector3(0.085f, 0.175f, 0.115f),
+                    new Vector3(0.045f, 0.115f, 0.198f),
+                    new Vector3(0.018f, 0.055f, 0.198f)
+                };
+                var linkMesh = TrackMesh(BobbleheadGeometry.CreateStylizedLabelTag(0.030f, 0.016f, 0.010f));
+                for (int i = 0; i < linkPositions.Length; i++)
+                {
+                    float tilt = (i % 2 == 0) ? 25f : -25f;
+                    if (i >= 3) tilt = -tilt;
+                    var link = CreatePart(Torso, "Gold_Chain_Link", linkPositions[i], new Vector3(0f, 0f, tilt));
+                    AttachMeshRenderer(link.gameObject, linkMesh, goldMat, false);
+                }
+
+                var pendant = CreatePart(Torso, "Gold_Pendant_Plate", new Vector3(0f, 0.02f, 0.198f));
+                var plateMesh = TrackMesh(BobbleheadGeometry.CreateStylizedLabelTag(0.13f, 0.065f, 0.012f));
+                AttachMeshRenderer(pendant.gameObject, plateMesh, goldMat, false);
+
+                // Pendant lettering, 0.02 m in front of the plate.
+                var pendantTextObj = new GameObject("Pendant_Text");
+                pendantTextObj.transform.SetParent(pendant, false);
+                pendantTextObj.transform.localPosition = new Vector3(0f, 0f, 0.02f);
+                var pendantTm = pendantTextObj.AddComponent<TextMesh>();
+                pendantTm.text = config.pendantText;
+                pendantTm.fontSize = 32;
+                pendantTm.characterSize = 0.02f;
+                pendantTm.alignment = TextAlignment.Center;
+                pendantTm.anchor = TextAnchor.MiddleCenter;
+                pendantTm.color = Color.black;
+            }
+
+            // 2d. Backpack if configured
             if (config.hasBackpack)
             {
                 var backpack = CreatePart(Torso, "Backpack", new Vector3(0f, 0.04f, -0.16f));
@@ -257,7 +309,7 @@ namespace MyVirtualCommunity.Character
                 AttachMeshRenderer(backpack.gameObject, backpackMesh, GetMaterial("Backpack", config.backpackColor, 0.15f), false);
             }
 
-            // 2d. Satchel if configured
+            // 2e. Satchel if configured
             if (config.hasSatchel)
             {
                 var satchel = CreatePart(Torso, "Satchel", new Vector3(0.22f, -0.06f, 0.04f), new Vector3(0f, 15f, -8f));
@@ -1058,13 +1110,36 @@ namespace MyVirtualCommunity.Character
             if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", smoothness);
 
             // Explicitly set metallic to 0.0f for cloth, skin, hair, and headwear to prevent metallic sheen.
-            // Metallic is 0.85f for gold badge, and 0.36f (weathered anodized matte) for aluminum crutches.
-            float metallic = (key == "GoldBadge") ? 0.85f
+            // Metallic is 0.85f for gold badge / gold chain, and 0.36f (weathered anodized matte) for aluminum crutches.
+            float metallic = (key == "GoldBadge" || key == "GoldChain") ? 0.85f
                            : (key == "CrutchAluminum" || key == "CrutchCollar") ? 0.36f
                            : 0.0f;
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
 
             _materialCache[cacheKey] = mat;
+            return mat;
+        }
+
+        /// <summary>
+        /// Gold material for El Señor de Los Suelos' chain, links and pendant
+        /// plate. Runtime material (same GetMaterial cache pattern as the gold
+        /// badge — no .mat on disk, so it cannot drift and needs no hardening):
+        /// metallic gold with a faint gold emission so the chain and the "BLC"
+        /// plate stay legible in the dark sewer. The black pendant text on
+        /// emissive gold supplies the contrast. Idempotent: re-enabling the
+        /// keyword on the cached material is a no-op after the first call.
+        /// </summary>
+        private Material GetEmissiveGoldMaterial()
+        {
+            Material mat = GetMaterial("GoldChain", config.chainColor, 0.55f);
+            if (mat != null)
+            {
+                mat.EnableKeyword("_EMISSION");
+                if (mat.HasProperty("_EmissionColor"))
+                {
+                    mat.SetColor("_EmissionColor", new Color(0.35f, 0.26f, 0.05f));
+                }
+            }
             return mat;
         }
 

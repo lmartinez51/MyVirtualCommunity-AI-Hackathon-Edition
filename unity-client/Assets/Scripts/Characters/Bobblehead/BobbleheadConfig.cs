@@ -99,6 +99,9 @@ namespace MyVirtualCommunity.Character
         public string badgeText = "";
         public bool hasGlasses = false;
         public Color glassesColor = new Color(0.85f, 0.72f, 0.25f);
+        public bool hasGoldChain = false;
+        public string pendantText = "";
+        public Color chainColor = new Color(0.85f, 0.65f, 0.13f);
         public bool hasBackpack = false;
         public Color backpackColor = new Color(0.18f, 0.20f, 0.24f);
         public bool hasSatchel = false;
@@ -148,6 +151,53 @@ namespace MyVirtualCommunity.Character
                 crutchAluminumColor = new Color(0.53f, 0.55f, 0.57f),
                 crutchRubberColor = new Color(0.16f, 0.17f, 0.19f),
                 hasWeatheredOvercoatSkirt = true
+            };
+        }
+
+        public static readonly Color EL_SENOR_POLO_COLOR = new Color(0.08f, 0.14f, 0.38f); // Polo azul marino oscuro de El Señor de Los Suelos (cambiar aquí).
+
+        public static BobbleheadConfig CreateElSenorDeLosSuelosConfig()
+        {
+            return new BobbleheadConfig
+            {
+                archetypeId = ArchetypeIdentifier,
+                characterName = "El Señor de Los Suelos",
+                totalHeight = 1.78f,
+                headScale = 0.97f,
+                faceShape = BobbleheadFaceShape.Oval,
+                facialHair = BobbleheadFacialHair.SubtleStubble,
+                bodyPresentation = BobbleheadBodyPresentation.Masculine,
+                skinColor = new Color(0.82f, 0.66f, 0.54f),
+                eyeColor = new Color(0.20f, 0.14f, 0.10f),
+                pupilColor = new Color(0.05f, 0.05f, 0.06f),
+                hairColor = new Color(0.10f, 0.08f, 0.06f),
+                eyebrowColor = new Color(0.10f, 0.08f, 0.06f),
+                lipColor = new Color(0.62f, 0.42f, 0.38f),
+                blushColor = new Color(0.82f, 0.58f, 0.50f, 0.16f),
+                hairStyle = BobbleheadHairType.CasualShort,
+                headwear = BobbleheadHeadwearType.None,
+                headwearColor = new Color(0.18f, 0.22f, 0.26f),
+                headwearAccentColor = new Color(0.85f, 0.20f, 0.12f),
+                outfitType = BobbleheadOutfitType.StreetwearJacket,
+                outerwearColor = EL_SENOR_POLO_COLOR,
+                innerwearColor = new Color(0.92f, 0.92f, 0.94f),
+                pantsColor = new Color(0.16f, 0.17f, 0.19f),
+                shoeBaseColor = new Color(0.20f, 0.18f, 0.16f),
+                shoeAccentColor = new Color(0.12f, 0.12f, 0.13f),
+                hasNameBadge = false,
+                badgeText = "",
+                hasGlasses = false,
+                glassesColor = new Color(0.25f, 0.25f, 0.28f),
+                hasGoldChain = true,
+                pendantText = "BLC",
+                chainColor = new Color(0.85f, 0.65f, 0.13f),
+                hasBackpack = false,
+                hasSatchel = false,
+                hasMissingLeftLeg = false,
+                hasUnderarmCrutches = false,
+                crutchAluminumColor = new Color(0.53f, 0.55f, 0.57f),
+                crutchRubberColor = new Color(0.16f, 0.17f, 0.19f),
+                hasWeatheredOvercoatSkirt = false
             };
         }
 
@@ -493,6 +543,9 @@ namespace MyVirtualCommunity.Character
                 badgeText = this.badgeText,
                 hasGlasses = this.hasGlasses,
                 glassesColor = this.glassesColor,
+                hasGoldChain = this.hasGoldChain,
+                pendantText = this.pendantText,
+                chainColor = this.chainColor,
                 hasBackpack = this.hasBackpack,
                 backpackColor = this.backpackColor,
                 hasSatchel = this.hasSatchel,
@@ -527,6 +580,7 @@ namespace MyVirtualCommunity.Character
             this.shoeBaseColor = source.shoeBaseColor;
             this.shoeAccentColor = source.shoeAccentColor;
             this.glassesColor = source.glassesColor;
+            this.chainColor = source.chainColor;
             this.backpackColor = source.backpackColor;
             this.satchelColor = source.satchelColor;
         }
@@ -550,7 +604,8 @@ namespace MyVirtualCommunity.Character
                    ColorsMatch(this.innerwearColor, other.innerwearColor, tolerance) &&
                    ColorsMatch(this.pantsColor, other.pantsColor, tolerance) &&
                    ColorsMatch(this.shoeBaseColor, other.shoeBaseColor, tolerance) &&
-                   ColorsMatch(this.shoeAccentColor, other.shoeAccentColor, tolerance);
+                   ColorsMatch(this.shoeAccentColor, other.shoeAccentColor, tolerance) &&
+                   ColorsMatch(this.chainColor, other.chainColor, tolerance);
         }
 
         /// <summary>
@@ -566,6 +621,8 @@ namespace MyVirtualCommunity.Character
             this.facialHair = source.facialHair;
             this.bodyPresentation = source.bodyPresentation;
             this.hasGlasses = source.hasGlasses;
+            this.hasGoldChain = source.hasGoldChain;
+            this.pendantText = source.pendantText;
             this.hasBackpack = source.hasBackpack;
             this.hasSatchel = source.hasSatchel;
             CopyColorsFrom(source);
@@ -582,6 +639,8 @@ namespace MyVirtualCommunity.Character
                    this.faceShape == other.faceShape &&
                    this.facialHair == other.facialHair &&
                    this.bodyPresentation == other.bodyPresentation &&
+                   this.hasGoldChain == other.hasGoldChain &&
+                   string.Equals(this.pendantText, other.pendantText, StringComparison.Ordinal) &&
                    AreColorsEqual(other, tolerance);
         }
 

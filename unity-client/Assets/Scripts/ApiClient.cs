@@ -184,6 +184,50 @@ namespace MyVirtualCommunity.Client.Api
         }
 
         /// <summary>
+        /// Calls GET /api/world/peripheral-npcs/el-senor-de-los-suelos/state for
+        /// El Señor de Los Suelos' deterministic peripheral presence &amp; route
+        /// (23:50 arrival, 300 s wait at El Nudo, 60 s door window).
+        /// </summary>
+        public void GetElSenorState(string playerId, Action<ElSenorStateResponseDto> onSuccess, Action<string> onError)
+        {
+            string endpoint = string.IsNullOrEmpty(playerId)
+                ? "/api/world/peripheral-npcs/el-senor-de-los-suelos/state"
+                : $"/api/world/peripheral-npcs/el-senor-de-los-suelos/state?playerId={Uri.EscapeDataString(playerId)}";
+            StartCoroutine(SendGetRequest<ElSenorStateResponseDto>(endpoint, onSuccess, onError));
+        }
+
+        /// <summary>
+        /// Calls POST /api/world/peripheral-npcs/el-senor-de-los-suelos/chat for
+        /// grounded AI conversations with El Señor de Los Suelos.
+        /// </summary>
+        public void ChatWithElSenor(ElSenorChatRequestDto request, Action<ElSenorChatResponseDto> onSuccess, Action<string> onError)
+        {
+            StartCoroutine(SendPostRequest<ElSenorChatRequestDto, ElSenorChatResponseDto>(
+                "/api/world/peripheral-npcs/el-senor-de-los-suelos/chat",
+                request,
+                onSuccess,
+                onError
+            ));
+        }
+
+        /// <summary>
+        /// Calls POST /api/world/peripheral-npcs/el-senor-de-los-suelos/pay for the
+        /// simulated payment of ONE crossing with El Señor de Los Suelos.
+        /// The payment buys a single crossing, never the tunnel key; the local
+        /// progression flag is recorded by the caller (FirstPersonPlayer) so the
+        /// affordance also works while the server is unreachable.
+        /// </summary>
+        public void SetElSenorMoney(ElSenorPayRequestDto request, Action<ElSenorPayResponseDto> onSuccess, Action<string> onError)
+        {
+            StartCoroutine(SendPostRequest<ElSenorPayRequestDto, ElSenorPayResponseDto>(
+                "/api/world/peripheral-npcs/el-senor-de-los-suelos/pay",
+                request,
+                onSuccess,
+                onError
+            ));
+        }
+
+        /// <summary>
         /// Calls POST /api/world/bonanza-sign to retrieve the authoritative hidden-in-plain-sight
         /// historical exchange rate shown on the unpowered Cambios Bonanza board.
         /// </summary>

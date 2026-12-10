@@ -871,6 +871,67 @@ namespace MyVirtualCommunity.Character
         }
 
         /// <summary>
+        /// Generates a torus (donut) lying in the XZ plane, centred on the Y
+        /// axis — i.e. a horizontal ring around the neck when placed at the
+        /// neck base. Used for El Señor de Los Suelos' gold neck chain.
+        /// Ring radius `radius`, tube radius `tubeRadius`; `radialSegments`
+        /// steps around the tube cross-section, `tubularSegments` around the
+        /// main ring. Same ring-of-vertices style as CreateCollarMesh.
+        /// </summary>
+        public static Mesh CreateTorusMesh(float radius = 0.115f, float tubeRadius = 0.013f, int radialSegments = 12, int tubularSegments = 28)
+        {
+            Mesh mesh = new Mesh { name = "MVC_BobbleheadBase_Torus_Mesh" };
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var triangles = new List<int>();
+
+            radialSegments = Mathf.Max(3, radialSegments);
+            tubularSegments = Mathf.Max(3, tubularSegments);
+
+            for (int i = 0; i <= tubularSegments; i++)
+            {
+                float u = (float)i / tubularSegments * 2f * Mathf.PI;
+                float cosU = Mathf.Cos(u);
+                float sinU = Mathf.Sin(u);
+
+                for (int j = 0; j <= radialSegments; j++)
+                {
+                    float v = (float)j / radialSegments * 2f * Mathf.PI;
+                    float cosV = Mathf.Cos(v);
+                    float sinV = Mathf.Sin(v);
+
+                    float ringR = radius + tubeRadius * cosV;
+                    vertices.Add(new Vector3(ringR * cosU, tubeRadius * sinV, ringR * sinU));
+                    normals.Add(new Vector3(cosV * cosU, sinV, cosV * sinU).normalized);
+                }
+            }
+
+            int ringStride = radialSegments + 1;
+            for (int i = 0; i < tubularSegments; i++)
+            {
+                for (int j = 0; j < radialSegments; j++)
+                {
+                    int cur = i * ringStride + j;
+                    int nxt = (i + 1) * ringStride + j;
+
+                    triangles.Add(cur);
+                    triangles.Add(nxt);
+                    triangles.Add(cur + 1);
+
+                    triangles.Add(cur + 1);
+                    triangles.Add(nxt);
+                    triangles.Add(nxt + 1);
+                }
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
         /// Creates an articulated, sculpted 4-finger stylized hand (Index, Middle, Ring, Little fingers + contoured palm)
         /// with natural interdigital grooves, knuckle contour, and relaxed finger curl.
         /// </summary>

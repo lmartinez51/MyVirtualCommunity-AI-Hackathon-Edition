@@ -335,6 +335,8 @@ namespace MyVirtualCommunity.Client.Progression
 
         public bool HasTunnelKey => CurrentData.evolving.hasTunnelKey;
 
+        public bool HasPaidSenor => CurrentData.evolving.hasPaidSenor;
+
         public bool IsSewerTunnelDoorOpened => CurrentData.evolving.sewerTunnelDoorOpened;
 
         public string GetEvolvingFlag(string key, string defaultValue = "")
@@ -409,15 +411,48 @@ namespace MyVirtualCommunity.Client.Progression
         /// Gardenias East sewer branch (Sewer Tunnel, Phase 2).
         /// </summary>
         /// <remarks>
-        /// TODO (HOOK for El Señor de Los Suelos): this is the method he will call
-        /// when he hands the key to the player. His location and price are PENDING
-        /// Lorenzo's decision — do NOT invent them here.
+        /// Design correction (El Señor de Los Suelos, approved 2026-12-10): El Señor
+        /// does NOT hand the player this key and the payment does NOT grant it.
+        /// Paying him buys ONE crossing (see RecordSenorPaymentSimulated); the key
+        /// itself remains a separate acquisition. Do not call this from his flow.
         /// </remarks>
         public bool RecordTunnelKeyAcquired(bool autoSave = true)
         {
             EnsureInitialized();
             if (currentData.evolving.hasTunnelKey) return false;
             currentData.evolving.hasTunnelKey = true;
+            return FinalizeMutation(true, autoSave);
+        }
+
+        /// <summary>
+        /// Records the simulated payment to El Señor de Los Suelos for ONE crossing
+        /// through the steel door this night. Mirror of RecordTunnelKeyAcquired,
+        /// plus the optional milestone (same pattern as RecordSewerTunnelEntered).
+        /// The payment buys a single crossing — it never sets hasTunnelKey.
+        /// </summary>
+        public bool RecordSenorPaymentSimulated(bool autoSave = true)
+        {
+            EnsureInitialized();
+            if (currentData.evolving.hasPaidSenor) return false;
+            currentData.evolving.hasPaidSenor = true;
+            bool addedMilestone = AddUnique(currentData.permanent.unlockedMilestoneIds, ProgressionIds.MilestoneElSenorPaid);
+            ProgressionDiscoveryNotification notification = addedMilestone
+                ? new ProgressionDiscoveryNotification(DiscoveryNotificationKind.Milestone, ProgressionIds.MilestoneElSenorPaid)
+                : null;
+            return FinalizeMutation(true, autoSave, notification);
+        }
+
+        /// <summary>
+        /// Clears the per-night payment flag when El Señor despawns (off_stage).
+        /// The permanent milestone:el-senor-paid history is kept: only the
+        /// evolving "paid for tonight" flag is reset, so the next night the
+        /// player must pay again for a new crossing.
+        /// </summary>
+        public bool ClearSenorPayment(bool autoSave = true)
+        {
+            EnsureInitialized();
+            if (!currentData.evolving.hasPaidSenor) return false;
+            currentData.evolving.hasPaidSenor = false;
             return FinalizeMutation(true, autoSave);
         }
 
