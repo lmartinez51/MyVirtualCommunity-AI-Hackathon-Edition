@@ -128,7 +128,7 @@ namespace MyVirtualCommunity.Editor
                 Quaternion.identity, steelMat, true);
 
             // Hinge pivot on the west jamb (empty Transform; the leaf hangs off it).
-            GameObject pivot = EnsureChild(doorRoot, "DoorHingePivot");
+            GameObject pivot = EnsureChild(doorRoot.transform, "DoorHingePivot");
             pivot.transform.localPosition = new Vector3(-0.50f, 0f, -0.02f);
             pivot.transform.localRotation = Quaternion.identity;
 
