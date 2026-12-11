@@ -1523,11 +1523,12 @@ namespace MyVirtualCommunity.Client.World
             {
                 EnsureManholeLidClosed();
 
-                bool sampledContinuousWalk = activelyMoving &&
-                                             _hasContinuousProgression &&
-                                             TrySampleActiveWalkRoute(_continuousPhaseProgression, out Vector3 routePos, out Vector3 routeHeading, out Vector3 routeSegEnd);
-                if (sampledContinuousWalk)
+                bool sampledContinuousWalk = false;
+                if (activelyMoving &&
+                    _hasContinuousProgression &&
+                    TrySampleActiveWalkRoute(_continuousPhaseProgression, out Vector3 routePos, out Vector3 routeHeading, out Vector3 routeSegEnd))
                 {
+                    sampledContinuousWalk = true;
                     goal = routePos;
                     desiredHeading = routeHeading;
                     _activeSegmentEnd = routeSegEnd;
