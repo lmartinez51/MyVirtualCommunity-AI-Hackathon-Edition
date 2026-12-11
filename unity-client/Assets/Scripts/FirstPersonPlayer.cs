@@ -120,6 +120,7 @@ namespace MyVirtualCommunity.Client.World
         private SewerTunnelGeneratorController currentNearbyTunnelGenerator = null;
         private SewerTunnelFuelCanInteractable[] cachedTunnelFuelCans = null;
         private SewerTunnelFuelCanInteractable currentNearbyTunnelFuelCan = null;
+        private SewerManholeInteractable cachedTunnelExitManhole = null;
 
         private bool IsInBackroomsMode()
         {
@@ -9420,11 +9421,40 @@ namespace MyVirtualCommunity.Client.World
                     currentNearbyTunnelGenerator = nearGen;
                     currentNearbyTunnelFuelCan = closestCan;
                 }
+
+                // Phase 4: Discover the El Paso E 6th Ave exit manhole loaded additively inside SewerTunnelScene.
+                if (cachedTunnelExitManhole == null)
+                {
+                    var allManholes = FindObjectsByType<SewerManholeInteractable>(FindObjectsSortMode.None);
+                    for (int i = 0; i < allManholes.Length; i++)
+                    {
+                        var m = allManholes[i];
+                        if (m != null && m.gameObject.scene.name == SewerTunnelDoorController.SewerTunnelSceneName)
+                        {
+                            cachedTunnelExitManhole = m;
+                            break;
+                        }
+                    }
+                }
+                if (currentNearbyManhole == null && cachedTunnelExitManhole != null)
+                {
+                    if (cachedTunnelExitManhole.IsPlayerNearSurface(pos))
+                    {
+                        currentNearbyManhole = cachedTunnelExitManhole;
+                        currentManholeGoingDown = true;
+                    }
+                    else if (cachedTunnelExitManhole.IsPlayerNearUndergroundLadder(pos))
+                    {
+                        currentNearbyManhole = cachedTunnelExitManhole;
+                        currentManholeGoingDown = false;
+                    }
+                }
             }
             else
             {
                 cachedTunnelGenerator = null;
                 cachedTunnelFuelCans = null;
+                cachedTunnelExitManhole = null;
             }
         }
 

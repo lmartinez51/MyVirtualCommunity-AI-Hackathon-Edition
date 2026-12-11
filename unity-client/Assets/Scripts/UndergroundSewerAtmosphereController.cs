@@ -119,10 +119,11 @@ namespace MyVirtualCommunity.Client.World
 
         private float ComputeTargetBlend(Vector3 pos)
         {
-            // Sewer Tunnel (Fase 2): while the player is inside the hand-dug tunnel the blend
-            // must stay fully underground. Without this, the Z-based outflow daylight
-            // (Z >= 190.5) would wrongly light the deep tunnel as if it were the surface.
-            if (SewerTunnelDoorController.IsPlayerInTunnel) return 1f;
+            // Sewer Tunnel (Fase 2-4): below undergroundThresholdY (-0.85) the hand-dug tunnel
+            // stays pitch-black despite its Z >= 190.5; above it (emerging onto E 6th Ave,
+            // El Paso at Y = 0.00) the atmosphere transitions back to open-air surface sky/sun.
+            if (SewerTunnelDoorController.IsPlayerInTunnel)
+                return pos.y > undergroundThresholdY ? 0f : 1f;
             if (pos.y < -20f) return 0f;
             if (backroomsTransition != null && (backroomsTransition.IsPlayerInBackrooms || backroomsTransition.IsTransitioning))
                 return 0f;
@@ -171,8 +172,9 @@ namespace MyVirtualCommunity.Client.World
             {
                 if (wasUndergroundApplied)
                 {
-                    // Cleanly restore outdoor skybox reflections when returning to the surface
+                    // Cleanly restore outdoor skybox reflections and surface fog density when returning to the surface
                     RenderSettings.reflectionIntensity = 1.0f;
+                    RenderSettings.fogDensity = 0.0025f;
                     wasUndergroundApplied = false;
                 }
                 return;

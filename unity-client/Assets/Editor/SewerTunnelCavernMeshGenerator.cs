@@ -75,6 +75,21 @@ namespace MyVirtualCommunity.Editor
             public Material FabricClothMat;
             public Material PaperMapMat;
             public Material WaterJugMat;
+
+            // Phase 4 materials (El Paso — E 6th Ave street, sidewalks, facades, barricades & street sign)
+            public Material AsphaltMat;
+            public Material SidewalkConcreteMat;
+            public Material FacadeBrickMat;
+            public Material FacadeStuccoCreamMat;
+            public Material FacadeStuccoTanMat;
+            public Material FacadeBlockGrayMat;
+            public Material WindowDarkMat;
+            public Material StreetPaintYellowMat;
+            public Material StreetPaintWhiteMat;
+            public Material BarricadeOrangeMat;
+            public Material StreetSignE6thMat;
+            public Material StreetLampGlowMat;
+            public Material CastIronMat;
         }
 
         public static string GetShellMeshPath(int variant) => $"{MeshDir}/M_SewerTunnel_CavernShell_V{variant}.asset";
@@ -184,6 +199,35 @@ namespace MyVirtualCommunity.Editor
                 new Color(0.95f, 0.92f, 0.86f), handMapTex, null, 0.0f, 0.08f, Vector2.one);
             bundle.WaterJugMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_WaterJug.mat",
                 new Color(0.58f, 0.68f, 0.74f), 0.42f, 0.0f, false, Color.black);
+
+            // 5. Phase 4 El Paso (E 6th Ave) Surface Materials & Procedural Street Sign
+            Texture2D e6thSignTex = EnsureElPasoStreetSignTexture(rebuild);
+            bundle.AsphaltMat = EnsurePbrMaterial($"{MatDir}/ElPaso_E6th_Asphalt.mat",
+                new Color(0.24f, 0.24f, 0.25f), flrAlb, flrNrm, 0.45f, 0.12f, new Vector2(12f, 3f));
+            bundle.SidewalkConcreteMat = EnsurePbrMaterial($"{MatDir}/ElPaso_E6th_Sidewalk.mat",
+                new Color(0.68f, 0.65f, 0.60f), bldAlb, bldNrm, 0.30f, 0.08f, new Vector2(10f, 2f));
+            bundle.FacadeBrickMat = EnsurePbrMaterial($"{MatDir}/ElPaso_E6th_Brick.mat",
+                new Color(0.56f, 0.30f, 0.22f), rockAlb, rockNrm, 0.65f, 0.08f, new Vector2(3f, 2f));
+            bundle.FacadeStuccoCreamMat = EnsurePbrMaterial($"{MatDir}/ElPaso_E6th_StuccoCream.mat",
+                new Color(0.76f, 0.70f, 0.59f), dryAlb, dryNrm, 0.35f, 0.06f, new Vector2(3f, 2f));
+            bundle.FacadeStuccoTanMat = EnsurePbrMaterial($"{MatDir}/ElPaso_E6th_StuccoTan.mat",
+                new Color(0.66f, 0.54f, 0.42f), dryAlb, dryNrm, 0.42f, 0.06f, new Vector2(3f, 2f));
+            bundle.FacadeBlockGrayMat = EnsurePbrMaterial($"{MatDir}/ElPaso_E6th_Cinderblock.mat",
+                new Color(0.52f, 0.51f, 0.49f), bldAlb, bldNrm, 0.50f, 0.08f, new Vector2(4f, 2f));
+            bundle.WindowDarkMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_E6th_WindowDark.mat",
+                new Color(0.08f, 0.10f, 0.13f), 0.72f, 0.15f, false, Color.black);
+            bundle.StreetPaintYellowMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_E6th_PaintYellow.mat",
+                new Color(0.78f, 0.62f, 0.18f), 0.10f, 0.0f, false, Color.black);
+            bundle.StreetPaintWhiteMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_E6th_PaintWhite.mat",
+                new Color(0.80f, 0.79f, 0.75f), 0.10f, 0.0f, false, Color.black);
+            bundle.BarricadeOrangeMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_E6th_BarricadeOrange.mat",
+                new Color(0.82f, 0.34f, 0.10f), 0.25f, 0.0f, false, Color.black);
+            bundle.StreetSignE6thMat = EnsurePbrMaterial($"{MatDir}/ElPaso_E6th_StreetSign.mat",
+                Color.white, e6thSignTex, null, 0.0f, 0.35f, Vector2.one);
+            bundle.StreetLampGlowMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_E6th_StreetLampGlow.mat",
+                new Color(1.00f, 0.84f, 0.52f), 0.35f, 0.0f, true, new Color(1.90f, 1.32f, 0.60f));
+            bundle.CastIronMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_E6th_CastIron.mat",
+                new Color(0.20f, 0.21f, 0.22f), 0.30f, 0.62f, false, Color.black);
 
             _assetsVerifiedThisSession = true;
             return bundle;
@@ -1478,6 +1522,102 @@ namespace MyVirtualCommunity.Editor
             }
 
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false, false);
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            byte[] png = tex.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(tex);
+
+            string projectRoot = Path.GetDirectoryName(Application.dataPath);
+            string fullPath = Path.Combine(projectRoot, assetPath);
+            EnsureAssetFolder(TexDir);
+            File.WriteAllBytes(fullPath, png);
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+
+            if (AssetImporter.GetAtPath(assetPath) is TextureImporter ti)
+            {
+                ti.textureType = TextureImporterType.Default;
+                ti.sRGBTexture = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.filterMode = FilterMode.Bilinear;
+                ti.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+        }
+
+        // 256x64 U.S. green reflective street-blade sign reading "E 6TH AVE" for El Paso exit.
+        private static Texture2D EnsureElPasoStreetSignTexture(bool rebuild)
+        {
+            string assetPath = $"{TexDir}/T_SewerTunnel_E6thSign.png";
+            if (!rebuild)
+            {
+                Texture2D existing = AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+                if (existing != null) return existing;
+            }
+
+            const int w = 256;
+            const int h = 64;
+            Color32[] pixels = new Color32[w * h];
+            Color32 greenBg = new Color32(18, 92, 48, 255);
+            Color32 whiteInk = new Color32(236, 240, 234, 255);
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    bool border = (x >= 4 && x < w - 4 && y >= 4 && y < h - 4) &&
+                                  (x < 7 || x >= w - 7 || y < 7 || y >= h - 7);
+                    pixels[y * w + x] = border ? whiteInk : greenBg;
+                }
+            }
+
+            // Crisp 5x7 uppercase bitmap glyphs for "E 6TH AVE"
+            var glyphs = new Dictionary<char, string[]>
+            {
+                ['E'] = new[] { "11111", "10000", "10000", "11110", "10000", "10000", "11111" },
+                ['6'] = new[] { "01110", "10000", "10000", "11110", "10001", "10001", "01110" },
+                ['T'] = new[] { "11111", "00100", "00100", "00100", "00100", "00100", "00100" },
+                ['H'] = new[] { "10001", "10001", "10001", "11111", "10001", "10001", "10001" },
+                ['A'] = new[] { "01110", "10001", "10001", "11111", "10001", "10001", "10001" },
+                ['V'] = new[] { "10001", "10001", "10001", "10001", "10001", "01010", "00100" },
+                [' '] = new[] { "00000", "00000", "00000", "00000", "00000", "00000", "00000" },
+            };
+
+            string text = "E 6TH AVE";
+            const int scale = 4;
+            int charAdvance = 6 * scale;
+            int totalTextW = text.Length * charAdvance - scale;
+            int startX = (w - totalTextW) / 2;
+            int startY = (h - 7 * scale) / 2;
+
+            for (int ci = 0; ci < text.Length; ci++)
+            {
+                if (!glyphs.TryGetValue(text[ci], out string[] rows)) continue;
+                int ox = startX + ci * charAdvance;
+                for (int gy = 0; gy < 7; gy++)
+                {
+                    // Flip gy so row 0 is top of texture (y increases upward in Texture2D)
+                    string row = rows[6 - gy];
+                    for (int gx = 0; gx < 5; gx++)
+                    {
+                        if (row[gx] != '1') continue;
+                        for (int sy = 0; sy < scale; sy++)
+                        {
+                            for (int sx = 0; sx < scale; sx++)
+                            {
+                                int px = ox + gx * scale + sx;
+                                int py = startY + gy * scale + sy;
+                                if (px >= 0 && px < w && py >= 0 && py < h)
+                                {
+                                    pixels[py * w + px] = whiteInk;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false, false);
             tex.SetPixels32(pixels);
             tex.Apply(false, false);
             byte[] png = tex.EncodeToPNG();

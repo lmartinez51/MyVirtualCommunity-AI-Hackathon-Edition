@@ -52,7 +52,12 @@ namespace MyVirtualCommunity.Editor
         private const float NorthRampStartZ = GardeniasZ + CornerHalfWidth;  // 28.80 (starts cleanly past corner)
         private const float EntranceFloorY = -3.20f;   // floor at Gardenias (Z = 28)
         private const float DeepFloorY = -7.85f;       // deep flat floor
-        private const float ExitFloorY = 0.00f;        // El Paso exit floor
+        public const float ExitShaftFloorY = -2.50f;   // tunnel floor at exit shaft base (Z = 571, ceiling -0.50 below E 6th Ave)
+        public const float ElPasoSurfaceY = 0.00f;     // E 6th Ave street surface elevation
+        public const float ExitManholeX = 41.00f;
+        public const float ExitManholeZ = 571.85f;
+        public const string ExitManholeId = "manhole_elpaso_e6th_ave";
+        private const float ExitFloorY = ExitShaftFloorY;
         private const float RampDownEndZ = 53.00f;     // end of entrance ramp
         private const float UnderpassEndZ = 66.00f;    // end of underpass section
         private const float DeepEndZ = 450.00f;        // end of deep flat section
@@ -347,7 +352,7 @@ namespace MyVirtualCommunity.Editor
             BuildRampStepsAndHandrail(geo.transform, cavern.TimberRoughMat);
             BuildProps(geo.transform, cavern.DryEarthMatA, cavern.DarkEarthBackingMat, cavern.TimberRoughMat, chamberZ);
             BuildRestChamberAndLighting(geo.transform, cavern, chamberZ);
-            BuildNorthEndBulkhead(geo.transform, cavern);
+            BuildElPasoExitAndStreet(geo.transform, cavern);
             BuildReturnTrigger(geo.transform);
         }
 
@@ -967,11 +972,11 @@ namespace MyVirtualCommunity.Editor
             // Shovels (handle + blade, leaning cleanly against the walls).
             BuildShovel(props.transform, "Prop_Shovel_E00", new Vector3(30.0f, EntranceFloorY, 28.68f), 14f, timberMat, dirtDarkMat);
             BuildShovel(props.transform, "Prop_Shovel_N00", new Vector3(40.34f, DeepFloorY, 150.0f), -12f, timberMat, dirtDarkMat);
-            BuildShovel(props.transform, "Prop_Shovel_N01", new Vector3(41.66f, -1.36f, 550.0f), 12f, timberMat, dirtDarkMat);
+            BuildShovel(props.transform, "Prop_Shovel_N01", new Vector3(41.66f, FloorYAt(550.0f), 550.0f), 12f, timberMat, dirtDarkMat);
 
             // Picks (handle + head).
             BuildPick(props.transform, "Prop_Pick_N00", new Vector3(40.38f, DeepFloorY, 152.0f), -16f, timberMat, dirtDarkMat);
-            BuildPick(props.transform, "Prop_Pick_N01", new Vector3(41.62f, -4.61f, 500.0f), 14f, timberMat, dirtDarkMat);
+            BuildPick(props.transform, "Prop_Pick_N01", new Vector3(41.62f, FloorYAt(500.0f), 500.0f), 14f, timberMat, dirtDarkMat);
 
             // Wheelbarrow (basin + wheel + handles + legs), deep section, tucked on west side.
             BuildWheelbarrow(props.transform, "Prop_Wheelbarrow_N00", new Vector3(40.56f, DeepFloorY, 200.0f), 6f, timberMat, dirtDarkMat);
@@ -986,7 +991,7 @@ namespace MyVirtualCommunity.Editor
             BuildSack(props.transform, "Prop_Sack_N00", new Vector3(40.48f, DeepFloorY + 0.09f, 250.0f), -16f, dirtDarkMat);
             BuildSack(props.transform, "Prop_Sack_N01", new Vector3(40.55f, DeepFloorY + 0.27f, 250.3f), 32f, dirtDarkMat);
             BuildSack(props.transform, "Prop_Sack_N02", new Vector3(40.46f, DeepFloorY + 0.09f, 250.8f), 68f, dirtDarkMat);
-            BuildSack(props.transform, "Prop_Sack_N03", new Vector3(40.52f, -3.31f + 0.09f, 520.0f), -26f, dirtDarkMat);
+            BuildSack(props.transform, "Prop_Sack_N03", new Vector3(40.52f, FloorYAt(520.0f) + 0.09f, 520.0f), -26f, dirtDarkMat);
 
             // Rubble pile (overlapping dirt boxes, under the underpass).
             BuildRubblePile(props.transform, "Prop_Rubble_N00", new Vector3(41.0f, DeepFloorY, 60.0f), dirtMat, dirtDarkMat);
@@ -1663,27 +1668,393 @@ namespace MyVirtualCommunity.Editor
             }
         }
 
-        // North end: rocky unexcavated bulkhead at Z = 571. The El Paso manhole and the
-        // E 6th Ave street above it are Phase 4; this rock face is a deliberate
-        // placeholder so the tunnel does not open into the void.
-        private static void BuildNorthEndBulkhead(Transform geo, SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern)
+        // =========================================================================
+        // PHASE 4: EL PASO EXIT SHAFT, LADDER, INTERACTIVE MANHOLE & E 6TH AVE
+        // =========================================================================
+        // Replaces the Phase 1 placeholder bulkhead at Z = 571 with:
+        //   1. Tunnel_ExitShaft: vertical rocky/masonry shaft rising from Y = -2.50 to Y = 0.00
+        //      with an iron rung ladder on the North face.
+        //   2. Manhole_ElPaso_E6thAve: interactive cast-iron manhole (SewerManholeInteractable)
+        //      connecting the bottom of the shaft (Y = -2.50) to E 6th Ave (Y = 0.00).
+        //   3. ElPaso_E6thAve_Surface: minimal, solid, cleanly bounded E 6th Ave street in El Paso
+        //      (asphalt road, yellow/white markings, concrete sidewalks, Segundo Barrio brick &
+        //      stucco facades, southern border-levee wall, street sign, utility poles, barricades,
+        //      and perimeter colliders — zero void, zero extra PointLights).
+        private static void BuildElPasoExitAndStreet(Transform geo,
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern)
         {
-            GameObject bulk = EnsureChild(geo, "Tunnel_NorthEnd_Bulkhead_Phase4Exit");
-            bulk.transform.position = new Vector3(TunnelAxisX, ExitFloorY + 1.00f, AscentEndZ + 0.15f);
-            bulk.transform.rotation = Quaternion.identity;
-            EnsureBox("Bulkhead", bulk.transform,
-                new Vector3(0f, 0f, 0f),
-                new Vector3(2.20f, 2.50f, 0.30f),
+            // Remove the obsolete Phase 1 placeholder rock bulkhead if present from prior migrations.
+            Transform oldBulkhead = geo.Find("Tunnel_NorthEnd_Bulkhead_Phase4Exit");
+            if (oldBulkhead != null)
+            {
+                UnityEngine.Object.DestroyImmediate(oldBulkhead.gameObject);
+            }
+
+            // 1. Vertical Exit Shaft (origin at (41.00, -2.50, 571.85), interior 1.70 x 1.70 x 2.50 m).
+            GameObject shaft = EnsureChild(geo, "Tunnel_ExitShaft");
+            shaft.transform.position = new Vector3(ExitManholeX, ExitShaftFloorY, ExitManholeZ);
+            shaft.transform.rotation = Quaternion.identity;
+
+            var shaftKeep = new HashSet<string>(StringComparer.Ordinal);
+            const float shHalf = 0.85f;
+            const float shaftH = 2.50f; // -2.50 -> 0.00
+            const float shWallTop = 2.44f; // world Y = -0.06, strictly tucked under E 6th Ave asphalt
+            float shWallH = shWallTop + FloorThickness;
+            float shWallCY = (shWallTop - FloorThickness) * 0.5f;
+
+            // Sealed floor, North/West/East walls, upper South lintel wall above tunnel opening, and iron manhole ceiling collar.
+            EnsureBox("Shaft_Floor", shaft.transform,
+                new Vector3(0f, -FloorThickness * 0.5f, -0.05f),
+                new Vector3(shHalf * 2f + 2f * WallThickness, FloorThickness, shHalf * 2f + 2f * WallThickness + 0.15f),
+                Quaternion.identity, cavern.FloorEarthMat, true);
+            shaftKeep.Add("Shaft_Floor");
+
+            EnsureBox("Shaft_Wall_North", shaft.transform,
+                new Vector3(0f, shWallCY, shHalf + WallThickness * 0.5f),
+                new Vector3(shHalf * 2f + 2f * WallThickness, shWallH, WallThickness),
+                Quaternion.identity, cavern.CalicheRockMatA, true);
+            shaftKeep.Add("Shaft_Wall_North");
+
+            EnsureBox("Shaft_Wall_West", shaft.transform,
+                new Vector3(-(shHalf + WallThickness * 0.5f), shWallCY, 0f),
+                new Vector3(WallThickness, shWallH, shHalf * 2f + 2f * WallThickness),
                 Quaternion.identity, cavern.CalicheRockMatB, true);
-            EnsureCustomMesh("Bulkhead_RockL", bulk.transform, cavern.BoulderMeshes[0],
-                new Vector3(-0.42f, -0.58f, -0.18f), new Vector3(0.85f, 0.80f, 0.45f),
-                Quaternion.Euler(12f, 25f, -8f), cavern.BoulderRockMat);
-            EnsureCustomMesh("Bulkhead_RockR", bulk.transform, cavern.BoulderMeshes[1],
-                new Vector3(0.38f, -0.35f, -0.16f), new Vector3(0.90f, 0.95f, 0.45f),
-                Quaternion.Euler(-10f, -35f, 15f), cavern.CalicheRockMatA);
-            EnsureCustomMesh("Bulkhead_RockTop", bulk.transform, cavern.BoulderMeshes[2],
-                new Vector3(-0.05f, 0.52f, -0.16f), new Vector3(1.10f, 0.72f, 0.42f),
-                Quaternion.Euler(8f, 60f, 5f), cavern.BoulderRockMat);
+            shaftKeep.Add("Shaft_Wall_West");
+
+            EnsureBox("Shaft_Wall_East", shaft.transform,
+                new Vector3(shHalf + WallThickness * 0.5f, shWallCY, 0f),
+                new Vector3(WallThickness, shWallH, shHalf * 2f + 2f * WallThickness),
+                Quaternion.identity, cavern.CalicheRockMatB, true);
+            shaftKeep.Add("Shaft_Wall_East");
+
+            // Upper South wall sealing Y in [1.94..2.44] above the 2.00 m North tunnel mouth (top world Y = -0.06).
+            EnsureBox("Shaft_Wall_SouthUpper", shaft.transform,
+                new Vector3(0f, 2.19f, -(shHalf + WallThickness * 0.5f)),
+                new Vector3(shHalf * 2f + 2f * WallThickness, 0.50f, WallThickness),
+                Quaternion.identity, cavern.CalicheRockMatA, true);
+            shaftKeep.Add("Shaft_Wall_SouthUpper");
+
+            // Concrete ceiling slab & cylindrical manhole throat looking up toward the iron lid (top world Y = -0.06).
+            EnsureBox("Shaft_CeilingSlab", shaft.transform,
+                new Vector3(0f, 2.34f, 0f),
+                new Vector3(shHalf * 2f + 2f * WallThickness, 0.20f, shHalf * 2f + 2f * WallThickness),
+                Quaternion.identity, cavern.FacadeBlockGrayMat, true);
+            shaftKeep.Add("Shaft_CeilingSlab");
+
+            EnsureCylinder("Shaft_ManholeThroat", shaft.transform,
+                new Vector3(0f, shaftH - 0.26f, 0f),
+                new Vector3(0.96f, 0.24f, 0.96f),
+                Quaternion.identity, cavern.DarkMetalMat, false);
+            shaftKeep.Add("Shaft_ManholeThroat");
+
+            EnsureCylinder("Shaft_LidUnderside", shaft.transform,
+                new Vector3(0f, shaftH - 0.28f, 0f),
+                new Vector3(0.84f, 0.04f, 0.84f),
+                Quaternion.identity, cavern.CastIronMat, false);
+            shaftKeep.Add("Shaft_LidUnderside");
+
+            // Half-embedded stones & timber framing around the tunnel-to-shaft entrance.
+            EnsureBox("Shaft_PortalPost_W", shaft.transform, new Vector3(-0.76f, 1.00f, -0.78f), new Vector3(0.13f, 2.02f, 0.13f), Quaternion.identity, cavern.TimberRoughMat, true);
+            shaftKeep.Add("Shaft_PortalPost_W");
+            EnsureBox("Shaft_PortalPost_E", shaft.transform, new Vector3(0.76f, 1.00f, -0.78f), new Vector3(0.13f, 2.02f, 0.13f), Quaternion.identity, cavern.TimberRoughMat, true);
+            shaftKeep.Add("Shaft_PortalPost_E");
+            EnsureBox("Shaft_PortalBeam", shaft.transform, new Vector3(0f, 1.94f, -0.78f), new Vector3(1.64f, 0.13f, 0.13f), Quaternion.identity, cavern.TimberRoughMat, false);
+            shaftKeep.Add("Shaft_PortalBeam");
+
+            EnsureCustomMesh("Shaft_Boulder_NW", shaft.transform, cavern.BoulderMeshes[0],
+                new Vector3(-0.76f, 0.16f, 0.68f), new Vector3(0.36f, 0.28f, 0.36f), Quaternion.Euler(12f, 40f, 0f), cavern.BoulderRockMat);
+            shaftKeep.Add("Shaft_Boulder_NW");
+            EnsureCustomMesh("Shaft_Boulder_NE", shaft.transform, cavern.BoulderMeshes[2],
+                new Vector3(0.76f, 0.14f, 0.66f), new Vector3(0.34f, 0.24f, 0.34f), Quaternion.Euler(-8f, -35f, 10f), cavern.BoulderRockMat);
+            shaftKeep.Add("Shaft_Boulder_NE");
+
+            // Iron rung ladder bolted up the North shaft wall (Y = 0.05..2.38 local -> -2.45..-0.12 world).
+            GameObject ladder = EnsureChild(shaft.transform, "Shaft_Ladder");
+            ladder.transform.localPosition = new Vector3(0f, 0f, 0.74f);
+            ladder.transform.localRotation = Quaternion.identity;
+            shaftKeep.Add("Shaft_Ladder");
+
+            EnsureCylinder("Ladder_Rail_L", ladder.transform, new Vector3(-0.22f, 1.18f, 0f), new Vector3(0.036f, 1.16f, 0.036f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureCylinder("Ladder_Rail_R", ladder.transform, new Vector3(0.22f, 1.18f, 0f), new Vector3(0.036f, 1.16f, 0.036f), Quaternion.identity, cavern.DarkMetalMat, false);
+            for (int r = 0; r < 8; r++)
+            {
+                float rungY = 0.24f + r * 0.28f;
+                EnsureCylinder($"Ladder_Rung_{r:00}", ladder.transform,
+                    new Vector3(0f, rungY, 0f),
+                    new Vector3(0.030f, 0.22f, 0.030f),
+                    Quaternion.Euler(0f, 0f, 90f), cavern.DarkMetalMat, false);
+            }
+
+            PruneUnvisitedChildren(shaft.transform, shaftKeep);
+
+            // 2. Interactive Cast-Iron Exit Manhole flush with E 6th Ave (Y = 0.00).
+            GameObject manholeGo = EnsureChild(geo, "Manhole_ElPaso_E6thAve");
+            manholeGo.transform.position = new Vector3(ExitManholeX, ElPasoSurfaceY, ExitManholeZ);
+            manholeGo.transform.rotation = Quaternion.identity;
+
+            var mhKeep = new HashSet<string>(StringComparer.Ordinal);
+            EnsureCylinder("Manhole_Rim", manholeGo.transform,
+                new Vector3(0f, 0.012f, 0f),
+                new Vector3(0.96f, 0.024f, 0.96f),
+                Quaternion.identity, cavern.DarkMetalMat, false);
+            mhKeep.Add("Manhole_Rim");
+
+            GameObject lidPivot = EnsureChild(manholeGo.transform, "Manhole_LidPivot");
+            lidPivot.transform.localPosition = Vector3.zero;
+            lidPivot.transform.localRotation = Quaternion.identity;
+            mhKeep.Add("Manhole_LidPivot");
+
+            EnsureCylinder("Manhole_Lid", lidPivot.transform,
+                new Vector3(0f, 0.026f, 0f),
+                new Vector3(0.84f, 0.024f, 0.84f),
+                Quaternion.identity, cavern.CastIronMat, false);
+            EnsureBox("Manhole_GripNotch", lidPivot.transform,
+                new Vector3(0.24f, 0.040f, 0f),
+                new Vector3(0.10f, 0.010f, 0.04f),
+                Quaternion.identity, cavern.CableBlackMat, false);
+
+            var manhole = manholeGo.GetComponent<SewerManholeInteractable>();
+            if (manhole == null) manhole = manholeGo.AddComponent<SewerManholeInteractable>();
+            manhole.manholeId = ExitManholeId;
+            manhole.labelEs = "Alcantarilla — E 6th Ave, El Paso";
+            manhole.labelEn = "Manhole — E 6th Ave, El Paso";
+            manhole.lidPivot = lidPivot.transform;
+            manhole.surfaceExitPosition = new Vector3(ExitManholeX, ElPasoSurfaceY + 0.05f, ExitManholeZ + 1.45f);
+            manhole.surfaceExitYaw = 0f;
+            manhole.undergroundLandingPosition = new Vector3(ExitManholeX, ExitShaftFloorY, AscentEndZ + 0.40f);
+            manhole.undergroundLandingYaw = 180f;
+            manhole.interactionRadius = 2.65f;
+            manhole.triggerBackroomsNoClipTwist = false;
+            EditorUtility.SetDirty(manhole);
+
+            PruneUnvisitedChildren(manholeGo.transform, mhKeep);
+
+            // 3. Minimal Grounded E 6th Ave (El Paso, TX) Street Environment at Y = 0.00.
+            BuildElPasoStreetEnvironment(geo, cavern);
+        }
+
+        private static void BuildElPasoStreetEnvironment(Transform geo,
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern)
+        {
+            GameObject street = EnsureChild(geo, "ElPaso_E6thAve_Surface");
+            street.transform.position = new Vector3(ExitManholeX, ElPasoSurfaceY, 576.00f);
+            street.transform.rotation = Quaternion.identity;
+
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+
+            // Roadway asphalt: 92 m E-W x 11.0 m N-S (world Z 570.5..581.5), top flush at Y = 0.00,
+            // thickness 0.22 m (bottom at Y = -0.22 -> cleanly above tunnel ceiling Y <= -0.25).
+            EnsureBox("E6th_Road_Asphalt", street.transform,
+                new Vector3(0f, -0.11f, 0f),
+                new Vector3(92f, 0.22f, 11.0f),
+                Quaternion.identity, cavern.AsphaltMat, true);
+            keep.Add("E6th_Road_Asphalt");
+
+            // Dashed yellow centerline along Z = 0 (world Z = 576.0) + white curb stripes.
+            for (int i = 0; i < 12; i++)
+            {
+                float x = -38.5f + i * 7.0f;
+                string dashName = $"E6th_YellowDash_{i:00}";
+                EnsureBox(dashName, street.transform,
+                    new Vector3(x, 0.006f, 0f),
+                    new Vector3(3.1f, 0.008f, 0.14f),
+                    Quaternion.identity, cavern.StreetPaintYellowMat, false);
+                keep.Add(dashName);
+            }
+            EnsureBox("E6th_WhiteEdge_S", street.transform, new Vector3(0f, 0.006f, -5.05f), new Vector3(88f, 0.008f, 0.12f), Quaternion.identity, cavern.StreetPaintWhiteMat, false);
+            keep.Add("E6th_WhiteEdge_S");
+            EnsureBox("E6th_WhiteEdge_N", street.transform, new Vector3(0f, 0.006f, 5.05f), new Vector3(88f, 0.008f, 0.12f), Quaternion.identity, cavern.StreetPaintWhiteMat, false);
+            keep.Add("E6th_WhiteEdge_N");
+
+            // Concrete sidewalks (South Z = -9.5..-5.5 -> world 566.5..570.5; North Z = +5.5..+9.5 -> world 581.5..585.5).
+            // Top at Y = +0.14, thickness 0.30 (bottom at -0.16, strictly above ascending tunnel ceiling).
+            EnsureBox("E6th_Sidewalk_South", street.transform,
+                new Vector3(0f, -0.01f, -7.50f),
+                new Vector3(92f, 0.30f, 4.0f),
+                Quaternion.identity, cavern.SidewalkConcreteMat, true);
+            keep.Add("E6th_Sidewalk_South");
+
+            EnsureBox("E6th_Sidewalk_North", street.transform,
+                new Vector3(0f, -0.01f, 7.50f),
+                new Vector3(92f, 0.30f, 4.0f),
+                Quaternion.identity, cavern.SidewalkConcreteMat, true);
+            keep.Add("E6th_Sidewalk_North");
+
+            // Ground apron under North & South building setbacks so zero void can peek through alleys.
+            EnsureBox("E6th_GroundApron_North", street.transform,
+                new Vector3(0f, -0.08f, 16.5f),
+                new Vector3(104f, 0.22f, 15.0f),
+                Quaternion.identity, cavern.AsphaltMat, true);
+            keep.Add("E6th_GroundApron_North");
+
+            EnsureBox("E6th_GroundApron_South", street.transform,
+                new Vector3(0f, -0.08f, -15.5f),
+                new Vector3(104f, 0.22f, 13.0f),
+                Quaternion.identity, cavern.SidewalkConcreteMat, true);
+            keep.Add("E6th_GroundApron_South");
+
+            // North side Segundo Barrio / El Paso commercial & warehouse facades (Z = +9.5..+21.5).
+            BuildElPasoFacade(street.transform, "Facade_N_00_BrickWarehouse",
+                new Vector3(-30.0f, 0f, 14.5f), 17.5f, 7.2f, 10.0f, cavern.FacadeBrickMat, cavern, keep, hasRollupDoor: true);
+            BuildElPasoFacade(street.transform, "Facade_N_01_CreamShop",
+                new Vector3(-13.0f, 0f, 14.0f), 15.5f, 5.4f, 9.0f, cavern.FacadeStuccoCreamMat, cavern, keep, hasRollupDoor: false);
+            BuildElPasoFacade(street.transform, "Facade_N_02_AdobeCorner",
+                new Vector3(3.5f, 0f, 14.4f), 16.5f, 8.0f, 9.8f, cavern.FacadeStuccoTanMat, cavern, keep, hasRollupDoor: false);
+            BuildElPasoFacade(street.transform, "Facade_N_03_BlockDepot",
+                new Vector3(20.0f, 0f, 14.2f), 15.5f, 5.8f, 9.4f, cavern.FacadeBlockGrayMat, cavern, keep, hasRollupDoor: true);
+            BuildElPasoFacade(street.transform, "Facade_N_04_EastBrick",
+                new Vector3(36.0f, 0f, 14.5f), 15.5f, 6.8f, 10.0f, cavern.FacadeBrickMat, cavern, keep, hasRollupDoor: false);
+
+            // South side border-edge warehouses & concrete levee/yard wall (Z = -9.5..-20.0) so looking south has zero void.
+            BuildElPasoFacade(street.transform, "Facade_S_00_WestYard",
+                new Vector3(-28.0f, 0f, -14.2f), 20.0f, 5.6f, 9.0f, cavern.FacadeBlockGrayMat, cavern, keep, hasRollupDoor: true, faceNorth: true);
+            BuildElPasoFacade(street.transform, "Facade_S_01_EastWarehouse",
+                new Vector3(28.0f, 0f, -14.2f), 20.0f, 6.2f, 9.0f, cavern.FacadeStuccoTanMat, cavern, keep, hasRollupDoor: false, faceNorth: true);
+
+            // Continuous concrete border-side yard/levee wall spanning between the South warehouses.
+            EnsureBox("South_LeveeWall_Main", street.transform,
+                new Vector3(0f, 1.85f, -9.85f),
+                new Vector3(40.0f, 3.70f, 0.48f),
+                Quaternion.identity, cavern.FacadeBlockGrayMat, true);
+            keep.Add("South_LeveeWall_Main");
+            EnsureBox("South_LeveeWall_Cap", street.transform,
+                new Vector3(0f, 3.76f, -9.85f),
+                new Vector3(40.4f, 0.14f, 0.62f),
+                Quaternion.identity, cavern.SidewalkConcreteMat, false);
+            keep.Add("South_LeveeWall_Cap");
+
+            // Distant cross-street backdrop silhouettes beyond the East & West street barricades (zero skybox edge).
+            EnsureBox("Backdrop_West_Building", street.transform,
+                new Vector3(-47.5f, 4.4f, 0f),
+                new Vector3(8.0f, 8.8f, 38.0f),
+                Quaternion.identity, cavern.FacadeStuccoCreamMat, true);
+            keep.Add("Backdrop_West_Building");
+
+            EnsureBox("Backdrop_East_Building", street.transform,
+                new Vector3(47.5f, 4.6f, 0f),
+                new Vector3(8.0f, 9.2f, 38.0f),
+                Quaternion.identity, cavern.FacadeBrickMat, true);
+            keep.Add("Backdrop_East_Building");
+
+            // Roadwork barricades & invisible clean perimeter blockers at local X = -27 (world X = 14) and +27 (world X = 68).
+            BuildStreetBarricadeLine(street.transform, "Barricade_West", -26.5f, cavern, keep);
+            BuildStreetBarricadeLine(street.transform, "Barricade_East", 26.5f, cavern, keep);
+
+            // Green U.S. street sign ("E 6TH AVE") on the South sidewalk near the exit manhole (visible immediately upon emerging!).
+            GameObject sign = EnsureChild(street.transform, "E6th_StreetSign");
+            sign.transform.localPosition = new Vector3(4.2f, 0.14f, -6.10f);
+            sign.transform.localRotation = Quaternion.identity;
+            keep.Add("E6th_StreetSign");
+            EnsureCylinder("Sign_Post", sign.transform, new Vector3(0f, 1.55f, 0f), new Vector3(0.06f, 1.55f, 0.06f), Quaternion.identity, cavern.DarkMetalMat, true);
+            EnsureBox("Sign_Blade_NS", sign.transform, new Vector3(0f, 2.98f, 0f), new Vector3(0.92f, 0.22f, 0.035f), Quaternion.identity, cavern.StreetSignE6thMat, false);
+            EnsureBox("Sign_Blade_Cap", sign.transform, new Vector3(0f, 3.12f, 0f), new Vector3(0.09f, 0.06f, 0.09f), Quaternion.identity, cavern.DarkMetalMat, false);
+
+            // Wooden utility poles + emissive-only street lamp heads (0 extra PointLights — keeps scene budget at 8!).
+            float[] poleXs = { -18.0f, 2.5f, 22.0f };
+            for (int p = 0; p < poleXs.Length; p++)
+            {
+                string pName = $"E6th_UtilityPole_{p:00}";
+                GameObject pole = EnsureChild(street.transform, pName);
+                pole.transform.localPosition = new Vector3(poleXs[p], 0.14f, 6.20f);
+                pole.transform.localRotation = Quaternion.identity;
+                keep.Add(pName);
+
+                EnsureCylinder("Pole_Trunk", pole.transform, new Vector3(0f, 3.60f, 0f), new Vector3(0.22f, 3.60f, 0.22f), Quaternion.identity, cavern.TimberRoughMat, true);
+                EnsureBox("Pole_Crossarm", pole.transform, new Vector3(0f, 6.65f, 0f), new Vector3(0.14f, 0.14f, 1.85f), Quaternion.identity, cavern.TimberRoughMat, false);
+                EnsureBox("Lamp_Arm", pole.transform, new Vector3(0f, 5.75f, -0.82f), new Vector3(0.07f, 0.07f, 1.65f), Quaternion.identity, cavern.DarkMetalMat, false);
+                EnsureBox("Lamp_Head", pole.transform, new Vector3(0f, 5.72f, -1.62f), new Vector3(0.26f, 0.12f, 0.46f), Quaternion.identity, cavern.DarkMetalMat, false);
+                EnsureBox("Lamp_Lens", pole.transform, new Vector3(0f, 5.65f, -1.62f), new Vector3(0.20f, 0.04f, 0.34f), Quaternion.identity, cavern.StreetLampGlowMat, false);
+
+                if (p > 0)
+                {
+                    Vector3 a = new Vector3(poleXs[p - 1], 6.82f, 5.55f);
+                    Vector3 b = new Vector3(poleXs[p], 6.82f, 5.55f);
+                    EnsureCableSpan($"E6th_OverheadWire_{p:00}_A", street.transform, a, b, cavern.CableBlackMat, keep);
+                    EnsureCableSpan($"E6th_OverheadWire_{p:00}_B", street.transform, a + new Vector3(0f, 0f, 1.30f), b + new Vector3(0f, 0f, 1.30f), cavern.CableBlackMat, keep);
+                }
+            }
+
+            // Street-side El Paso details: fire hydrant, utility box, metal dumpster.
+            GameObject hydrant = EnsureChild(street.transform, "E6th_FireHydrant");
+            hydrant.transform.localPosition = new Vector3(-5.8f, 0.14f, 6.05f);
+            hydrant.transform.localRotation = Quaternion.identity;
+            keep.Add("E6th_FireHydrant");
+            EnsureCylinder("Hydrant_Body", hydrant.transform, new Vector3(0f, 0.36f, 0f), new Vector3(0.22f, 0.36f, 0.22f), Quaternion.identity, cavern.GeneratorRedMat, true);
+            EnsureCylinder("Hydrant_Cap", hydrant.transform, new Vector3(0f, 0.74f, 0f), new Vector3(0.26f, 0.06f, 0.26f), Quaternion.identity, cavern.StreetPaintYellowMat, false);
+            EnsureCylinder("Hydrant_Nozzle", hydrant.transform, new Vector3(0f, 0.50f, 0f), new Vector3(0.11f, 0.18f, 0.11f), Quaternion.Euler(0f, 0f, 90f), cavern.StreetPaintYellowMat, false);
+
+            EnsureBox("E6th_Dumpster", street.transform, new Vector3(13.2f, 0.74f, 8.65f), new Vector3(1.85f, 1.22f, 1.15f), Quaternion.identity, cavern.FabricOliveMat, true);
+            keep.Add("E6th_Dumpster");
+
+            EnsureBox("E6th_UtilityBox", street.transform, new Vector3(-11.5f, 0.76f, -8.55f), new Vector3(0.82f, 1.25f, 0.54f), Quaternion.identity, cavern.FacadeBlockGrayMat, true);
+            keep.Add("E6th_UtilityBox");
+
+            PruneUnvisitedChildren(street.transform, keep);
+        }
+
+        private static void BuildElPasoFacade(Transform street, string name, Vector3 localPos,
+            float width, float height, float depth, Material wallMat,
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, HashSet<string> keep,
+            bool hasRollupDoor, bool faceNorth = false)
+        {
+            GameObject bldg = EnsureChild(street, name);
+            bldg.transform.localPosition = localPos;
+            bldg.transform.localRotation = Quaternion.identity;
+            keep.Add(name);
+
+            EnsureBox("Body", bldg.transform, new Vector3(0f, height * 0.5f, 0f), new Vector3(width, height, depth), Quaternion.identity, wallMat, true);
+            EnsureBox("Parapet", bldg.transform, new Vector3(0f, height + 0.18f, 0f), new Vector3(width + 0.20f, 0.36f, depth + 0.20f), Quaternion.identity, cavern.SidewalkConcreteMat, false);
+
+            float faceZ = faceNorth ? (depth * 0.5f + 0.03f) : -(depth * 0.5f + 0.03f);
+            // Upper-story dark windows
+            int winCount = Mathf.Max(2, Mathf.FloorToInt(width / 3.8f));
+            for (int w = 0; w < winCount; w++)
+            {
+                float wx = Mathf.Lerp(-width * 0.36f, width * 0.36f, winCount == 1 ? 0.5f : w / (float)(winCount - 1));
+                float wy = height > 6.0f ? height - 1.75f : height * 0.58f;
+                EnsureBox($"Win_{w:00}", bldg.transform, new Vector3(wx, wy, faceZ), new Vector3(1.45f, 1.25f, 0.08f), Quaternion.identity, cavern.WindowDarkMat, false);
+                EnsureBox($"Sill_{w:00}", bldg.transform, new Vector3(wx, wy - 0.68f, faceZ + (faceNorth ? 0.04f : -0.04f)), new Vector3(1.62f, 0.12f, 0.16f), Quaternion.identity, cavern.SidewalkConcreteMat, false);
+            }
+
+            // Ground-floor entry door or metal roll-up warehouse door
+            if (hasRollupDoor)
+            {
+                EnsureBox("RollupDoor", bldg.transform, new Vector3(width * 0.14f, 1.55f, faceZ), new Vector3(3.40f, 3.10f, 0.10f), Quaternion.identity, cavern.DarkMetalMat, false);
+            }
+            else
+            {
+                EnsureBox("StoreDoor", bldg.transform, new Vector3(-width * 0.18f, 1.18f, faceZ), new Vector3(1.15f, 2.36f, 0.10f), Quaternion.identity, cavern.DarkMetalMat, false);
+                EnsureBox("StoreWindow", bldg.transform, new Vector3(width * 0.16f, 1.45f, faceZ), new Vector3(3.20f, 1.65f, 0.08f), Quaternion.identity, cavern.WindowDarkMat, false);
+            }
+        }
+
+        private static void BuildStreetBarricadeLine(Transform street, string name, float localX,
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, HashSet<string> keep)
+        {
+            GameObject group = EnsureChild(street, name);
+            group.transform.localPosition = new Vector3(localX, 0f, 0f);
+            group.transform.localRotation = Quaternion.identity;
+            keep.Add(name);
+
+            float[] barZs = { -3.4f, 0.0f, 3.4f };
+            for (int i = 0; i < barZs.Length; i++)
+            {
+                float z = barZs[i];
+                EnsureBox($"Bar_{i}_RailTop", group.transform, new Vector3(0f, 0.92f, z), new Vector3(0.08f, 0.22f, 2.35f), Quaternion.identity, cavern.BarricadeOrangeMat, true);
+                EnsureBox($"Bar_{i}_RailMid", group.transform, new Vector3(0f, 0.56f, z), new Vector3(0.08f, 0.18f, 2.35f), Quaternion.identity, cavern.StreetPaintWhiteMat, false);
+                EnsureBox($"Bar_{i}_LegA", group.transform, new Vector3(0f, 0.50f, z - 0.95f), new Vector3(0.42f, 1.00f, 0.08f), Quaternion.identity, cavern.DarkMetalMat, false);
+                EnsureBox($"Bar_{i}_LegB", group.transform, new Vector3(0f, 0.50f, z + 0.95f), new Vector3(0.42f, 1.00f, 0.08f), Quaternion.identity, cavern.DarkMetalMat, false);
+            }
+
+            // Invisible full-width street perimeter collider preventing walking past the barricades into backdrop buildings.
+            Transform perimT = group.transform.Find("Perimeter_Blocker");
+            GameObject perim = perimT != null ? perimT.gameObject : new GameObject("Perimeter_Blocker");
+            perim.transform.SetParent(group.transform, false);
+            perim.transform.localPosition = new Vector3(0f, 1.50f, 0f);
+            perim.transform.localRotation = Quaternion.identity;
+            var bc = perim.GetComponent<BoxCollider>();
+            if (bc == null) bc = perim.AddComponent<BoxCollider>();
+            bc.size = new Vector3(0.45f, 3.00f, 20.0f);
         }
 
         // Return trigger (Phase 2): lets the player walk back west out of the

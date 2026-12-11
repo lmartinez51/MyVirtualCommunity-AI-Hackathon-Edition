@@ -17,7 +17,7 @@ namespace MyVirtualCommunity.Editor.Tests
         private const float NorthRampStartZ = 28.80f;
         private const float EntranceFloorY = -3.20f;
         private const float DeepFloorY = -7.85f;
-        private const float ExitFloorY = 0.00f;
+        private const float ExitFloorY = SewerTunnelBuilder.ExitShaftFloorY;
         private const float RampDownEndZ = 53.00f;
         private const float DeepEndZ = 450.00f;
         private const float AscentEndZ = 571.00f;
@@ -166,9 +166,15 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.LessOrEqual(minNorthZ, 31f, "North leg must start near Z = 28.");
             Assert.GreaterOrEqual(maxNorthZ, 568f, "North leg must reach near Z = 571.");
 
-            // North end is closed with the Phase 4 placeholder bulkhead.
-            Assert.IsNotNull(geo.Find("Tunnel_NorthEnd_Bulkhead_Phase4Exit"),
-                "North end bulkhead (Phase 4 exit placeholder) missing.");
+            // Phase 4 replaces the old placeholder bulkhead with the El Paso exit shaft, manhole, and E 6th Ave surface.
+            Assert.IsNull(geo.Find("Tunnel_NorthEnd_Bulkhead_Phase4Exit"),
+                "Obsolete Phase 1 placeholder bulkhead must be removed once Phase 4 exit shaft is built.");
+            Assert.IsNotNull(geo.Find("Tunnel_ExitShaft"),
+                "Phase 4 Tunnel_ExitShaft missing.");
+            Assert.IsNotNull(geo.Find("Manhole_ElPaso_E6thAve"),
+                "Phase 4 Manhole_ElPaso_E6thAve missing.");
+            Assert.IsNotNull(geo.Find("ElPaso_E6thAve_Surface"),
+                "Phase 4 ElPaso_E6thAve_Surface missing.");
         }
 
         [Test]
@@ -623,6 +629,187 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.Greater(gen.CurrentFuel, 0f, "Refueling must add fuel to the tank.");
             Assert.IsTrue(gen.TryStartGenerator(playSound: false), "Refueled generator must start cleanly.");
             Assert.IsTrue(gen.IsRunning);
+        }
+
+        [Test]
+        public void SewerTunnel_Phase4_ExitShaftLadderAndInteractiveManhole()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+            Physics.SyncTransforms();
+
+            Transform geo = GameObject.Find(SewerTunnelBuilder.TunnelRootName + "/Tunnel_Geometry")?.transform;
+            Assert.IsNotNull(geo, "Tunnel_Geometry missing.");
+
+            // 1. Exit shaft exists at the North end (X = 41, Y = -2.50, Z = 571.85) with sealed floor/walls/ceiling.
+            Transform shaft = geo.Find("Tunnel_ExitShaft");
+            Assert.IsNotNull(shaft, "Phase 4 Tunnel_ExitShaft missing.");
+            Assert.AreEqual(SewerTunnelBuilder.ExitManholeX, shaft.position.x, 0.05f, "Exit shaft X mismatch.");
+            Assert.AreEqual(SewerTunnelBuilder.ExitShaftFloorY, shaft.position.y, 0.05f, "Exit shaft floor Y mismatch.");
+            Assert.AreEqual(SewerTunnelBuilder.ExitManholeZ, shaft.position.z, 0.05f, "Exit shaft Z mismatch.");
+
+            Assert.IsTrue(TryFloorHit(SewerTunnelBuilder.ExitManholeX, SewerTunnelBuilder.ExitManholeZ,
+                SewerTunnelBuilder.ExitShaftFloorY + 1.0f, SewerTunnelBuilder.ExitShaftFloorY - 1.0f, out float shaftFloorY),
+                "No solid floor found inside Tunnel_ExitShaft.");
+            Assert.AreEqual(SewerTunnelBuilder.ExitShaftFloorY, shaftFloorY, 0.06f, "Exit shaft floor height mismatch.");
+
+            Assert.IsTrue(TryCeilingHit(SewerTunnelBuilder.ExitManholeX, SewerTunnelBuilder.ExitManholeZ,
+                SewerTunnelBuilder.ExitShaftFloorY + 0.5f, SewerTunnelBuilder.ElPasoSurfaceY + 0.5f, out float shaftCeilY),
+                "No solid ceiling slab found overhead inside Tunnel_ExitShaft.");
+            Assert.Less(shaftCeilY, SewerTunnelBuilder.ElPasoSurfaceY, "Exit shaft ceiling must sit cleanly below E 6th Ave surface.");
+
+            Vector3 shaftEye = new Vector3(SewerTunnelBuilder.ExitManholeX, SewerTunnelBuilder.ExitShaftFloorY + 1.0f, SewerTunnelBuilder.ExitManholeZ);
+            Assert.IsTrue(Physics.Raycast(shaftEye, Vector3.forward, 1.8f, ~0, QueryTriggerInteraction.Ignore),
+                "Void detected looking North inside Tunnel_ExitShaft.");
+            Assert.IsTrue(Physics.Raycast(shaftEye, Vector3.left, 1.8f, ~0, QueryTriggerInteraction.Ignore),
+                "Void detected looking West inside Tunnel_ExitShaft.");
+            Assert.IsTrue(Physics.Raycast(shaftEye, Vector3.right, 1.8f, ~0, QueryTriggerInteraction.Ignore),
+                "Void detected looking East inside Tunnel_ExitShaft.");
+
+            // 2. Iron rung ladder bolted to the North shaft wall.
+            Transform ladder = shaft.Find("Shaft_Ladder");
+            Assert.IsNotNull(ladder, "Shaft_Ladder missing inside Tunnel_ExitShaft.");
+            int rungCount = 0;
+            foreach (Transform child in ladder)
+            {
+                if (child.name.StartsWith("Ladder_Rung_")) rungCount++;
+            }
+            Assert.GreaterOrEqual(rungCount, 8, $"Expected at least 8 iron ladder rungs in exit shaft, got {rungCount}.");
+
+            // 3. Walkable transition from end of North ascent into the exit shaft base.
+            Vector3[] approachPath =
+            {
+                new Vector3(SewerTunnelBuilder.ExitManholeX, FloorYAt(570.0f), 570.00f),
+                new Vector3(SewerTunnelBuilder.ExitManholeX, FloorYAt(570.6f), 570.60f),
+                new Vector3(SewerTunnelBuilder.ExitManholeX, SewerTunnelBuilder.ExitShaftFloorY, 571.05f),
+                new Vector3(SewerTunnelBuilder.ExitManholeX, SewerTunnelBuilder.ExitShaftFloorY, 571.40f),
+                new Vector3(SewerTunnelBuilder.ExitManholeX, SewerTunnelBuilder.ExitShaftFloorY, SewerTunnelBuilder.ExitManholeZ),
+            };
+            const float playerRadius = 0.28f;
+            foreach (Vector3 wp in approachPath)
+            {
+                Vector3 capBot = wp + Vector3.up * (playerRadius + 0.12f);
+                Vector3 capTop = wp + Vector3.up * (1.72f - playerRadius);
+                Assert.IsFalse(Physics.CheckCapsule(capBot, capTop, playerRadius, ~0, QueryTriggerInteraction.Ignore),
+                    $"Player capsule blocked approaching Tunnel_ExitShaft at {wp}.");
+            }
+
+            // 4. Interactive cast-iron manhole linking underground shaft to E 6th Ave surface.
+            Transform manholeTr = geo.Find("Manhole_ElPaso_E6thAve");
+            Assert.IsNotNull(manholeTr, "Manhole_ElPaso_E6thAve missing.");
+            SewerManholeInteractable manhole = manholeTr.GetComponent<SewerManholeInteractable>();
+            Assert.IsNotNull(manhole, "SewerManholeInteractable missing on Manhole_ElPaso_E6thAve.");
+            Assert.AreEqual(SewerTunnelBuilder.ExitManholeId, manhole.manholeId, "Exit manholeId mismatch.");
+            Assert.IsNotNull(manhole.lidPivot, "Exit manhole lidPivot must be wired.");
+            Assert.IsFalse(manhole.triggerBackroomsNoClipTwist, "El Paso exit manhole must never trigger Backrooms twist.");
+            Assert.GreaterOrEqual(manhole.surfaceExitPosition.y, SewerTunnelBuilder.ElPasoSurfaceY,
+                "Surface exit anchor must sit at or above E 6th Ave surface Y = 0.00.");
+            Assert.Less(manhole.undergroundLandingPosition.y, -1.5f,
+                "Underground landing anchor must sit safely below the surface threshold.");
+
+            Assert.IsTrue(manhole.IsPlayerNearUndergroundLadder(manhole.undergroundLandingPosition),
+                "Player at undergroundLandingPosition must be able to climb out of the El Paso exit manhole.");
+            Assert.IsTrue(manhole.IsPlayerNearSurface(manhole.surfaceExitPosition),
+                "Player at surfaceExitPosition must be able to descend back into the El Paso exit manhole.");
+            Assert.IsFalse(string.IsNullOrEmpty(manhole.GetPromptText(manhole.undergroundLandingPosition, isSpanish: true)),
+                "Spanish underground exit prompt must be non-empty.");
+            Assert.IsFalse(string.IsNullOrEmpty(manhole.GetPromptText(manhole.surfaceExitPosition, isSpanish: false)),
+                "English surface descend prompt must be non-empty.");
+        }
+
+        [Test]
+        public void SewerTunnel_Phase4_ElPasoE6thAveStreetIsSolidBoundedAndBudgetClean()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+            Physics.SyncTransforms();
+
+            Transform geo = GameObject.Find(SewerTunnelBuilder.TunnelRootName + "/Tunnel_Geometry")?.transform;
+            Assert.IsNotNull(geo, "Tunnel_Geometry missing.");
+
+            Transform street = geo.Find("ElPaso_E6thAve_Surface");
+            Assert.IsNotNull(street, "Phase 4 ElPaso_E6thAve_Surface missing.");
+            Assert.AreEqual(SewerTunnelBuilder.ElPasoSurfaceY, street.position.y, 0.02f, "E 6th Ave surface Y must be 0.00.");
+
+            // 1. Solid roadway asphalt across E 6th Ave (X = 20..62, Z = 572, 576, 580) with zero holes.
+            for (float x = 20f; x <= 62f; x += 6f)
+            {
+                foreach (float z in new[] { 572f, 576f, 580f })
+                {
+                    Assert.IsTrue(TryFloorHit(x, z, 2.0f, -1.0f, out float roadY),
+                        $"Missing E 6th Ave road floor collider at ({x:F1}, {z:F1}).");
+                    Assert.AreEqual(SewerTunnelBuilder.ElPasoSurfaceY, roadY, 0.05f,
+                        $"E 6th Ave road height mismatch at ({x:F1}, {z:F1}).");
+                }
+            }
+
+            // 2. Solid North & South concrete sidewalks (top at Y = +0.14).
+            foreach (float z in new[] { 568.5f, 583.5f })
+            {
+                Assert.IsTrue(TryFloorHit(SewerTunnelBuilder.ExitManholeX, z, 2.0f, -1.0f, out float walkY),
+                    $"Missing E 6th Ave sidewalk collider at Z = {z:F1}.");
+                Assert.AreEqual(0.14f, walkY, 0.05f, $"E 6th Ave sidewalk height mismatch at Z = {z:F1}.");
+            }
+
+            // 3. Walkable emergence spot and roadway centerline.
+            SewerManholeInteractable manhole = geo.Find("Manhole_ElPaso_E6thAve")?.GetComponent<SewerManholeInteractable>();
+            Assert.IsNotNull(manhole);
+            Vector3[] streetPoints =
+            {
+                manhole.surfaceExitPosition,
+                new Vector3(25f, SewerTunnelBuilder.ElPasoSurfaceY, 576f),
+                new Vector3(41f, SewerTunnelBuilder.ElPasoSurfaceY, 576f),
+                new Vector3(57f, SewerTunnelBuilder.ElPasoSurfaceY, 576f),
+            };
+            const float playerRadius = 0.28f;
+            foreach (Vector3 sp in streetPoints)
+            {
+                Vector3 capBot = sp + Vector3.up * (playerRadius + 0.12f);
+                Vector3 capTop = sp + Vector3.up * (1.72f - playerRadius);
+                Assert.IsFalse(Physics.CheckCapsule(capBot, capTop, playerRadius, ~0, QueryTriggerInteraction.Ignore),
+                    $"Player capsule blocked on E 6th Ave at {sp}.");
+            }
+
+            // 4. Key El Paso Segundo Barrio landmarks, street sign texture, and barricades present.
+            Transform signBlade = street.Find("E6th_StreetSign/Sign_Blade_NS");
+            Assert.IsNotNull(signBlade, "E 6th Ave street sign blade missing.");
+            Material signMat = signBlade.GetComponent<MeshRenderer>()?.sharedMaterial;
+            Assert.IsNotNull(signMat, "E 6th Ave street sign material missing.");
+            Assert.IsTrue(signMat.HasProperty("_BaseMap") && signMat.GetTexture("_BaseMap") != null,
+                "E 6th Ave street sign must bind procedural street blade texture (_BaseMap).");
+
+            Assert.IsNotNull(street.Find("South_LeveeWall_Main"), "South_LeveeWall_Main missing.");
+            Assert.IsNotNull(street.Find("Facade_N_00_BrickWarehouse"), "Facade_N_00_BrickWarehouse missing.");
+            Assert.IsNotNull(street.Find("Facade_N_02_AdobeCorner"), "Facade_N_02_AdobeCorner missing.");
+            Assert.IsNotNull(street.Find("Facade_N_04_EastBrick"), "Facade_N_04_EastBrick missing.");
+            Assert.IsNotNull(street.Find("Barricade_West/Perimeter_Blocker"), "Barricade_West Perimeter_Blocker missing.");
+            Assert.IsNotNull(street.Find("Barricade_East/Perimeter_Blocker"), "Barricade_East Perimeter_Blocker missing.");
+            Assert.IsNotNull(street.Find("E6th_UtilityPole_00"), "E6th_UtilityPole_00 missing.");
+
+            // 5. Clean 360-degree perimeter enclosure (barricades E/W, facades N, levee wall S) — zero walk-off void.
+            Vector3 streetEye = new Vector3(SewerTunnelBuilder.ExitManholeX, 1.50f, 576.0f);
+            Assert.IsTrue(Physics.Raycast(streetEye, Vector3.left, 30f, ~0, QueryTriggerInteraction.Ignore),
+                "No West street perimeter blocker found on E 6th Ave.");
+            Assert.IsTrue(Physics.Raycast(streetEye, Vector3.right, 30f, ~0, QueryTriggerInteraction.Ignore),
+                "No East street perimeter blocker found on E 6th Ave.");
+            Assert.IsTrue(Physics.Raycast(streetEye, Vector3.forward, 20f, ~0, QueryTriggerInteraction.Ignore),
+                "No North building facade found along E 6th Ave.");
+            Assert.IsTrue(Physics.Raycast(streetEye, Vector3.back, 15f, ~0, QueryTriggerInteraction.Ignore),
+                "No South levee wall/enclosure found along E 6th Ave.");
+
+            // 6. Strict PointLight budget preserved: E 6th Ave adds ZERO extra PointLights (max 8 in scene).
+            int pointLightCount = 0;
+            foreach (GameObject rootGo in scene.GetRootGameObjects())
+            {
+                foreach (Light l in rootGo.GetComponentsInChildren<Light>(true))
+                {
+                    if (l.type == LightType.Point) pointLightCount++;
+                }
+            }
+            Assert.LessOrEqual(pointLightCount, SewerTunnelBuilder.TunnelPointLightBudgetMax,
+                $"E 6th Ave surface must not exceed SewerTunnelScene PointLight budget ({pointLightCount} > {SewerTunnelBuilder.TunnelPointLightBudgetMax}).");
         }
 
         // Free width from the wall children: (east wall X - west wall X) - wall thickness.
