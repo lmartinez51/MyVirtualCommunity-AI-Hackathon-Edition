@@ -265,11 +265,18 @@ namespace MyVirtualCommunity.Editor.Tests
                 "00:10 starts a new night key.");
             Assert.AreEqual("2026-12-11", ElSenorPeripheralController.DeriveNightKey(new DateTime(2026, 12, 11, 23, 55, 0)));
 
-            // A paid visit via #2 on 2026-12-13 runs past midnight: at 00:00:40
-            // on 12-14 he is still ascending (640 s after the 23:50 anchor),
-            // not off_stage — the fallback must use the night key, not the date.
-            ElSenorWorldStateDto dto = ElSenorPeripheralController.EvaluateLocalFallback(
+            // After midnight (00:00:40 on 12-14), the fallback must still resolve the previous
+            // night's key (2026-12-13 -> manhole_mariscal_azucenas); with WaitSeconds = 60 s
+            // the visit finishes 240 s earlier (around 23:56:40), so at 00:00:40 he is off_stage.
+            ElSenorWorldStateDto afterMidnight = ElSenorPeripheralController.EvaluateLocalFallback(
                 new DateTime(2026, 12, 14, 0, 0, 40), false, true, null);
+            Assert.AreEqual("manhole_mariscal_azucenas", afterMidnight.entryManholeId);
+            Assert.AreEqual("off_stage", afterMidnight.presencePhase);
+
+            // At 23:56:40 (400 s after the 23:50 anchor, 240 s earlier than the 5-min wait),
+            // the paid visit via #2 on 2026-12-13 is actively ascending.
+            ElSenorWorldStateDto dto = ElSenorPeripheralController.EvaluateLocalFallback(
+                new DateTime(2026, 12, 13, 23, 56, 40), false, true, null);
             Assert.AreEqual("manhole_mariscal_azucenas", dto.entryManholeId);
             Assert.AreEqual("ascend_manhole", dto.presencePhase);
             Assert.IsTrue(dto.isPresentInScene);

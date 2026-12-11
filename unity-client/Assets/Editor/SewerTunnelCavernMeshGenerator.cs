@@ -230,8 +230,9 @@ namespace MyVirtualCommunity.Editor
                 float z = Mathf.Lerp(zMin, zMax, tz);
                 float vCoord = tz * 2.65f; // ~5 m nominal segment -> ~1.9 m per texture repeat
 
-                // Smoothly taper displacement to 0 at end rings so adjacent segments join seamlessly
-                float endEnvelope = Mathf.Pow(Mathf.Sin(Mathf.Clamp01(tz) * Mathf.PI), 0.50f);
+                // Smoothly taper displacement to 0 at end rings so adjacent segments join seamlessly.
+                // Clamp sin >= 0 because float32 Mathf.Sin(Mathf.PI) is ~ -8.7e-8, which makes Pow(..., 0.5f) NaN.
+                float endEnvelope = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01(tz) * Mathf.PI)), 0.50f);
                 // Slight persistent organic wave even near ends using a shared low-freq seed (997)
                 // so the canonical profile itself looks hand-carved rather than geometrically sterile!
 
