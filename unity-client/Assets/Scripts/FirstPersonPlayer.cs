@@ -2618,8 +2618,15 @@ namespace MyVirtualCommunity.Client.World
                 return false;
             }
             var senorCtrl = FindFirstObjectByType<ElSenorPeripheralController>();
-            if (senorCtrl != null) return senorCtrl.HasPaidSenor;
-            return PlayerProgressionService.HasSharedInstance && PlayerProgressionService.Shared.HasPaidSenor;
+            if (senorCtrl != null)
+            {
+                if (!senorCtrl.HasPaidSenor) return false;
+                string phase = senorCtrl.CurrentPresencePhase;
+                return string.Equals(phase, "wait_at_nudo", StringComparison.Ordinal) ||
+                       string.Equals(phase, "walk_to_door", StringComparison.Ordinal) ||
+                       string.Equals(phase, "door_open_window", StringComparison.Ordinal);
+            }
+            return false;
         }
 
         private void DoElSenorPayment(InteractionPoint point)

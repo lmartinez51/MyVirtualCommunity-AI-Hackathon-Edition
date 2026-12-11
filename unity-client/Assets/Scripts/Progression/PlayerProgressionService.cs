@@ -157,11 +157,15 @@ namespace MyVirtualCommunity.Client.Progression
                 case ProgressionLoadStatus.Loaded:
                     currentData = result.Data;
                     currentData.Normalize();
+                    // El Señor payment buys a single crossing in the active night/session only;
+                    // never carry an expired crossing payment across app restarts.
+                    currentData.evolving.hasPaidSenor = false;
                     break;
 
                 case ProgressionLoadStatus.LoadedFromBackup:
                     currentData = result.Data;
                     currentData.Normalize();
+                    currentData.evolving.hasPaidSenor = false;
                     recoveredFromBackupOnInit = true;
                     Debug.LogWarning($"[Progression] {result.ErrorMessage}");
                     break;
@@ -426,20 +430,20 @@ namespace MyVirtualCommunity.Client.Progression
 
         /// <summary>
         /// Records the simulated payment to El Señor de Los Suelos for ONE crossing
-        /// through the steel door this night. Mirror of RecordTunnelKeyAcquired,
-        /// plus the optional milestone (same pattern as RecordSewerTunnelEntered).
-        /// The payment buys a single crossing — it never sets hasTunnelKey.
+        /// through the steel door during the active night/cycle only.
+        /// Not a permanent task or mission: never grants the tunnel key, never unlocks
+        /// a permanent milestone, and is always reset on session load or cycle end so
+        /// every crossing requires a fresh payment.
         /// </summary>
         public bool RecordSenorPaymentSimulated(bool autoSave = true)
         {
             EnsureInitialized();
             if (currentData.evolving.hasPaidSenor) return false;
             currentData.evolving.hasPaidSenor = true;
-            bool addedMilestone = AddUnique(currentData.permanent.unlockedMilestoneIds, ProgressionIds.MilestoneElSenorPaid);
-            ProgressionDiscoveryNotification notification = addedMilestone
-                ? new ProgressionDiscoveryNotification(DiscoveryNotificationKind.Milestone, ProgressionIds.MilestoneElSenorPaid)
-                : null;
-            return FinalizeMutation(true, autoSave, notification);
+            // Transactional per-crossing toll only: keep in-memory for the active cycle
+            // and never persist as a completed mission/task across sessions.
+            OnProgressionChanged?.Invoke(currentData);
+            return true;
         }
 
         /// <summary>

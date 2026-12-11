@@ -462,6 +462,7 @@ namespace MyVirtualCommunity.Client.Api
     public class ElSenorPayRequestDto
     {
         public string playerId;
+        public bool granted = true;
     }
 
     [Serializable]

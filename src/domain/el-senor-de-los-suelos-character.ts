@@ -12,17 +12,18 @@
  *   man, short hair, clean-shaven, no hat, 1.78 m tall, dark navy polo shirt
  *   (RGB 0.08, 0.14, 0.38), continuous gold bling chain with a legible "BLC" pendant.
  * - Nightly Schedule (America/Ciudad_Juarez), arrival 23:50:00 local:
- *   - 23:50:00 – ~23:51:23: `surface_entry` (FIRST NIGHT ONLY) — walks north
- *     on foot along the East Sidewalk of Av. Benito Juárez from (8.80, 0.20, -58.50)
- *     to the SE Gardenias corner (8.80, 0.20, 23.20), turns east along Calle
- *     Gardenias South Sidewalk to (21.50, 0.20, 22.90) — staying completely on
- *     sidewalks and clear of the Arch 4 pedestrian closure fence — then steps
- *     north to manhole #4 (21.50, 0.05, 28.00). 99.5 m at 1.2 m/s = 82.9 s.
+ *   - 23:50:00 – ~23:51:22: `surface_entry` (FIRST NIGHT ONLY) — walks north
+ *     on foot along the East Sidewalk of Av. Benito Juárez from (9.65, 0.20, -58.50)
+ *     to the SE Gardenias corner (9.65, 0.20, 23.10) — staying clear of the
+ *     East-Azucenas corner bollards (X = 7.57..8.78), streetlights, and Carlos —
+ *     turns east along Calle Gardenias South Sidewalk to (21.50, 0.20, 22.90) —
+ *     clear of the Arch 4 pedestrian closure fence — then steps north to
+ *     manhole #4 rim (21.50, 0.05, 27.55). 98.1 m at 1.2 m/s = 81.8 s.
  *   - 23:50:00 – 23:50:03: `surface_arrival` (NIGHTS 2+) — 3 s fade-in
  *     standing on the entry manhole selected by deterministic date hash.
- *   - `descend_manhole`: 12 s choreographed entry (slide manhole lid open,
- *     descend partway into the brick shaft, pull lid shut overhead, finish
- *     climbing down onto the sewer walkway Y=-3.20).
+ *   - `descend_manhole`: 12 s choreographed entry (slide street cover open,
+ *     descend below rim, pull lid shut overhead, climb rung-by-rung down the
+ *     real iron ladder inside the hollow circular brick chimney onto Y=-3.20).
  *   - `walk_to_nudo`: walks dry sewer walkways around the La Cisterna outer
  *     balcony and down the SW staircase to the circular central island platform
  *     (2.15, -6.08, 28.00), facing SW toward the stairs. Duration = 3D length / 1.2 m/s.
@@ -96,9 +97,9 @@ export const EL_SENOR_ARRIVAL_HOUR = 23;
 export const EL_SENOR_ARRIVAL_MINUTE = 50;
 export const EL_SENOR_ARRIVAL_SECOND = 0;
 
-/** South end of the East Sidewalk on Av. Benito Juárez: where the first-night walk starts/ends. */
+/** South end of the East Sidewalk on Av. Benito Juárez: where the first-night walk starts/ends (X=9.65 clears corner bollards). */
 export const EL_SENOR_SURFACE_SOUTH_ORIGIN: Vector3D = Object.freeze({
-  x: 8.8,
+  x: 9.65,
   y: 0.2,
   z: -58.5,
 });
@@ -154,6 +155,10 @@ export interface ElSenorManhole {
   readonly id: ElSenorEntryManholeId;
   readonly number: 2 | 3 | 4 | 5;
   readonly surfacePosition: Vector3D;
+  /** Climber XZ inside the real hollow circular brick chimney (facing the wall-bolted iron ladder). */
+  readonly shaftClimbPosition: Vector3D;
+  /** Unit XZ heading facing the rusted-iron ladder rungs inside the shaft. */
+  readonly ladderFaceHeading: { readonly x: number; readonly z: number };
   readonly undergroundPosition: Vector3D;
   readonly label: BilingualText;
 }
@@ -164,6 +169,8 @@ export const EL_SENOR_MANHOLES: Readonly<Record<ElSenorEntryManholeId, ElSenorMa
       id: 'mariscal_azucenas',
       number: 2,
       surfacePosition: Object.freeze({ x: -58.5, y: 0.15, z: -32.91 }),
+      shaftClimbPosition: Object.freeze({ x: -60.75, y: -3.2, z: -34.06 }),
+      ladderFaceHeading: Object.freeze({ x: -1, z: 0 }),
       undergroundPosition: Object.freeze({ x: -60.4, y: -3.2, z: -34.06 }),
       label: Object.freeze({
         en: 'Manhole #2 (Ignacio Mariscal x Azucenas)',
@@ -174,6 +181,8 @@ export const EL_SENOR_MANHOLES: Readonly<Record<ElSenorEntryManholeId, ElSenorMa
       id: 'mariscal_gardenias',
       number: 3,
       surfacePosition: Object.freeze({ x: -58.5, y: 0.15, z: 28.0 }),
+      shaftClimbPosition: Object.freeze({ x: -60.75, y: -3.2, z: 29.15 }),
+      ladderFaceHeading: Object.freeze({ x: -1, z: 0 }),
       undergroundPosition: Object.freeze({ x: -60.4, y: -3.2, z: 29.15 }),
       label: Object.freeze({
         en: 'Manhole #3 (Ignacio Mariscal x Gardenias)',
@@ -184,6 +193,8 @@ export const EL_SENOR_MANHOLES: Readonly<Record<ElSenorEntryManholeId, ElSenorMa
       id: 'gardenias_east',
       number: 4,
       surfacePosition: Object.freeze({ x: 21.5, y: 0.15, z: 28.0 }),
+      shaftClimbPosition: Object.freeze({ x: 21.15, y: -3.2, z: 26.91 }),
+      ladderFaceHeading: Object.freeze({ x: 0, z: -1 }),
       undergroundPosition: Object.freeze({ x: 21.15, y: -3.2, z: 27.02 }),
       label: Object.freeze({
         en: 'Manhole #4 (Calle Gardenias East)',
@@ -194,6 +205,8 @@ export const EL_SENOR_MANHOLES: Readonly<Record<ElSenorEntryManholeId, ElSenorMa
       id: 'azucenas_east',
       number: 5,
       surfacePosition: Object.freeze({ x: 21.5, y: 0.15, z: -32.91 }),
+      shaftClimbPosition: Object.freeze({ x: 21.15, y: -3.2, z: -31.82 }),
+      ladderFaceHeading: Object.freeze({ x: 0, z: 1 }),
       undergroundPosition: Object.freeze({ x: 21.15, y: -3.2, z: -31.93 }),
       label: Object.freeze({
         en: 'Manhole #5 (Calle Azucenas East)',
@@ -536,10 +549,12 @@ const WP_M5_UNDERGROUND = wp(
 
 /**
  * FIRST-NIGHT surface entry: walks strictly on sidewalks — north along the
- * East Sidewalk of Av. Benito Juárez from (8.80, 0.20, -58.50) to SE Gardenias
- * corner (8.80, 0.20, 23.20), east along Calle Gardenias South Sidewalk to
- * (21.50, 0.20, 22.90) (completely clear of Arch4_Diagonal_Closure_Barriers),
- * then steps north straight to Manhole #4 (21.50, 0.05, 28.00). 99.50 m total.
+ * East Sidewalk of Av. Benito Juárez from (9.65, 0.20, -58.50) to SE Gardenias
+ * corner (9.65, 0.20, 23.10) — staying clear of Bollard_EastAzucenas_Corner_1..3
+ * (X = 7.57..8.78), streetlights (X = 7.35), and Carlos (X = 10.50) — east along
+ * Calle Gardenias South Sidewalk to (21.50, 0.20, 22.90) (completely clear of
+ * Arch4_Diagonal_Closure_Barriers), then steps north straight to Manhole #4 rim
+ * (21.50, 0.05, 27.55). 98.10 m total.
  */
 export const EL_SENOR_SURFACE_ENTRY_WAYPOINTS: ReadonlyArray<Waypoint> = Object.freeze([
   wp(
@@ -551,7 +566,7 @@ export const EL_SENOR_SURFACE_ENTRY_WAYPOINTS: ReadonlyArray<Waypoint> = Object.
   ),
   wp(
     'wp_senor_surface_gardenias_corner',
-    Object.freeze({ x: 8.8, y: 0.2, z: 23.2 }),
+    Object.freeze({ x: 9.65, y: 0.2, z: 23.1 }),
     'SE Corner Av. Juárez x Calle Gardenias',
     'Esquina Sureste Av. Juárez x Calle Gardenias',
     ['wp_senor_surface_south', 'wp_senor_surface_gardenias_south_walk']
@@ -575,10 +590,10 @@ export const EL_SENOR_SURFACE_ENTRY_WAYPOINTS: ReadonlyArray<Waypoint> = Object.
 /**
  * Unity-side stall fallback (NOT executed here): if the surface path is
  * blocked, the Unity client detects the stall and respawns El Señor at
- * FALLBACK_SURFACE_SPAWN (8.80, 0.20, 23.20) — SE Gardenias sidewalk corner,
- * clear of the Arch 4 fence — and walks the Gardenias South Sidewalk to manhole #4.
+ * FALLBACK_SURFACE_SPAWN (9.65, 0.20, 23.10) — SE Gardenias sidewalk corner,
+ * clear of the Arch 4 fence and bollards — and walks the Gardenias South Sidewalk to manhole #4.
  */
-export const FALLBACK_SURFACE_SPAWN: Vector3D = Object.freeze({ x: 8.8, y: 0.2, z: 23.2 });
+export const FALLBACK_SURFACE_SPAWN: Vector3D = Object.freeze({ x: 9.65, y: 0.2, z: 23.1 });
 export const FALLBACK_SURFACE_WAYPOINTS: ReadonlyArray<Waypoint> = Object.freeze([
   wp(
     'wp_senor_fallback_spawn',
@@ -802,45 +817,79 @@ function lerpVector3D(from: Vector3D, to: Vector3D, t: number): Vector3D {
 
 /**
  * Choreographed manhole entry/exit trajectory (shared with Unity):
- *  Descend (0..1):
- *   0.00..0.18: stand beside rim while sliding the cast-iron cover open
- *   0.18..0.28: step into open shaft rim (Y = 0.02 → -0.35)
- *   0.28..0.50: climb partway down inside shaft (Y = -0.35 → -1.55)
- *   0.50..0.66: pull the manhole lid shut overhead (Y = -1.55 → -1.70)
- *   0.66..1.00: finish climbing down the underground ladder to walkway (Y = -3.20)
- *  Ascend (0..1): exact mirror reverse.
+ *  Descend (p: 0 → 1):
+ *   0.00..0.16: stand at street rim while sliding the cast-iron cover open
+ *   0.16..0.38: step into open street manhole & climb down until head clears street rim (Y = 0.02 → -1.78)
+ *   0.38..0.48: pull cast-iron cover shut overhead while below street slab
+ *   0.48..0.92: climb rung-by-rung DOWN the real rusted-iron ladder inside the hollow
+ *               circular brick chimney at `shaftClimbPosition` (Y = -0.62 → -3.20),
+ *               facing `ladderFaceHeading`
+ *   0.92..1.00: step off ladder foot onto dry walkway `undergroundPosition`
+ *  Ascend (progress01: 0 → 1): exact mirror reverse (p = 1 - progress01).
  */
-function sampleManholeTransitPosition(
-  surfacePos: Vector3D,
-  undergroundPos: Vector3D,
+function sampleManholeTransit(
+  manhole: ElSenorManhole,
   progress01: number,
   isAscending: boolean
-): Vector3D {
+): {
+  readonly position: Vector3D;
+  readonly forwardHeading: { readonly x: number; readonly z: number };
+} {
   const p = isAscending
     ? Math.max(0, Math.min(1, 1 - progress01))
     : Math.max(0, Math.min(1, progress01));
-  const rimStand: Vector3D = { x: surfacePos.x, y: 0.02, z: surfacePos.z - 0.45 };
-  const shaftEntry: Vector3D = { x: surfacePos.x, y: -0.35, z: surfacePos.z };
-  const shaftMidOpen: Vector3D = { x: surfacePos.x, y: -1.55, z: surfacePos.z };
-  const shaftMidClosed: Vector3D = { x: surfacePos.x, y: -1.7, z: surfacePos.z };
+  const surfacePos = manhole.surfacePosition;
+  const shaftPos = manhole.shaftClimbPosition;
+  const undergroundPos = manhole.undergroundPosition;
 
-  if (p < 0.18) {
-    return Object.freeze({
-      x: Number(rimStand.x.toFixed(4)),
-      y: Number(rimStand.y.toFixed(4)),
-      z: Number(rimStand.z.toFixed(4)),
-    });
+  const rimStand: Vector3D = { x: surfacePos.x, y: 0.02, z: surfacePos.z - 0.45 };
+  const streetOpeningTop: Vector3D = { x: surfacePos.x, y: -0.25, z: surfacePos.z };
+  const streetOpeningBelow: Vector3D = { x: surfacePos.x, y: -1.78, z: surfacePos.z };
+  const chimneyTop: Vector3D = { x: shaftPos.x, y: -0.62, z: shaftPos.z };
+  const ladderFoot: Vector3D = { x: shaftPos.x, y: undergroundPos.y, z: shaftPos.z };
+
+  if (p < 0.16) {
+    return {
+      position: Object.freeze({
+        x: Number(rimStand.x.toFixed(4)),
+        y: Number(rimStand.y.toFixed(4)),
+        z: Number(rimStand.z.toFixed(4)),
+      }),
+      forwardHeading: Object.freeze({ x: 0, z: 1 }),
+    };
   }
-  if (p < 0.28) {
-    return lerpVector3D(rimStand, shaftEntry, (p - 0.18) / 0.1);
+  if (p < 0.22) {
+    return {
+      position: lerpVector3D(rimStand, streetOpeningTop, (p - 0.16) / 0.06),
+      forwardHeading: manhole.ladderFaceHeading,
+    };
   }
-  if (p < 0.5) {
-    return lerpVector3D(shaftEntry, shaftMidOpen, (p - 0.28) / 0.22);
+  if (p < 0.38) {
+    return {
+      position: lerpVector3D(streetOpeningTop, streetOpeningBelow, (p - 0.22) / 0.16),
+      forwardHeading: manhole.ladderFaceHeading,
+    };
   }
-  if (p < 0.66) {
-    return lerpVector3D(shaftMidOpen, shaftMidClosed, (p - 0.5) / 0.16);
+  if (p < 0.48) {
+    return {
+      position: Object.freeze({
+        x: Number(streetOpeningBelow.x.toFixed(4)),
+        y: Number(streetOpeningBelow.y.toFixed(4)),
+        z: Number(streetOpeningBelow.z.toFixed(4)),
+      }),
+      forwardHeading: manhole.ladderFaceHeading,
+    };
   }
-  return lerpVector3D(shaftMidClosed, undergroundPos, (p - 0.66) / 0.34);
+  if (p < 0.92) {
+    return {
+      position: lerpVector3D(chimneyTop, ladderFoot, (p - 0.48) / 0.44),
+      forwardHeading: manhole.ladderFaceHeading,
+    };
+  }
+  return {
+    position: lerpVector3D(ladderFoot, undergroundPos, (p - 0.92) / 0.08),
+    forwardHeading: manhole.ladderFaceHeading,
+  };
 }
 
 const SURFACE_ENTRY_POLYLINE = buildPolylineLegs(EL_SENOR_SURFACE_ENTRY_WAYPOINTS);
@@ -1069,13 +1118,9 @@ export function evaluateElSenorWorldState(
     progression = Number(
       Math.max(0, Math.min(1, (elapsedSec - tSurfaceEnd) / EL_SENOR_MANHOLE_DESCEND_SECONDS)).toFixed(4)
     );
-    position = sampleManholeTransitPosition(
-      manhole.surfacePosition,
-      manhole.undergroundPosition,
-      progression,
-      false
-    );
-    forwardHeading = Object.freeze({ x: 0, z: 1 });
+    const transit = sampleManholeTransit(manhole, progression, false);
+    position = transit.position;
+    forwardHeading = transit.forwardHeading;
     currentSpeedMps = 0;
     currentWaypointId = `wp_senor_${entryManholeId}_underground`;
     destinationWaypointId = null;
@@ -1225,13 +1270,9 @@ export function evaluateElSenorWorldState(
     progression = Number(
       Math.max(0, Math.min(1, (elapsedSec - tReturnEnd) / EL_SENOR_MANHOLE_ASCEND_SECONDS)).toFixed(4)
     );
-    position = sampleManholeTransitPosition(
-      manhole.surfacePosition,
-      manhole.undergroundPosition,
-      progression,
-      true
-    );
-    forwardHeading = Object.freeze({ x: 0, z: -1 });
+    const transit = sampleManholeTransit(manhole, progression, true);
+    position = transit.position;
+    forwardHeading = transit.forwardHeading;
     currentSpeedMps = 0;
     currentWaypointId = `wp_senor_${entryManholeId}_underground`;
     destinationWaypointId = null;

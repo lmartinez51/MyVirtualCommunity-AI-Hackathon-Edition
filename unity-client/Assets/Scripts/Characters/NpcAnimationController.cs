@@ -202,6 +202,11 @@ namespace MyVirtualCommunity.Client.World
         private const float SilentBeggingMaxRangeMeters = 4.75f;
         private const float MaxAmbientGlancePitchUpDegrees = 22f;
 
+        // Procedural manhole ladder-climbing presentation state (El Señor de Los Suelos)
+        private bool _isLadderClimbing = false;
+        private float _ladderClimbPhase = 0f;
+        private bool _ladderClimbAscending = true;
+
         // Cached player head/camera reference for proximity gaze
         private Transform _playerLookTarget;
         private float _nextTargetLookupTime = -10f;
@@ -267,6 +272,19 @@ namespace MyVirtualCommunity.Client.World
                 _hasAmbientGlanceTarget = false;
                 _ambientGlanceWorldPos = Vector3.zero;
             }
+        }
+
+        /// <summary>
+        /// Drives a procedural hand-over-hand, foot-over-foot ladder-climbing posture
+        /// while the character is inside a manhole shaft. Pass <paramref name="phase"/>
+        /// proportional to vertical rung height so each arm reach and knee lift tracks
+        /// the physical rungs monotonically.
+        /// </summary>
+        public void SetLadderClimbing(bool active, float phase, bool isAscending)
+        {
+            _isLadderClimbing = active;
+            _ladderClimbPhase = phase;
+            _ladderClimbAscending = isAscending;
         }
 
         private void Awake()
@@ -716,7 +734,11 @@ namespace MyVirtualCommunity.Client.World
 
             if (_hasArticulatedRig)
             {
-                if (animationRole == NpcAnimationRole.CrutchSavant)
+                if (_isLadderClimbing)
+                {
+                    ApplyLadderClimbPresentation(dt);
+                }
+                else if (animationRole == NpcAnimationRole.CrutchSavant)
                 {
                     ApplyCrutchSavantPresentation(dt);
                 }
@@ -1795,6 +1817,140 @@ namespace MyVirtualCommunity.Client.World
                     bobbleheadCharacter.HeadHinge.localRotation,
                     _initHeadHingeRot * Quaternion.Euler(finalHeadPitch, finalHeadYaw, targetHeadBaseEuler.z),
                     idleReturnDamping);
+            }
+        }
+
+        /// <summary>
+        /// Procedural ladder-climbing presentation: opposite arm &amp; leg cycles
+        /// reaching forward/upward onto the wall-bolted iron rungs with bent elbows,
+        /// lifting knees, subtle hip weight shift, and head angled along the climb direction.
+        /// </summary>
+        private void ApplyLadderClimbPresentation(float dt)
+        {
+            if (bobbleheadCharacter == null) return;
+
+            float s = Mathf.Sin(_ladderClimbPhase);
+            float c = Mathf.Cos(_ladderClimbPhase);
+            float limbDamping = Mathf.Clamp01(dt * 14f);
+
+            // Alternating upward arm reach toward rungs (negative X = forward/up)
+            float leftArmPitch = -112f - s * 28f;
+            float rightArmPitch = -112f + s * 28f;
+            float leftForearmPitch = -56f + s * 14f;
+            float rightForearmPitch = -56f - s * 14f;
+
+            // Opposite leg lifts onto rung as matching arm pulls down (cross-crawl gait)
+            float leftHipLift = Mathf.Max(0f, s);
+            float rightHipLift = Mathf.Max(0f, -s);
+            float leftLegPitch = -10f - leftHipLift * 44f;
+            float rightLegPitch = -10f - rightHipLift * 44f;
+            float leftKneeBend = 18f + leftHipLift * 46f;
+            float rightKneeBend = 18f + rightHipLift * 46f;
+
+            // Subtle torso lean into ladder + alternating shoulder sway
+            Vector3 pelvisOffset = new Vector3(s * 0.014f, Mathf.Abs(c) * 0.012f, 0f);
+            Vector3 pelvisEuler = new Vector3(4f, -s * 5.0f, s * 2.5f);
+            Vector3 torsoEuler = new Vector3(7f, s * 6.0f, -s * 2.5f);
+            Vector3 headEuler = new Vector3(_ladderClimbAscending ? -16f : 14f, -s * 3.0f, 0f);
+
+            if (bobbleheadCharacter.VisualRoot != null && bobbleheadCharacter.VisualRoot != transform)
+            {
+                bobbleheadCharacter.VisualRoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.VisualRoot.localRotation,
+                    _initVisualRootRot,
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.Pelvis != null)
+            {
+                bobbleheadCharacter.Pelvis.localPosition = Vector3.Lerp(
+                    bobbleheadCharacter.Pelvis.localPosition,
+                    _initPelvisPos + pelvisOffset,
+                    limbDamping);
+                bobbleheadCharacter.Pelvis.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.Pelvis.localRotation,
+                    _initPelvisRot * Quaternion.Euler(pelvisEuler),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.Torso != null)
+            {
+                bobbleheadCharacter.Torso.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.Torso.localRotation,
+                    _initTorsoRot * Quaternion.Euler(torsoEuler),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.LeftArmRoot != null)
+            {
+                bobbleheadCharacter.LeftArmRoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.LeftArmRoot.localRotation,
+                    _initLeftArmRot * Quaternion.Euler(leftArmPitch, 8f, -6f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.RightArmRoot != null)
+            {
+                bobbleheadCharacter.RightArmRoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.RightArmRoot.localRotation,
+                    _initRightArmRot * Quaternion.Euler(rightArmPitch, -8f, 6f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.LeftForearm != null)
+            {
+                bobbleheadCharacter.LeftForearm.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.LeftForearm.localRotation,
+                    _initLeftForearmRot * Quaternion.Euler(leftForearmPitch, 0f, 0f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.RightForearm != null)
+            {
+                bobbleheadCharacter.RightForearm.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.RightForearm.localRotation,
+                    _initRightForearmRot * Quaternion.Euler(rightForearmPitch, 0f, 0f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.LeftLegRoot != null)
+            {
+                bobbleheadCharacter.LeftLegRoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.LeftLegRoot.localRotation,
+                    _initLeftLegRot * Quaternion.Euler(leftLegPitch, 0f, -2f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.RightLegRoot != null)
+            {
+                bobbleheadCharacter.RightLegRoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.RightLegRoot.localRotation,
+                    _initRightLegRot * Quaternion.Euler(rightLegPitch, 0f, 2f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.LeftLowerLeg != null)
+            {
+                bobbleheadCharacter.LeftLowerLeg.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.LeftLowerLeg.localRotation,
+                    _initLeftKneeRot * Quaternion.Euler(leftKneeBend, 0f, 0f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.RightLowerLeg != null)
+            {
+                bobbleheadCharacter.RightLowerLeg.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.RightLowerLeg.localRotation,
+                    _initRightKneeRot * Quaternion.Euler(rightKneeBend, 0f, 0f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.HeadHinge != null)
+            {
+                bobbleheadCharacter.HeadHinge.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.HeadHinge.localRotation,
+                    _initHeadHingeRot * Quaternion.Euler(headEuler),
+                    limbDamping);
             }
         }
 

@@ -194,11 +194,12 @@ namespace MyVirtualCommunity.Client.World
         public const int ArrivalSecond = 0;
 
         // First-night surface walk: strictly on sidewalks — Av. Juárez East Sidewalk
-        // (X = 8.80) north to SE Gardenias corner (8.80, 0.20, 23.20), east along
-        // Calle Gardenias South Sidewalk to (21.50, 0.20, 22.90) (strictly clear of
-        // Arch4_Diagonal_Closure_Barriers), then north straight to Manhole #4 south rim.
-        public static readonly Vector3 FirstNightSurfaceEntry = new Vector3(8.80f, 0.20f, -58.50f);
-        public static readonly Vector3 FirstNightSurfaceTurn = new Vector3(8.80f, 0.20f, 23.20f);
+        // (X = 9.65, strictly clear of Bollard_EastAzucenas_Corner_1..3 at X = 7.57..8.78,
+        // streetlights at X = 7.35, and Carlos at X = 10.50) north to SE Gardenias corner
+        // (9.65, 0.20, 23.10), east along Calle Gardenias South Sidewalk to (21.50, 0.20, 22.90)
+        // (clear of Arch4_Diagonal_Closure_Barriers), then north to Manhole #4 south rim.
+        public static readonly Vector3 FirstNightSurfaceEntry = new Vector3(9.65f, 0.20f, -58.50f);
+        public static readonly Vector3 FirstNightSurfaceTurn = new Vector3(9.65f, 0.20f, 23.10f);
         public static readonly Vector3 FirstNightGardeniasWalk = new Vector3(21.50f, 0.20f, 22.90f);
         public static readonly Vector3 FirstNightManholeRim = new Vector3(21.50f, 0.05f, 27.55f);
         public static readonly Vector3[] FirstNightSurfaceRoute = new[]
@@ -250,6 +251,23 @@ namespace MyVirtualCommunity.Client.World
             new Vector3(-60.40f, -3.20f, 29.15f),
             new Vector3(21.15f, -3.20f, 27.02f),
             new Vector3(21.15f, -3.20f, -31.93f)
+        };
+        // Exact climber XZ inside each hollow circular brick chimney (radius 0.44 m)
+        // directly in front of the wall-bolted rusted-iron ladder rungs (UndergroundSewerBuilder.cs).
+        public static readonly Vector3[] EntryManholeShaftClimbPositions = new[]
+        {
+            new Vector3(-60.75f, -3.20f, -34.06f),
+            new Vector3(-60.75f, -3.20f, 29.15f),
+            new Vector3(21.15f, -3.20f, 26.91f),
+            new Vector3(21.15f, -3.20f, -31.82f)
+        };
+        // Direction the climber faces to grip the rusted-iron ladder rungs inside each chimney.
+        public static readonly Vector3[] EntryManholeLadderFaceHeadings = new[]
+        {
+            Vector3.left,    // Manhole #2: ladder on West wall (-X)
+            Vector3.left,    // Manhole #3: ladder on West wall (-X)
+            Vector3.back,    // Manhole #4: ladder on South wall (-Z)
+            Vector3.forward  // Manhole #5: ladder on North wall (+Z)
         };
 
         // Underground dry-walkway routes from each entry manhole around the La Cisterna
@@ -413,6 +431,7 @@ namespace MyVirtualCommunity.Client.World
         private string _entryManholeId = FirstNightManholeId;
         private bool _isFirstNight = true;
         private bool _hasPaidSenor = false;
+        private bool _paidInCurrentCycle = false;
         private bool _canPay = false;
         private float _waitElapsedSeconds = 0f;
         private float _waitRemainingSeconds = 0f;
@@ -436,6 +455,9 @@ namespace MyVirtualCommunity.Client.World
         private SewerManholeInteractable _activeManholeInteractable;
         private string _activeManholeCacheId = "";
         private float _lastAppliedLidOpen01 = 0f;
+        private bool _lastTransitWasUndergroundStage = false;
+        private bool _hasLastTransitStage = false;
+        private bool _occludedAcrossVault = false;
 
         private static readonly RaycastHit[] GroundHitBuffer = new RaycastHit[16];
 
@@ -501,6 +523,16 @@ namespace MyVirtualCommunity.Client.World
             {
                 apiClient = FindAnyObjectByType<ApiClient>();
             }
+            if (Application.isPlaying)
+            {
+                // One payment = one crossing; never inherit a prior session's payment flag on launch.
+                _paidInCurrentCycle = false;
+                _hasPaidSenor = false;
+                if (PlayerProgressionService.HasSharedInstance && PlayerProgressionService.Shared.HasPaidSenor)
+                {
+                    PlayerProgressionService.Shared.ClearSenorPayment(autoSave: false);
+                }
+            }
             if (Application.isPlaying && _pollCoroutine == null)
             {
                 _pollCoroutine = StartCoroutine(PollStateRoutine());
@@ -538,6 +570,7 @@ namespace MyVirtualCommunity.Client.World
         /// </summary>
         public void NotifyLocalPaymentRecorded()
         {
+            _paidInCurrentCycle = true;
             _hasPaidSenor = true;
             _canPay = false;
         }
@@ -616,15 +649,9 @@ namespace MyVirtualCommunity.Client.World
             _isFirstNight = dto.isFirstNight;
             _testMode = dto.testMode || EL_SENOR_TEST_MODE;
 
-            // Payment: never let a stale/false DTO wipe a payment recorded
-            // locally (JsonUtility cannot tell "false" from "field absent").
-            // The local service is the fallback source of truth.
-            bool servicePaid = false;
-            if (PlayerProgressionService.HasSharedInstance)
-            {
-                servicePaid = PlayerProgressionService.Shared.HasPaidSenor;
-            }
-            _hasPaidSenor = dto.hasPaidSenor || servicePaid || _hasPaidSenor;
+            // Payment is strictly per-crossing for the active cycle — never carried
+            // over from stale saved progression or a previous night/session.
+            _hasPaidSenor = dto.hasPaidSenor || _paidInCurrentCycle;
 
             // Synchronize continuous phase progression without backward snaps on HTTP latency.
             bool phaseChanged = !string.Equals(_presencePhase, previousPhase, StringComparison.Ordinal);
@@ -739,9 +766,9 @@ namespace MyVirtualCommunity.Client.World
                 _doorOpenedByKeyholder = false;
             }
 
-            // Payment reset on despawn: he carried the night's payment state
-            // with him; a new night starts unpaid. HasSharedInstance guard so
-            // EditMode tests never create the singleton by accident.
+            // Payment reset on despawn: one payment buys ONE crossing only. Once
+            // he departs, clear local progression AND server crossing state so the
+            // player must pay again on the next visit.
             if (wasPresent && !_isCurrentlyPresent)
             {
                 // Safety: never leave his door open behind a despawn, even if
@@ -758,8 +785,16 @@ namespace MyVirtualCommunity.Client.World
                 }
                 if (PlayerProgressionService.HasSharedInstance && PlayerProgressionService.Shared.HasPaidSenor)
                 {
-                    PlayerProgressionService.Shared.ClearSenorPayment();
+                    PlayerProgressionService.Shared.ClearSenorPayment(autoSave: false);
                 }
+                if ((_paidInCurrentCycle || _hasPaidSenor) && apiClient != null && Application.isPlaying)
+                {
+                    apiClient.SetElSenorMoney(
+                        new ElSenorPayRequestDto { playerId = "player-1", granted = false },
+                        null,
+                        null);
+                }
+                _paidInCurrentCycle = false;
                 _hasPaidSenor = false;
                 _canPay = false;
                 _doorOpenedByKeyholder = false;
@@ -770,6 +805,11 @@ namespace MyVirtualCommunity.Client.World
                 new Vector2(transform.position.x, transform.position.z),
                 new Vector2(_targetPosition.x, _targetPosition.z));
             bool inManholeTransit = IsManholeTransitPhase(_presencePhase);
+            if (!inManholeTransit)
+            {
+                _occludedAcrossVault = false;
+                _hasLastTransitStage = false;
+            }
             if (_isCurrentlyPresent && (!wasPresent || !_hasSnappedInitialPosition || (!inManholeTransit && jumpDistXZ > 10.0f)))
             {
                 Vector3 grounded = _targetPosition;
@@ -789,7 +829,13 @@ namespace MyVirtualCommunity.Client.World
             {
                 _hasSnappedInitialPosition = false;
                 _hasContinuousProgression = false;
+                _occludedAcrossVault = false;
+                _hasLastTransitStage = false;
                 EnsureManholeLidClosed();
+                if (animationController != null)
+                {
+                    animationController.SetLadderClimbing(false, 0f, false);
+                }
             }
 
             SetPresenceVisible(_isCurrentlyPresent);
@@ -856,6 +902,8 @@ namespace MyVirtualCommunity.Client.World
             int entryIndex = Array.IndexOf(EntryManholeIdsInHashOrder, NormalizeManholeId(entryManholeId));
             if (entryIndex < 0) entryIndex = 2; // gardenias_east default, never crash on a bad id
             Vector3 entrySurface = EntryManholeSurfacePositions[entryIndex];
+            Vector3 entryShaftClimb = EntryManholeShaftClimbPositions[entryIndex];
+            Vector3 entryLadderHeading = EntryManholeLadderFaceHeadings[entryIndex];
             Vector3 entryUnderground = EntryManholeUndergroundPositions[entryIndex];
             Vector3[] undergroundRoute = UndergroundRoutesToNudo[entryIndex];
             float undergroundRouteLength = PolylineLength(undergroundRoute);
@@ -928,8 +976,8 @@ namespace MyVirtualCommunity.Client.World
             {
                 double inPhase = elapsed - t;
                 float p = Mathf.Clamp01((float)(inPhase / DescendAscendSeconds));
-                EvaluateManholeTransit(entrySurface, entryUnderground, p, false,
-                    out Vector3 pos, out Vector3 heading, out float _, out bool _);
+                EvaluateManholeTransit(entrySurface, entryShaftClimb, entryLadderHeading, entryUnderground, p, false,
+                    out Vector3 pos, out Vector3 heading, out float _, out bool _, out bool _);
                 FillMovingDto(dto, "descend_manhole", pos, heading, entryUnderground,
                     p, "wp_senor_descend_manhole", "route_senor_descend",
                     "Abriendo y bajando a la alcantarilla", "Opening and descending the manhole");
@@ -1023,8 +1071,8 @@ namespace MyVirtualCommunity.Client.World
             {
                 double inPhase = elapsed - t;
                 float p = Mathf.Clamp01((float)(inPhase / DescendAscendSeconds));
-                EvaluateManholeTransit(entrySurface, entryUnderground, p, true,
-                    out Vector3 pos, out Vector3 heading, out float _, out bool _);
+                EvaluateManholeTransit(entrySurface, entryShaftClimb, entryLadderHeading, entryUnderground, p, true,
+                    out Vector3 pos, out Vector3 heading, out float _, out bool _, out bool _);
                 FillMovingDto(dto, "ascend_manhole", pos, heading, entrySurface,
                     p, "wp_senor_ascend_manhole", "route_senor_ascend",
                     "Abriendo y saliendo de la alcantarilla", "Opening and climbing out of the manhole");
@@ -1137,64 +1185,89 @@ namespace MyVirtualCommunity.Client.World
 
         /// <summary>
         /// Choreographed manhole entry/exit trajectory (matches TS domain 1:1):
-        ///   Descend (progress01 0 → 1):
-        ///     0.00..0.18: stand at rim edge while sliding cast-iron cover open
-        ///     0.18..0.28: step smoothly into the open shaft rim (Y = 0.02 → -0.35)
-        ///     0.28..0.50: climb partway down inside the brick shaft (Y = -0.35 → -1.55)
-        ///     0.50..0.66: pull the cast-iron cover shut overhead (Y = -1.55 → -1.70)
-        ///     0.66..1.00: finish climbing down the underground ladder onto walkway (Y = -3.20)
-        ///   Ascend (progress01 0 → 1): exact mirror reverse.
+        ///   Descend (p: 0 → 1):
+        ///     0.00..0.16: stand at street rim while sliding cast-iron cover open
+        ///     0.16..0.38: step into open street manhole and climb down until head clears street rim (Y = 0.02 → -1.78)
+        ///     0.38..0.48: pull cast-iron cover shut overhead while below street slab
+        ///     0.48..0.92: climb rung-by-rung DOWN the real rusted-iron ladder inside the hollow
+        ///                 circular brick chimney at <paramref name="entryShaftClimb"/> (Y = -0.62 → -3.20),
+        ///                 facing <paramref name="ladderFaceHeading"/>
+        ///     0.92..1.00: step off the ladder foot onto <paramref name="entryUnderground"/>
+        ///   Ascend (progress01: 0 → 1): exact mirror reverse (p = 1 - progress01).
         /// </summary>
         public static void EvaluateManholeTransit(
             Vector3 entrySurface,
+            Vector3 entryShaftClimb,
+            Vector3 ladderFaceHeading,
             Vector3 entryUnderground,
             float progress01,
             bool isAscending,
             out Vector3 position,
             out Vector3 heading,
             out float lidOpen01,
-            out bool isMovingVertically)
+            out bool isLadderClimbing,
+            out bool isUndergroundShaftStage)
         {
             float p = isAscending
                 ? 1f - Mathf.Clamp01(progress01)
                 : Mathf.Clamp01(progress01);
 
             Vector3 rimStand = new Vector3(entrySurface.x, 0.02f, entrySurface.z - 0.45f);
-            Vector3 shaftEntry = new Vector3(entrySurface.x, -0.35f, entrySurface.z);
-            Vector3 shaftMidOpen = new Vector3(entrySurface.x, -1.55f, entrySurface.z);
-            Vector3 shaftMidClosed = new Vector3(entrySurface.x, -1.70f, entrySurface.z);
+            Vector3 streetOpeningTop = new Vector3(entrySurface.x, -0.25f, entrySurface.z);
+            Vector3 streetOpeningBelow = new Vector3(entrySurface.x, -1.78f, entrySurface.z);
+            Vector3 chimneyTop = new Vector3(entryShaftClimb.x, -0.62f, entryShaftClimb.z);
+            Vector3 ladderFoot = new Vector3(entryShaftClimb.x, entryUnderground.y, entryShaftClimb.z);
+            Vector3 climbHeading = ladderFaceHeading.sqrMagnitude > 0.001f
+                ? ladderFaceHeading.normalized
+                : Vector3.back;
 
-            heading = isAscending ? Vector3.back : Vector3.forward;
-
-            if (p < 0.18f)
+            if (p < 0.16f)
             {
                 position = rimStand;
-                lidOpen01 = Mathf.Clamp01(p / 0.18f);
-                isMovingVertically = false;
+                heading = Vector3.forward;
+                lidOpen01 = Mathf.Clamp01(p / 0.16f);
+                isLadderClimbing = false;
+                isUndergroundShaftStage = false;
             }
-            else if (p < 0.28f)
+            else if (p < 0.22f)
             {
-                position = Vector3.Lerp(rimStand, shaftEntry, (p - 0.18f) / 0.10f);
+                position = Vector3.Lerp(rimStand, streetOpeningTop, (p - 0.16f) / 0.06f);
+                heading = climbHeading;
                 lidOpen01 = 1f;
-                isMovingVertically = true;
+                isLadderClimbing = true;
+                isUndergroundShaftStage = false;
             }
-            else if (p < 0.50f)
+            else if (p < 0.38f)
             {
-                position = Vector3.Lerp(shaftEntry, shaftMidOpen, (p - 0.28f) / 0.22f);
+                position = Vector3.Lerp(streetOpeningTop, streetOpeningBelow, (p - 0.22f) / 0.16f);
+                heading = climbHeading;
                 lidOpen01 = 1f;
-                isMovingVertically = true;
+                isLadderClimbing = true;
+                isUndergroundShaftStage = false;
             }
-            else if (p < 0.66f)
+            else if (p < 0.48f)
             {
-                position = Vector3.Lerp(shaftMidOpen, shaftMidClosed, (p - 0.50f) / 0.16f);
-                lidOpen01 = 1f - Mathf.Clamp01((p - 0.50f) / 0.16f);
-                isMovingVertically = false;
+                position = streetOpeningBelow;
+                heading = climbHeading;
+                lidOpen01 = 1f - Mathf.Clamp01((p - 0.38f) / 0.10f);
+                isLadderClimbing = false;
+                isUndergroundShaftStage = false;
+            }
+            else if (p < 0.92f)
+            {
+                position = Vector3.Lerp(chimneyTop, ladderFoot, (p - 0.48f) / 0.44f);
+                heading = climbHeading;
+                lidOpen01 = 0f;
+                isLadderClimbing = true;
+                isUndergroundShaftStage = true;
             }
             else
             {
-                position = Vector3.Lerp(shaftMidClosed, entryUnderground, (p - 0.66f) / 0.34f);
+                position = Vector3.Lerp(ladderFoot, entryUnderground, (p - 0.92f) / 0.08f);
+                heading = climbHeading;
                 lidOpen01 = 0f;
-                isMovingVertically = true;
+                isLadderClimbing = false;
+                isUndergroundShaftStage = true;
             }
         }
 
@@ -1323,11 +1396,7 @@ namespace MyVirtualCommunity.Client.World
             bool isFirstNight = EL_SENOR_TEST_MODE
                 ? true
                 : ResolveIsFirstNight(DeriveNightKey(local), false);
-            bool hasPaid = _hasPaidSenor;
-            if (PlayerProgressionService.HasSharedInstance)
-            {
-                hasPaid = PlayerProgressionService.Shared.HasPaidSenor;
-            }
+            bool hasPaid = _paidInCurrentCycle || _hasPaidSenor;
 
             DateTime? anchor = EL_SENOR_TEST_MODE ? _testAnchorLocal : null;
             ElSenorWorldStateDto dto = EvaluateLocalFallback(local, isFirstNight, hasPaid, anchor);
@@ -1493,34 +1562,69 @@ namespace MyVirtualCommunity.Client.World
             Vector3 desiredHeading = _targetHeading;
             string effectiveMovementState = _movementState;
             float targetVisualSpeed = 0f;
+            bool isLadderClimbingNow = false;
+            bool isAscendingNow = false;
 
             if (inManholeTransit)
             {
                 int idx = ResolveManholeIndex(_entryManholeId);
-                bool isAscending = string.Equals(_presencePhase, "ascend_manhole", StringComparison.Ordinal);
+                isAscendingNow = string.Equals(_presencePhase, "ascend_manhole", StringComparison.Ordinal);
                 EvaluateManholeTransit(
                     EntryManholeSurfacePositions[idx],
+                    EntryManholeShaftClimbPositions[idx],
+                    EntryManholeLadderFaceHeadings[idx],
                     EntryManholeUndergroundPositions[idx],
                     _continuousPhaseProgression,
-                    isAscending,
+                    isAscendingNow,
                     out goal,
                     out desiredHeading,
                     out float lidOpen01,
-                    out bool isClimbingVertically);
+                    out isLadderClimbingNow,
+                    out bool isUndergroundStage);
 
                 ApplyManholeLidOpenAmount(lidOpen01);
 
-                // Follow the exact vertical shaft trajectory without street-asphalt raycast snapping!
-                transform.position = Vector3.Lerp(transform.position, goal, Mathf.Clamp01(dt * 12f));
-                if (Vector3.Distance(transform.position, goal) < 0.002f)
+                // Occlude across the solid brick vault/asphalt slab so an underground viewer
+                // only sees the real ladder climb inside the hollow brick chimney (never
+                // ghosting through the vault ceiling), while a street viewer only sees the
+                // street manhole cover opening/closing (never a head poking through asphalt).
+                bool viewerIsUnderground = Camera.main != null && Camera.main.transform.position.y < -0.5f;
+                bool shouldOcclude = viewerIsUnderground != isUndergroundStage;
+                if (shouldOcclude != _occludedAcrossVault)
+                {
+                    _occludedAcrossVault = shouldOcclude;
+                    SetPresenceVisible(_isCurrentlyPresent);
+                }
+
+                // Snap cleanly across the hidden corbeled shaft handoff (street <-> brick chimney)
+                // instead of diagonally lerping through solid masonry.
+                bool crossedShaftHandoff = _hasLastTransitStage && (_lastTransitWasUndergroundStage != isUndergroundStage);
+                _lastTransitWasUndergroundStage = isUndergroundStage;
+                _hasLastTransitStage = true;
+
+                if (crossedShaftHandoff || Vector3.Distance(transform.position, goal) > 1.0f)
                 {
                     transform.position = goal;
                 }
-                effectiveMovementState = isClimbingVertically ? "moving" : "stationary";
-                targetVisualSpeed = isClimbingVertically ? 0.65f : 0f;
+                else
+                {
+                    transform.position = Vector3.Lerp(transform.position, goal, Mathf.Clamp01(dt * 16f));
+                    if (Vector3.Distance(transform.position, goal) < 0.002f)
+                    {
+                        transform.position = goal;
+                    }
+                }
+                effectiveMovementState = isLadderClimbingNow ? "moving" : "stationary";
+                targetVisualSpeed = isLadderClimbingNow ? 0.65f : 0f;
             }
             else
             {
+                if (_occludedAcrossVault)
+                {
+                    _occludedAcrossVault = false;
+                    SetPresenceVisible(_isCurrentlyPresent);
+                }
+                _hasLastTransitStage = false;
                 EnsureManholeLidClosed();
 
                 bool sampledContinuousWalk = false;
@@ -1581,7 +1685,8 @@ namespace MyVirtualCommunity.Client.World
             if (desiredHeading.sqrMagnitude > 0.001f)
             {
                 Quaternion desiredRot = Quaternion.LookRotation(desiredHeading, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, desiredRot, Mathf.Clamp01(dt * 6.0f));
+                float turnRate = inManholeTransit ? 14.0f : 6.0f;
+                transform.rotation = Quaternion.Slerp(transform.rotation, desiredRot, Mathf.Clamp01(dt * turnRate));
             }
 
             _visualSpeedMps = Mathf.Lerp(_visualSpeedMps, targetVisualSpeed, Mathf.Clamp01(dt * 10f));
@@ -1591,6 +1696,9 @@ namespace MyVirtualCommunity.Client.World
 
             if (animationController != null)
             {
+                // One full arm/leg ladder cycle per ~0.58 m (~2 iron rungs, spacing 0.29 m).
+                float ladderPhase = transform.position.y * 10.8f;
+                animationController.SetLadderClimbing(isLadderClimbingNow, ladderPhase, isAscendingNow);
                 animationController.SetPlayerDialogueActive(_isDialogueOpen || _isSuspendedByDialogue);
                 animationController.SyncPresentationInputs(
                     effectiveMovementState,
@@ -1652,14 +1760,15 @@ namespace MyVirtualCommunity.Client.World
 
         private void SetPresenceVisible(bool visible)
         {
+            bool showVisuals = visible && !_occludedAcrossVault;
             Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < renderers.Length; i++)
             {
-                if (renderers[i] != null) renderers[i].enabled = visible;
+                if (renderers[i] != null) renderers[i].enabled = showVisuals;
             }
             if (bodyCollider != null)
             {
-                bodyCollider.enabled = visible;
+                bodyCollider.enabled = showVisuals;
             }
             if (interactionPoint != null)
             {
