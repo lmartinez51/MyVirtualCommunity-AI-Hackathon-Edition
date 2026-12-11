@@ -262,9 +262,32 @@ namespace MyVirtualCommunity.Client.World
                 {
                     while (!load.isDone) yield return null;
                 }
+                tunnelScene = SceneManager.GetSceneByName(SewerTunnelSceneName);
             }
 
-            TeleportPlayer(player, TunnelEntryPosition, TunnelEntryYaw);
+            if (!tunnelScene.isLoaded)
+            {
+                Debug.LogError($"[SewerTunnelDoorController] Failed to load additive scene '{SewerTunnelSceneName}'. Aborting tunnel entry to prevent falling into void.");
+                if (atmos != null)
+                {
+                    yield return atmos.FadeScreen(1f, 0f, 0.28f);
+                }
+                isTransitioning = false;
+                yield break;
+            }
+
+            Physics.SyncTransforms();
+            Vector3 safeEntryPos = TunnelEntryPosition;
+            if (Physics.Raycast(TunnelEntryPosition + Vector3.up * 0.8f, Vector3.down, out RaycastHit floorHit, 2.0f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                safeEntryPos.y = Mathf.Max(TunnelEntryPosition.y, floorHit.point.y + 0.05f);
+            }
+            else
+            {
+                safeEntryPos.y = TunnelEntryPosition.y + 0.05f;
+            }
+
+            TeleportPlayer(player, safeEntryPos, TunnelEntryYaw);
             IsPlayerInTunnel = true;
             if (Application.isPlaying)
             {
@@ -273,7 +296,7 @@ namespace MyVirtualCommunity.Client.World
 
             if (atmos != null)
             {
-                atmos.SnapAtmosphereForCurrentPosition(TunnelEntryPosition);
+                atmos.SnapAtmosphereForCurrentPosition(safeEntryPos);
                 yield return atmos.FadeScreen(1f, 0f, 0.28f);
             }
 

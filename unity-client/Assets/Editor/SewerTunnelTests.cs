@@ -67,6 +67,17 @@ namespace MyVirtualCommunity.Editor.Tests
                 }
             }
             Assert.IsTrue(found, "SewerTunnelScene must be listed in Build Settings.");
+
+            bool inWindowsBuilder = false;
+            foreach (string s in WindowsStandaloneBuilder.BuildScenes)
+            {
+                if (string.Equals(s, ScenePath, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    inWindowsBuilder = true;
+                    break;
+                }
+            }
+            Assert.IsTrue(inWindowsBuilder, "SewerTunnelScene must be included in WindowsStandaloneBuilder.BuildScenes.");
         }
 
         [Test]

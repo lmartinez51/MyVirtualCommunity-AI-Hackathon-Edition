@@ -16,19 +16,20 @@ namespace MyVirtualCommunity.Editor
         private const string BuildOutputFolder = "Builds/Windows";
         private const string ExecutableName = "MyVirtualCommunity.exe";
 
+        public static readonly string[] BuildScenes = new string[]
+        {
+            "Assets/Scenes/BorderCorridorScene.unity",
+            "Assets/Scenes/HandshakeScene.unity",
+            "Assets/Scenes/BackroomsLevel1Scene.unity",
+            "Assets/Scenes/SewerTunnelScene.unity"
+        };
+
         [MenuItem("MyVirtualCommunity/Build Windows Standalone")]
         public static void BuildWindowsExecutable()
         {
             Debug.Log("================================================================================");
             Debug.Log("[WindowsStandaloneBuilder] STARTING WINDOWS STANDALONE 64-BIT BUILD");
             Debug.Log("================================================================================");
-
-            string[] scenes = new string[]
-            {
-                "Assets/Scenes/BorderCorridorScene.unity",
-                "Assets/Scenes/HandshakeScene.unity",
-                "Assets/Scenes/BackroomsLevel1Scene.unity"
-            };
 
             string destinationDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", BuildOutputFolder));
             if (!Directory.Exists(destinationDir))
@@ -41,7 +42,7 @@ namespace MyVirtualCommunity.Editor
 
             BuildPlayerOptions buildPlayerOptions = new BuildPlayerOptions
             {
-                scenes = scenes,
+                scenes = BuildScenes,
                 locationPathName = destinationPath,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None

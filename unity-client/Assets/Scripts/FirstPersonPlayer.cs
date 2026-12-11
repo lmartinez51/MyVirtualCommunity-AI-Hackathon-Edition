@@ -1955,7 +1955,7 @@ namespace MyVirtualCommunity.Client.World
 
         private void ApplyAuthoritativeMovementResponse(PlayerMovementIntentResponseDto res)
         {
-            if (IsInBackroomsOrTransitioning())
+            if (IsInBackroomsOrTransitioning() || SewerTunnelDoorController.IsPlayerInTunnel)
             {
                 return;
             }
