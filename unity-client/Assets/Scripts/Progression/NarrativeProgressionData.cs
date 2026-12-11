@@ -156,6 +156,7 @@ namespace MyVirtualCommunity.Client.Progression
         public const string MilestoneUndergroundNetworkEntered = "milestone:underground-network-entered";
         public const string MilestoneRioBravoOutflowOpened = "milestone:rio-bravo-outflow-opened";
         public const string MilestoneSewerTunnelEntered = "milestone:sewer-tunnel-entered";
+        public const string MilestoneElPasoE6thAveReached = "milestone:el-paso-e6th-ave-reached";
         public const string MilestoneElSenorPaid = "milestone:el-senor-paid";
         public const string MilestoneSecretRoomKeypadUnlocked = "milestone:secret-room-keypad-unlocked";
         public const string MilestoneBackroomsEntered = "milestone:backrooms-entered";

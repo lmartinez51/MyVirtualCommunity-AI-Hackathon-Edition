@@ -488,6 +488,20 @@ namespace MyVirtualCommunity.Client.Progression
             return FinalizeMutation(addedMilestone, autoSave, notification);
         }
 
+        /// <summary>
+        /// Records the player's first emergence through the exit manhole onto E 6th Ave, El Paso (Phase 4/5).
+        /// Permanent, idempotent milestone with a single deduplicated Discovery Journal notification.
+        /// </summary>
+        public bool RecordElPasoE6thAveReached(bool autoSave = true)
+        {
+            EnsureInitialized();
+            bool addedMilestone = AddUnique(currentData.permanent.unlockedMilestoneIds, ProgressionIds.MilestoneElPasoE6thAveReached);
+            ProgressionDiscoveryNotification notification = addedMilestone
+                ? new ProgressionDiscoveryNotification(DiscoveryNotificationKind.Milestone, ProgressionIds.MilestoneElPasoE6thAveReached)
+                : null;
+            return FinalizeMutation(addedMilestone, autoSave, notification);
+        }
+
         public bool RecordKeypadDoorUnlocked(string doorId, bool autoSave = true)
         {
             EnsureInitialized();

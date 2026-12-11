@@ -172,6 +172,11 @@ namespace MyVirtualCommunity.Client.World
             {
                 PlayerProgressionService.Shared.RecordUndergroundEntered();
             }
+            else if (!goingDown && Application.isPlaying &&
+                     string.Equals(manholeId, "manhole_elpaso_e6th_ave", System.StringComparison.OrdinalIgnoreCase))
+            {
+                PlayerProgressionService.Shared.RecordElPasoE6thAveReached();
+            }
 
             // Close lid back flush with street so traffic/pedestrians never see an open pit
             if (lidPivot != null && hasSavedLidPos)

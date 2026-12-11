@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using MyVirtualCommunity.Client.Progression;
 using MyVirtualCommunity.Client.World;
 using NUnit.Framework;
 using UnityEditor;
@@ -810,6 +814,137 @@ namespace MyVirtualCommunity.Editor.Tests
             }
             Assert.LessOrEqual(pointLightCount, SewerTunnelBuilder.TunnelPointLightBudgetMax,
                 $"E 6th Ave surface must not exceed SewerTunnelScene PointLight budget ({pointLightCount} > {SewerTunnelBuilder.TunnelPointLightBudgetMax}).");
+        }
+
+        [Test]
+        public void SewerTunnel_Phase5_JournalCatalogAndElPasoCrossingMilestone()
+        {
+            string tempDir = Path.Combine(Path.GetTempPath(), "MVC_SewerTunnelP5_" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var storage = new LocalProgressionStorage(tempDir);
+                var service = new PlayerProgressionService(storage);
+                service.StartNewGame();
+
+                var notifications = new List<ProgressionDiscoveryNotification>();
+                service.OnNewDiscoveryRecorded += n => notifications.Add(n);
+
+                // 1. Entering tunnel unlocks MilestoneSewerTunnelEntered with dedicated bilingual catalog metadata (never generic fallback).
+                Assert.IsTrue(service.RecordSewerTunnelEntered(), "First RecordSewerTunnelEntered must return true.");
+                Assert.IsFalse(service.RecordSewerTunnelEntered(), "Duplicate RecordSewerTunnelEntered must be idempotent.");
+                Assert.IsTrue(service.HasMilestone(ProgressionIds.MilestoneSewerTunnelEntered));
+
+                var enteredMeta = DiscoveryJournalCatalog.GetMilestoneOrFallback(ProgressionIds.MilestoneSewerTunnelEntered);
+                Assert.AreNotEqual("Hito de exploración registrado", enteredMeta.TitleEs, "Tunnel entry milestone must have dedicated ES title.");
+                Assert.AreNotEqual("Exploration Milestone Recorded", enteredMeta.TitleEn, "Tunnel entry milestone must have dedicated EN title.");
+
+                // 2. Emerging onto E 6th Ave unlocks MilestoneElPasoE6thAveReached with dedicated bilingual catalog metadata.
+                Assert.IsTrue(service.RecordElPasoE6thAveReached(), "First RecordElPasoE6thAveReached must return true.");
+                Assert.IsFalse(service.RecordElPasoE6thAveReached(), "Duplicate RecordElPasoE6thAveReached must be idempotent.");
+                Assert.IsTrue(service.HasMilestone(ProgressionIds.MilestoneElPasoE6thAveReached));
+
+                var elPasoMeta = DiscoveryJournalCatalog.GetMilestoneOrFallback(ProgressionIds.MilestoneElPasoE6thAveReached);
+                StringAssert.Contains("E 6th Ave", elPasoMeta.TitleEs);
+                StringAssert.Contains("El Paso", elPasoMeta.TitleEn);
+
+                Assert.AreEqual(2, notifications.Count, "Expected exactly 2 deduplicated Discovery Journal notifications.");
+
+                // 3. Survives save/reload and renders cleanly in DiscoveryJournalPresenter without raw IDs.
+                var reloaded = new PlayerProgressionService(storage);
+                Assert.AreEqual(ProgressionLoadStatus.Loaded, reloaded.EnsureInitialized().Status);
+                Assert.IsTrue(reloaded.HasMilestone(ProgressionIds.MilestoneSewerTunnelEntered));
+                Assert.IsTrue(reloaded.HasMilestone(ProgressionIds.MilestoneElPasoE6thAveReached));
+
+                DiscoveryJournalSnapshot esSnap = DiscoveryJournalPresenter.BuildSnapshot(reloaded, isEs: true);
+                DiscoveryJournalSnapshot enSnap = DiscoveryJournalPresenter.BuildSnapshot(reloaded, isEs: false);
+                Assert.AreEqual(2, esSnap.MilestoneEntries.Count);
+                Assert.AreEqual(2, enSnap.MilestoneEntries.Count);
+                foreach (var entry in esSnap.MilestoneEntries)
+                {
+                    StringAssert.DoesNotContain("milestone:", entry.Title);
+                    StringAssert.DoesNotContain("milestone:", entry.Description);
+                }
+            }
+            finally
+            {
+                try
+                {
+                    if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+                }
+                catch { /* best-effort temp cleanup */ }
+            }
+        }
+
+        [Test]
+        public void SewerTunnel_Phase5_FullRouteIntegrationAndReturnTriggerInvariants()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+
+            // Idempotent double-migrate must preserve every Phase 1-5 subsystem cleanly.
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+            Physics.SyncTransforms();
+
+            Transform geo = GameObject.Find(SewerTunnelBuilder.TunnelRootName + "/Tunnel_Geometry")?.transform;
+            Assert.IsNotNull(geo, "Tunnel_Geometry missing.");
+
+            // 1. Entry landing position is grounded, walkable, and strictly East of Tunnel_ReturnTrigger.
+            Vector3 entryPos = SewerTunnelDoorController.TunnelEntryPosition;
+            Assert.IsTrue(TryFloorHit(entryPos.x, entryPos.z, entryPos.y + 1.0f, entryPos.y - 1.0f, out float entryFloorY),
+                "No solid floor beneath SewerTunnelDoorController.TunnelEntryPosition.");
+            Assert.AreEqual(EntranceFloorY, entryFloorY, 0.06f, "Entry floor height mismatch.");
+
+            const float playerRadius = 0.28f;
+            Assert.IsFalse(Physics.CheckCapsule(
+                entryPos + Vector3.up * (playerRadius + 0.12f),
+                entryPos + Vector3.up * (1.72f - playerRadius),
+                playerRadius, ~0, QueryTriggerInteraction.Ignore),
+                "Player capsule blocked at SewerTunnelDoorController.TunnelEntryPosition.");
+
+            Transform retTr = geo.Find("Tunnel_ReturnTrigger");
+            Assert.IsNotNull(retTr, "Tunnel_ReturnTrigger missing.");
+            BoxCollider retCol = retTr.GetComponent<BoxCollider>();
+            Assert.IsNotNull(retCol, "Tunnel_ReturnTrigger missing BoxCollider.");
+            Assert.IsTrue(retCol.isTrigger, "Tunnel_ReturnTrigger collider must be a trigger.");
+            Assert.IsNotNull(retTr.GetComponent<SewerTunnelReturnTrigger>(), "SewerTunnelReturnTrigger component missing.");
+            Assert.Less(retCol.bounds.max.x, entryPos.x - 0.5f,
+                "Tunnel_ReturnTrigger must stay strictly West of TunnelEntryPosition so entering never triggers instant return.");
+
+            // 2. End-to-end Phase 1..4 landmarks all coexist under Tunnel_Geometry.
+            Assert.IsNotNull(geo.Find("Tunnel_Corner_EastNorth"), "90-degree corner missing.");
+            Assert.IsNotNull(geo.Find("Tunnel_RestChamber/Chamber_Generator"), "Phase 3 rest chamber generator missing.");
+            Assert.IsNotNull(geo.Find("Tunnel_Lighting"), "Phase 3 hanging tunnel lighting missing.");
+            Assert.IsNotNull(geo.Find("Tunnel_ExitShaft/Shaft_Ladder"), "Phase 4 exit shaft ladder missing.");
+            Assert.IsNotNull(geo.Find("Manhole_ElPaso_E6thAve"), "Phase 4 El Paso exit manhole missing.");
+            Assert.IsNotNull(geo.Find("ElPaso_E6thAve_Surface/E6th_StreetSign"), "Phase 4 E 6th Ave street sign missing.");
+        }
+
+        [Test]
+        public void SewerTunnel_Phase5_DynamicLocationContextForTunnelAndElPaso()
+        {
+            string entryEs = FirstPersonPlayer.FormatTunnelLocationContext(new Vector3(28f, -3.20f, 28f), isEs: true);
+            string underpassEn = FirstPersonPlayer.FormatTunnelLocationContext(new Vector3(41f, -7.85f, 60f), isEs: false);
+            string deepEs = FirstPersonPlayer.FormatTunnelLocationContext(new Vector3(41f, -7.85f, 200f), isEs: true);
+            string chamberEn = FirstPersonPlayer.FormatTunnelLocationContext(new Vector3(38.05f, -7.85f, 300f), isEs: false);
+            string ascentEs = FirstPersonPlayer.FormatTunnelLocationContext(new Vector3(41f, -5.00f, 500f), isEs: true);
+            string shaftEn = FirstPersonPlayer.FormatTunnelLocationContext(new Vector3(41f, -2.50f, 571.5f), isEs: false);
+            string elPasoEs = FirstPersonPlayer.FormatTunnelLocationContext(new Vector3(41f, 0.05f, 573.3f), isEs: true);
+            string elPasoEn = FirstPersonPlayer.FormatTunnelLocationContext(new Vector3(41f, 0.05f, 573.3f), isEs: false);
+
+            StringAssert.Contains("Gardenias", entryEs);
+            StringAssert.Contains("Abasolo", underpassEn);
+            StringAssert.Contains("Río Bravo", deepEs);
+            StringAssert.Contains("Rest Chamber", chamberEn);
+            StringAssert.Contains("El Paso", ascentEs);
+            StringAssert.Contains("Exit Shaft", shaftEn);
+
+            StringAssert.Contains("El Paso", elPasoEs);
+            StringAssert.Contains("E 6th Ave", elPasoEs);
+            StringAssert.DoesNotContain("Benito Juárez", elPasoEs);
+            StringAssert.Contains("El Paso", elPasoEn);
+            StringAssert.Contains("E 6th Ave", elPasoEn);
+            StringAssert.DoesNotContain("Benito Juárez", elPasoEn);
         }
 
         // Free width from the wall children: (east wall X - west wall X) - wall thickness.

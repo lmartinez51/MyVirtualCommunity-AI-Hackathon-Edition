@@ -155,6 +155,11 @@ namespace MyVirtualCommunity.Client.World
             return IsInBackroomsOrTransitioning() || transform.position.y < -35.0f;
         }
 
+        public bool IsAerialViewSuppressed()
+        {
+            return ShouldSuppressSurfaceHudAndAerialModes() || SewerTunnelDoorController.IsPlayerInTunnel;
+        }
+
         // UI & State Machine (Authoritative mutually exclusive primary states)
         private PrimaryUIState currentState = PrimaryUIState.ControlsGuide; // Active on first launch
         private PrimaryUIState controlsGuideOrigin = PrimaryUIState.Exploration;
@@ -608,8 +613,66 @@ namespace MyVirtualCommunity.Client.World
 
         public string GetCurrentLocationContext(bool isEs) => GetDynamicLocationContext(isEs);
 
+        /// <summary>
+        /// Pure bilingual location header formatter for the clandestine Sewer Tunnel
+        /// and the E 6th Ave, El Paso emergence block (Phase 5 integration).
+        /// </summary>
+        public static string FormatTunnelLocationContext(Vector3 pos, bool isEs)
+        {
+            if (pos.y > -0.85f)
+            {
+                return isEs
+                    ? "El Paso, TX • E 6th Ave (Segundo Barrio)"
+                    : "El Paso, TX • E 6th Ave (Segundo Barrio)";
+            }
+
+            if (pos.z >= 565f)
+            {
+                return isEs
+                    ? "Túnel Clandestino • Pozo de Salida (E 6th Ave)"
+                    : "Clandestine Tunnel • Exit Shaft (E 6th Ave)";
+            }
+
+            if (pos.x < 39.8f && Mathf.Abs(pos.z - 300f) < 6f)
+            {
+                return isEs
+                    ? "Túnel Clandestino • Cámara de Descanso (Bajo el Río Bravo)"
+                    : "Clandestine Tunnel • Rest Chamber (Beneath Rio Grande)";
+            }
+
+            if (pos.z >= 450f)
+            {
+                return isEs
+                    ? "Túnel Clandestino • Ascenso Norte (Hacia El Paso)"
+                    : "Clandestine Tunnel • North Ascent (Toward El Paso)";
+            }
+
+            if (pos.z >= 66f)
+            {
+                return isEs
+                    ? "Túnel Clandestino • Tramo Profundo (Bajo el Río Bravo)"
+                    : "Clandestine Tunnel • Deep Section (Beneath Rio Grande)";
+            }
+
+            if (pos.z >= 53f)
+            {
+                return isEs
+                    ? "Túnel Clandestino • Bajo Paso Desnivel Av. Abasolo"
+                    : "Clandestine Tunnel • Under Av. Abasolo Underpass";
+            }
+
+            return isEs
+                ? "Túnel Clandestino • Acceso Gardenias Este"
+                : "Clandestine Tunnel • Gardenias East Entry";
+        }
+
         private string GetDynamicLocationContext(bool isEs)
         {
+            if (SewerTunnelDoorController.IsPlayerInTunnel && currentAerialMode == AerialViewMode.GroundFirstPerson)
+            {
+                return FormatTunnelLocationContext(transform.position, isEs);
+            }
+
             Vector3 pos = (currentAerialMode == AerialViewMode.DroneFreeFlight)
                 ? dronePosition
                 : (currentAerialMode == AerialViewMode.SatelliteTopDown ? new Vector3(satelliteFocusXZ.x, satelliteHeight, satelliteFocusXZ.y) : transform.position);
@@ -1060,7 +1123,7 @@ namespace MyVirtualCommunity.Client.World
                         }
                     }
 
-                    bool suppressSurface = ShouldSuppressSurfaceHudAndAerialModes();
+                    bool suppressSurface = IsAerialViewSuppressed();
                     if (suppressSurface && currentAerialMode != AerialViewMode.GroundFirstPerson)
                     {
                         SetAerialViewMode(AerialViewMode.GroundFirstPerson);
@@ -1166,7 +1229,7 @@ namespace MyVirtualCommunity.Client.World
                         HandleMovement();
                     }
                     HandleFlashlightToggleAndSewerProximity();
-                    if (!IsInBackroomsOrTransitioning())
+                    if (!IsInBackroomsOrTransitioning() && !SewerTunnelDoorController.IsPlayerInTunnel)
                     {
                         SyncAuthoritativeMovementIntentIfNeeded();
                         UpdateFideicomisoPlayerSelfAvatarProxy();
@@ -3437,13 +3500,17 @@ namespace MyVirtualCommunity.Client.World
                     DrawReticle();
                     DrawHUD();
                     bool inBackroomsHud = IsInBackroomsMode();
+                    bool inSewerTunnelHud = SewerTunnelDoorController.IsPlayerInTunnel;
                     if (!inBackroomsHud)
                     {
                         if (showCompass) DrawCompassStrip();
-                        if (showLandmarkHUD) DrawNearbyLandmarksHUD();
-                        if (showMinimap) DrawCorridorMinimap();
-                        DrawGoogleMapsLayerSwitcherCard();
-                        DrawWorldSpaceNPCNameplates();
+                        if (!inSewerTunnelHud)
+                        {
+                            if (showLandmarkHUD) DrawNearbyLandmarksHUD();
+                            if (showMinimap) DrawCorridorMinimap();
+                            DrawGoogleMapsLayerSwitcherCard();
+                            DrawWorldSpaceNPCNameplates();
+                        }
                     }
                     if (activePrimaryClueModal != null)
                     {
@@ -3589,8 +3656,8 @@ namespace MyVirtualCommunity.Client.World
 
             GUILayout.FlexibleSpace();
 
-            // Quick Top-Bar Aerial Mode Toggles (Drone 3D [V] & Satellite [G]) - disabled/hidden inside Hotel world
-            if (currentState == PrimaryUIState.Exploration && !suppressSurfaceHud)
+            // Quick Top-Bar Aerial Mode Toggles (Drone 3D [V] & Satellite [G]) - disabled/hidden inside Hotel world and Sewer Tunnel/El Paso
+            if (currentState == PrimaryUIState.Exploration && !IsAerialViewSuppressed())
             {
                 Color prevBg = GUI.backgroundColor;
 
@@ -3702,13 +3769,25 @@ namespace MyVirtualCommunity.Client.World
             if (currentState == PrimaryUIState.Exploration && currentAerialMode == AerialViewMode.GroundFirstPerson && isCursorLocked)
             {
                 Rect hintsRect = new Rect(15, Screen.height - 34, 960, 26);
-                string hints = suppressSurfaceHud
-                    ? (isEs
+                string hints;
+                if (SewerTunnelDoorController.IsPlayerInTunnel)
+                {
+                    hints = isEs
+                        ? "WASD: Caminar | Shift: Correr | F: Linterna | E: Interactuar | J: Diario | Tab: Ratón | F11: Pantalla | F1: Guía"
+                        : "WASD: Walk | Shift: Sprint | F: Flashlight | E: Interact | J: Journal | Tab: Cursor | F11: Screen | F1: Guide";
+                }
+                else if (suppressSurfaceHud)
+                {
+                    hints = isEs
                         ? "WASD: Caminar | Shift: Correr | E: Interactuar | Tab: Ratón | F11: Pantalla | F1: Guía"
-                        : "WASD: Walk | Shift: Sprint | E: Interact | Tab: Cursor | F11: Screen | F1: Guide")
-                    : (isEs
+                        : "WASD: Walk | Shift: Sprint | E: Interact | Tab: Cursor | F11: Screen | F1: Guide";
+                }
+                else
+                {
+                    hints = isEs
                         ? "WASD: Caminar | Shift: Correr | E: Hablar | V: Dron 3D | G: Vista Satelital | M: Minimapa | Tab: Ratón | F11: Pantalla | F1: Guía"
-                        : "WASD: Walk | Shift: Sprint | E: Talk | V: 3D Drone | G: Satellite View | M: Minimap | Tab: Cursor | F11: Screen | F1: Guide");
+                        : "WASD: Walk | Shift: Sprint | E: Talk | V: 3D Drone | G: Satellite View | M: Minimap | Tab: Cursor | F11: Screen | F1: Guide";
+                }
                 GUI.Label(hintsRect, hints, GetMutedStyle());
             }
         }
@@ -4323,7 +4402,67 @@ namespace MyVirtualCommunity.Client.World
             string cardinal;
             string destHint;
 
-            if (heading >= 337.5f || heading < 22.5f)
+            if (SewerTunnelDoorController.IsPlayerInTunnel)
+            {
+                bool onElPasoSurface = transform.position.y > -0.85f;
+                if (heading >= 337.5f || heading < 22.5f)
+                {
+                    cardinal = "N";
+                    destHint = onElPasoSurface
+                        ? (isEs ? "Hacia Segundo Barrio (El Paso, TX)" : "Towards Segundo Barrio (El Paso, TX)")
+                        : (isEs ? "Hacia El Paso, TX (Salida Norte)" : "Towards El Paso, TX (North Exit)");
+                }
+                else if (heading >= 22.5f && heading < 67.5f)
+                {
+                    cardinal = "NE";
+                    destHint = onElPasoSurface
+                        ? (isEs ? "Hacia E 6th Ave / Segundo Barrio" : "Towards E 6th Ave / Segundo Barrio")
+                        : (isEs ? "Hacia El Paso, TX (Noreste)" : "Towards El Paso, TX (Northeast)");
+                }
+                else if (heading >= 67.5f && heading < 112.5f)
+                {
+                    cardinal = "E";
+                    destHint = onElPasoSurface
+                        ? (isEs ? "A lo largo de E 6th Ave (Este)" : "Along E 6th Ave (East)")
+                        : (isEs ? "Túnel subterráneo (Dirección Este)" : "Underground tunnel (East)");
+                }
+                else if (heading >= 112.5f && heading < 157.5f)
+                {
+                    cardinal = "SE";
+                    destHint = onElPasoSurface
+                        ? (isEs ? "Hacia el bordo fronterizo (Sureste)" : "Towards border levee (Southeast)")
+                        : (isEs ? "Hacia Ciudad Juárez (Sureste)" : "Towards Ciudad Juárez (Southeast)");
+                }
+                else if (heading >= 157.5f && heading < 202.5f)
+                {
+                    cardinal = "S";
+                    destHint = onElPasoSurface
+                        ? (isEs ? "Hacia el Río Bravo y Ciudad Juárez" : "Towards Rio Grande & Ciudad Juárez")
+                        : (isEs ? "Hacia Ciudad Juárez (Puerta Metálica)" : "Towards Ciudad Juárez (Steel Door)");
+                }
+                else if (heading >= 202.5f && heading < 247.5f)
+                {
+                    cardinal = "SW";
+                    destHint = onElPasoSurface
+                        ? (isEs ? "Hacia el bordo fronterizo (Suroeste)" : "Towards border levee (Southwest)")
+                        : (isEs ? "Hacia Ciudad Juárez (Suroeste)" : "Towards Ciudad Juárez (Southwest)");
+                }
+                else if (heading >= 247.5f && heading < 292.5f)
+                {
+                    cardinal = "W";
+                    destHint = onElPasoSurface
+                        ? (isEs ? "A lo largo de E 6th Ave (Oeste)" : "Along E 6th Ave (West)")
+                        : (isEs ? "Túnel subterráneo (Dirección Oeste)" : "Underground tunnel (West)");
+                }
+                else
+                {
+                    cardinal = "NW";
+                    destHint = onElPasoSurface
+                        ? (isEs ? "Hacia E 6th Ave / Segundo Barrio" : "Towards E 6th Ave / Segundo Barrio")
+                        : (isEs ? "Hacia El Paso, TX (Noroeste)" : "Towards El Paso, TX (Northwest)");
+                }
+            }
+            else if (heading >= 337.5f || heading < 22.5f)
             {
                 cardinal = "N";
                 destHint = isEs ? "Hacia Puente Internacional Paso del Norte / Kiosco CBP" : "Towards Paso del Norte Bridge / CBP Kiosk";
@@ -7913,7 +8052,7 @@ namespace MyVirtualCommunity.Client.World
 
         public void SetAerialViewMode(AerialViewMode newMode)
         {
-            if (newMode != AerialViewMode.GroundFirstPerson && ShouldSuppressSurfaceHudAndAerialModes())
+            if (newMode != AerialViewMode.GroundFirstPerson && IsAerialViewSuppressed())
             {
                 return;
             }

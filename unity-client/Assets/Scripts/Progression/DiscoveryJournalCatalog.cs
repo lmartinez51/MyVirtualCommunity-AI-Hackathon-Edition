@@ -384,6 +384,20 @@ namespace MyVirtualCommunity.Client.Progression
                     "Opened the rusted iron gate at the northern collector headwall onto the south bank of the Río Bravo.",
                     new Color(0.68f, 0.84f, 0.96f)),
 
+                [ProgressionIds.MilestoneSewerTunnelEntered] = new LocalizedEntryMetadata(
+                    "Túnel clandestino bajo el Río Bravo descubierto",
+                    "Clandestine Tunnel Beneath the Rio Grande Entered",
+                    "Cruzaste la puerta metálica del ramal Gardenias Este hacia un pasaje excavado a mano con apuntalamiento de madera bajo la frontera.",
+                    "Stepped through the steel door in the Gardenias East sewer branch into a hand-dug, timber-shored passage beneath the border.",
+                    new Color(0.86f, 0.72f, 0.44f)),
+
+                [ProgressionIds.MilestoneElPasoE6thAveReached] = new LocalizedEntryMetadata(
+                    "Cruce completado — E 6th Ave, El Paso, TX",
+                    "Crossing Completed — E 6th Ave, El Paso, TX",
+                    "Recorriste el túnel subterráneo bajo el Río Bravo y emergiste por la alcantarilla en E 6th Ave, Segundo Barrio, El Paso.",
+                    "Traversed the hand-dug tunnel beneath the Rio Grande and emerged through the manhole onto E 6th Ave in Segundo Barrio, El Paso.",
+                    new Color(0.42f, 0.92f, 0.68f)),
+
                 [ProgressionIds.MilestoneSecretRoomKeypadUnlocked] = new LocalizedEntryMetadata(
                     "Puerta misteriosa del Edificio A Sur desbloqueada",
                     "Building A South Mysterious Door Unlocked",
