@@ -165,7 +165,7 @@ namespace MyVirtualCommunity.Character
                 totalHeight = 1.78f,
                 headScale = 0.97f,
                 faceShape = BobbleheadFaceShape.Oval,
-                facialHair = BobbleheadFacialHair.SubtleStubble,
+                facialHair = BobbleheadFacialHair.None,
                 bodyPresentation = BobbleheadBodyPresentation.Masculine,
                 skinColor = new Color(0.82f, 0.66f, 0.54f),
                 eyeColor = new Color(0.20f, 0.14f, 0.10f),

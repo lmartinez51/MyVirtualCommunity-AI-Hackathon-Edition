@@ -64,18 +64,32 @@ namespace MyVirtualCommunity.Editor.Tests
         }
 
         [Test]
-        public void ElSenorTimeline_FirstNightSurfaceEntryWalksNorthThenEast()
+        public void ElSenorTimeline_FirstNightSurfaceEntryWalksSidewalksClearOfArch4Fence()
         {
             ElSenorWorldStateDto dto = EvalAt(10.0);
             Assert.AreEqual("surface_entry", dto.presencePhase);
             Assert.IsTrue(dto.isPresentInScene);
             Assert.IsFalse(dto.canInteract, "No interaction during the surface walk.");
-            // 10 s * 1.2 m/s = 12 m north from (3, -58.5).
-            Assert.AreEqual(3.0f, dto.position.x, 0.01f);
-            Assert.AreEqual(-46.5f, dto.position.z, 0.05f);
-            Assert.AreEqual(0.15f, dto.position.y, 0.01f);
+            // 10 s * 1.2 m/s = 12 m north along Av. Juárez East Sidewalk (X = 8.80, Y = 0.20).
+            Assert.AreEqual(8.80f, dto.position.x, 0.01f);
+            Assert.AreEqual(-46.50f, dto.position.z, 0.05f);
+            Assert.AreEqual(0.20f, dto.position.y, 0.01f);
             Assert.AreEqual(1.2f, dto.currentSpeedMps, 0.001f);
             Assert.AreEqual(1f, dto.peripheralFadeFactor, 0.001f, "Fade is 1 once past Z = -55.5.");
+
+            // Verify every point along the surface route stays strictly clear of
+            // Arch4_Diagonal_Closure_Barriers (which runs from (6.95, 24.50) to (8.00, 40.80)).
+            for (double t = 0.0; t <= 82.5; t += 1.0)
+            {
+                ElSenorWorldStateDto sample = EvalAt(t);
+                Assert.GreaterOrEqual(sample.position.x, 8.79f,
+                    $"Surface route must stay on the East Sidewalk (X >= 8.80), never in the roadway or Arch 4 fence (t={t}).");
+                if (sample.position.z > 23.5f)
+                {
+                    Assert.GreaterOrEqual(sample.position.x, 21.40f,
+                        $"Must stay on Calle Gardenias South Sidewalk until opposite Manhole #4 (t={t}).");
+                }
+            }
         }
 
         [Test]
@@ -88,52 +102,48 @@ namespace MyVirtualCommunity.Editor.Tests
         }
 
         [Test]
-        public void ElSenorTimeline_DescendWalkAndWait()
+        public void ElSenorTimeline_DescendWalkAndWaitOnCircularPlatform()
         {
-            // Descend: 87.5 + 6 = 93.5 s, halfway down manhole #4
-            // (surface (21.5, 0.15, 28) -> underground (21.15, -3.20, 27.02)).
-            ElSenorWorldStateDto descend = EvalAt(93.5);
+            // Descend: 82.55 + 5.95 = 88.5 s (~50% through choreographed descent inside shaft).
+            ElSenorWorldStateDto descend = EvalAt(88.5);
             Assert.AreEqual("descend_manhole", descend.presencePhase);
-            Assert.AreEqual(21.325f, descend.position.x, 0.05f);
-            Assert.AreEqual(-1.525f, descend.position.y, 0.05f);
-            Assert.AreEqual(27.51f, descend.position.z, 0.05f);
-            // Ladder heading follows the manhole delta (surface -> underground):
-            // (-0.35, -0.98) normalized = (-0.336, -0.942); speed reads 0.
-            Assert.AreEqual(-0.336f, descend.forwardHeading.x, 0.01f);
-            Assert.AreEqual(-0.942f, descend.forwardHeading.z, 0.01f);
+            Assert.AreEqual(21.50f, descend.position.x, 0.05f);
+            Assert.AreEqual(-1.53f, descend.position.y, 0.10f);
+            Assert.AreEqual(28.00f, descend.position.z, 0.05f);
             Assert.AreEqual(0f, descend.currentSpeedMps, 0.001f, "Server reports 0 while on the ladder.");
 
-            // Walk to Nudo: 99.5 + 5.5 = 105 s, 6.6 m along the #4 route
-            // (0.98 m to Z=28, then west): x = 21.15 - 5.62 = 15.53.
-            ElSenorWorldStateDto walk = EvalAt(105.0);
+            // Walk to La Cisterna: 94.55 + 5.45 = 100 s, walking west on dry South walkway.
+            ElSenorWorldStateDto walk = EvalAt(100.0);
             Assert.AreEqual("walk_to_nudo", walk.presencePhase);
-            Assert.AreEqual(15.53f, walk.position.x, 0.05f);
-            Assert.AreEqual(28.0f, walk.position.z, 0.01f);
+            Assert.AreEqual(14.61f, walk.position.x, 0.10f);
+            Assert.AreEqual(26.92f, walk.position.z, 0.10f);
             Assert.AreEqual(-3.20f, walk.position.y, 0.01f);
 
-            // Wait: 110.44 + 89.56 = 200 s, standing at El Nudo facing east.
+            // Wait: 124.79 + 75.21 = 200 s, standing on the La Cisterna circular platform (2.15, -6.08, 28.00) facing SW.
             ElSenorWorldStateDto wait = EvalAt(200.0);
             Assert.AreEqual("wait_at_nudo", wait.presencePhase);
             Assert.IsTrue(wait.canInteract);
             Assert.IsTrue(wait.canPay, "Unpaid player can pay during the wait.");
             Assert.IsFalse(wait.isLastCallWindow, "Last call starts at 270 s of waiting.");
-            Assert.AreEqual(9.0f, wait.position.x, 0.01f);
+            Assert.AreEqual(2.15f, wait.position.x, 0.01f);
+            Assert.AreEqual(-6.08f, wait.position.y, 0.01f, "Must wait on the lower circular platform at Y = -6.08.");
             Assert.AreEqual(28.0f, wait.position.z, 0.01f);
-            Assert.AreEqual(1.0f, wait.forwardHeading.x, 0.01f);
-            Assert.AreEqual(89.56f, wait.waitElapsedSeconds, 0.1f);
-            Assert.AreEqual(210.44f, wait.waitRemainingSeconds, 0.1f);
+            Assert.Less(wait.forwardHeading.x, -0.5f, "Must face SW toward the staircase.");
+            Assert.Less(wait.forwardHeading.z, -0.5f, "Must face SW toward the staircase.");
+            Assert.AreEqual(75.21f, wait.waitElapsedSeconds, 0.15f);
+            Assert.AreEqual(224.79f, wait.waitRemainingSeconds, 0.15f);
         }
 
         [Test]
         public void ElSenorTimeline_LastCallStartsAt270SecondsOfWaiting()
         {
-            ElSenorWorldStateDto before = EvalAt(375.0); // 264.56 s of waiting
+            ElSenorWorldStateDto before = EvalAt(390.0); // 265.21 s of waiting
             Assert.IsFalse(before.isLastCallWindow);
 
-            ElSenorWorldStateDto atCall = EvalAt(385.0); // 274.56 s of waiting
+            ElSenorWorldStateDto atCall = EvalAt(405.0); // 280.21 s of waiting
             Assert.AreEqual("wait_at_nudo", atCall.presencePhase);
             Assert.IsTrue(atCall.isLastCallWindow, "Last call must be active at >= 270 s of waiting.");
-            Assert.AreEqual(274.56f, atCall.waitElapsedSeconds, 0.1f);
+            Assert.AreEqual(280.21f, atCall.waitElapsedSeconds, 0.15f);
         }
 
         [Test]
@@ -150,28 +160,27 @@ namespace MyVirtualCommunity.Editor.Tests
         public void ElSenorTimeline_DoorWindowReturnAscendDeparture()
         {
             // Paid night only: the door phases exist only when hasPaidSenor.
-            // Walk to door: 410.44 + 4.56 = 415 s.
-            ElSenorWorldStateDto walkDoor = EvalAt(415.0, hasPaid: true);
+            // Walk to door: 424.79–456.56 s (climbs SW stairs + balcony to door).
+            ElSenorWorldStateDto walkDoor = EvalAt(435.0, hasPaid: true);
             Assert.AreEqual("walk_to_door", walkDoor.presencePhase);
             Assert.IsTrue(walkDoor.canInteract);
 
-            // Door window: 420.44 + 9.56 = 430 s, standing at (20, -3.20, 28.2).
-            ElSenorWorldStateDto window = EvalAt(430.0, hasPaid: true);
+            // Door window: 456.56–516.56 s, standing on dry North walkway at (20, -3.20, 28.95).
+            ElSenorWorldStateDto window = EvalAt(465.0, hasPaid: true);
             Assert.AreEqual("door_open_window", window.presencePhase);
             Assert.IsTrue(window.canInteract);
             Assert.AreEqual(20.0f, window.position.x, 0.01f);
-            Assert.AreEqual(28.2f, window.position.z, 0.01f);
+            Assert.AreEqual(28.95f, window.position.z, 0.01f);
             Assert.AreEqual(1.0f, window.forwardHeading.z, 0.01f, "Must face north, toward the door.");
-            Assert.AreEqual(50.44f, window.doorWindowRemainingSeconds, 0.1f);
+            Assert.AreEqual(51.56f, window.doorWindowRemainingSeconds, 0.15f);
 
-            // Return (480.44–500.55), ascend (500.55–512.55) and surface
-            // departure (512.55–600.05), then off_stage.
-            Assert.AreEqual("door_close_and_return", EvalAt(490.0, hasPaid: true).presencePhase);
-            Assert.AreEqual("ascend_manhole", EvalAt(507.0, hasPaid: true).presencePhase);
-            ElSenorWorldStateDto departure = EvalAt(550.0, hasPaid: true);
+            // Return (516.56–518.43), ascend (518.43–530.43), surface departure (530.43–612.98), off_stage.
+            Assert.AreEqual("door_close_and_return", EvalAt(517.5, hasPaid: true).presencePhase);
+            Assert.AreEqual("ascend_manhole", EvalAt(524.0, hasPaid: true).presencePhase);
+            ElSenorWorldStateDto departure = EvalAt(560.0, hasPaid: true);
             Assert.AreEqual("surface_departure", departure.presencePhase);
             Assert.IsTrue(departure.isPresentInScene);
-            ElSenorWorldStateDto off = EvalAt(610.0, hasPaid: true);
+            ElSenorWorldStateDto off = EvalAt(630.0, hasPaid: true);
             Assert.AreEqual("off_stage", off.presencePhase);
             Assert.IsFalse(off.isPresentInScene, "Must despawn after the departure walk.");
         }
@@ -179,29 +188,23 @@ namespace MyVirtualCommunity.Editor.Tests
         [Test]
         public void ElSenorTimeline_UnpaidPlayerNeverGetsDoorWindow()
         {
-            // Unpaid: the wait ends at 410.44 s and he returns straight from
-            // El Nudo (return 10.94 s, ascend, departure, off_stage). The door
-            // phases have zero duration, exactly like the server.
-            ElSenorWorldStateDto returning = EvalAt(415.0);
+            // Unpaid: wait ends at 424.79 s; returns up the SW stairs and back along dry walkways
+            // (return 30.24 s -> 455.02 s, ascend -> 467.02 s, departure -> 549.57 s, off_stage).
+            ElSenorWorldStateDto returning = EvalAt(430.0);
             Assert.AreEqual("door_close_and_return", returning.presencePhase,
                 "Unpaid, there is no walk_to_door phase after the wait.");
-            // 4.56 s into the return: 5.47 m EAST from El Nudo along Z = 28,
-            // back toward the entry manhole #4 at x = 21.15. The return route
-            // is the underground route reversed (El Nudo -> manhole), so x
-            // GROWS from 9.0; the earlier "west" reading was a sign error.
-            Assert.AreEqual(14.47f, returning.position.x, 0.05f);
-            Assert.AreEqual(28.0f, returning.position.z, 0.01f);
+            Assert.Greater(returning.position.y, -6.0f,
+                "Unpaid return must climb up the SW staircase from the circular platform.");
             Assert.IsFalse(returning.canInteract, "No interaction while leaving unpaid.");
 
-            Assert.AreEqual("ascend_manhole", EvalAt(425.0).presencePhase);
-            Assert.AreEqual("surface_departure", EvalAt(450.0).presencePhase);
-            ElSenorWorldStateDto off = EvalAt(530.0);
+            Assert.AreEqual("ascend_manhole", EvalAt(460.0).presencePhase);
+            Assert.AreEqual("surface_departure", EvalAt(490.0).presencePhase);
+            ElSenorWorldStateDto off = EvalAt(560.0);
             Assert.AreEqual("off_stage", off.presencePhase);
             Assert.IsFalse(off.isPresentInScene, "Unpaid night ends earlier (no door trip).");
 
             // And he never enters walk_to_door / door_open_window unpaid:
-            // sample the whole post-wait span.
-            for (double t = 411.0; t <= 520.0; t += 7.0)
+            for (double t = 425.0; t <= 550.0; t += 7.0)
             {
                 string phase = EvalAt(t).presencePhase;
                 Assert.AreNotEqual("walk_to_door", phase, $"Unpaid must never walk to the door (t={t}).");
@@ -251,11 +254,11 @@ namespace MyVirtualCommunity.Editor.Tests
                 "00:10 starts a new night key.");
             Assert.AreEqual("2026-12-11", ElSenorPeripheralController.DeriveNightKey(new DateTime(2026, 12, 11, 23, 55, 0)));
 
-            // A paid visit via #2 on 2026-12-13 runs past midnight: at 00:00:15
-            // on 12-14 he is still ascending (615 s after the 23:50 anchor),
+            // A paid visit via #2 on 2026-12-13 runs past midnight: at 00:00:40
+            // on 12-14 he is still ascending (640 s after the 23:50 anchor),
             // not off_stage — the fallback must use the night key, not the date.
             ElSenorWorldStateDto dto = ElSenorPeripheralController.EvaluateLocalFallback(
-                new DateTime(2026, 12, 14, 0, 0, 15), false, true, null);
+                new DateTime(2026, 12, 14, 0, 0, 40), false, true, null);
             Assert.AreEqual("manhole_mariscal_azucenas", dto.entryManholeId);
             Assert.AreEqual("ascend_manhole", dto.presencePhase);
             Assert.IsTrue(dto.isPresentInScene);
@@ -305,15 +308,59 @@ namespace MyVirtualCommunity.Editor.Tests
         public void ElSenorStuckRecovery_ShortLegConvergesOnManhole4()
         {
             Vector3 start = ElSenorPeripheralController.SampleSurfaceEntryPosition(0f, true, out Vector3 heading);
-            Assert.AreEqual(3.0f, start.x, 0.01f, "Short leg starts at the recovery point.");
-            Assert.AreEqual(0.15f, start.y, 0.01f);
-            Assert.AreEqual(28.0f, start.z, 0.01f);
-            Assert.AreEqual(1.0f, heading.x, 0.01f, "Short leg heads east.");
+            Assert.AreEqual(8.80f, start.x, 0.01f, "Short leg starts at the SE Gardenias sidewalk recovery point.");
+            Assert.AreEqual(0.20f, start.y, 0.01f);
+            Assert.AreEqual(23.20f, start.z, 0.01f);
+            Assert.Greater(heading.x, 0.95f, "Short leg heads east along Calle Gardenias South Sidewalk.");
 
-            Vector3 end = ElSenorPeripheralController.SampleSurfaceEntryPosition(15.42f, true, out _);
-            Assert.AreEqual(21.50f, end.x, 0.01f, "Short leg ends at manhole #4, same as the full walk.");
-            Assert.AreEqual(0.15f, end.y, 0.01f);
-            Assert.AreEqual(28.0f, end.z, 0.01f);
+            Vector3 end = ElSenorPeripheralController.SampleSurfaceEntryPosition(16.0f, true, out _);
+            Assert.AreEqual(21.50f, end.x, 0.01f, "Short leg ends at Manhole #4 rim, same as the full walk.");
+            Assert.AreEqual(0.05f, end.y, 0.01f);
+            Assert.AreEqual(27.55f, end.z, 0.01f);
+        }
+
+        [Test]
+        public void ElSenorManholeTransit_OpensDescendsClosesAndReversesOnAscent()
+        {
+            Vector3 surface = new Vector3(21.50f, 0.15f, 28.00f);
+            Vector3 underground = new Vector3(21.15f, -3.20f, 27.02f);
+
+            // Descend stage 1 (opening lid on street rim)
+            ElSenorPeripheralController.EvaluateManholeTransit(surface, underground, 0.09f, false,
+                out Vector3 pOpen, out _, out float lidOpening, out _);
+            Assert.Greater(pOpen.y, -0.05f, "Must stand at street rim while sliding lid open.");
+            Assert.Greater(lidOpening, 0.3f);
+            Assert.Less(lidOpening, 0.8f);
+
+            // Descend stage 2-3 (partway down shaft while lid is fully open)
+            ElSenorPeripheralController.EvaluateManholeTransit(surface, underground, 0.40f, false,
+                out Vector3 pMid, out _, out float lidOpenMid, out bool movingMid);
+            Assert.Less(pMid.y, -0.7f, "Must descend into the brick shaft before closing lid.");
+            Assert.Greater(pMid.y, -1.6f);
+            Assert.AreEqual(1f, lidOpenMid, 0.01f, "Lid must stay open while climbing partway down.");
+            Assert.IsTrue(movingMid);
+
+            // Descend stage 4 (closing lid overhead while partway down)
+            ElSenorPeripheralController.EvaluateManholeTransit(surface, underground, 0.58f, false,
+                out _, out _, out float lidClosing, out _);
+            Assert.Less(lidClosing, 0.8f);
+            Assert.Greater(lidClosing, 0.2f);
+
+            // Descend stage 5 (lid shut, finishing ladder down to walkway Y = -3.20)
+            ElSenorPeripheralController.EvaluateManholeTransit(surface, underground, 1.0f, false,
+                out Vector3 pEnd, out _, out float lidClosed, out _);
+            Assert.AreEqual(0f, lidClosed, 0.001f, "Lid must be closed once inside the sewer.");
+            Assert.AreEqual(-3.20f, pEnd.y, 0.01f);
+
+            // Ascend mirror reverse: opens lid from below around p=0.42, climbs out while open, closes lid at p=1.0
+            ElSenorPeripheralController.EvaluateManholeTransit(surface, underground, 0.60f, true,
+                out Vector3 pAscMid, out _, out float ascLidOpen, out _);
+            Assert.AreEqual(1f, ascLidOpen, 0.01f, "Lid must be open while climbing out.");
+            Assert.Less(pAscMid.y, 0f);
+            ElSenorPeripheralController.EvaluateManholeTransit(surface, underground, 1.0f, true,
+                out Vector3 pAscEnd, out _, out float ascLidClosed, out _);
+            Assert.AreEqual(0f, ascLidClosed, 0.001f, "Lid must be closed again after exiting.");
+            Assert.Greater(pAscEnd.y, -0.05f);
         }
 
         // -----------------------------------------------------------------
@@ -477,7 +524,7 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.AreEqual(BobbleheadConfig.EL_SENOR_POLO_COLOR, config.outerwearColor);
             Assert.IsTrue(config.hasGoldChain);
             Assert.AreEqual("BLC", config.pendantText);
-            Assert.AreEqual(BobbleheadFacialHair.SubtleStubble, config.facialHair, "Light stubble, not a beard.");
+            Assert.AreEqual(BobbleheadFacialHair.None, config.facialHair, "Clean-shaven, no beard/stubble.");
             Assert.AreEqual(BobbleheadHeadwearType.None, config.headwear, "No hat.");
             Assert.AreEqual(BobbleheadHairType.CasualShort, config.hairStyle, "Short hair.");
             Assert.AreEqual(BobbleheadBodyPresentation.Masculine, config.bodyPresentation);
@@ -517,9 +564,19 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.AreEqual(32, pendantText.fontSize);
                 Assert.AreEqual(0.02f, pendantText.characterSize, 0.001f);
                 Assert.AreEqual(Color.black, pendantText.color, "Pendant text must be black on emissive gold.");
+                Assert.AreEqual(180f, Mathf.Repeat(pendantText.transform.localEulerAngles.y, 360f), 0.5f,
+                    "Pendant TextMesh must be rotated 180 deg around Y so \"BLC\" reads left-to-right from the front (not mirrored).");
+
+                MeshRenderer pendantTextRenderer = pendantText.GetComponent<MeshRenderer>();
+                Assert.IsNotNull(pendantTextRenderer);
+                Assert.IsNotNull(pendantTextRenderer.sharedMaterial);
+                Assert.AreNotEqual("GUI/Text Shader", pendantTextRenderer.sharedMaterial.shader.name,
+                    "Pendant text must not use GUI/Text Shader (which ignores depth and bleeds through the torso).");
 
                 Transform plate = go.transform.Find("Avatar_Visual_Root/Pelvis/Torso/Gold_Pendant_Plate");
                 Assert.IsNotNull(plate, "Gold_Pendant_Plate must exist under Torso.");
+                Assert.Greater(plate.localPosition.z, 0.205f,
+                    "Gold_Pendant_Plate must sit proud of the chest contour so it never clips into the torso.");
                 MeshRenderer plateRenderer = plate.GetComponent<MeshRenderer>();
                 Assert.IsNotNull(plateRenderer);
                 Material plateMat = plateRenderer.sharedMaterial;
@@ -537,6 +594,27 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.IsNotNull(torusFilter);
                 Assert.IsNotNull(torusFilter.sharedMesh, "Torus mesh must be generated.");
                 Assert.Greater(torusFilter.sharedMesh.vertexCount, 0, "Torus mesh must have vertices.");
+
+                Transform strand = go.transform.Find("Avatar_Visual_Root/Pelvis/Torso/Gold_Chain_Strand");
+                Assert.IsNotNull(strand, "Continuous Gold_Chain_Strand must connect the collar torus to the pendant.");
+                Assert.Greater(strand.GetComponent<MeshFilter>().sharedMesh.vertexCount, 0);
+
+                // Clean-shaven: no Stubble or Beard child under Head.
+                Assert.IsNull(go.transform.Find("Avatar_Visual_Root/Pelvis/Torso/Neck/Head_Hinge/Head/Stubble"),
+                    "El Señor must be clean-shaven (no Stubble mesh).");
+
+                // Eyes: monotonic Z layering & matte/satin smoothness so side angles never turn an eye solid white.
+                Transform eyeL = go.transform.Find("Avatar_Visual_Root/Pelvis/Torso/Neck/Head_Hinge/Head/Eye_L");
+                Assert.IsNotNull(eyeL);
+                Transform irisL = eyeL.Find("Iris");
+                Assert.IsNotNull(irisL);
+                Assert.Greater(irisL.localPosition.z, 0.005f, "Iris base must sit strictly in front of sclera peak.");
+                Material irisMat = irisL.GetComponent<MeshRenderer>().sharedMaterial;
+                if (irisMat != null && irisMat.HasProperty("_Smoothness"))
+                {
+                    Assert.LessOrEqual(irisMat.GetFloat("_Smoothness"), 0.25f,
+                        "Iris smoothness must stay matte/satin to prevent flashlight specular white-out at oblique angles.");
+                }
             }
             finally
             {

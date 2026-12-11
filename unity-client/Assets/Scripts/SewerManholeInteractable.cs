@@ -87,6 +87,32 @@ namespace MyVirtualCommunity.Client.World
             StartCoroutine(ClimbRoutine(player, goingDown));
         }
 
+        /// <summary>
+        /// Allows an autonomous NPC (e.g., El Señor de Los Suelos) to smoothly slide the
+        /// cast-iron manhole cover open (1) or shut (0) without interrupting a player climb.
+        /// </summary>
+        public void SetNpcLidOpenAmount(float open01)
+        {
+            if (isTransitioning || lidPivot == null) return;
+            if (!hasSavedLidPos)
+            {
+                lidClosedLocalPos = lidPivot.localPosition;
+                hasSavedLidPos = true;
+            }
+            float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(open01));
+            Vector3 openPos = lidClosedLocalPos + new Vector3(0.55f, 0.03f, 0.15f);
+            lidPivot.localPosition = Vector3.Lerp(lidClosedLocalPos, openPos, k);
+        }
+
+        /// <summary>
+        /// Plays the spatial cast-iron lid scrape sound for NPC manhole opening/closing.
+        /// </summary>
+        public void PlayNpcLidScrape(float volumeScale = 0.55f)
+        {
+            if (isTransitioning || ironScrapeClip == null || audioSource == null) return;
+            audioSource.PlayOneShot(ironScrapeClip, Mathf.Clamp01(volumeScale));
+        }
+
         private IEnumerator ClimbRoutine(FirstPersonPlayer player, bool goingDown)
         {
             isTransitioning = true;

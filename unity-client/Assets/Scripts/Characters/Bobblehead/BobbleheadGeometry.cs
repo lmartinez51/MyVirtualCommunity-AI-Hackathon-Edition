@@ -382,13 +382,16 @@ namespace MyVirtualCommunity.Character
             for (int i = 0; i <= segments; i++)
             {
                 float angle = (float)i / segments * 2f * Mathf.PI;
-                float x = Mathf.Cos(angle) * radiusX;
-                float y = Mathf.Sin(angle) * radiusY;
+                float cos = Mathf.Cos(angle);
+                float sin = Mathf.Sin(angle);
+                float x = cos * radiusX;
+                float y = sin * radiusY;
                 float z = 0f; // Perimeter rests against face
 
                 vertices.Add(new Vector3(x, y, z));
-                normals.Add(Vector3.forward);
-                uvs.Add(new Vector2(0.5f + Mathf.Cos(angle) * 0.5f, 0.5f + Mathf.Sin(angle) * 0.5f));
+                // Gently domed outward normal prevents flat mirror-like specular washout under directional/flashlight beams.
+                normals.Add(new Vector3(cos * 0.24f, sin * 0.24f, 1f).normalized);
+                uvs.Add(new Vector2(0.5f + cos * 0.5f, 0.5f + sin * 0.5f));
             }
 
             for (int i = 1; i <= segments; i++)
@@ -397,6 +400,92 @@ namespace MyVirtualCommunity.Character
                 triangles.Add(0);
                 triangles.Add(i);
                 triangles.Add(next);
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Generates a continuous smooth tube mesh along a 3D polyline using parallel-transport frames
+        /// (used for continuous draped necklace/chain strands that contour closely to the chest).
+        /// </summary>
+        public static Mesh CreateTubeAlongPath(Vector3[] points, float radius, int radialSegments = 10)
+        {
+            Mesh mesh = new Mesh { name = "Bobblehead_ChainStrand_Mesh" };
+            if (points == null || points.Length < 2)
+            {
+                return mesh;
+            }
+
+            int count = points.Length;
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+
+            Vector3 prevTangent = (points[1] - points[0]).normalized;
+            if (prevTangent.sqrMagnitude < 1e-6f) prevTangent = Vector3.down;
+            Vector3 refAxis = Mathf.Abs(Vector3.Dot(prevTangent, Vector3.forward)) < 0.9f ? Vector3.forward : Vector3.right;
+            Vector3 frameNormal = Vector3.Cross(prevTangent, refAxis).normalized;
+            Vector3 frameBinormal = Vector3.Cross(prevTangent, frameNormal).normalized;
+
+            for (int p = 0; p < count; p++)
+            {
+                Vector3 tangent;
+                if (p == 0)
+                {
+                    tangent = (points[1] - points[0]).normalized;
+                }
+                else if (p == count - 1)
+                {
+                    tangent = (points[count - 1] - points[count - 2]).normalized;
+                }
+                else
+                {
+                    tangent = (points[p + 1] - points[p - 1]).normalized;
+                }
+                if (tangent.sqrMagnitude < 1e-6f) tangent = prevTangent;
+
+                // Parallel-transport frame to avoid twist flips along the V-shaped chest drape.
+                Quaternion deltaRot = Quaternion.FromToRotation(prevTangent, tangent);
+                frameNormal = (deltaRot * frameNormal).normalized;
+                frameNormal = (frameNormal - Vector3.Dot(frameNormal, tangent) * tangent).normalized;
+                frameBinormal = Vector3.Cross(tangent, frameNormal).normalized;
+                prevTangent = tangent;
+
+                float vCoord = (float)p / (count - 1);
+                for (int s = 0; s <= radialSegments; s++)
+                {
+                    float uCoord = (float)s / radialSegments;
+                    float theta = uCoord * 2f * Mathf.PI;
+                    Vector3 radialDir = (Mathf.Cos(theta) * frameNormal + Mathf.Sin(theta) * frameBinormal).normalized;
+                    vertices.Add(points[p] + radialDir * radius);
+                    normals.Add(radialDir);
+                    uvs.Add(new Vector2(uCoord, vCoord));
+                }
+            }
+
+            int ringStride = radialSegments + 1;
+            for (int p = 0; p < count - 1; p++)
+            {
+                for (int s = 0; s < radialSegments; s++)
+                {
+                    int cur = p * ringStride + s;
+                    int nxt = cur + ringStride;
+
+                    triangles.Add(cur);
+                    triangles.Add(cur + 1);
+                    triangles.Add(nxt);
+
+                    triangles.Add(cur + 1);
+                    triangles.Add(nxt + 1);
+                    triangles.Add(nxt);
+                }
             }
 
             mesh.SetVertices(vertices);

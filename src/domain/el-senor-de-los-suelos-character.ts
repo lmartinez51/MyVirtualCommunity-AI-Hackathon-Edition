@@ -9,35 +9,40 @@
  *   illegal tunnel that crosses beneath the border, from the 1958 sewer
  *   collector under Ciudad Juárez to a manhole at 142 E 6th Ave, El Paso.
  * - Appearance (3D model reference for the Unity agent; no mesh lives here):
- *   man, short hair, no hat, light beard, 1.78 m tall, dark navy polo shirt
- *   (RGB 0.08, 0.14, 0.38), gold bling chain with a legible "BLC" pendant.
+ *   man, short hair, clean-shaven, no hat, 1.78 m tall, dark navy polo shirt
+ *   (RGB 0.08, 0.14, 0.38), continuous gold bling chain with a legible "BLC" pendant.
  * - Nightly Schedule (America/Ciudad_Juarez), arrival 23:50:00 local:
- *   - 23:50:00 – ~23:51:28: `surface_entry` (FIRST NIGHT ONLY) — walks north
- *     on foot along Av. Benito Juárez from (3.0, 0.15, -58.50) to Z=28, then
- *     east along Calle Gardenias to manhole #4 (21.50, 0.15, 28.00).
- *     105 m at 1.2 m/s = 87.5 s.
+ *   - 23:50:00 – ~23:51:23: `surface_entry` (FIRST NIGHT ONLY) — walks north
+ *     on foot along the East Sidewalk of Av. Benito Juárez from (8.80, 0.20, -58.50)
+ *     to the SE Gardenias corner (8.80, 0.20, 23.20), turns east along Calle
+ *     Gardenias South Sidewalk to (21.50, 0.20, 22.90) — staying completely on
+ *     sidewalks and clear of the Arch 4 pedestrian closure fence — then steps
+ *     north to manhole #4 (21.50, 0.05, 28.00). 99.5 m at 1.2 m/s = 82.9 s.
  *   - 23:50:00 – 23:50:03: `surface_arrival` (NIGHTS 2+) — 3 s fade-in
  *     standing on the entry manhole selected by deterministic date hash.
- *   - `descend_manhole`: 12 s down the manhole ladder (surface Y=0.15 to
- *     sewer walkway Y=-3.20).
- *   - `walk_to_nudo`: walks the sewer axes to the wait point
- *     (9.0, -3.20, 28.0) in the ring of La Cisterna (El Nudo, centre
- *     2.15, 28.00), facing east (+X). Duration = route length / 1.2 m/s.
- *   - `wait_at_nudo`: waits 300 s at El Nudo. This is the ONLY window in
- *     which a player can pay and talk to him at length. Last call at 270 s.
- *   - `walk_to_door` (ONLY if the player paid): to the front of the metal
- *     door (21.0, -3.20, 28.2), facing north toward the door. ~12 m, ~10 s.
+ *   - `descend_manhole`: 12 s choreographed entry (slide manhole lid open,
+ *     descend partway into the brick shaft, pull lid shut overhead, finish
+ *     climbing down onto the sewer walkway Y=-3.20).
+ *   - `walk_to_nudo`: walks dry sewer walkways around the La Cisterna outer
+ *     balcony and down the SW staircase to the circular central island platform
+ *     (2.15, -6.08, 28.00), facing SW toward the stairs. Duration = 3D length / 1.2 m/s.
+ *   - `wait_at_nudo`: waits 300 s on the circular central platform of La Cisterna.
+ *     This is the ONLY window in which a player can pay and talk to him at length.
+ *     Last call at 270 s.
+ *   - `walk_to_door` (ONLY if the player paid): climbs back up the SW stairs,
+ *     rounds the balcony, and walks east along the north walkway to the front of
+ *     the metal door (21.0, -3.20, 28.95), facing north toward the door.
  *   - `door_open_window` (ONLY if the player paid): 60 s waiting beside the
- *     door on the sewer side at (20.0, -3.20, 28.2), facing north — 1 m west
+ *     door on the north walkway at (20.0, -3.20, 28.95), facing north — 1 m west
  *     of the door centre so he never blocks the player's crossing.
- *   - `door_close_and_return`: walks the same underground route backwards
- *     to the entry manhole (from the door side when he opened it, from the
- *     wait point when nobody paid).
- *   - `ascend_manhole`: 12 s up the ladder.
- *   - `surface_departure`: FIRST NIGHT — full reverse surface walk
- *     (Gardenias west to Av. Juárez, south to (3.0, 0.15, -58.50)) with a
- *     fade at the far south end; NIGHTS 2+ — 5 s fade standing on the
- *     manhole.
+ *   - `door_close_and_return`: walks dry underground walkways back to the entry
+ *     manhole (directly from the door side when he opened it, or up the SW stairs
+ *     from the circular platform when nobody paid).
+ *   - `ascend_manhole`: 12 s choreographed exit (climb up inside shaft, push lid
+ *     open from below, climb out onto the street, close lid behind him).
+ *   - `surface_departure`: FIRST NIGHT — full reverse sidewalk walk back to
+ *     (8.80, 0.20, -58.50) with a fade at the far south end; NIGHTS 2+ — 5 s
+ *     fade standing on the manhole.
  *   - Otherwise: `off_stage`.
  * - Entry manhole (nights 2+): deterministic FNV-1a 32-bit hash of the local
  *   date (YYYY-MM-DD) mod 4 over [mariscal_azucenas, mariscal_gardenias,
@@ -84,23 +89,23 @@ export const EL_SENOR_ARRIVAL_HOUR = 23;
 export const EL_SENOR_ARRIVAL_MINUTE = 50;
 export const EL_SENOR_ARRIVAL_SECOND = 0;
 
-/** South end of Av. Benito Juárez: where the first-night walk starts/ends. */
+/** South end of the East Sidewalk on Av. Benito Juárez: where the first-night walk starts/ends. */
 export const EL_SENOR_SURFACE_SOUTH_ORIGIN: Vector3D = Object.freeze({
-  x: 3.0,
-  y: 0.15,
+  x: 8.8,
+  y: 0.2,
   z: -58.5,
 });
-/** Wait point in the ring of La Cisterna (El Nudo), facing east (+X). */
-export const EL_SENOR_WAIT_POSITION: Vector3D = Object.freeze({ x: 9.0, y: -3.2, z: 28.0 });
-/** Front of the metal tunnel door (SewerReturnPosition in the Unity door code). */
-export const EL_SENOR_DOOR_FRONT_POSITION: Vector3D = Object.freeze({ x: 21.0, y: -3.2, z: 28.2 });
+/** Wait point on the circular central island platform at the bottom of the stairs in La Cisterna. */
+export const EL_SENOR_WAIT_POSITION: Vector3D = Object.freeze({ x: 2.15, y: -6.08, z: 28.0 });
+/** Front of the metal tunnel door on the dry North concrete walkway of Calle Gardenias East. */
+export const EL_SENOR_DOOR_FRONT_POSITION: Vector3D = Object.freeze({ x: 21.0, y: -3.2, z: 28.95 });
 /**
  * Where El Señor waits during the 60 s door window: 1 m west of the door
- * centre so he never blocks the player's crossing.
+ * centre on the dry North walkway so he never blocks the player's crossing.
  */
-export const EL_SENOR_DOOR_SIDE_POSITION: Vector3D = Object.freeze({ x: 20.0, y: -3.2, z: 28.2 });
+export const EL_SENOR_DOOR_SIDE_POSITION: Vector3D = Object.freeze({ x: 20.0, y: -3.2, z: 28.95 });
 /** Centre of the La Cisterna / El Nudo vault (JuarezAxisX, GardeniasAxisZ). */
-export const EL_SENOR_NUDO_CENTRE: Vector3D = Object.freeze({ x: 2.15, y: -3.2, z: 28.0 });
+export const EL_SENOR_NUDO_CENTRE: Vector3D = Object.freeze({ x: 2.15, y: -6.08, z: 28.0 });
 
 export type ElSenorPresencePhase =
   | 'off_stage'
@@ -284,13 +289,13 @@ export const EL_SENOR_PROFILE: ElSenorProfile = Object.freeze({
     es: 'El Nudo — La Cisterna (Colector 1958)',
   }),
   stationPosition: EL_SENOR_WAIT_POSITION,
-  stationForwardHeading: Object.freeze({ x: 1, z: 0 }),
+  stationForwardHeading: Object.freeze({ x: -0.7071, z: -0.7071 }),
   southOriginPosition: EL_SENOR_SURFACE_SOUTH_ORIGIN,
   walkSpeedMps: EL_SENOR_WALK_SPEED_MPS,
   appearance: Object.freeze({
     description: Object.freeze({
-      en: 'Man, short hair, no hat, light beard, 1.78 m, dark navy polo shirt, gold bling chain with a legible "BLC" pendant.',
-      es: 'Hombre, pelo corto, sin gorro, barba ligera, 1.78 m, polo azul marino oscuro, cadena bling de oro con dije "BLC" legible.',
+      en: 'Man, short hair, clean-shaven, no hat, 1.78 m, dark navy polo shirt, continuous gold bling chain with a legible "BLC" pendant.',
+      es: 'Hombre, pelo corto, sin barba, sin gorro, 1.78 m, polo azul marino oscuro, cadena bling continua de oro con dije "BLC" legible.',
     }),
     heightMeters: 1.78,
     poloShirtRgb: Object.freeze({ r: 0.08, g: 0.14, b: 0.38 }),
@@ -357,183 +362,339 @@ function wp(
   });
 }
 
-/** Shared trunk / wait waypoints (same frozen objects reused across routes). */
-const WP_TRUNK_AZUCENAS = wp(
-  'wp_senor_trunk_azucenas',
-  Object.freeze({ x: 2.15, y: -3.2, z: -32.91 }),
-  'North Trunk at Calle Azucenas',
-  'Tronco Norte en Calle Azucenas',
-  ['wp_senor_trunk_gardenias', 'wp_senor_m2_azucenas_axis', 'wp_senor_m5_azucenas_axis']
+/** Shared La Cisterna balcony, SW staircase, and door waypoints (reused across dry underground routes). */
+const WP_VAULT_EAST_PORTAL_SOUTH = wp(
+  'wp_senor_vault_east_portal_south',
+  Object.freeze({ x: 10.35, y: -3.2, z: 26.85 }),
+  'La Cisterna East Portal (South Walkway)',
+  'Portal Este de La Cisterna (Andador Sur)',
+  ['wp_senor_vault_balcony_es']
 );
-const WP_TRUNK_GARDENIAS = wp(
-  'wp_senor_trunk_gardenias',
-  Object.freeze({ x: 2.15, y: -3.2, z: 28.0 }),
-  'North Trunk at Calle Gardenias (El Nudo approach)',
-  'Tronco Norte en Calle Gardenias (acceso a El Nudo)',
-  ['wp_senor_nudo_wait', 'wp_senor_trunk_azucenas', 'wp_senor_m3_gardenias_axis', 'wp_senor_m4_gardenias_axis']
+const WP_VAULT_EAST_PORTAL_NORTH = wp(
+  'wp_senor_vault_east_portal_north',
+  Object.freeze({ x: 10.35, y: -3.2, z: 28.95 }),
+  'La Cisterna East Portal (North Walkway)',
+  'Portal Este de La Cisterna (Andador Norte)',
+  ['wp_senor_door_front', 'wp_senor_vault_balcony_es']
+);
+const WP_VAULT_BALCONY_ES = wp(
+  'wp_senor_vault_balcony_es',
+  Object.freeze({ x: 9.45, y: -3.2, z: 25.0 }),
+  'La Cisterna Balcony (East-South)',
+  'Balcón de La Cisterna (Este-Sur)',
+  ['wp_senor_vault_balcony_se', 'wp_senor_vault_east_portal_north']
+);
+const WP_VAULT_BALCONY_SE = wp(
+  'wp_senor_vault_balcony_se',
+  Object.freeze({ x: 5.15, y: -3.2, z: 20.8 }),
+  'La Cisterna Balcony (South-East)',
+  'Balcón de La Cisterna (Sureste)',
+  ['wp_senor_vault_balcony_s', 'wp_senor_vault_balcony_es']
+);
+const WP_VAULT_BALCONY_S = wp(
+  'wp_senor_vault_balcony_s',
+  Object.freeze({ x: 2.15, y: -3.2, z: 20.55 }),
+  'La Cisterna Balcony (South)',
+  'Balcón de La Cisterna (Sur)',
+  ['wp_senor_vault_balcony_sw', 'wp_senor_vault_balcony_se']
+);
+const WP_VAULT_BALCONY_SW = wp(
+  'wp_senor_vault_balcony_sw',
+  Object.freeze({ x: -0.85, y: -3.2, z: 20.8 }),
+  'La Cisterna Balcony (South-West)',
+  'Balcón de La Cisterna (Suroeste)',
+  ['wp_senor_stair_approach', 'wp_senor_vault_balcony_s']
+);
+const WP_VAULT_BALCONY_WS = wp(
+  'wp_senor_vault_balcony_ws',
+  Object.freeze({ x: -5.15, y: -3.2, z: 25.0 }),
+  'La Cisterna Balcony (West-South)',
+  'Balcón de La Cisterna (Oeste-Sur)',
+  ['wp_senor_stair_approach']
+);
+const WP_STAIR_APPROACH = wp(
+  'wp_senor_stair_approach',
+  Object.freeze({ x: -3.01, y: -3.2, z: 22.84 }),
+  'La Cisterna SW Staircase Approach',
+  'Acceso a la Escalera Suroeste de La Cisterna',
+  ['wp_senor_stair_top', 'wp_senor_vault_balcony_sw', 'wp_senor_vault_balcony_ws']
+);
+const WP_STAIR_TOP = wp(
+  'wp_senor_stair_top',
+  Object.freeze({ x: -2.09, y: -3.2, z: 23.76 }),
+  'La Cisterna SW Staircase Top',
+  'Parte Alta de la Escalera de La Cisterna',
+  ['wp_senor_stair_bottom', 'wp_senor_stair_approach']
+);
+const WP_STAIR_BOTTOM = wp(
+  'wp_senor_stair_bottom',
+  Object.freeze({ x: 0.11, y: -6.08, z: 25.96 }),
+  'La Cisterna SW Staircase Foot',
+  'Pie de la Escalera de La Cisterna',
+  ['wp_senor_nudo_wait', 'wp_senor_stair_top']
 );
 const WP_NUDO_WAIT = wp(
   'wp_senor_nudo_wait',
   EL_SENOR_WAIT_POSITION,
-  'El Nudo Wait Point (La Cisterna ring)',
-  'Punto de Espera de El Nudo (anillo de La Cisterna)',
-  ['wp_senor_door_front', 'wp_senor_trunk_gardenias']
+  'El Nudo Wait Point (La Cisterna circular platform)',
+  'Punto de Espera de El Nudo (plataforma circular de La Cisterna)',
+  ['wp_senor_stair_bottom']
 );
 const WP_DOOR_FRONT = wp(
   'wp_senor_door_front',
   EL_SENOR_DOOR_FRONT_POSITION,
   'Metal Tunnel Door Front',
   'Frente de la Puerta Metálica del Túnel',
-  ['wp_senor_door_side', 'wp_senor_nudo_wait']
+  ['wp_senor_door_side', 'wp_senor_vault_east_portal_north']
 );
 const WP_DOOR_SIDE = wp(
   'wp_senor_door_side',
   EL_SENOR_DOOR_SIDE_POSITION,
-  'Door Window Wait Spot (sewer side, 1 m west of door centre)',
-  'Punto de Espera de la Ventana de Puerta (lado alcantarilla, 1 m al oeste del centro)',
-  ['wp_senor_nudo_wait']
+  'Door Window Wait Spot (sewer north walkway, 1 m west of door centre)',
+  'Punto de Espera de la Ventana de Puerta (andador norte, 1 m al oeste del centro)',
+  ['wp_senor_vault_east_portal_north']
+);
+
+const WP_TRUNK_WEST_AZUCENAS = wp(
+  'wp_senor_trunk_west_azucenas',
+  Object.freeze({ x: 0.95, y: -3.2, z: -34.06 }),
+  'North Trunk West Walkway at Azucenas',
+  'Andador Oeste del Tronco Norte en Azucenas',
+  ['wp_senor_trunk_west_vault']
+);
+const WP_TRUNK_WEST_VAULT = wp(
+  'wp_senor_trunk_west_vault',
+  Object.freeze({ x: 0.95, y: -3.2, z: 19.8 }),
+  'North Trunk West Walkway at La Cisterna',
+  'Andador Oeste del Tronco Norte en La Cisterna',
+  ['wp_senor_vault_balcony_sw']
+);
+const WP_TRUNK_EAST_AZUCENAS = wp(
+  'wp_senor_trunk_east_azucenas',
+  Object.freeze({ x: 3.35, y: -3.2, z: -31.93 }),
+  'North Trunk East Walkway at Azucenas',
+  'Andador Este del Tronco Norte en Azucenas',
+  ['wp_senor_trunk_east_vault']
+);
+const WP_TRUNK_EAST_VAULT = wp(
+  'wp_senor_trunk_east_vault',
+  Object.freeze({ x: 3.35, y: -3.2, z: 19.8 }),
+  'North Trunk East Walkway at La Cisterna',
+  'Andador Este del Tronco Norte en La Cisterna',
+  ['wp_senor_vault_balcony_s']
+);
+
+const WP_M2_UNDERGROUND = wp(
+  'wp_senor_m2_underground',
+  Object.freeze({ x: -60.4, y: -3.2, z: -34.06 }),
+  'Manhole #2 Ladder Base',
+  'Base de Escalera de Alcantarilla #2',
+  ['wp_senor_trunk_west_azucenas']
+);
+const WP_M3_UNDERGROUND = wp(
+  'wp_senor_m3_underground',
+  Object.freeze({ x: -60.4, y: -3.2, z: 29.15 }),
+  'Manhole #3 Ladder Base',
+  'Base de Escalera de Alcantarilla #3',
+  ['wp_senor_m3_vault_west_portal']
+);
+const WP_M3_VAULT_WEST_PORTAL = wp(
+  'wp_senor_m3_vault_west_portal',
+  Object.freeze({ x: -6.05, y: -3.2, z: 29.15 }),
+  'La Cisterna West Portal (North Walkway)',
+  'Portal Oeste de La Cisterna (Andador Norte)',
+  ['wp_senor_m3_vault_west_mid']
+);
+const WP_M3_VAULT_WEST_MID = wp(
+  'wp_senor_m3_vault_west_mid',
+  Object.freeze({ x: -5.4, y: -3.2, z: 27.6 }),
+  'La Cisterna West Balcony',
+  'Balcón Oeste de La Cisterna',
+  ['wp_senor_vault_balcony_ws']
+);
+const WP_M4_UNDERGROUND = wp(
+  'wp_senor_m4_underground',
+  Object.freeze({ x: 21.15, y: -3.2, z: 27.02 }),
+  'Manhole #4 Ladder Base',
+  'Base de Escalera de Alcantarilla #4',
+  ['wp_senor_vault_east_portal_south']
+);
+const WP_M5_UNDERGROUND = wp(
+  'wp_senor_m5_underground',
+  Object.freeze({ x: 21.15, y: -3.2, z: -31.93 }),
+  'Manhole #5 Ladder Base',
+  'Base de Escalera de Alcantarilla #5',
+  ['wp_senor_trunk_east_azucenas']
 );
 
 /**
- * FIRST-NIGHT surface entry: (3.0, 0.15, -58.50) north to Z=28, then east
- * along Gardenias to manhole #4 (21.50, 0.15, 28.00). 86.5 + 18.5 = 105 m.
+ * FIRST-NIGHT surface entry: walks strictly on sidewalks — north along the
+ * East Sidewalk of Av. Benito Juárez from (8.80, 0.20, -58.50) to SE Gardenias
+ * corner (8.80, 0.20, 23.20), east along Calle Gardenias South Sidewalk to
+ * (21.50, 0.20, 22.90) (completely clear of Arch4_Diagonal_Closure_Barriers),
+ * then steps north straight to Manhole #4 (21.50, 0.05, 28.00). 99.50 m total.
  */
 export const EL_SENOR_SURFACE_ENTRY_WAYPOINTS: ReadonlyArray<Waypoint> = Object.freeze([
   wp(
     'wp_senor_surface_south',
     EL_SENOR_SURFACE_SOUTH_ORIGIN,
-    'South Av. Benito Juárez Entry',
-    'Acceso Sur de Av. Benito Juárez',
-    ['wp_senor_surface_gardenias_west']
+    'South Av. Benito Juárez East Sidewalk',
+    'Banqueta Este Sur de Av. Benito Juárez',
+    ['wp_senor_surface_gardenias_corner']
   ),
   wp(
-    'wp_senor_surface_gardenias_west',
-    Object.freeze({ x: 3.0, y: 0.15, z: 28.0 }),
-    'Av. Juárez x Calle Gardenias Corner',
-    'Esquina Av. Juárez x Calle Gardenias',
-    ['wp_senor_surface_south', 'wp_senor_surface_manhole_4']
+    'wp_senor_surface_gardenias_corner',
+    Object.freeze({ x: 8.8, y: 0.2, z: 23.2 }),
+    'SE Corner Av. Juárez x Calle Gardenias',
+    'Esquina Sureste Av. Juárez x Calle Gardenias',
+    ['wp_senor_surface_south', 'wp_senor_surface_gardenias_south_walk']
+  ),
+  wp(
+    'wp_senor_surface_gardenias_south_walk',
+    Object.freeze({ x: 21.5, y: 0.2, z: 22.9 }),
+    'Calle Gardenias East South Sidewalk',
+    'Banqueta Sur de Calle Gardenias Este',
+    ['wp_senor_surface_gardenias_corner', 'wp_senor_surface_manhole_4']
   ),
   wp(
     'wp_senor_surface_manhole_4',
-    Object.freeze({ x: 21.5, y: 0.15, z: 28.0 }),
-    'Manhole #4 Surface (Calle Gardenias East)',
-    'Alcantarilla #4 en Superficie (Calle Gardenias Este)',
-    ['wp_senor_surface_gardenias_west']
+    Object.freeze({ x: 21.5, y: 0.05, z: 27.55 }),
+    'Manhole #4 Surface Rim (Calle Gardenias East)',
+    'Borde de Alcantarilla #4 en Superficie (Calle Gardenias Este)',
+    ['wp_senor_surface_gardenias_south_walk']
   ),
 ]);
 
 /**
  * Unity-side stall fallback (NOT executed here): if the surface path is
  * blocked, the Unity client detects the stall and respawns El Señor at
- * FALLBACK_SURFACE_SPAWN (3.0, 0.15, 28.0) — already at the Gardenias corner
- * — and walks only the 18.5 m east leg to manhole #4. These constants exist
- * in TS so both sides share the same fallback coordinates.
+ * FALLBACK_SURFACE_SPAWN (8.80, 0.20, 23.20) — SE Gardenias sidewalk corner,
+ * clear of the Arch 4 fence — and walks the Gardenias South Sidewalk to manhole #4.
  */
-export const FALLBACK_SURFACE_SPAWN: Vector3D = Object.freeze({ x: 3.0, y: 0.15, z: 28.0 });
+export const FALLBACK_SURFACE_SPAWN: Vector3D = Object.freeze({ x: 8.8, y: 0.2, z: 23.2 });
 export const FALLBACK_SURFACE_WAYPOINTS: ReadonlyArray<Waypoint> = Object.freeze([
   wp(
     'wp_senor_fallback_spawn',
     FALLBACK_SURFACE_SPAWN,
-    'Fallback Spawn (Av. Juárez x Gardenias)',
-    'Reaparición de Reserva (Av. Juárez x Gardenias)',
-    ['wp_senor_surface_manhole_4']
+    'Fallback Spawn (SE Corner Av. Juárez x Gardenias)',
+    'Reaparición de Reserva (Esquina SE Av. Juárez x Gardenias)',
+    ['wp_senor_surface_gardenias_south_walk']
   ),
-  wp(
-    'wp_senor_surface_manhole_4',
-    Object.freeze({ x: 21.5, y: 0.15, z: 28.0 }),
-    'Manhole #4 Surface (Calle Gardenias East)',
-    'Alcantarilla #4 en Superficie (Calle Gardenias Este)',
-    ['wp_senor_fallback_spawn']
-  ),
+  EL_SENOR_SURFACE_ENTRY_WAYPOINTS[2]!,
+  EL_SENOR_SURFACE_ENTRY_WAYPOINTS[3]!,
 ]);
 
 /**
- * Underground routes from each eligible manhole to the El Nudo wait point.
- * Lengths (verified): #2 131.46 m → 109.6 s; #3 70.55 m → 58.8 s;
- * #4 13.13 m → 10.9 s; #5 87.74 m → 73.1 s (at 1.2 m/s).
+ * Underground routes from each eligible manhole along dry sewer walkways,
+ * around the La Cisterna outer octagonal balcony (outside the piers), and down
+ * the SW staircase to the circular central island platform (2.15, -6.08, 28.00).
  */
 export const EL_SENOR_UNDERGROUND_ROUTES: Readonly<
   Record<ElSenorEntryManholeId, ReadonlyArray<Waypoint>>
 > = Object.freeze({
   mariscal_azucenas: Object.freeze([
-    wp(
-      'wp_senor_m2_underground',
-      Object.freeze({ x: -60.4, y: -3.2, z: -34.06 }),
-      'Manhole #2 Ladder Base',
-      'Base de Escalera de Alcantarilla #2',
-      ['wp_senor_m2_azucenas_axis']
-    ),
-    wp(
-      'wp_senor_m2_azucenas_axis',
-      Object.freeze({ x: -60.4, y: -3.2, z: -32.91 }),
-      'Azucenas Collector at Mariscal',
-      'Colector Azucenas en Mariscal',
-      ['wp_senor_m2_underground', 'wp_senor_trunk_azucenas']
-    ),
-    WP_TRUNK_AZUCENAS,
-    WP_TRUNK_GARDENIAS,
+    WP_M2_UNDERGROUND,
+    WP_TRUNK_WEST_AZUCENAS,
+    WP_TRUNK_WEST_VAULT,
+    WP_VAULT_BALCONY_SW,
+    WP_STAIR_APPROACH,
+    WP_STAIR_TOP,
+    WP_STAIR_BOTTOM,
     WP_NUDO_WAIT,
   ]),
   mariscal_gardenias: Object.freeze([
-    wp(
-      'wp_senor_m3_underground',
-      Object.freeze({ x: -60.4, y: -3.2, z: 29.15 }),
-      'Manhole #3 Ladder Base',
-      'Base de Escalera de Alcantarilla #3',
-      ['wp_senor_m3_gardenias_axis']
-    ),
-    wp(
-      'wp_senor_m3_gardenias_axis',
-      Object.freeze({ x: -60.4, y: -3.2, z: 28.0 }),
-      'Gardenias Collector at Mariscal',
-      'Colector Gardenias en Mariscal',
-      ['wp_senor_m3_underground', 'wp_senor_nudo_wait']
-    ),
+    WP_M3_UNDERGROUND,
+    WP_M3_VAULT_WEST_PORTAL,
+    WP_M3_VAULT_WEST_MID,
+    WP_VAULT_BALCONY_WS,
+    WP_STAIR_APPROACH,
+    WP_STAIR_TOP,
+    WP_STAIR_BOTTOM,
     WP_NUDO_WAIT,
   ]),
   gardenias_east: Object.freeze([
-    wp(
-      'wp_senor_m4_underground',
-      Object.freeze({ x: 21.15, y: -3.2, z: 27.02 }),
-      'Manhole #4 Ladder Base',
-      'Base de Escalera de Alcantarilla #4',
-      ['wp_senor_m4_gardenias_axis']
-    ),
-    wp(
-      'wp_senor_m4_gardenias_axis',
-      Object.freeze({ x: 21.15, y: -3.2, z: 28.0 }),
-      'Gardenias Collector East',
-      'Colector Gardenias Este',
-      ['wp_senor_m4_underground', 'wp_senor_nudo_wait']
-    ),
+    WP_M4_UNDERGROUND,
+    WP_VAULT_EAST_PORTAL_SOUTH,
+    WP_VAULT_BALCONY_ES,
+    WP_VAULT_BALCONY_SE,
+    WP_VAULT_BALCONY_S,
+    WP_VAULT_BALCONY_SW,
+    WP_STAIR_APPROACH,
+    WP_STAIR_TOP,
+    WP_STAIR_BOTTOM,
     WP_NUDO_WAIT,
   ]),
   azucenas_east: Object.freeze([
-    wp(
-      'wp_senor_m5_underground',
-      Object.freeze({ x: 21.15, y: -3.2, z: -31.93 }),
-      'Manhole #5 Ladder Base',
-      'Base de Escalera de Alcantarilla #5',
-      ['wp_senor_m5_azucenas_axis']
-    ),
-    wp(
-      'wp_senor_m5_azucenas_axis',
-      Object.freeze({ x: 21.15, y: -3.2, z: -32.91 }),
-      'Azucenas Collector East',
-      'Colector Azucenas Este',
-      ['wp_senor_m5_underground', 'wp_senor_trunk_azucenas']
-    ),
-    WP_TRUNK_AZUCENAS,
-    WP_TRUNK_GARDENIAS,
+    WP_M5_UNDERGROUND,
+    WP_TRUNK_EAST_AZUCENAS,
+    WP_TRUNK_EAST_VAULT,
+    WP_VAULT_BALCONY_S,
+    WP_VAULT_BALCONY_SW,
+    WP_STAIR_APPROACH,
+    WP_STAIR_TOP,
+    WP_STAIR_BOTTOM,
     WP_NUDO_WAIT,
   ]),
 });
 
-/** Wait point → door front. 12.00 m → 10.0 s at 1.2 m/s. */
+/** Wait point (circular platform) → up SW stairs → around upper balcony → door front. */
 export const EL_SENOR_DOOR_ROUTE_WAYPOINTS: ReadonlyArray<Waypoint> = Object.freeze([
   WP_NUDO_WAIT,
+  WP_STAIR_BOTTOM,
+  WP_STAIR_TOP,
+  WP_STAIR_APPROACH,
+  WP_VAULT_BALCONY_SW,
+  WP_VAULT_BALCONY_S,
+  WP_VAULT_BALCONY_SE,
+  WP_VAULT_BALCONY_ES,
+  WP_VAULT_EAST_PORTAL_NORTH,
   WP_DOOR_FRONT,
 ]);
+
+/**
+ * Paid return routes from the tunnel door side (20.0, -3.20, 28.95) directly
+ * back to tonight's entry manhole along dry upper walkways (never descends the
+ * cistern stairs again).
+ */
+const EL_SENOR_DOOR_RETURN_ROUTES: Readonly<
+  Record<ElSenorEntryManholeId, ReadonlyArray<Waypoint>>
+> = Object.freeze({
+  gardenias_east: Object.freeze([WP_DOOR_SIDE, WP_M4_UNDERGROUND]),
+  mariscal_gardenias: Object.freeze([
+    WP_DOOR_SIDE,
+    WP_VAULT_EAST_PORTAL_NORTH,
+    WP_VAULT_BALCONY_ES,
+    WP_VAULT_BALCONY_SE,
+    WP_VAULT_BALCONY_S,
+    WP_VAULT_BALCONY_SW,
+    WP_STAIR_APPROACH,
+    WP_VAULT_BALCONY_WS,
+    WP_M3_VAULT_WEST_MID,
+    WP_M3_VAULT_WEST_PORTAL,
+    WP_M3_UNDERGROUND,
+  ]),
+  mariscal_azucenas: Object.freeze([
+    WP_DOOR_SIDE,
+    WP_VAULT_EAST_PORTAL_NORTH,
+    WP_VAULT_BALCONY_ES,
+    WP_VAULT_BALCONY_SE,
+    WP_VAULT_BALCONY_S,
+    WP_VAULT_BALCONY_SW,
+    WP_TRUNK_WEST_VAULT,
+    WP_TRUNK_WEST_AZUCENAS,
+    WP_M2_UNDERGROUND,
+  ]),
+  azucenas_east: Object.freeze([
+    WP_DOOR_SIDE,
+    WP_VAULT_EAST_PORTAL_NORTH,
+    WP_VAULT_BALCONY_ES,
+    WP_VAULT_BALCONY_SE,
+    WP_VAULT_BALCONY_S,
+    WP_TRUNK_EAST_VAULT,
+    WP_TRUNK_EAST_AZUCENAS,
+    WP_M5_UNDERGROUND,
+  ]),
+});
 
 interface PolylineLeg {
   readonly from: Waypoint;
@@ -552,7 +713,12 @@ function buildPolylineLegs(waypoints: readonly Waypoint[]): {
   for (let i = 0; i < waypoints.length - 1; i++) {
     const from = waypoints[i]!;
     const to = waypoints[i + 1]!;
-    const dist = Math.hypot(to.position.x - from.position.x, to.position.z - from.position.z);
+    // 3D Euclidean length ensures natural constant pacing along the SW staircase slope.
+    const dist = Math.hypot(
+      to.position.x - from.position.x,
+      to.position.y - from.position.y,
+      to.position.z - from.position.z
+    );
     legs.push(
       Object.freeze({
         from,
@@ -625,6 +791,49 @@ function lerpVector3D(from: Vector3D, to: Vector3D, t: number): Vector3D {
     y: Number((from.y + (to.y - from.y) * clamped).toFixed(4)),
     z: Number((from.z + (to.z - from.z) * clamped).toFixed(4)),
   });
+}
+
+/**
+ * Choreographed manhole entry/exit trajectory (shared with Unity):
+ *  Descend (0..1):
+ *   0.00..0.18: stand beside rim while sliding the cast-iron cover open
+ *   0.18..0.28: step into open shaft rim (Y = 0.02 → -0.35)
+ *   0.28..0.50: climb partway down inside shaft (Y = -0.35 → -1.55)
+ *   0.50..0.66: pull the manhole lid shut overhead (Y = -1.55 → -1.70)
+ *   0.66..1.00: finish climbing down the underground ladder to walkway (Y = -3.20)
+ *  Ascend (0..1): exact mirror reverse.
+ */
+function sampleManholeTransitPosition(
+  surfacePos: Vector3D,
+  undergroundPos: Vector3D,
+  progress01: number,
+  isAscending: boolean
+): Vector3D {
+  const p = isAscending
+    ? Math.max(0, Math.min(1, 1 - progress01))
+    : Math.max(0, Math.min(1, progress01));
+  const rimStand: Vector3D = { x: surfacePos.x, y: 0.02, z: surfacePos.z - 0.45 };
+  const shaftEntry: Vector3D = { x: surfacePos.x, y: -0.35, z: surfacePos.z };
+  const shaftMidOpen: Vector3D = { x: surfacePos.x, y: -1.55, z: surfacePos.z };
+  const shaftMidClosed: Vector3D = { x: surfacePos.x, y: -1.7, z: surfacePos.z };
+
+  if (p < 0.18) {
+    return Object.freeze({
+      x: Number(rimStand.x.toFixed(4)),
+      y: Number(rimStand.y.toFixed(4)),
+      z: Number(rimStand.z.toFixed(4)),
+    });
+  }
+  if (p < 0.28) {
+    return lerpVector3D(rimStand, shaftEntry, (p - 0.18) / 0.1);
+  }
+  if (p < 0.5) {
+    return lerpVector3D(shaftEntry, shaftMidOpen, (p - 0.28) / 0.22);
+  }
+  if (p < 0.66) {
+    return lerpVector3D(shaftMidOpen, shaftMidClosed, (p - 0.5) / 0.16);
+  }
+  return lerpVector3D(shaftMidClosed, undergroundPos, (p - 0.66) / 0.34);
 }
 
 const SURFACE_ENTRY_POLYLINE = buildPolylineLegs(EL_SENOR_SURFACE_ENTRY_WAYPOINTS);
@@ -730,7 +939,7 @@ export function evaluateElSenorWorldState(
   const doorLegs = buildPolylineLegs(EL_SENOR_DOOR_ROUTE_WAYPOINTS);
   const doorWalkDurationSec = doorLegs.totalDistanceMeters / EL_SENOR_WALK_SPEED_MPS;
   const returnWaypoints: readonly Waypoint[] = hasPaidSenor
-    ? Object.freeze([WP_DOOR_SIDE, ...[...undergroundRoute].reverse()])
+    ? EL_SENOR_DOOR_RETURN_ROUTES[entryManholeId]
     : Object.freeze([...undergroundRoute].reverse());
   const returnLegs = buildPolylineLegs(returnWaypoints);
   const returnDurationSec = returnLegs.totalDistanceMeters / EL_SENOR_WALK_SPEED_MPS;
@@ -853,14 +1062,13 @@ export function evaluateElSenorWorldState(
     progression = Number(
       Math.max(0, Math.min(1, (elapsedSec - tSurfaceEnd) / EL_SENOR_MANHOLE_DESCEND_SECONDS)).toFixed(4)
     );
-    position = lerpVector3D(manhole.surfacePosition, manhole.undergroundPosition, progression);
-    const dx = manhole.undergroundPosition.x - manhole.surfacePosition.x;
-    const dz = manhole.undergroundPosition.z - manhole.surfacePosition.z;
-    const len = Math.hypot(dx, dz);
-    forwardHeading =
-      len > 1e-6
-        ? Object.freeze({ x: Number((dx / len).toFixed(4)), z: Number((dz / len).toFixed(4)) })
-        : Object.freeze({ x: 0, z: 1 });
+    position = sampleManholeTransitPosition(
+      manhole.surfacePosition,
+      manhole.undergroundPosition,
+      progression,
+      false
+    );
+    forwardHeading = Object.freeze({ x: 0, z: 1 });
     currentSpeedMps = 0;
     currentWaypointId = `wp_senor_${entryManholeId}_underground`;
     destinationWaypointId = null;
@@ -922,8 +1130,8 @@ export function evaluateElSenorWorldState(
       es: 'Esperando en El Nudo (La Cisterna) a un cliente para el cruce',
     });
     activityDescription = Object.freeze({
-      en: 'Standing in the ring of La Cisterna, facing east. He waits five minutes; pay him here and he will open the tunnel door for one minute.',
-      es: 'Parado en el anillo de La Cisterna, mirando al este. Espera cinco minutos; págale aquí y te abrirá la puerta del túnel un minuto.',
+      en: 'Standing on the circular central platform at the foot of the stairs in La Cisterna. He waits five minutes; pay him here and he will open the tunnel door for one minute.',
+      es: 'Parado en la plataforma circular central al pie de las escaleras de La Cisterna. Espera cinco minutos; págale aquí y te abrirá la puerta del túnel un minuto.',
     });
   } else if (hasPaidSenor && elapsedSec >= tWaitEnd && elapsedSec < tDoorWalkEnd) {
     presencePhase = 'walk_to_door';
@@ -936,8 +1144,7 @@ export function evaluateElSenorWorldState(
     );
     const sampled = samplePolylineProgress(doorLegs, progression);
     position = sampled.position;
-    // Design: he faces north toward the door while approaching along the wall.
-    forwardHeading = Object.freeze({ x: 0, z: 1 });
+    forwardHeading = sampled.forwardHeading;
     currentWaypointId = sampled.currentWaypointId;
     destinationWaypointId = sampled.destinationWaypointId;
     activeSegmentEndPosition = sampled.activeSegmentEndPosition;
@@ -1011,14 +1218,13 @@ export function evaluateElSenorWorldState(
     progression = Number(
       Math.max(0, Math.min(1, (elapsedSec - tReturnEnd) / EL_SENOR_MANHOLE_ASCEND_SECONDS)).toFixed(4)
     );
-    position = lerpVector3D(manhole.undergroundPosition, manhole.surfacePosition, progression);
-    const dx = manhole.surfacePosition.x - manhole.undergroundPosition.x;
-    const dz = manhole.surfacePosition.z - manhole.undergroundPosition.z;
-    const len = Math.hypot(dx, dz);
-    forwardHeading =
-      len > 1e-6
-        ? Object.freeze({ x: Number((dx / len).toFixed(4)), z: Number((dz / len).toFixed(4)) })
-        : Object.freeze({ x: 0, z: 1 });
+    position = sampleManholeTransitPosition(
+      manhole.surfacePosition,
+      manhole.undergroundPosition,
+      progression,
+      true
+    );
+    forwardHeading = Object.freeze({ x: 0, z: -1 });
     currentSpeedMps = 0;
     currentWaypointId = `wp_senor_${entryManholeId}_underground`;
     destinationWaypointId = null;

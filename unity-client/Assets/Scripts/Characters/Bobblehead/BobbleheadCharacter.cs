@@ -250,48 +250,107 @@ namespace MyVirtualCommunity.Character
             }
 
             // 2c. Gold chain + "BLC" pendant (El Señor de Los Suelos).
-            // Torus ring around the neck base, two Cuban-link rows draped down
-            // the chest front (kept ~0.01 m proud of the torso surface so they
-            // never sink into the jacket), and a flat gold plate on the chest
-            // with a black "BLC" TextMesh. All gold parts share one emissive
-            // runtime material (GetEmissiveGoldMaterial) so the chain reads in
-            // the dark sewer; the black text on emissive gold gives contrast.
+            // Torus ring around the neck base, a continuous chest-hugging Cuban
+            // gold chain strand + interlocked links draped cleanly over the
+            // torso front (computed directly from the exact torso surface +
+            // clearance so ZERO segments sink inside the shirt), a bail loop,
+            // and a flat gold plate with front-facing, depth-tested black "BLC"
+            // text (never mirrored, never bleeding through the torso).
             if (config.hasGoldChain)
             {
                 Material goldMat = GetEmissiveGoldMaterial();
+                float torsoRxTop = torsoRadTop * 1.08f;
+                float torsoRzTop = torsoRadTop * 0.76f;
+                float torsoRxBot = torsoRadBot;
+                float torsoRzBot = torsoRadBot * 0.82f;
+
+                float SampleTorsoFrontZ(float x, float y)
+                {
+                    float t = Mathf.Clamp01((y + 0.17f) / 0.34f);
+                    float profileT = t < 0.86f
+                        ? Mathf.Pow(t / 0.86f, 0.85f)
+                        : Mathf.Lerp(1.0f, 0.74f, (t - 0.86f) / 0.14f);
+                    float rx = Mathf.Lerp(torsoRxBot, torsoRxTop, profileT);
+                    float rz = Mathf.Lerp(torsoRzBot, torsoRzTop, profileT);
+                    if (t > 0.28f && t < 0.88f)
+                    {
+                        float chestBulge = Mathf.Sin((t - 0.28f) / 0.60f * Mathf.PI) * 0.020f;
+                        rz += chestBulge;
+                        rx += chestBulge * 0.55f;
+                    }
+                    float sinP = Mathf.Clamp(x / Mathf.Max(0.05f, rx), -0.92f, 0.92f);
+                    float cosP = Mathf.Sqrt(Mathf.Max(0.02f, 1f - sinP * sinP));
+                    float frontSeam = (cosP > 0.92f && t < 0.88f) ? 0.004f * ((cosP - 0.92f) / 0.08f) : 0f;
+                    return cosP * rz + frontSeam;
+                }
 
                 var chainTorus = CreatePart(Torso, "Gold_Chain_Torus", new Vector3(0f, 0.19f, 0.005f));
                 var torusMesh = TrackMesh(BobbleheadGeometry.CreateTorusMesh(0.13f, 0.013f, 12, 28));
                 AttachMeshRenderer(chainTorus.gameObject, torusMesh, goldMat, false);
 
-                // Cuban links: small flat gold boxes in two rows from the torus
-                // front down to the pendant plate, alternating tilt like links.
-                Vector3[] linkPositions = new[]
+                // Continuous V-shaped Cuban chain path from left collar torus,
+                // over the upper chest, down into the pendant bail, and back up
+                // to the right collar torus with +0.016 m clearance from chest.
+                float chainClearance = 0.016f;
+                Vector3[] chainPath = new[]
                 {
-                    new Vector3(-0.085f, 0.175f, 0.115f),
-                    new Vector3(-0.045f, 0.115f, 0.198f),
-                    new Vector3(-0.018f, 0.055f, 0.198f),
-                    new Vector3(0.085f, 0.175f, 0.115f),
-                    new Vector3(0.045f, 0.115f, 0.198f),
-                    new Vector3(0.018f, 0.055f, 0.198f)
+                    new Vector3(-0.112f, 0.190f, 0.072f),
+                    new Vector3(-0.108f, 0.184f, 0.122f),
+                    new Vector3(-0.100f, 0.172f, SampleTorsoFrontZ(-0.100f, 0.170f) + chainClearance),
+                    new Vector3(-0.088f, 0.152f, SampleTorsoFrontZ(-0.088f, 0.152f) + chainClearance),
+                    new Vector3(-0.072f, 0.128f, SampleTorsoFrontZ(-0.072f, 0.128f) + chainClearance),
+                    new Vector3(-0.054f, 0.102f, SampleTorsoFrontZ(-0.054f, 0.102f) + chainClearance),
+                    new Vector3(-0.034f, 0.078f, SampleTorsoFrontZ(-0.034f, 0.078f) + chainClearance),
+                    new Vector3(-0.014f, 0.060f, SampleTorsoFrontZ(-0.014f, 0.060f) + chainClearance),
+                    new Vector3( 0.000f, 0.054f, SampleTorsoFrontZ( 0.000f, 0.054f) + chainClearance),
+                    new Vector3( 0.014f, 0.060f, SampleTorsoFrontZ( 0.014f, 0.060f) + chainClearance),
+                    new Vector3( 0.034f, 0.078f, SampleTorsoFrontZ( 0.034f, 0.078f) + chainClearance),
+                    new Vector3( 0.054f, 0.102f, SampleTorsoFrontZ( 0.054f, 0.102f) + chainClearance),
+                    new Vector3( 0.072f, 0.128f, SampleTorsoFrontZ( 0.072f, 0.128f) + chainClearance),
+                    new Vector3( 0.088f, 0.152f, SampleTorsoFrontZ( 0.088f, 0.152f) + chainClearance),
+                    new Vector3( 0.100f, 0.172f, SampleTorsoFrontZ( 0.100f, 0.170f) + chainClearance),
+                    new Vector3( 0.108f, 0.184f, 0.122f),
+                    new Vector3( 0.112f, 0.190f, 0.072f)
                 };
-                var linkMesh = TrackMesh(BobbleheadGeometry.CreateStylizedLabelTag(0.030f, 0.016f, 0.010f));
-                for (int i = 0; i < linkPositions.Length; i++)
+
+                var chainStrand = CreatePart(Torso, "Gold_Chain_Strand", Vector3.zero);
+                var strandMesh = TrackMesh(BobbleheadGeometry.CreateTubeAlongPath(chainPath, 0.010f, 10));
+                AttachMeshRenderer(chainStrand.gameObject, strandMesh, goldMat, false);
+
+                // Interlocked chunky Cuban links aligned smoothly along the continuous chain strand.
+                var linkMesh = TrackMesh(BobbleheadGeometry.CreateStylizedLabelTag(0.024f, 0.015f, 0.012f));
+                for (int i = 1; i < chainPath.Length - 1; i++)
                 {
-                    float tilt = (i % 2 == 0) ? 25f : -25f;
-                    if (i >= 3) tilt = -tilt;
-                    var link = CreatePart(Torso, "Gold_Chain_Link", linkPositions[i], new Vector3(0f, 0f, tilt));
+                    Vector3 segPos = Vector3.Lerp(chainPath[i], chainPath[i + 1], 0.5f);
+                    Vector3 segDir = (chainPath[i + 1] - chainPath[i]).normalized;
+                    if (segDir.sqrMagnitude < 1e-5f) continue;
+
+                    Quaternion baseRot = Quaternion.LookRotation(Vector3.forward, segDir);
+                    float roll = (i % 2 == 0) ? 18f : -18f;
+                    var link = CreatePart(Torso, "Gold_Chain_Link", segPos);
+                    link.localRotation = baseRot * Quaternion.Euler(0f, 0f, roll);
                     AttachMeshRenderer(link.gameObject, linkMesh, goldMat, false);
                 }
 
-                var pendant = CreatePart(Torso, "Gold_Pendant_Plate", new Vector3(0f, 0.02f, 0.198f));
-                var plateMesh = TrackMesh(BobbleheadGeometry.CreateStylizedLabelTag(0.13f, 0.065f, 0.012f));
+                float pendantZ = SampleTorsoFrontZ(0f, 0.018f) + 0.017f;
+
+                // Small bail ring joining the V apex of the chain directly into the pendant plate top.
+                var bail = CreatePart(Torso, "Gold_Pendant_Bail", new Vector3(0f, 0.052f, pendantZ));
+                var bailMesh = TrackMesh(BobbleheadGeometry.CreateStylizedLabelTag(0.022f, 0.016f, 0.014f));
+                AttachMeshRenderer(bail.gameObject, bailMesh, goldMat, false);
+
+                var pendant = CreatePart(Torso, "Gold_Pendant_Plate", new Vector3(0f, 0.016f, pendantZ));
+                var plateMesh = TrackMesh(BobbleheadGeometry.CreateStylizedLabelTag(0.138f, 0.068f, 0.012f));
                 AttachMeshRenderer(pendant.gameObject, plateMesh, goldMat, false);
 
-                // Pendant lettering, 0.02 m in front of the plate.
+                // Pendant lettering: rotated 180 deg around Y so Unity's -Z-facing TextMesh faces
+                // outward (+Z) and reads "BLC" left-to-right from the front, placed 2 mm proud of
+                // the plate's front face (+0.006 m) with a depth-tested, back-face-culled URP shader
+                // so it never bleeds through the back of the character.
                 var pendantTextObj = new GameObject("Pendant_Text");
                 pendantTextObj.transform.SetParent(pendant, false);
-                pendantTextObj.transform.localPosition = new Vector3(0f, 0f, 0.02f);
+                pendantTextObj.transform.localPosition = new Vector3(0f, 0f, 0.008f);
+                pendantTextObj.transform.localEulerAngles = new Vector3(0f, 180f, 0f);
                 var pendantTm = pendantTextObj.AddComponent<TextMesh>();
                 pendantTm.text = config.pendantText;
                 pendantTm.fontSize = 32;
@@ -299,6 +358,7 @@ namespace MyVirtualCommunity.Character
                 pendantTm.alignment = TextAlignment.Center;
                 pendantTm.anchor = TextAnchor.MiddleCenter;
                 pendantTm.color = Color.black;
+                ApplyDepthTestedTextMaterial(pendantTm);
             }
 
             // 2d. Backpack if configured
@@ -363,10 +423,13 @@ namespace MyVirtualCommunity.Character
 
         private void BuildFace(Transform headParent)
         {
-            Material scleraMat = GetMaterial("EyeWhite", new Color(0.98f, 0.98f, 0.98f), 0.75f);
-            Material irisMat = GetMaterial("Iris", config.eyeColor, 0.80f);
-            Material pupilMat = GetMaterial("Pupil", config.pupilColor, 0.85f);
-            Material specMat = GetMaterial("Specular", Color.white, 0.98f);
+            // Keep eye base smoothness matte/satin so directional flashlights at oblique
+            // side angles never wash an entire iris/pupil solid white (the dedicated
+            // Catchlight disc supplies the crisp eye highlight).
+            Material scleraMat = GetMaterial("EyeWhite", new Color(0.98f, 0.98f, 0.98f), 0.18f);
+            Material irisMat = GetMaterial("Iris", config.eyeColor, 0.15f);
+            Material pupilMat = GetMaterial("Pupil", config.pupilColor, 0.10f);
+            Material specMat = GetMaterial("Specular", Color.white, 0.20f);
             Material browMat = GetMaterial("Brow", config.eyebrowColor, 0.10f);
             Color noseColor = Color.Lerp(config.skinColor, new Color(0.88f, 0.65f, 0.58f), 0.12f);
             Material noseMat = GetMaterial("Nose", noseColor, 0.18f);
@@ -374,10 +437,11 @@ namespace MyVirtualCommunity.Character
             Color blendedBlush = Color.Lerp(config.skinColor, new Color(config.blushColor.r, config.blushColor.g, config.blushColor.b, 1f), config.blushColor.a * 0.40f);
             Material blushMat = GetMaterial("Blush", blendedBlush, 0.10f);
 
-            var eyeDiscMesh = TrackMesh(BobbleheadGeometry.CreateCurvedDisc(0.065f, 0.075f, 0.012f, 16));
-            var irisDiscMesh = TrackMesh(BobbleheadGeometry.CreateCurvedDisc(0.045f, 0.052f, 0.008f, 16));
-            var pupilDiscMesh = TrackMesh(BobbleheadGeometry.CreateCurvedDisc(0.026f, 0.030f, 0.006f, 14));
-            var specDiscMesh = TrackMesh(BobbleheadGeometry.CreateCurvedDisc(0.012f, 0.014f, 0.004f, 10));
+            // Strictly monotonic Z-layer bulges so sclera never protrudes through the iris or pupil at oblique angles.
+            var eyeDiscMesh = TrackMesh(BobbleheadGeometry.CreateCurvedDisc(0.065f, 0.075f, 0.005f, 16));
+            var irisDiscMesh = TrackMesh(BobbleheadGeometry.CreateCurvedDisc(0.045f, 0.052f, 0.0035f, 16));
+            var pupilDiscMesh = TrackMesh(BobbleheadGeometry.CreateCurvedDisc(0.026f, 0.030f, 0.002f, 14));
+            var specDiscMesh = TrackMesh(BobbleheadGeometry.CreateCurvedDisc(0.012f, 0.014f, 0.001f, 10));
 
             // Face-shape adapted feature positioning coordinates
             float eyeY = 0.02f;
@@ -433,16 +497,16 @@ namespace MyVirtualCommunity.Character
                 var eye = CreatePart(headParent, i == 0 ? "Eye_L" : "Eye_R", new Vector3(x, eyeY, eyeZ), new Vector3(0f, sign * 6f, 0f));
                 AttachMeshRenderer(eye.gameObject, eyeDiscMesh, scleraMat, false);
 
-                // Iris
-                var iris = CreatePart(eye, "Iris", new Vector3(0f, -0.005f, 0.008f));
+                // Iris (base z=0.0065 strictly in front of sclera center peak z=0.005)
+                var iris = CreatePart(eye, "Iris", new Vector3(0f, -0.004f, 0.0065f));
                 AttachMeshRenderer(iris.gameObject, irisDiscMesh, irisMat, false);
 
-                // Pupil
-                var pupil = CreatePart(iris, "Pupil", new Vector3(0f, 0f, 0.006f));
+                // Pupil (base z=0.0045 strictly in front of iris peak z=0.0035)
+                var pupil = CreatePart(iris, "Pupil", new Vector3(0f, 0f, 0.0045f));
                 AttachMeshRenderer(pupil.gameObject, pupilDiscMesh, pupilMat, false);
 
-                // Specular Highlight (catchlight at top-right of pupil)
-                var spec = CreatePart(pupil, "Catchlight", new Vector3(0.012f, 0.014f, 0.005f));
+                // Specular Highlight (catchlight at top-right of pupil, base z=0.003 in front of pupil peak z=0.002)
+                var spec = CreatePart(pupil, "Catchlight", new Vector3(0.012f, 0.014f, 0.003f));
                 AttachMeshRenderer(spec.gameObject, specDiscMesh, specMat, false);
 
                 // Arched 3D Eyebrow with tapered tail
@@ -1144,6 +1208,56 @@ namespace MyVirtualCommunity.Character
         }
 
         /// <summary>
+        /// Replaces Unity's default GUI/Text Shader (which uses ZTest Always + Cull Off and
+        /// causes TextMesh lettering to bleed through solid characters) with a depth-tested,
+        /// back-face-culled URP shader bound to the TextMesh font atlas.
+        /// </summary>
+        private void ApplyDepthTestedTextMaterial(TextMesh textMesh)
+        {
+            if (textMesh == null) return;
+
+            var renderer = textMesh.GetComponent<MeshRenderer>();
+            if (renderer == null) return;
+
+            if (textMesh.font != null && !string.IsNullOrEmpty(textMesh.text))
+            {
+                textMesh.font.RequestCharactersInTexture(textMesh.text, textMesh.fontSize, textMesh.fontStyle);
+            }
+
+            Shader depthTextShader = Resources.Load<Shader>("Shaders/DepthTestedTextMesh")
+                                  ?? Shader.Find("MyVirtualCommunity/DepthTestedTextMesh");
+            if (depthTextShader == null) return;
+
+            Texture fontTex = textMesh.font != null && textMesh.font.material != null
+                ? textMesh.font.material.mainTexture
+                : (renderer.sharedMaterial != null ? renderer.sharedMaterial.mainTexture : null);
+
+            string cacheKey = $"DepthTestedText_{(fontTex != null ? fontTex.GetInstanceID() : 0)}";
+            if (!_materialCache.TryGetValue(cacheKey, out Material mat) || mat == null)
+            {
+                mat = new Material(depthTextShader)
+                {
+                    name = "Mat_Bobblehead_DepthTestedText"
+                };
+                if (fontTex != null)
+                {
+                    mat.mainTexture = fontTex;
+                }
+                if (mat.HasProperty("_Color"))
+                {
+                    mat.SetColor("_Color", Color.white);
+                }
+                _materialCache[cacheKey] = mat;
+            }
+            else if (fontTex != null && mat.mainTexture != fontTex)
+            {
+                mat.mainTexture = fontTex;
+            }
+
+            renderer.sharedMaterial = mat;
+        }
+
+        /// <summary>
         /// Phase C: Rebuilds character presentation with an updated configuration (hair, face shape, facial hair, body presentation).
         /// Recreates procedural visual components cleanly and cleans up old mesh assets.
         /// </summary>
@@ -1243,19 +1357,19 @@ namespace MyVirtualCommunity.Character
 
                     case "Eye_L":
                     case "Eye_R":
-                        r.sharedMaterial = GetMaterial("EyeWhite", new Color(0.98f, 0.98f, 0.98f), 0.75f);
+                        r.sharedMaterial = GetMaterial("EyeWhite", new Color(0.98f, 0.98f, 0.98f), 0.18f);
                         break;
 
                     case "Iris":
-                        r.sharedMaterial = GetMaterial("Iris", config.eyeColor, 0.80f);
+                        r.sharedMaterial = GetMaterial("Iris", config.eyeColor, 0.15f);
                         break;
 
                     case "Pupil":
-                        r.sharedMaterial = GetMaterial("Pupil", config.pupilColor, 0.85f);
+                        r.sharedMaterial = GetMaterial("Pupil", config.pupilColor, 0.10f);
                         break;
 
                     case "Catchlight":
-                        r.sharedMaterial = GetMaterial("Specular", Color.white, 0.98f);
+                        r.sharedMaterial = GetMaterial("Specular", Color.white, 0.20f);
                         break;
 
                     case "Hair_Fringe":
@@ -1304,6 +1418,14 @@ namespace MyVirtualCommunity.Character
 
                     case "Name_Badge":
                         r.sharedMaterial = GetMaterial("GoldBadge", new Color(0.95f, 0.82f, 0.15f), 0.90f);
+                        break;
+
+                    case "Gold_Chain_Torus":
+                    case "Gold_Chain_Strand":
+                    case "Gold_Chain_Link":
+                    case "Gold_Pendant_Bail":
+                    case "Gold_Pendant_Plate":
+                        r.sharedMaterial = GetEmissiveGoldMaterial();
                         break;
 
                     case "Glasses":

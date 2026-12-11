@@ -65,8 +65,8 @@ namespace MyVirtualCommunity.Client.World
             capsule.radius = 0.28f;
             capsule.height = 1.78f;
 
-            // Stylized Bobblehead: navy polo, short hair, light stubble, gold
-            // chain with a "BLC" pendant (no hat, no crutches, both legs).
+            // Stylized Bobblehead: navy polo, short hair, clean-shaven, continuous
+            // gold chain with a front-facing "BLC" pendant (no hat, no crutches).
             BobbleheadCharacter bobble = root.AddComponent<BobbleheadCharacter>();
             bobble.Initialize(BobbleheadConfig.CreateElSenorDeLosSuelosConfig());
 
@@ -150,18 +150,21 @@ namespace MyVirtualCommunity.Client.World
     ///    GET /api/world/peripheral-npcs/el-senor-de-los-suelos/state with a
     ///    deterministic America/Ciudad_Juarez offline fallback
     ///    (EvaluateLocalFallback) when the server is silent for &gt; 3.5 s.
-    /// 2. Arrives 23:50:00 Juarez time. First night: walks the surface from
-    ///    (3.0, 0.15, -58.50) north up Av. Juárez to Z=28, then east along
-    ///    Gardenias to manhole #4 (21.50, 0.15, 28.00) — 105 m at 1.2 m/s
-    ///    (87.5 s). Later nights: fades in (3 s) at the entry manhole chosen
-    ///    by FNV-1a hash of "YYYY-MM-DD" (manhole_juarez_azucenas excluded).
-    /// 3. Descends/ascends the manhole in 12 s, walks underground to El Nudo
-    ///    (9.0, -3.20, 28.0), waits 300 s (last call at 270 s). IF this player
-    ///    paid for tonight's crossing, he then walks to the steel door, opens
-    ///    it for 60 s from (20.0, -3.20, 28.2) facing north, closes it, and
-    ///    returns by the same route. If nobody paid, he returns straight
-    ///    from El Nudo to the entry manhole and the door never opens
-    ///    (payment gating mirrors the server exactly).
+    /// 2. Arrives 23:50:00 Juarez time. First night: walks strictly on sidewalks
+    ///    from (8.80, 0.20, -58.50) north along Av. Juárez East Sidewalk to SE
+    ///    Gardenias corner (8.80, 0.20, 23.20), east along Calle Gardenias South
+    ///    Sidewalk to (21.50, 0.20, 22.90) — completely clear of the Arch 4
+    ///    pedestrian barrier — then north to Manhole #4 rim (21.50, 0.05, 27.55).
+    ///    Later nights: fades in (3 s) at the entry manhole chosen by FNV-1a hash
+    ///    of "YYYY-MM-DD" (manhole_juarez_azucenas excluded).
+    /// 3. Choreographed 12 s manhole descent (open lid, climb partway into shaft,
+    ///    pull lid shut overhead, finish ladder climb) and mirror-reverse 12 s
+    ///    ascent. Walks dry sewer walkways around the La Cisterna balcony and down
+    ///    the SW stairs to the circular central platform (2.15, -6.08, 28.00),
+    ///    waits 300 s (last call at 270 s). IF this player paid for tonight's
+    ///    crossing, climbs back up to the steel door, opens it for 60 s from
+    ///    (20.0, -3.20, 28.95) facing north, closes it, and returns along dry
+    ///    walkways to tonight's manhole.
     /// 4. He NEVER enters the tunnel. The payment buys ONE crossing, never the
     ///    key: the controller never touches hasTunnelKey.
     /// 5. canInteract is true only in wait_at_nudo, walk_to_door and
@@ -190,28 +193,43 @@ namespace MyVirtualCommunity.Client.World
         public const int ArrivalMinute = 50;
         public const int ArrivalSecond = 0;
 
-        // First-night surface walk: (3, -58.5) north to Z=28, east to manhole #4.
-        public static readonly Vector3 FirstNightSurfaceEntry = new Vector3(3.0f, 0.15f, -58.50f);
-        public static readonly Vector3 FirstNightSurfaceTurn = new Vector3(3.0f, 0.15f, 28.0f);
+        // First-night surface walk: strictly on sidewalks — Av. Juárez East Sidewalk
+        // (X = 8.80) north to SE Gardenias corner (8.80, 0.20, 23.20), east along
+        // Calle Gardenias South Sidewalk to (21.50, 0.20, 22.90) (strictly clear of
+        // Arch4_Diagonal_Closure_Barriers), then north straight to Manhole #4 south rim.
+        public static readonly Vector3 FirstNightSurfaceEntry = new Vector3(8.80f, 0.20f, -58.50f);
+        public static readonly Vector3 FirstNightSurfaceTurn = new Vector3(8.80f, 0.20f, 23.20f);
+        public static readonly Vector3 FirstNightGardeniasWalk = new Vector3(21.50f, 0.20f, 22.90f);
+        public static readonly Vector3 FirstNightManholeRim = new Vector3(21.50f, 0.05f, 27.55f);
         public static readonly Vector3[] FirstNightSurfaceRoute = new[]
         {
             FirstNightSurfaceEntry,
             FirstNightSurfaceTurn,
-            new Vector3(21.50f, 0.15f, 28.0f)
+            FirstNightGardeniasWalk,
+            FirstNightManholeRim
         };
 
-        public static readonly Vector3 WaitPoint = new Vector3(9.0f, -3.20f, 28.0f);
-        public static readonly Vector3 WaitHeading = Vector3.right; // +X, facing east
-        public static readonly Vector3 DoorApproachPoint = new Vector3(21.0f, -3.20f, 28.2f);
-        public static readonly Vector3 DoorWindowStandPoint = new Vector3(20.0f, -3.20f, 28.2f);
+        // La Cisterna circular central island platform at the foot of the SW staircase.
+        public static readonly Vector3 WaitPoint = new Vector3(2.15f, -6.08f, 28.00f);
+        public static readonly Vector3 WaitHeading = new Vector3(-0.7071f, 0f, -0.7071f); // SW toward bottom of stairs
+        public static readonly Vector3 DoorApproachPoint = new Vector3(21.0f, -3.20f, 28.95f);
+        public static readonly Vector3 DoorWindowStandPoint = new Vector3(20.0f, -3.20f, 28.95f);
         public static readonly Vector3 NorthHeading = Vector3.forward; // +Z, facing the door
+
+        // Shared La Cisterna outer balcony & SW staircase waypoints (strictly outside piers, Y = -3.20 -> -6.08).
+        private static readonly Vector3 VaultEastPortalSouth = new Vector3(10.35f, -3.20f, 26.85f);
+        private static readonly Vector3 VaultEastPortalNorth = new Vector3(10.35f, -3.20f, 28.95f);
+        private static readonly Vector3 VaultBalconyES = new Vector3(9.45f, -3.20f, 25.00f);
+        private static readonly Vector3 VaultBalconySE = new Vector3(5.15f, -3.20f, 20.80f);
+        private static readonly Vector3 VaultBalconyS = new Vector3(2.15f, -3.20f, 20.55f);
+        private static readonly Vector3 VaultBalconySW = new Vector3(-0.85f, -3.20f, 20.80f);
+        private static readonly Vector3 VaultBalconyWS = new Vector3(-5.15f, -3.20f, 25.00f);
+        private static readonly Vector3 VaultStairApproach = new Vector3(-3.01f, -3.20f, 22.84f);
+        private static readonly Vector3 VaultStairTop = new Vector3(-2.09f, -3.20f, 23.76f);
+        private static readonly Vector3 VaultStairBottom = new Vector3(0.11f, -6.08f, 25.96f);
 
         // Entry manholes in FNV-1a hash order (index = hash % 4).
         // manhole_juarez_azucenas (#1) is EXCLUDED by design (Backrooms shortcut).
-        // Surface Y 0.15 / underground Y -3.20 verified against
-        // UndergroundSewerBuilder.cs (surfacePos / undergroundPos; the builder's
-        // undergroundPos Y is WalkwayY + 0.08, the manhole-cover offset — the NPC
-        // walks on the walkway at Y -3.20, same as the door floor).
         public static readonly string[] EntryManholeIdsInHashOrder = new[]
         {
             "manhole_mariscal_azucenas",
@@ -234,37 +252,120 @@ namespace MyVirtualCommunity.Client.World
             new Vector3(21.15f, -3.20f, -31.93f)
         };
 
-        // Underground routes from each entry manhole to the wait point.
+        // Underground dry-walkway routes from each entry manhole around the La Cisterna
+        // outer balcony and down the SW staircase to the circular central platform.
         // Index matches EntryManholeIdsInHashOrder.
         public static readonly Vector3[][] UndergroundRoutesToNudo = new[]
         {
             new[]
             {
                 new Vector3(-60.40f, -3.20f, -34.06f),
-                new Vector3(-60.40f, -3.20f, -32.91f),
-                new Vector3(2.15f, -3.20f, -32.91f),
-                new Vector3(2.15f, -3.20f, 28.00f),
+                new Vector3(0.95f, -3.20f, -34.06f),
+                new Vector3(0.95f, -3.20f, 19.80f),
+                VaultBalconySW,
+                VaultStairApproach,
+                VaultStairTop,
+                VaultStairBottom,
                 WaitPoint
             },
             new[]
             {
                 new Vector3(-60.40f, -3.20f, 29.15f),
-                new Vector3(-60.40f, -3.20f, 28.00f),
+                new Vector3(-6.05f, -3.20f, 29.15f),
+                new Vector3(-5.40f, -3.20f, 27.60f),
+                VaultBalconyWS,
+                VaultStairApproach,
+                VaultStairTop,
+                VaultStairBottom,
                 WaitPoint
             },
             new[]
             {
                 new Vector3(21.15f, -3.20f, 27.02f),
-                new Vector3(21.15f, -3.20f, 28.00f),
+                VaultEastPortalSouth,
+                VaultBalconyES,
+                VaultBalconySE,
+                VaultBalconyS,
+                VaultBalconySW,
+                VaultStairApproach,
+                VaultStairTop,
+                VaultStairBottom,
                 WaitPoint
             },
             new[]
             {
                 new Vector3(21.15f, -3.20f, -31.93f),
-                new Vector3(21.15f, -3.20f, -32.91f),
-                new Vector3(2.15f, -3.20f, -32.91f),
-                new Vector3(2.15f, -3.20f, 28.00f),
+                new Vector3(3.35f, -3.20f, -31.93f),
+                new Vector3(3.35f, -3.20f, 19.80f),
+                VaultBalconyS,
+                VaultBalconySW,
+                VaultStairApproach,
+                VaultStairTop,
+                VaultStairBottom,
                 WaitPoint
+            }
+        };
+
+        // Paid route from the circular central platform up the SW stairs and around
+        // the upper balcony to the metal tunnel door on the dry North walkway.
+        public static readonly Vector3[] DoorApproachRoute = new[]
+        {
+            WaitPoint,
+            VaultStairBottom,
+            VaultStairTop,
+            VaultStairApproach,
+            VaultBalconySW,
+            VaultBalconyS,
+            VaultBalconySE,
+            VaultBalconyES,
+            VaultEastPortalNorth,
+            DoorApproachPoint
+        };
+
+        // Paid direct return routes from DoorWindowStandPoint along dry upper walkways.
+        private static readonly Vector3[][] PaidDoorReturnRoutes = new[]
+        {
+            new[]
+            {
+                DoorWindowStandPoint,
+                VaultEastPortalNorth,
+                VaultBalconyES,
+                VaultBalconySE,
+                VaultBalconyS,
+                VaultBalconySW,
+                new Vector3(0.95f, -3.20f, 19.80f),
+                new Vector3(0.95f, -3.20f, -34.06f),
+                new Vector3(-60.40f, -3.20f, -34.06f)
+            },
+            new[]
+            {
+                DoorWindowStandPoint,
+                VaultEastPortalNorth,
+                VaultBalconyES,
+                VaultBalconySE,
+                VaultBalconyS,
+                VaultBalconySW,
+                VaultStairApproach,
+                VaultBalconyWS,
+                new Vector3(-5.40f, -3.20f, 27.60f),
+                new Vector3(-6.05f, -3.20f, 29.15f),
+                new Vector3(-60.40f, -3.20f, 29.15f)
+            },
+            new[]
+            {
+                DoorWindowStandPoint,
+                new Vector3(21.15f, -3.20f, 27.02f)
+            },
+            new[]
+            {
+                DoorWindowStandPoint,
+                VaultEastPortalNorth,
+                VaultBalconyES,
+                VaultBalconySE,
+                VaultBalconyS,
+                new Vector3(3.35f, -3.20f, 19.80f),
+                new Vector3(3.35f, -3.20f, -31.93f),
+                new Vector3(21.15f, -3.20f, -31.93f)
             }
         };
 
@@ -273,12 +374,10 @@ namespace MyVirtualCommunity.Client.World
 
         // Surface-entry stuck recovery: if he makes no progress toward the
         // next waypoint for longer than this while in surface_entry, he is
-        // re-placed at (3.0, 0.15, 28.0) and continues on the east leg only
-        // (18.5 m). Local recovery only — the clock timeline keeps running and
-        // both routes converge on manhole #4; the >10 m snap / catch-up
-        // steering absorbs the offset.
+        // re-placed at SE Gardenias sidewalk corner (8.80, 0.20, 23.20) — clear
+        // of the Arch 4 barrier — and continues along Calle Gardenias South Sidewalk.
         public const float SurfaceEntryStuckSeconds = 8f;
-        public static readonly Vector3 SurfaceEntryRecoveryPosition = new Vector3(3.0f, 0.15f, 28.0f);
+        public static readonly Vector3 SurfaceEntryRecoveryPosition = FirstNightSurfaceTurn;
 
         [Header("References")]
         [SerializeField] private ApiClient apiClient;
@@ -327,6 +426,16 @@ namespace MyVirtualCommunity.Client.World
         private float _surfaceEntryStuckElapsed = 0f;
         private float _lastSurfaceEntryDistToSegmentEnd = -1f;
         private bool _surfaceEntryRecovered = false;
+
+        // Continuous frame-accurate phase progression prevents poll-interval pauses
+        // (eliminating the "2-3 steps then pause" stutter between 1 s HTTP polls)
+        // and drives smooth choreographed manhole lid open/descend/close motion.
+        private float _continuousPhaseProgression = 0f;
+        private float _progressionRateScale = 1f;
+        private bool _hasContinuousProgression = false;
+        private SewerManholeInteractable _activeManholeInteractable;
+        private string _activeManholeCacheId = "";
+        private float _lastAppliedLidOpen01 = 0f;
 
         private static readonly RaycastHit[] GroundHitBuffer = new RaycastHit[16];
 
@@ -405,6 +514,7 @@ namespace MyVirtualCommunity.Client.World
                 StopCoroutine(_pollCoroutine);
                 _pollCoroutine = null;
             }
+            EnsureManholeLidClosed();
         }
 
         /// <summary>
@@ -500,7 +610,9 @@ namespace MyVirtualCommunity.Client.World
             _isSuspendedByDialogue = dto.isSuspendedByPlayerInteraction || _isDialogueOpen;
             _secondsSinceTargetUpdate = 0f;
 
-            _entryManholeId = string.IsNullOrEmpty(dto.entryManholeId) ? _entryManholeId : dto.entryManholeId;
+            _entryManholeId = string.IsNullOrEmpty(dto.entryManholeId)
+                ? _entryManholeId
+                : NormalizeManholeId(dto.entryManholeId);
             _isFirstNight = dto.isFirstNight;
             _testMode = dto.testMode || EL_SENOR_TEST_MODE;
 
@@ -513,6 +625,39 @@ namespace MyVirtualCommunity.Client.World
                 servicePaid = PlayerProgressionService.Shared.HasPaidSenor;
             }
             _hasPaidSenor = dto.hasPaidSenor || servicePaid || _hasPaidSenor;
+
+            // Synchronize continuous phase progression without backward snaps on HTTP latency.
+            bool phaseChanged = !string.Equals(_presencePhase, previousPhase, StringComparison.Ordinal);
+            float incomingProg = Mathf.Clamp01(dto.progression);
+            float activeDurationSec = GetPhaseDurationSeconds(_presencePhase, _entryManholeId, _isFirstNight, _hasPaidSenor);
+            if (!_hasContinuousProgression || phaseChanged || !wasPresent || activeDurationSec <= 0.01f)
+            {
+                _continuousPhaseProgression = incomingProg;
+                _progressionRateScale = 1f;
+                _hasContinuousProgression = true;
+            }
+            else
+            {
+                float deltaSec = (incomingProg - _continuousPhaseProgression) * activeDurationSec;
+                if (Mathf.Abs(deltaSec) > 6.0f)
+                {
+                    // Large clock jump (e.g., simulated time skip): snap cleanly.
+                    _continuousPhaseProgression = incomingProg;
+                    _progressionRateScale = 1f;
+                }
+                else
+                {
+                    // Gently nudge walking/climbing pace to stay phase-locked with the server
+                    // without ever stalling or snapping backward between 1 s polls.
+                    _progressionRateScale = Mathf.Clamp(1f + deltaSec * 0.30f, 0.88f, 1.16f);
+                }
+            }
+
+            // Close any manhole lid cleanly if leaving a manhole transit phase.
+            if (phaseChanged && IsManholeTransitPhase(previousPhase) && !IsManholeTransitPhase(_presencePhase))
+            {
+                EnsureManholeLidClosed();
+            }
 
             // canPay / last-call are enforced locally from the brief's rule
             // (phase wait_at_nudo && !paid; last call at >= 270 s of waiting),
@@ -624,10 +769,14 @@ namespace MyVirtualCommunity.Client.World
             float jumpDistXZ = Vector2.Distance(
                 new Vector2(transform.position.x, transform.position.z),
                 new Vector2(_targetPosition.x, _targetPosition.z));
-            if (_isCurrentlyPresent && (!wasPresent || !_hasSnappedInitialPosition || jumpDistXZ > 10.0f))
+            bool inManholeTransit = IsManholeTransitPhase(_presencePhase);
+            if (_isCurrentlyPresent && (!wasPresent || !_hasSnappedInitialPosition || (!inManholeTransit && jumpDistXZ > 10.0f)))
             {
                 Vector3 grounded = _targetPosition;
-                grounded.y = ResolveGroundedSurfaceY(grounded);
+                if (!inManholeTransit)
+                {
+                    grounded.y = ResolveGroundedSurfaceY(grounded);
+                }
                 transform.position = grounded;
                 if (_targetHeading.sqrMagnitude > 0.001f)
                 {
@@ -639,6 +788,8 @@ namespace MyVirtualCommunity.Client.World
             else if (!_isCurrentlyPresent)
             {
                 _hasSnappedInitialPosition = false;
+                _hasContinuousProgression = false;
+                EnsureManholeLidClosed();
             }
 
             SetPresenceVisible(_isCurrentlyPresent);
@@ -702,16 +853,14 @@ namespace MyVirtualCommunity.Client.World
                     : ResolveEntryManholeId(nightDate.ToString("yyyy-MM-dd"));
             }
 
-            int entryIndex = Array.IndexOf(EntryManholeIdsInHashOrder, entryManholeId);
+            int entryIndex = Array.IndexOf(EntryManholeIdsInHashOrder, NormalizeManholeId(entryManholeId));
             if (entryIndex < 0) entryIndex = 2; // gardenias_east default, never crash on a bad id
             Vector3 entrySurface = EntryManholeSurfacePositions[entryIndex];
             Vector3 entryUnderground = EntryManholeUndergroundPositions[entryIndex];
             Vector3[] undergroundRoute = UndergroundRoutesToNudo[entryIndex];
             float undergroundRouteLength = PolylineLength(undergroundRoute);
             float walkToNudoSeconds = undergroundRouteLength / WalkSpeedMps;
-            float doorWalkSeconds = Vector2.Distance(
-                new Vector2(WaitPoint.x, WaitPoint.z),
-                new Vector2(DoorApproachPoint.x, DoorApproachPoint.z)) / WalkSpeedMps;
+            float doorWalkSeconds = PolylineLength(DoorApproachRoute) / WalkSpeedMps;
             float surfaceRouteLength = PolylineLength(FirstNightSurfaceRoute);
             float surfaceWalkSeconds = surfaceRouteLength / WalkSpeedMps;
 
@@ -774,21 +923,22 @@ namespace MyVirtualCommunity.Client.World
             }
             t += surfaceDuration;
 
-            // Phase 2: descend_manhole (12 s, surface -> underground)
+            // Phase 2: descend_manhole (12 s choreographed lid open -> shaft descent -> lid close -> ladder down)
             if (elapsed < t + DescendAscendSeconds)
             {
                 double inPhase = elapsed - t;
                 float p = Mathf.Clamp01((float)(inPhase / DescendAscendSeconds));
-                Vector3 pos = Vector3.Lerp(entrySurface, entryUnderground, p);
-                FillMovingDto(dto, "descend_manhole", pos, ManholeDeltaHeading(entrySurface, entryUnderground), entryUnderground,
+                EvaluateManholeTransit(entrySurface, entryUnderground, p, false,
+                    out Vector3 pos, out Vector3 heading, out float _, out bool _);
+                FillMovingDto(dto, "descend_manhole", pos, heading, entryUnderground,
                     p, "wp_senor_descend_manhole", "route_senor_descend",
-                    "Bajando a la alcantarilla", "Climbing down the manhole");
+                    "Abriendo y bajando a la alcantarilla", "Opening and descending the manhole");
                 dto.currentSpeedMps = 0f; // Server reports 0 while on the ladder.
                 return dto;
             }
             t += DescendAscendSeconds;
 
-            // Phase 3: walk_to_nudo (underground route to El Nudo)
+            // Phase 3: walk_to_nudo (underground dry walkways -> balcony -> SW stairs -> circular platform)
             if (elapsed < t + walkToNudoSeconds)
             {
                 double inPhase = elapsed - t;
@@ -796,18 +946,18 @@ namespace MyVirtualCommunity.Client.World
                     out Vector3 pos, out Vector3 heading, out Vector3 segEnd);
                 FillMovingDto(dto, "walk_to_nudo", pos, heading, segEnd,
                     (float)(inPhase / walkToNudoSeconds), "wp_senor_walk_to_nudo",
-                    "route_senor_walk_to_nudo", "Caminando a El Nudo", "Walking to El Nudo");
+                    "route_senor_walk_to_nudo", "Caminando a La Cisterna", "Walking to La Cisterna");
                 return dto;
             }
             t += walkToNudoSeconds;
 
-            // Phase 4: wait_at_nudo (300 s, last call at 270 s)
+            // Phase 4: wait_at_nudo (300 s on La Cisterna circular central platform, last call at 270 s)
             if (elapsed < t + WaitSeconds)
             {
                 double inPhase = elapsed - t;
                 FillStationaryDto(dto, "wait_at_nudo", WaitPoint, WaitHeading,
                     (float)(inPhase / WaitSeconds), "wp_senor_wait_at_nudo", "route_senor_wait_at_nudo",
-                    "Esperando en El Nudo — un cruce, un precio", "Waiting at El Nudo — one crossing, one price");
+                    "Esperando en La Cisterna — un cruce, un precio", "Waiting at La Cisterna — one crossing, one price");
                 dto.canInteract = true;
                 dto.waitElapsedSeconds = (float)inPhase;
                 dto.waitRemainingSeconds = (float)(WaitSeconds - inPhase);
@@ -820,14 +970,14 @@ namespace MyVirtualCommunity.Client.World
             // Phases 5–6: walk_to_door + door_open_window — ONLY when this
             // player paid for tonight's crossing. Unpaid, both are skipped
             // (zero duration, like the server) and the return starts straight
-            // from El Nudo: nobody paid, the door never opens.
+            // from La Cisterna: nobody paid, the door never opens.
             if (hasPaidSenor)
             {
-                // Phase 5: walk_to_door (El Nudo -> steel door)
+                // Phase 5: walk_to_door (circular platform -> up SW stairs -> balcony -> steel door)
                 if (elapsed < t + doorWalkSeconds)
                 {
                     double inPhase = elapsed - t;
-                    SamplePolyline(new[] { WaitPoint, DoorApproachPoint }, false, (float)(inPhase / doorWalkSeconds),
+                    SamplePolyline(DoorApproachRoute, false, (float)(inPhase / doorWalkSeconds),
                         out Vector3 pos, out Vector3 heading, out Vector3 segEnd);
                     FillMovingDto(dto, "walk_to_door", pos, heading, segEnd,
                         (float)(inPhase / doorWalkSeconds), "wp_senor_walk_to_door",
@@ -837,7 +987,7 @@ namespace MyVirtualCommunity.Client.World
                 }
                 t += doorWalkSeconds;
 
-                // Phase 6: door_open_window (60 s beside the open door)
+                // Phase 6: door_open_window (60 s beside the open door on the dry North walkway)
                 if (elapsed < t + DoorWindowSeconds)
                 {
                     double inPhase = elapsed - t;
@@ -851,19 +1001,14 @@ namespace MyVirtualCommunity.Client.World
                 t += DoorWindowSeconds;
             }
 
-            // Phase 7: door_close_and_return. Paid: from the door side back
-            // through El Nudo to the entry manhole. Unpaid: straight from
-            // El Nudo back along the underground route.
-            float doorReturnLegSeconds = Vector2.Distance(
-                new Vector2(DoorWindowStandPoint.x, DoorWindowStandPoint.z),
-                new Vector2(WaitPoint.x, WaitPoint.z)) / WalkSpeedMps;
-            double returnSeconds = hasPaidSenor
-                ? doorReturnLegSeconds + walkToNudoSeconds
-                : walkToNudoSeconds;
+            // Phase 7: door_close_and_return. Paid: directly along dry upper
+            // walkways from the door side to tonight's manhole. Unpaid: up the
+            // SW stairs and back along the underground route to the manhole.
+            Vector3[] returnRoute = BuildDoorReturnRoute(entryIndex, hasPaidSenor);
+            double returnSeconds = PolylineLength(returnRoute) / WalkSpeedMps;
             if (elapsed < t + returnSeconds)
             {
                 double inPhase = elapsed - t;
-                Vector3[] returnRoute = BuildDoorReturnRoute(entryIndex, hasPaidSenor);
                 SamplePolyline(returnRoute, false, (float)(inPhase / returnSeconds),
                     out Vector3 pos, out Vector3 heading, out Vector3 segEnd);
                 FillMovingDto(dto, "door_close_and_return", pos, heading, segEnd,
@@ -873,15 +1018,16 @@ namespace MyVirtualCommunity.Client.World
             }
             t += returnSeconds;
 
-            // Phase 8: ascend_manhole (12 s, underground -> surface)
+            // Phase 8: ascend_manhole (12 s choreographed ladder climb -> push lid open -> climb out -> close lid)
             if (elapsed < t + DescendAscendSeconds)
             {
                 double inPhase = elapsed - t;
                 float p = Mathf.Clamp01((float)(inPhase / DescendAscendSeconds));
-                Vector3 pos = Vector3.Lerp(entryUnderground, entrySurface, p);
-                FillMovingDto(dto, "ascend_manhole", pos, ManholeDeltaHeading(entryUnderground, entrySurface), entrySurface,
+                EvaluateManholeTransit(entrySurface, entryUnderground, p, true,
+                    out Vector3 pos, out Vector3 heading, out float _, out bool _);
+                FillMovingDto(dto, "ascend_manhole", pos, heading, entrySurface,
                     p, "wp_senor_ascend_manhole", "route_senor_ascend",
-                    "Subiendo de la alcantarilla", "Climbing out of the manhole");
+                    "Abriendo y saliendo de la alcantarilla", "Opening and climbing out of the manhole");
                 dto.currentSpeedMps = 0f; // Server reports 0 while on the ladder.
                 return dto;
             }
@@ -965,33 +1111,91 @@ namespace MyVirtualCommunity.Client.World
         }
 
         /// <summary>
-        /// Return route: paid — steel door side -&gt; El Nudo -&gt; entry manhole
-        /// (the underground route reversed); unpaid — straight from El Nudo
-        /// back along the underground route, with no door trip at all (the
-        /// server gates walk_to_door / door_open_window on hasPaidSenor, and
-        /// the fallback mirrors it: nobody paid, the door never opens).
+        /// Return route: paid — directly along dry upper walkways from the steel
+        /// door side to tonight's entry manhole; unpaid — up the SW stairs from
+        /// the La Cisterna circular platform and back along the underground route.
         /// </summary>
         public static Vector3[] BuildDoorReturnRoute(int entryManholeIndex, bool hasPaidSenor)
         {
-            Vector3[] forward = UndergroundRoutesToNudo[entryManholeIndex];
-            var route = new List<Vector3>();
+            int idx = Mathf.Clamp(entryManholeIndex, 0, UndergroundRoutesToNudo.Length - 1);
             if (hasPaidSenor)
             {
-                route.Add(DoorWindowStandPoint);
-                route.Add(WaitPoint);
-                for (int i = forward.Length - 2; i >= 0; i--)
-                {
-                    route.Add(forward[i]);
-                }
+                Vector3[] paidRoute = PaidDoorReturnRoutes[idx];
+                Vector3[] copy = new Vector3[paidRoute.Length];
+                Array.Copy(paidRoute, copy, paidRoute.Length);
+                return copy;
+            }
+
+            Vector3[] forward = UndergroundRoutesToNudo[idx];
+            Vector3[] reversed = new Vector3[forward.Length];
+            for (int i = 0; i < forward.Length; i++)
+            {
+                reversed[i] = forward[forward.Length - 1 - i];
+            }
+            return reversed;
+        }
+
+        /// <summary>
+        /// Choreographed manhole entry/exit trajectory (matches TS domain 1:1):
+        ///   Descend (progress01 0 → 1):
+        ///     0.00..0.18: stand at rim edge while sliding cast-iron cover open
+        ///     0.18..0.28: step smoothly into the open shaft rim (Y = 0.02 → -0.35)
+        ///     0.28..0.50: climb partway down inside the brick shaft (Y = -0.35 → -1.55)
+        ///     0.50..0.66: pull the cast-iron cover shut overhead (Y = -1.55 → -1.70)
+        ///     0.66..1.00: finish climbing down the underground ladder onto walkway (Y = -3.20)
+        ///   Ascend (progress01 0 → 1): exact mirror reverse.
+        /// </summary>
+        public static void EvaluateManholeTransit(
+            Vector3 entrySurface,
+            Vector3 entryUnderground,
+            float progress01,
+            bool isAscending,
+            out Vector3 position,
+            out Vector3 heading,
+            out float lidOpen01,
+            out bool isMovingVertically)
+        {
+            float p = isAscending
+                ? 1f - Mathf.Clamp01(progress01)
+                : Mathf.Clamp01(progress01);
+
+            Vector3 rimStand = new Vector3(entrySurface.x, 0.02f, entrySurface.z - 0.45f);
+            Vector3 shaftEntry = new Vector3(entrySurface.x, -0.35f, entrySurface.z);
+            Vector3 shaftMidOpen = new Vector3(entrySurface.x, -1.55f, entrySurface.z);
+            Vector3 shaftMidClosed = new Vector3(entrySurface.x, -1.70f, entrySurface.z);
+
+            heading = isAscending ? Vector3.back : Vector3.forward;
+
+            if (p < 0.18f)
+            {
+                position = rimStand;
+                lidOpen01 = Mathf.Clamp01(p / 0.18f);
+                isMovingVertically = false;
+            }
+            else if (p < 0.28f)
+            {
+                position = Vector3.Lerp(rimStand, shaftEntry, (p - 0.18f) / 0.10f);
+                lidOpen01 = 1f;
+                isMovingVertically = true;
+            }
+            else if (p < 0.50f)
+            {
+                position = Vector3.Lerp(shaftEntry, shaftMidOpen, (p - 0.28f) / 0.22f);
+                lidOpen01 = 1f;
+                isMovingVertically = true;
+            }
+            else if (p < 0.66f)
+            {
+                position = Vector3.Lerp(shaftMidOpen, shaftMidClosed, (p - 0.50f) / 0.16f);
+                lidOpen01 = 1f - Mathf.Clamp01((p - 0.50f) / 0.16f);
+                isMovingVertically = false;
             }
             else
             {
-                for (int i = forward.Length - 1; i >= 0; i--)
-                {
-                    route.Add(forward[i]);
-                }
+                position = Vector3.Lerp(shaftMidClosed, entryUnderground, (p - 0.66f) / 0.34f);
+                lidOpen01 = 0f;
+                isMovingVertically = true;
             }
-            return route.ToArray();
         }
 
         /// <summary>
@@ -1067,13 +1271,13 @@ namespace MyVirtualCommunity.Client.World
 
         /// <summary>
         /// Samples the first-night surface walk. Short leg only (used after a
-        /// stuck recovery): (3.0, 0.15, 28.0) east to manhole #4, 18.5 m.
-        /// Both legs converge on the same manhole.
+        /// stuck recovery): SE Gardenias corner (8.80, 0.20, 23.20) along Calle
+        /// Gardenias South Sidewalk to Manhole #4 rim (21.50, 0.05, 27.55).
         /// </summary>
         public static Vector3 SampleSurfaceEntryPosition(float elapsedSeconds, bool shortLegOnly, out Vector3 heading)
         {
             Vector3[] route = shortLegOnly
-                ? new[] { FirstNightSurfaceTurn, new Vector3(21.50f, 0.15f, 28.0f) }
+                ? new[] { FirstNightSurfaceTurn, FirstNightGardeniasWalk, FirstNightManholeRim }
                 : FirstNightSurfaceRoute;
             float duration = PolylineLength(route) / WalkSpeedMps;
             SamplePolyline(route, false, Mathf.Clamp01(elapsedSeconds / duration),
@@ -1086,9 +1290,8 @@ namespace MyVirtualCommunity.Client.World
             float total = 0f;
             for (int i = 0; i < waypoints.Length - 1; i++)
             {
-                total += Vector2.Distance(
-                    new Vector2(waypoints[i].x, waypoints[i].z),
-                    new Vector2(waypoints[i + 1].x, waypoints[i + 1].z));
+                // 3D Euclidean length keeps constant natural speed along the SW staircase slope.
+                total += Vector3.Distance(waypoints[i], waypoints[i + 1]);
             }
             return total;
         }
@@ -1103,17 +1306,6 @@ namespace MyVirtualCommunity.Client.World
             if (z <= -58.45f) return 0.02f;
             if (z < -55.5f) return Mathf.Max(0.02f, Mathf.Min(1f, (z + 58.5f) / 3.0f));
             return 1f;
-        }
-
-        /// <summary>
-        /// Horizontal heading from one manhole end to the other (the ladder
-        /// direction), north if the two ends coincide vertically.
-        /// </summary>
-        private static Vector3 ManholeDeltaHeading(Vector3 from, Vector3 to)
-        {
-            Vector3 delta = to - from;
-            delta.y = 0f;
-            return delta.sqrMagnitude > 0.000001f ? delta.normalized : NorthHeading;
         }
 
         /// <summary>
@@ -1143,6 +1335,135 @@ namespace MyVirtualCommunity.Client.World
             ApplyAuthoritativeState(dto);
         }
 
+        private static string NormalizeManholeId(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return FirstNightManholeId;
+            return id.StartsWith("manhole_", StringComparison.Ordinal) ? id : "manhole_" + id;
+        }
+
+        private static bool IsManholeTransitPhase(string phase)
+        {
+            return string.Equals(phase, "descend_manhole", StringComparison.Ordinal) ||
+                   string.Equals(phase, "ascend_manhole", StringComparison.Ordinal);
+        }
+
+        private static int ResolveManholeIndex(string manholeId)
+        {
+            int idx = Array.IndexOf(EntryManholeIdsInHashOrder, NormalizeManholeId(manholeId));
+            return idx >= 0 ? idx : 2; // gardenias_east default
+        }
+
+        private static float GetPhaseDurationSeconds(string phase, string entryManholeId, bool isFirstNight, bool hasPaid)
+        {
+            int idx = ResolveManholeIndex(entryManholeId);
+            switch (phase)
+            {
+                case "surface_entry":
+                    return isFirstNight ? PolylineLength(FirstNightSurfaceRoute) / WalkSpeedMps : SurfaceArrivalFadeSeconds;
+                case "surface_departure":
+                    return isFirstNight ? PolylineLength(FirstNightSurfaceRoute) / WalkSpeedMps : SurfaceDepartureFadeSeconds;
+                case "descend_manhole":
+                case "ascend_manhole":
+                    return DescendAscendSeconds;
+                case "walk_to_nudo":
+                    return PolylineLength(UndergroundRoutesToNudo[idx]) / WalkSpeedMps;
+                case "walk_to_door":
+                    return PolylineLength(DoorApproachRoute) / WalkSpeedMps;
+                case "door_close_and_return":
+                    return PolylineLength(BuildDoorReturnRoute(idx, hasPaid)) / WalkSpeedMps;
+                default:
+                    return 0f;
+            }
+        }
+
+        private bool TrySampleActiveWalkRoute(
+            float progress01,
+            out Vector3 pos,
+            out Vector3 heading,
+            out Vector3 segEnd)
+        {
+            int idx = ResolveManholeIndex(_entryManholeId);
+            if (string.Equals(_presencePhase, "surface_entry", StringComparison.Ordinal) && _isFirstNight)
+            {
+                SamplePolyline(FirstNightSurfaceRoute, false, progress01, out pos, out heading, out segEnd);
+                return true;
+            }
+            if (string.Equals(_presencePhase, "surface_departure", StringComparison.Ordinal) && _isFirstNight)
+            {
+                SamplePolyline(FirstNightSurfaceRoute, true, progress01, out pos, out heading, out segEnd);
+                return true;
+            }
+            if (string.Equals(_presencePhase, "walk_to_nudo", StringComparison.Ordinal))
+            {
+                SamplePolyline(UndergroundRoutesToNudo[idx], false, progress01, out pos, out heading, out segEnd);
+                return true;
+            }
+            if (string.Equals(_presencePhase, "walk_to_door", StringComparison.Ordinal))
+            {
+                SamplePolyline(DoorApproachRoute, false, progress01, out pos, out heading, out segEnd);
+                return true;
+            }
+            if (string.Equals(_presencePhase, "door_close_and_return", StringComparison.Ordinal))
+            {
+                SamplePolyline(BuildDoorReturnRoute(idx, _hasPaidSenor), false, progress01, out pos, out heading, out segEnd);
+                return true;
+            }
+
+            pos = _targetPosition;
+            heading = _targetHeading;
+            segEnd = _activeSegmentEnd;
+            return false;
+        }
+
+        private SewerManholeInteractable FindActiveManholeInteractable()
+        {
+            string targetId = NormalizeManholeId(_entryManholeId);
+            if (_activeManholeInteractable != null &&
+                string.Equals(_activeManholeCacheId, targetId, StringComparison.Ordinal))
+            {
+                return _activeManholeInteractable;
+            }
+
+            SewerManholeInteractable[] all = UnityEngine.Object.FindObjectsByType<SewerManholeInteractable>(FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && string.Equals(all[i].manholeId, targetId, StringComparison.OrdinalIgnoreCase))
+                {
+                    _activeManholeInteractable = all[i];
+                    _activeManholeCacheId = targetId;
+                    return _activeManholeInteractable;
+                }
+            }
+            return null;
+        }
+
+        private void ApplyManholeLidOpenAmount(float lidOpen01)
+        {
+            SewerManholeInteractable manhole = FindActiveManholeInteractable();
+            if (manhole == null) return;
+
+            bool startedOpening = _lastAppliedLidOpen01 <= 0.05f && lidOpen01 > 0.05f;
+            bool startedClosing = _lastAppliedLidOpen01 >= 0.95f && lidOpen01 < 0.95f;
+            if (startedOpening || startedClosing)
+            {
+                manhole.PlayNpcLidScrape(0.55f);
+            }
+
+            manhole.SetNpcLidOpenAmount(lidOpen01);
+            _lastAppliedLidOpen01 = lidOpen01;
+        }
+
+        private void EnsureManholeLidClosed()
+        {
+            if (_lastAppliedLidOpen01 <= 0.001f) return;
+            SewerManholeInteractable manhole = FindActiveManholeInteractable();
+            if (manhole != null)
+            {
+                manhole.SetNpcLidOpenAmount(0f);
+            }
+            _lastAppliedLidOpen01 = 0f;
+        }
+
         private void Update()
         {
             float dt = Time.deltaTime;
@@ -1155,58 +1476,114 @@ namespace MyVirtualCommunity.Client.World
                 return;
             }
 
-            Vector3 goal = _targetPosition;
+            bool inManholeTransit = IsManholeTransitPhase(_presencePhase);
             bool activelyMoving = string.Equals(_movementState, "moving", StringComparison.OrdinalIgnoreCase) &&
-                                  !_isSuspendedByDialogue && !_isDialogueOpen && _authoritativeSpeedMps > 0.05f;
+                                  !_isSuspendedByDialogue && !_isDialogueOpen;
+            float phaseDurationSec = GetPhaseDurationSeconds(_presencePhase, _entryManholeId, _isFirstNight, _hasPaidSenor);
 
-            if (activelyMoving)
+            // Advance continuous phase progression smoothly every frame so walking never
+            // pauses between 1 s server polls and manhole descent/ascent never teleports.
+            if (phaseDurationSec > 0.01f && _hasContinuousProgression && (inManholeTransit || activelyMoving))
             {
-                float leadSec = Mathf.Clamp(_secondsSinceTargetUpdate, 0f, Mathf.Min(1.05f, pollIntervalSeconds * 1.05f));
-                float leadDist = _authoritativeSpeedMps * leadSec;
-                if (_hasActiveSegmentEnd)
-                {
-                    goal = Vector3.MoveTowards(_targetPosition, _activeSegmentEnd, leadDist);
-                }
-                else if (_targetHeading.sqrMagnitude > 0.001f)
-                {
-                    goal = _targetPosition + _targetHeading * leadDist;
-                }
+                _continuousPhaseProgression = Mathf.Clamp01(
+                    _continuousPhaseProgression + (dt * _progressionRateScale) / phaseDurationSec);
             }
 
-            goal.y = ResolveGroundedSurfaceY(goal);
+            Vector3 goal = _targetPosition;
+            Vector3 desiredHeading = _targetHeading;
+            string effectiveMovementState = _movementState;
+            float targetVisualSpeed = 0f;
 
-            float distXZ = Vector2.Distance(
-                new Vector2(transform.position.x, transform.position.z),
-                new Vector2(goal.x, goal.z));
+            if (inManholeTransit)
+            {
+                int idx = ResolveManholeIndex(_entryManholeId);
+                bool isAscending = string.Equals(_presencePhase, "ascend_manhole", StringComparison.Ordinal);
+                EvaluateManholeTransit(
+                    EntryManholeSurfacePositions[idx],
+                    EntryManholeUndergroundPositions[idx],
+                    _continuousPhaseProgression,
+                    isAscending,
+                    out goal,
+                    out desiredHeading,
+                    out float lidOpen01,
+                    out bool isClimbingVertically);
 
-            if (distXZ > 10.0f)
-            {
-                transform.position = goal;
-            }
-            else if (distXZ > 0.002f)
-            {
-                float stepSpeed = activelyMoving
-                    ? Mathf.Max(_authoritativeSpeedMps, Mathf.Min(2.4f, _authoritativeSpeedMps + distXZ * 1.4f))
-                    : 2.0f;
-                Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
-                nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
-                transform.position = nextPos;
+                ApplyManholeLidOpenAmount(lidOpen01);
+
+                // Follow the exact vertical shaft trajectory without street-asphalt raycast snapping!
+                transform.position = Vector3.Lerp(transform.position, goal, Mathf.Clamp01(dt * 12f));
+                if (Vector3.Distance(transform.position, goal) < 0.002f)
+                {
+                    transform.position = goal;
+                }
+                effectiveMovementState = isClimbingVertically ? "moving" : "stationary";
+                targetVisualSpeed = isClimbingVertically ? 0.65f : 0f;
             }
             else
             {
-                transform.position = new Vector3(goal.x, Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f)), goal.z);
+                EnsureManholeLidClosed();
+
+                bool sampledContinuousWalk = activelyMoving &&
+                                             _hasContinuousProgression &&
+                                             TrySampleActiveWalkRoute(_continuousPhaseProgression, out Vector3 routePos, out Vector3 routeHeading, out Vector3 routeSegEnd);
+                if (sampledContinuousWalk)
+                {
+                    goal = routePos;
+                    desiredHeading = routeHeading;
+                    _activeSegmentEnd = routeSegEnd;
+                    _hasActiveSegmentEnd = true;
+                }
+
+                goal.y = ResolveGroundedSurfaceY(goal);
+
+                float dist3D = Vector3.Distance(transform.position, goal);
+                float distXZ = Vector2.Distance(
+                    new Vector2(transform.position.x, transform.position.z),
+                    new Vector2(goal.x, goal.z));
+
+                if (dist3D > 10.0f)
+                {
+                    transform.position = goal;
+                }
+                else if (sampledContinuousWalk)
+                {
+                    // Smoothly track the continuous polyline position at steady walk pace
+                    // without ever stalling or stopping at waypoint corners.
+                    float stepSpeed = Mathf.Clamp(WalkSpeedMps * _progressionRateScale + distXZ * 1.6f, 0.9f, 2.2f);
+                    Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
+                    nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
+                    transform.position = nextPos;
+                }
+                else if (distXZ > 0.002f)
+                {
+                    float stepSpeed = activelyMoving
+                        ? Mathf.Max(_authoritativeSpeedMps, Mathf.Min(2.2f, _authoritativeSpeedMps + distXZ * 1.4f))
+                        : 1.8f;
+                    Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
+                    nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
+                    transform.position = nextPos;
+                }
+                else
+                {
+                    transform.position = new Vector3(goal.x, Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f)), goal.z);
+                }
+
+                float movedXZ = Vector2.Distance(
+                    new Vector2(transform.position.x, transform.position.z),
+                    new Vector2(_lastFramePosition.x, _lastFramePosition.z));
+                float instantSpeed = dt > 0.0001f ? (movedXZ / dt) : 0f;
+                targetVisualSpeed = sampledContinuousWalk
+                    ? Mathf.Max(instantSpeed, WalkSpeedMps * 0.92f)
+                    : instantSpeed;
             }
 
-            if (_targetHeading.sqrMagnitude > 0.001f)
+            if (desiredHeading.sqrMagnitude > 0.001f)
             {
-                Quaternion desiredRot = Quaternion.LookRotation(_targetHeading, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, desiredRot, Mathf.Clamp01(dt * 5.5f));
+                Quaternion desiredRot = Quaternion.LookRotation(desiredHeading, Vector3.up);
+                transform.rotation = Quaternion.Slerp(transform.rotation, desiredRot, Mathf.Clamp01(dt * 6.0f));
             }
 
-            float movedXZ = Vector2.Distance(
-                new Vector2(transform.position.x, transform.position.z),
-                new Vector2(_lastFramePosition.x, _lastFramePosition.z));
-            _visualSpeedMps = dt > 0.0001f ? (movedXZ / dt) : 0f;
+            _visualSpeedMps = Mathf.Lerp(_visualSpeedMps, targetVisualSpeed, Mathf.Clamp01(dt * 10f));
             _lastFramePosition = transform.position;
 
             UpdateSurfaceEntryStuckRecovery(dt);
@@ -1215,9 +1592,9 @@ namespace MyVirtualCommunity.Client.World
             {
                 animationController.SetPlayerDialogueActive(_isDialogueOpen || _isSuspendedByDialogue);
                 animationController.SyncPresentationInputs(
-                    _movementState,
-                    _movementState == "moving" ? "available_in_transit" : "available_normal",
-                    _movementState == "moving" ? "in_transit" : "normal_service",
+                    effectiveMovementState,
+                    effectiveMovementState == "moving" ? "available_in_transit" : "available_normal",
+                    effectiveMovementState == "moving" ? "in_transit" : "normal_service",
                     _activityState,
                     _currentWaypointId,
                     true,
@@ -1304,7 +1681,7 @@ namespace MyVirtualCommunity.Client.World
             {
                 Vector3 a = reverse ? waypoints[count - 1 - i] : waypoints[i];
                 Vector3 b = reverse ? waypoints[count - 2 - i] : waypoints[i + 1];
-                legLens[i] = Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+                legLens[i] = Vector3.Distance(a, b);
                 totalLen += legLens[i];
             }
 
@@ -1365,7 +1742,9 @@ namespace MyVirtualCommunity.Client.World
                 }
 
                 float hitY = hit.point.y;
-                if (hitY <= candidatePos.y + 0.90f && hitY >= candidatePos.y - 2.0f && hitY > bestY)
+                // Keep vertical snap window tight (+0.55m / -0.90m) so stairs and walkways
+                // ground cleanly without ever snapping up onto balcony handrails or roofs.
+                if (hitY <= candidatePos.y + 0.55f && hitY >= candidatePos.y - 0.90f && hitY > bestY)
                 {
                     bestY = hitY;
                     found = true;
