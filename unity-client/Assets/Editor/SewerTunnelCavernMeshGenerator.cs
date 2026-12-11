@@ -68,6 +68,10 @@ namespace MyVirtualCommunity.Editor
         {
             bool rebuild = forceRegenerate || !_assetsVerifiedThisSession;
 
+            EnsureAssetFolder(MeshDir);
+            EnsureAssetFolder(TexDir);
+            EnsureAssetFolder(MatDir);
+
             var bundle = new CavernAssetBundle
             {
                 ShellMeshes = new Mesh[ShellVariantCount],
@@ -934,6 +938,24 @@ namespace MyVirtualCommunity.Editor
             edgeDist = d2 - d1;
         }
 
+        private static void EnsureAssetFolder(string assetFolderPath)
+        {
+            if (AssetDatabase.IsValidFolder(assetFolderPath)) return;
+            string normalized = assetFolderPath.Replace('\\', '/').TrimEnd('/');
+            string[] parts = normalized.Split('/');
+            if (parts.Length < 2) return;
+            string current = parts[0];
+            for (int i = 1; i < parts.Length; i++)
+            {
+                string next = current + "/" + parts[i];
+                if (!AssetDatabase.IsValidFolder(next))
+                {
+                    AssetDatabase.CreateFolder(current, parts[i]);
+                }
+                current = next;
+            }
+        }
+
         private static Mesh EnsureMeshAsset(string assetPath, Func<Mesh> builder, bool rebuild)
         {
             Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
@@ -943,8 +965,8 @@ namespace MyVirtualCommunity.Editor
             }
 
             Mesh generated = builder();
-            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
-            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+            string parentDir = Path.GetDirectoryName(assetPath)?.Replace('\\', '/');
+            if (!string.IsNullOrEmpty(parentDir)) EnsureAssetFolder(parentDir);
 
             if (existing != null)
             {
@@ -957,6 +979,7 @@ namespace MyVirtualCommunity.Editor
             }
 
             AssetDatabase.CreateAsset(generated, assetPath);
+            AssetDatabase.SaveAssetIfDirty(generated);
             return generated;
         }
 
