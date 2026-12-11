@@ -205,7 +205,17 @@ export function evaluateAuthoritativeInteractionDecision(
     });
   }
 
-  const rawDistance = calculateDistance3D(player.position, movementSnapshot.position);
+  // World Core player movement is 2D planar (surface y >= 0) and does not track
+  // vertical manhole ladder descents (y = -3.20 / -6.08). For underground sewer
+  // NPCs, measure planar XZ distance so the untracked vertical depth never causes
+  // false out_of_range rejections.
+  const rawDistance =
+    movementSnapshot.position.y < -1.0 && player.position.y >= 0
+      ? Math.hypot(
+          player.position.x - movementSnapshot.position.x,
+          player.position.z - movementSnapshot.position.z
+        )
+      : calculateDistance3D(player.position, movementSnapshot.position);
   const distanceMeters = Number(rawDistance.toFixed(3));
 
   const buildResult = (

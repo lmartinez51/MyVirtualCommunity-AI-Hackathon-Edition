@@ -68,8 +68,12 @@ import {
   evaluateElRimanWorldState,
 } from '../domain/el-riman-character.js';
 import {
+  EL_SENOR_NPC_ID,
   EL_SENOR_TEST_MODE,
   ElSenorWorldStateSnapshot,
+  buildElSenorActivitySnapshot,
+  buildElSenorInteractionContext,
+  buildElSenorMovementSnapshot,
   deriveElSenorNightKey,
   evaluateElSenorWorldState,
 } from '../domain/el-senor-de-los-suelos-character.js';
@@ -570,6 +574,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       const state = await this.getElRimanWorldState(evaluatedAt);
       return buildElRimanActivitySnapshot(state);
     }
+    if (npcId === EL_SENOR_NPC_ID) {
+      const state = await this.getElSenorWorldState(evaluatedAt);
+      return buildElSenorActivitySnapshot(state);
+    }
     const profile = NPC_SCHEDULE_ROSTER[npcId];
     if (!profile) return null;
     const effectiveTime =
@@ -760,6 +768,12 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       return buildElRimanMovementSnapshot(state);
     }
 
+    if (cleanNpcId === EL_SENOR_NPC_ID) {
+      // El Señor never pauses for conversation: his schedule is absolute.
+      const state = await this.getElSenorWorldState(effectiveTime, cleanPlayerId);
+      return buildElSenorMovementSnapshot(state);
+    }
+
     const profile = NPC_MOVEMENT_PROFILES[cleanNpcId];
     if (!profile) return null;
 
@@ -854,6 +868,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       const state = await this.getElRimanWorldState(effectiveTime, cleanPlayerId);
       return buildElRimanMovementSnapshot(state);
     }
+    if (targetNpcId === EL_SENOR_NPC_ID) {
+      const state = await this.getElSenorWorldState(effectiveTime, cleanPlayerId);
+      return buildElSenorMovementSnapshot(state);
+    }
 
     if (targetNpcId && NPC_MOVEMENT_PROFILES[targetNpcId]) {
       return evaluateNpcMovement(
@@ -873,6 +891,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     if (npcId === EL_RIMAN_NPC_ID) {
       const state = await this.getElRimanWorldState(evaluatedAt, playerId);
       return buildElRimanMovementSnapshot(state);
+    }
+    if (npcId === EL_SENOR_NPC_ID) {
+      const state = await this.getElSenorWorldState(evaluatedAt, playerId);
+      return buildElSenorMovementSnapshot(state);
     }
     const profile = NPC_MOVEMENT_PROFILES[npcId];
     if (!profile) return null;
@@ -911,6 +933,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     if (npcId === EL_RIMAN_NPC_ID) {
       const state = await this.getElRimanWorldState(evaluatedAt, playerId);
       return buildElRimanInteractionContext(state);
+    }
+    if (npcId === EL_SENOR_NPC_ID) {
+      const state = await this.getElSenorWorldState(evaluatedAt, playerId);
+      return buildElSenorInteractionContext(state);
     }
     const effectiveTime =
       evaluatedAt !== undefined

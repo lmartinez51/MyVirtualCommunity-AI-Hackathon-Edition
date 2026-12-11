@@ -60,7 +60,14 @@
 
 import { deriveCivilTime, CivilTime, parseLocalCivilTimeToUtc } from './civil-time.js';
 import { BilingualText, detectLanguage } from './synthetic-witness.js';
-import { Vector3D, Waypoint } from './npc-waypoint-movement.js';
+import { NpcActivitySnapshot, SIMULATED_ROUTINE_NOTICE } from './npc-activity.js';
+import {
+  NpcMovementSnapshot,
+  SIMULATED_MOVEMENT_NOTICE,
+  Vector3D,
+  Waypoint,
+} from './npc-waypoint-movement.js';
+import { NpcInteractionContext } from './npc-interaction-context.js';
 
 export const EL_SENOR_NPC_ID = 'el-senor-de-los-suelos' as const;
 export const EL_SENOR_CANONICAL_NAME = 'El Señor de Los Suelos' as const;
@@ -1341,6 +1348,193 @@ export function evaluateElSenorWorldState(
     isLastCallWindow,
     doorWindowRemainingSeconds,
     testMode,
+  });
+}
+
+/**
+ * Projects El Señor's deterministic state into standard `NpcActivitySnapshot` shape
+ * for individual NPC activity queries (`GET /api/world/npcs/el-senor-de-los-suelos/activity`).
+ */
+export function buildElSenorActivitySnapshot(
+  state: ElSenorWorldStateSnapshot
+): NpcActivitySnapshot {
+  const civil = deriveCivilTime(state.evaluatedAt, EL_SENOR_TIME_ZONE);
+  const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  return Object.freeze({
+    npcId: EL_SENOR_NPC_ID,
+    canonicalName: EL_SENOR_CANONICAL_NAME,
+    actorArchetype: 'community_player_proxy',
+    hasEmploymentSchedule: false,
+    canEnterOffDuty: true,
+    isWitness: false,
+    witnessClassification: 'none',
+    witnessId: null,
+    state: state.activityState,
+    activityTitle: state.activityTitle,
+    activityDescription: state.activityDescription,
+    currentLocation: EL_SENOR_PLACE_ID,
+    locationName: EL_SENOR_PROFILE.locationName,
+    canInteract: state.canInteract,
+    interactionNotice: state.canInteract
+      ? null
+      : Object.freeze({
+          en: 'El Señor de Los Suelos is not available right now. He arrives nightly at 11:50 PM and waits five minutes at El Nudo (La Cisterna).',
+          es: 'El Señor de Los Suelos no está disponible en este momento. Llega cada noche a las 11:50 PM y espera cinco minutos en El Nudo (La Cisterna).',
+        }),
+    evaluatedAt: state.evaluatedAt,
+    timeZone: EL_SENOR_TIME_ZONE,
+    localCivilTime: state.localCivilTime,
+    dayOfWeek: civil.dayOfWeek,
+    dayName: dayNames[civil.dayOfWeek] ?? 'Monday',
+    nextTransitionTime: null,
+    isDemonstrationSchedule: true,
+    demonstrationNotice: SIMULATED_ROUTINE_NOTICE,
+  });
+}
+
+/**
+ * Projects El Señor's deterministic state into standard `NpcMovementSnapshot` shape
+ * for individual NPC movement & interaction validation queries.
+ */
+export function buildElSenorMovementSnapshot(
+  state: ElSenorWorldStateSnapshot
+): NpcMovementSnapshot {
+  return Object.freeze({
+    npcId: EL_SENOR_NPC_ID,
+    canonicalName: EL_SENOR_CANONICAL_NAME,
+    actorArchetype: 'community_player_proxy',
+    isWitness: false,
+    witnessClassification: 'none',
+    witnessId: null,
+    movementState: state.movementState,
+    currentWaypointId: state.currentWaypointId,
+    destinationWaypointId: state.destinationWaypointId,
+    activeRouteId: state.activeRouteId,
+    position: state.position,
+    forwardHeading: state.forwardHeading,
+    progression: state.progression,
+    movementStartTime: null,
+    expectedDurationSeconds:
+      state.presencePhase === 'wait_at_nudo'
+        ? EL_SENOR_WAIT_SECONDS
+        : state.presencePhase === 'door_open_window'
+          ? EL_SENOR_DOOR_WINDOW_SECONDS
+          : 0,
+    associatedPlaceId: EL_SENOR_PLACE_ID,
+    activityState: state.activityState,
+    activityTitle: state.activityTitle,
+    evaluatedAt: state.evaluatedAt,
+    timeZone: EL_SENOR_TIME_ZONE,
+    localCivilTime: state.localCivilTime,
+    isDemonstrationMovement: true,
+    demonstrationNotice: SIMULATED_MOVEMENT_NOTICE,
+    behaviorProfileType: 'fixed_anchor_scheduled',
+    autonomousBehaviorState:
+      state.presencePhase === 'off_stage' ? 'off_duty' : 'fixed_station',
+    controlMode: 'scheduled_routine_transition',
+    currentSpeedMps: state.currentSpeedMps,
+    isSuspendedByPlayerInteraction: false,
+    suspendedByPlayerId: null,
+    withinAuthorizedDomain: state.isPresentInScene,
+    activeSegmentEndPosition: state.activeSegmentEndPosition,
+  });
+}
+
+/**
+ * Projects El Señor's deterministic state into standard `NpcInteractionContext` shape
+ * so `POST /api/world/interactions/validate` authorizes interaction while he is in
+ * an interactable phase (`wait_at_nudo`, `walk_to_door`, `door_open_window`,
+ * `surface_entry`) and rejects it when he is `off_stage` or unavailable.
+ */
+export function buildElSenorInteractionContext(
+  state: ElSenorWorldStateSnapshot
+): NpcInteractionContext {
+  const isTransit = state.movementState === 'moving';
+  const availability = !state.isPresentInScene
+    ? 'off_duty'
+    : !state.canInteract
+      ? 'unavailable'
+      : isTransit
+        ? 'available_in_transit'
+        : 'available_normal';
+  const mode = !state.isPresentInScene || !state.canInteract
+    ? 'closed'
+    : isTransit
+      ? 'in_transit'
+      : 'normal_service';
+
+  const currentWaypointLabel: BilingualText =
+    state.presencePhase === 'wait_at_nudo'
+      ? Object.freeze({
+          en: 'La Cisterna — Central Circular Platform',
+          es: 'La Cisterna — Plataforma Circular Central',
+        })
+      : state.presencePhase === 'door_open_window' || state.presencePhase === 'walk_to_door'
+        ? Object.freeze({
+            en: 'Calle Gardenias East — Metal Tunnel Door',
+            es: 'Calle Gardenias Este — Puerta Metálica del Túnel',
+          })
+        : Object.freeze({
+            en: '1958 Sewer Collector Corridor',
+            es: 'Corredor del Colector 1958',
+          });
+
+  return Object.freeze({
+    npcId: EL_SENOR_NPC_ID,
+    canonicalName: EL_SENOR_CANONICAL_NAME,
+    actorArchetype: 'community_player_proxy',
+    hasEmploymentSchedule: false,
+    canEnterOffDuty: true,
+    isWitness: false,
+    witnessClassification: 'none',
+    witnessId: null,
+    role: EL_SENOR_PROFILE.role,
+    activityState: state.activityState,
+    activityTitle: state.activityTitle,
+    activityDescription: state.activityDescription,
+    interactionAvailability: availability,
+    interactionMode: mode,
+    canInitiateConversation: state.canInteract,
+    isAvailableForNormalService: state.presencePhase === 'wait_at_nudo',
+    isMoving: isTransit,
+    movementState: state.movementState,
+    currentWaypointId: state.currentWaypointId,
+    currentWaypointLabel,
+    associatedPlaceId: EL_SENOR_PLACE_ID,
+    destinationWaypointId: state.destinationWaypointId,
+    destinationWaypointLabel: null,
+    activeRouteId: state.activeRouteId,
+    progression: state.progression,
+    decisionReason: state.canInteract
+      ? Object.freeze({
+          en: state.presencePhase === 'wait_at_nudo'
+            ? 'El Señor de Los Suelos waits on the circular platform of La Cisterna. You can speak with him and pay for one crossing.'
+            : 'El Señor de Los Suelos keeps his schedule moving, though he can exchange a brief word.',
+          es: state.presencePhase === 'wait_at_nudo'
+            ? 'El Señor de Los Suelos espera en la plataforma circular de La Cisterna. Puedes hablar con él y pagar un cruce.'
+            : 'El Señor de Los Suelos no detiene su horario, aunque puede cruzar unas palabras breves contigo.',
+        })
+      : Object.freeze({
+          en: 'El Señor de Los Suelos is not accepting conversation right now.',
+          es: 'El Señor de Los Suelos no está disponible para conversar en este momento.',
+        }),
+    dialogueGuidance: Object.freeze({
+      en: 'Keep it brief. He never reveals his real name, what BLC stands for, or where the key is kept. One payment buys one crossing.',
+      es: 'Sé breve. Nunca revela su nombre real, qué significa BLC ni dónde guarda la llave. Un pago compra un solo cruce.',
+    }),
+    contextualGreeting: Object.freeze({
+      en: state.isLastCallWindow
+        ? '"I\'m leaving in thirty seconds. If you\'re coming, pay now."'
+        : '*Straightens his navy polo and glances toward the steel door.* "Good evening. One crossing, one price. I open, you pass, I close."',
+      es: state.isLastCallWindow
+        ? '"Me voy en treinta segundos. Si vienes, paga ahora."'
+        : '*Se ajusta el polo azul marino y mira hacia la puerta metálica.* "Buenas noches. Un cruce, un precio. Yo abro, tú pasas, yo cierro."',
+    }),
+    evaluatedAt: state.evaluatedAt,
+    timeZone: EL_SENOR_TIME_ZONE,
+    localCivilTime: state.localCivilTime,
+    isDemonstrationContext: true,
+    demonstrationNotice: SIMULATED_ROUTINE_NOTICE,
   });
 }
 

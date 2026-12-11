@@ -1614,6 +1614,42 @@ namespace MyVirtualCommunity.Client.World
                 return;
             }
 
+            // El Señor de Los Suelos operates underground in the 1958 sewer collector
+            // (where World Core's 2D surface player movement model does not track
+            // vertical manhole climbs or staircase slopes) and follows an offline-first
+            // contract for payment. Authorize directly against his controller state
+            // (already synced from /api/world/peripheral-npcs/el-senor-de-los-suelos/state
+            // with deterministic fallback) and 3D Unity proximity.
+            if (string.Equals(point.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                var senorCtrl = point.GetComponent<ElSenorPeripheralController>() ?? FindFirstObjectByType<ElSenorPeripheralController>();
+                bool isEsSenor = currentLanguage == "es";
+                if (senorCtrl == null || !senorCtrl.IsPresentInScene || !point.canInteract)
+                {
+                    ShowInteractionFeedback(
+                        isEsSenor
+                            ? "El Señor de Los Suelos no está disponible para conversar en este momento."
+                            : "El Señor de Los Suelos is not available to talk right now.",
+                        new Color(1f, 0.72f, 0.25f));
+                    return;
+                }
+
+                float distToSenor = Vector3.Distance(transform.position, point.transform.position);
+                float maxLocalDist = Mathf.Max(point.interactionRadius + 1.75f, 4.25f);
+                if (distToSenor > maxLocalDist)
+                {
+                    ShowInteractionFeedback(
+                        isEsSenor
+                            ? $"Estás demasiado lejos de El Señor de Los Suelos ({distToSenor:F1} m). Acércate para hablar."
+                            : $"Too far from El Señor de Los Suelos ({distToSenor:F1} m). Move closer to talk.",
+                        new Color(1f, 0.72f, 0.25f));
+                    return;
+                }
+
+                OpenAuthorizedInteractionModal(point);
+                return;
+            }
+
             if (isInteractionValidationPending)
             {
                 return;
