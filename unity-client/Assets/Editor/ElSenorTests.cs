@@ -528,7 +528,7 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsTrue(service.HasPaidSenor);
 
             // Reloading progression on a new session must NEVER carry over a prior crossing payment.
-            service.SaveToDisk();
+            service.SaveNow();
             service.ReloadFromDisk();
             Assert.IsFalse(service.HasPaidSenor,
                 "Reloading progression must reset HasPaidSenor so every new crossing requires a fresh payment.");
