@@ -183,8 +183,8 @@ namespace MyVirtualCommunity.Client.World
 
         public const float WalkSpeedMps = 1.2f;
         public const float DescendAscendSeconds = 12f;
-        public const float WaitSeconds = 300f;
-        public const float LastCallAtWaitSeconds = 270f;
+        public const float WaitSeconds = 60f;
+        public const float LastCallAtWaitSeconds = 45f;
         public const float DoorWindowSeconds = 60f;
         public const float SurfaceArrivalFadeSeconds = 3f;
         public const float SurfaceDepartureFadeSeconds = 5f;

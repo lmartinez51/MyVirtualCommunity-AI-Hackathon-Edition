@@ -87,10 +87,7 @@ namespace MyVirtualCommunity.Editor
         private const float PostSize = 0.12f;
         private const float BeamSize = 0.12f;
 
-        // --- Materials (created by code, no large textures; scene stays light) ---
-        private const string DirtMatPath = "Assets/Settings/SewerTunnel_Dirt.mat";
-        private const string DirtDarkMatPath = "Assets/Settings/SewerTunnel_DirtDark.mat";
-        private const string TimberMatPath = "Assets/Settings/SewerTunnel_Timber.mat";
+        // --- Materials & procedural cavern meshes are managed by SewerTunnelCavernMeshGenerator ---
 
         // --- Seeds (fixed, deterministic: same tunnel on every migrate) ---
         private const int EastLegSeed = 1101;
@@ -99,6 +96,7 @@ namespace MyVirtualCommunity.Editor
         private const int NorthAscentSeed = 4404;
         private const int ShoringSeed = 5505;
         private const int PropSeed = 6606;
+        private const int BoulderSeed = 7707;
 
         [MenuItem("My Virtual Community/Remanencia/Migrate Sewer Tunnel")]
         public static void MigrateSewerTunnelAndSave()
@@ -140,12 +138,10 @@ namespace MyVirtualCommunity.Editor
                 root = new GameObject(TunnelRootName);
             }
 
-            // Materials (created by code, deterministic values).
-            Material dirtMat = CreateOrGetColorMat(DirtMatPath, new Color(0.25f, 0.19f, 0.13f), 0.05f, 0f);
-            Material dirtDarkMat = CreateOrGetColorMat(DirtDarkMatPath, new Color(0.18f, 0.13f, 0.09f), 0.05f, 0f);
-            Material timberMat = CreateOrGetColorMat(TimberMatPath, new Color(0.32f, 0.26f, 0.19f), 0.35f, 0f);
+            // Procedural cavern meshes + 512x512 seamless PBR albedo/normal textures + zone materials.
+            var cavern = SewerTunnelCavernMeshGenerator.EnsureAllAssets();
 
-            BuildTunnelGeometry(root.transform, dirtMat, dirtDarkMat, timberMat);
+            BuildTunnelGeometry(root.transform, cavern);
         }
 
         // Floor Y along the north leg for a given Z (piecewise linear profile).
@@ -226,23 +222,37 @@ namespace MyVirtualCommunity.Editor
             return go;
         }
 
-        private static Material CreateOrGetColorMat(string path, Color color, float smoothness, float metallic)
+        // Visual-only custom procedural mesh (no collider — outer structural boxes own collision).
+        private static GameObject EnsureCustomMesh(string name, Transform parent, Mesh mesh,
+            Vector3 localPos, Vector3 localScale, Quaternion localRot, Material mat)
         {
-            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (mat == null)
+            Transform t = parent.Find(name);
+            GameObject go;
+            if (t == null)
             {
-                Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                mat = new Material(shader);
-                string dir = System.IO.Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(dir) && !System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
-                AssetDatabase.CreateAsset(mat, path);
+                go = new GameObject(name);
+                go.transform.SetParent(parent, false);
+                var mf = go.AddComponent<MeshFilter>();
+                mf.sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided;
             }
-            mat.SetColor("_BaseColor", color);
-            mat.color = color;
-            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
-            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
-            EditorUtility.SetDirty(mat);
-            return mat;
+            else
+            {
+                go = t.gameObject;
+                var mf = go.GetComponent<MeshFilter>();
+                if (mf == null) mf = go.AddComponent<MeshFilter>();
+                mf.sharedMesh = mesh;
+                var mr = go.GetComponent<MeshRenderer>();
+                if (mr == null) mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided;
+            }
+            go.transform.localPosition = localPos;
+            go.transform.localScale = localScale;
+            go.transform.localRotation = localRot;
+            return go;
         }
 
         private static void PruneUnvisitedChildren(Transform parent, HashSet<string> keepNames)
@@ -257,7 +267,7 @@ namespace MyVirtualCommunity.Editor
             }
         }
 
-        private static void BuildTunnelGeometry(Transform root, Material dirtMat, Material dirtDarkMat, Material timberMat)
+        private static void BuildTunnelGeometry(Transform root, SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern)
         {
             GameObject geo = EnsureChild(root, "Tunnel_Geometry");
             GameObject eastLeg = EnsureChild(geo.transform, "Tunnel_EastLeg");
@@ -267,49 +277,96 @@ namespace MyVirtualCommunity.Editor
             var eastKeep = new HashSet<string>(StringComparer.Ordinal);
             BuildStraightRun(eastLeg.transform, "Seg_E_", EastLegSeed,
                 new Vector3(GardeniasEastX, EntranceFloorY, GardeniasZ), Vector3.right,
-                EastLegLength, EntranceFloorY, EntranceFloorY, dirtMat, eastKeep, 3);
+                EastLegLength, EntranceFloorY, EntranceFloorY, cavern, eastKeep, 3);
             PruneUnvisitedChildren(eastLeg.transform, eastKeep);
 
-            // Sealed 90-degree corner chamber at (X = 41, Y = -3.20, Z = 28) with dedicated corner timbers.
-            BuildCornerChamber(geo.transform, dirtMat, timberMat);
+            // Sealed 90-degree corner chamber at (X = 41, Y = -3.20, Z = 28) with sculpted rocky lining + corner timbers.
+            BuildCornerChamber(geo.transform, cavern);
 
             // North leg in three constant-slope sub-runs so no segment straddles a kink.
             var northKeep = new HashSet<string>(StringComparer.Ordinal);
             // Ramp down: Z 28.8 -> 53.0, floor -3.20 -> -7.85 (7 segments so Seg_NA_000 sits near Z ~ 30.5).
             BuildStraightRun(northLeg.transform, "Seg_NA_", NorthRampSeed,
                 new Vector3(TunnelAxisX, EntranceFloorY, NorthRampStartZ), Vector3.forward,
-                NorthRampLength, EntranceFloorY, DeepFloorY, dirtMat, northKeep, 7);
+                NorthRampLength, EntranceFloorY, DeepFloorY, cavern, northKeep, 7);
             // Deep flat: Z 53 -> 450, floor -7.85.
             BuildStraightRun(northLeg.transform, "Seg_NB_", NorthDeepSeed,
                 new Vector3(TunnelAxisX, DeepFloorY, RampDownEndZ), Vector3.forward,
-                NorthDeepLength, DeepFloorY, DeepFloorY, dirtMat, northKeep);
+                NorthDeepLength, DeepFloorY, DeepFloorY, cavern, northKeep);
             // Ascent: Z 450 -> 571, floor -7.85 -> 0.00.
             BuildStraightRun(northLeg.transform, "Seg_NC_", NorthAscentSeed,
                 new Vector3(TunnelAxisX, DeepFloorY, DeepEndZ), Vector3.forward,
-                NorthAscentLength, DeepFloorY, ExitFloorY, dirtMat, northKeep);
+                NorthAscentLength, DeepFloorY, ExitFloorY, cavern, northKeep);
             PruneUnvisitedChildren(northLeg.transform, northKeep);
 
             // Outer dirt seals at slope transitions (Z = 53 and Z = 450) + west entrance backing cap.
-            BuildSlopeTransitionSeals(geo.transform, dirtMat, dirtDarkMat);
+            BuildSlopeTransitionSeals(geo.transform, cavern.DarkEarthBackingMat, cavern.DarkEarthBackingMat);
 
-            BuildShoring(geo.transform, timberMat);
-            BuildRampStepsAndHandrail(geo.transform, timberMat);
-            BuildProps(geo.transform, dirtMat, dirtDarkMat, timberMat);
-            BuildNorthEndBulkhead(geo.transform, dirtMat);
+            // Embedded subterranean rocks/boulders along cavern wall bases and ceiling haunches.
+            BuildCavernBoulders(geo.transform, cavern);
+
+            BuildShoring(geo.transform, cavern.TimberRoughMat);
+            BuildRampStepsAndHandrail(geo.transform, cavern.TimberRoughMat);
+            BuildProps(geo.transform, cavern.DryEarthMatA, cavern.DarkEarthBackingMat, cavern.TimberRoughMat);
+            BuildNorthEndBulkhead(geo.transform, cavern);
             BuildReturnTrigger(geo.transform);
+        }
+
+        // Selects the geological cavern wall/ceiling material for a segment based on its world
+        // position along the 560 m route:
+        //   - Zone 1 (Z < 62): Dry sandy earth & gravel (East leg + ramp), warm ochre/brown A/B tones.
+        //   - Transition 1 (Z 62..78): Interleaved dry earth & dark wet river clay.
+        //   - Zone 2 (Z 78..365): Dark wet clay & silt under Rio Bravo, umber/slate A/B tones + rock pockets.
+        //   - Transition 2 (Z 365..395): Interleaved wet clay & rocky caliche.
+        //   - Zone 3 (Z >= 395): Fractured caliche rock & iron terracotta ascent toward El Paso.
+        private static Material SelectZoneWallMaterial(Vector3 worldCenter, int segIndex, int runSeed,
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern)
+        {
+            int hash = Math.Abs((runSeed * 31 + segIndex * 17) ^ (segIndex * 7));
+            float z = worldCenter.z;
+
+            if (z < 62f)
+            {
+                if (z > 44f && (hash % 5 == 0)) return cavern.CalicheRockMatB;
+                return (hash % 2 == 0) ? cavern.DryEarthMatA : cavern.DryEarthMatB;
+            }
+            if (z < 78f)
+            {
+                return (hash % 2 == 0) ? cavern.DryEarthMatB : cavern.WetClayMatA;
+            }
+            if (z < 365f)
+            {
+                // Occasional embedded rock or darker earth vein breaks monotony across the 300 m river crossing.
+                int slot = hash % 7;
+                if (slot == 0) return cavern.CalicheRockMatB;
+                if (slot == 3) return cavern.DryEarthMatB;
+                return (slot % 2 == 1) ? cavern.WetClayMatA : cavern.WetClayMatB;
+            }
+            if (z < 395f)
+            {
+                return (hash % 2 == 0) ? cavern.WetClayMatA : cavern.CalicheRockMatB;
+            }
+            if (z > 540f && (hash % 3 == 0))
+            {
+                return cavern.DryEarthMatA;
+            }
+            return (hash % 2 == 0) ? cavern.CalicheRockMatA : cavern.CalicheRockMatB;
         }
 
         // Sealed 90-degree corner chamber connecting East leg (X <= 40.20) to North ramp
         // (Z >= 28.80) around (X = 41.0, Y = -3.20, Z = 28.0). Keeps the full interior
         // open and walkable while sealing the East/South outer walls, floor, ceiling,
-        // and the +0.38 m roof wedge created by the downward-pitched North ramp.
-        private static void BuildCornerChamber(Transform geo, Material dirtMat, Material timberMat)
+        // and the +0.38 m roof wedge created by the downward-pitched North ramp, lined
+        // inside with a sculpted rocky cavern shell.
+        private static void BuildCornerChamber(Transform geo, SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern)
         {
             GameObject corner = EnsureChild(geo, "Tunnel_Corner_EastNorth");
             corner.transform.position = new Vector3(TunnelAxisX, EntranceFloorY, GardeniasZ);
             corner.transform.rotation = Quaternion.identity;
 
             var keep = new HashSet<string>(StringComparer.Ordinal);
+            Material backingMat = cavern.DarkEarthBackingMat;
+            Material timberMat = cavern.TimberRoughMat;
             float outerHalfW = CornerHalfWidth + 0.02f; // 0.82 m inner face, zero z-fighting with segments
             float wallH = NominalHeight + FloorThickness + CeilingThickness + 0.45f; // 3.00 m tall
             float wallCenterY = NominalHeight * 0.5f - 0.10f; // covers -0.60..+2.40 local Y
@@ -318,7 +375,7 @@ namespace MyVirtualCommunity.Editor
             EnsureBox("Corner_Floor", corner.transform,
                 new Vector3(0.05f, -FloorThickness * 0.5f, -0.105f),
                 new Vector3(2.20f, FloorThickness, 1.89f),
-                Quaternion.identity, dirtMat, true);
+                Quaternion.identity, cavern.FloorEarthMat, true);
             keep.Add("Corner_Floor");
 
             // Ceiling: spans X [-1.05..+1.15], Z [-1.05..+1.65] (extends to world Z = 29.65 to seal ramp pitch wedge).
@@ -326,21 +383,21 @@ namespace MyVirtualCommunity.Editor
             EnsureBox("Corner_Ceiling", corner.transform,
                 new Vector3(0.05f, NominalHeight + 0.03f + CeilingThickness * 0.5f, 0.30f),
                 new Vector3(2.20f, CeilingThickness, 2.70f),
-                Quaternion.identity, dirtMat, true);
+                Quaternion.identity, backingMat, true);
             keep.Add("Corner_Ceiling");
 
             // East outer wall: inner face at local X = +0.82 (world X = 41.82), spans Z [-1.05..+1.65].
             EnsureBox("Corner_Wall_East", corner.transform,
                 new Vector3(outerHalfW + WallThickness * 0.5f, wallCenterY, 0.30f),
                 new Vector3(WallThickness, wallH, 2.70f),
-                Quaternion.identity, dirtMat, true);
+                Quaternion.identity, backingMat, true);
             keep.Add("Corner_Wall_East");
 
             // South outer wall: inner face at local Z = -0.82 (world Z = 27.18), spans X [-1.05..+1.15].
             EnsureBox("Corner_Wall_South", corner.transform,
                 new Vector3(0.05f, wallCenterY, -(outerHalfW + WallThickness * 0.5f)),
                 new Vector3(2.20f, wallH, WallThickness),
-                Quaternion.identity, dirtMat, true);
+                Quaternion.identity, backingMat, true);
             keep.Add("Corner_Wall_South");
 
             // West ramp cheek wall: starts strictly at local Z = +0.80 (world Z = 28.80) so it NEVER
@@ -348,8 +405,13 @@ namespace MyVirtualCommunity.Editor
             EnsureBox("Corner_Wall_WestCheek", corner.transform,
                 new Vector3(-(outerHalfW + WallThickness * 0.5f), wallCenterY, 1.225f),
                 new Vector3(WallThickness, wallH, 0.85f),
-                Quaternion.identity, dirtMat, true);
+                Quaternion.identity, backingMat, true);
             keep.Add("Corner_Wall_WestCheek");
+
+            // Sculpted organic rocky lining inside the corner chamber (no collider; pure cavern visual).
+            EnsureCustomMesh("Corner_CavernLining", corner.transform, cavern.CornerShellMesh,
+                Vector3.zero, Vector3.one, Quaternion.identity, cavern.DryEarthMatA);
+            keep.Add("Corner_CavernLining");
 
             // Dedicated wooden corner shoring posts tucked flush against the four corner angles
             // (clear interior passage > 1.32 m wide in both East and North directions).
@@ -453,13 +515,12 @@ namespace MyVirtualCommunity.Editor
             keep.Add(prefix + "WallE");
         }
 
-        // One straight run of hand-dug segments. The run direction is a horizontal unit
-        // vector (+X east leg, +Z north leg); the floor slopes linearly from startFloorY
-        // to endFloorY. Width and height vary subtly per segment (seeded) so no two
-        // neighbouring faces are coplanar (no z-fighting) without creating trapezoidal ledges.
+        // One straight run of hand-dug cavern segments. Each segment keeps airtight outer
+        // structural boxes (colliders + backing) and adds a sculpted 3D organic cavern shell
+        // plus a bumpy gravelled floor mesh using geological zone PBR materials.
         private static void BuildStraightRun(Transform legParent, string prefix, int seed,
             Vector3 start, Vector3 dir, float runLength, float startFloorY, float endFloorY,
-            Material dirtMat, HashSet<string> keepNames, int forcedSegmentCount = 0)
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, HashSet<string> keepNames, int forcedSegmentCount = 0)
         {
             int n = forcedSegmentCount > 0
                 ? forcedSegmentCount
@@ -517,20 +578,23 @@ namespace MyVirtualCommunity.Editor
                 forward = Quaternion.AngleAxis(yawJitters[i], Vector3.up) * forward;
                 Quaternion rot = Quaternion.LookRotation(forward, Vector3.up);
                 string segName = $"{prefix}{i:000}";
+                Material wallMat = SelectZoneWallMaterial(pos, i, seed, cavern);
+                Mesh shellMesh = cavern.ShellMeshes[Math.Abs(seed + i) % cavern.ShellMeshes.Length];
+                Mesh floorMesh = cavern.FloorMeshes[Math.Abs(seed + i) % cavern.FloorMeshes.Length];
                 EnsureSegment(legParent, segName, pos, rot,
-                    widths[i], heights[i], segLen, floorYJitters[i], dirtMat);
+                    widths[i], heights[i], segLen, floorYJitters[i],
+                    cavern.DarkEarthBackingMat, cavern.FloorEarthMat, wallMat, shellMesh, floorMesh);
                 keepNames.Add(segName);
                 s += segLen;
             }
         }
 
-        // One irregular segment: a rotated parent (pitch + yaw jitter) with four
-        // axis-aligned dirt boxes in local space. Local origin is at floor level,
-        // local +Z runs along the tunnel. Walls run from below the floor to above
-        // the ceiling so the section is sealed even where the floor slopes.
+        // One hand-dug cavern segment: outer structural boxes guarantee airtight collision,
+        // zero skybox leaks and exact profile metrics; sculpted CavernShell + CavernFloor
+        // line the interior with rocky/earthy 3D relief and geological zone PBR textures.
         private static void EnsureSegment(Transform legParent, string name, Vector3 worldPos,
             Quaternion worldRot, float width, float height, float length, float floorYJitter,
-            Material dirtMat)
+            Material backingMat, Material floorMat, Material wallMat, Mesh shellMesh, Mesh floorMesh)
         {
             Transform t = legParent.Find(name);
             GameObject segGo;
@@ -552,23 +616,105 @@ namespace MyVirtualCommunity.Editor
             EnsureBox("Floor", segGo.transform,
                 new Vector3(0f, -FloorThickness * 0.5f + floorYJitter, 0f),
                 new Vector3(width + 2f * WallThickness, FloorThickness, boxLen),
-                Quaternion.identity, dirtMat, true);
-            // Walls: from below the floor to above the ceiling.
+                Quaternion.identity, floorMat, true);
+            // Outer structural walls + ceiling (airtight colliders & dark earth backing behind shell).
             float wallH = height + FloorThickness + CeilingThickness;
             float wallCenterY = height * 0.5f + (CeilingThickness - FloorThickness) * 0.5f;
             EnsureBox("Wall_West", segGo.transform,
                 new Vector3(-(halfW + WallThickness * 0.5f), wallCenterY, 0f),
                 new Vector3(WallThickness, wallH, boxLen),
-                Quaternion.identity, dirtMat, true);
+                Quaternion.identity, backingMat, true);
             EnsureBox("Wall_East", segGo.transform,
                 new Vector3(halfW + WallThickness * 0.5f, wallCenterY, 0f),
                 new Vector3(WallThickness, wallH, boxLen),
-                Quaternion.identity, dirtMat, true);
-            // Ceiling: flat-irregular slab, bottom at local Y = height.
+                Quaternion.identity, backingMat, true);
             EnsureBox("Ceiling", segGo.transform,
                 new Vector3(0f, height + CeilingThickness * 0.5f, 0f),
                 new Vector3(width + 2f * WallThickness, CeilingThickness, boxLen),
-                Quaternion.identity, dirtMat, true);
+                Quaternion.identity, backingMat, true);
+
+            // Sculpted interior cavern lining (organic earthen/rocky walls + hand-carved arch ceiling).
+            EnsureCustomMesh("CavernShell", segGo.transform, shellMesh,
+                Vector3.zero,
+                new Vector3(width, height, boxLen),
+                Quaternion.identity, wallMat);
+
+            // Uneven packed-earth visual floor strip with world-scaled gravel UVs.
+            EnsureCustomMesh("CavernFloor", segGo.transform, floorMesh,
+                new Vector3(0f, floorYJitter, 0f),
+                new Vector3(width, 1f, boxLen),
+                Quaternion.identity, floorMat);
+        }
+
+        // Half-embedded subterranean stones & boulders along lower wall bases, ceiling haunches,
+        // and the 90-degree corner outer edges (visual only, strictly clear of the walking lane).
+        private static void BuildCavernBoulders(Transform geo, SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern)
+        {
+            GameObject bouldersRoot = EnsureChild(geo, "Tunnel_CavernBoulders");
+            bouldersRoot.transform.position = Vector3.zero;
+            bouldersRoot.transform.rotation = Quaternion.identity;
+
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+            System.Random rng = new System.Random(BoulderSeed);
+            int idx = 0;
+
+            for (float s = 3.5f; s <= 557.0f; s += 5.8f)
+            {
+                float sj = s + ((float)rng.NextDouble() * 2f - 1f) * 1.4f;
+                // Keep the immediate entrance trigger clear; corner has its own boulders below.
+                if (sj < 2.5f || (sj > 15.8f && sj < 18.8f)) continue;
+                if (rng.NextDouble() < 0.18) continue;
+
+                CenterlinePoint(sj, out Vector3 pos, out Vector3 dir, out float _);
+                Vector3 lateralDir = Vector3.Cross(Vector3.up, dir);
+                float side = (rng.NextDouble() < 0.5) ? -1f : 1f;
+                bool isUpperHaunch = rng.NextDouble() < 0.34;
+
+                float latDist = isUpperHaunch
+                    ? 0.68f + (float)rng.NextDouble() * 0.07f
+                    : 0.72f + (float)rng.NextDouble() * 0.08f;
+                float yOff = isUpperHaunch
+                    ? 1.56f + (float)rng.NextDouble() * 0.24f
+                    : 0.06f + (float)rng.NextDouble() * 0.28f;
+
+                float sx = 0.28f + (float)rng.NextDouble() * 0.26f;
+                float sy = 0.22f + (float)rng.NextDouble() * 0.24f;
+                float sz = 0.32f + (float)rng.NextDouble() * 0.34f;
+                Quaternion rot = Quaternion.Euler(
+                    (float)rng.NextDouble() * 360f,
+                    (float)rng.NextDouble() * 360f,
+                    (float)rng.NextDouble() * 360f);
+
+                Mesh bMesh = cavern.BoulderMeshes[idx % cavern.BoulderMeshes.Length];
+                Material bMat = (idx % 3 == 0) ? cavern.CalicheRockMatB : cavern.BoulderRockMat;
+                string bName = $"Boulder_{idx:000}";
+                EnsureCustomMesh(bName, bouldersRoot.transform, bMesh,
+                    pos + lateralDir * (side * latDist) + Vector3.up * yOff,
+                    new Vector3(sx, sy, sz), rot, bMat);
+                keep.Add(bName);
+                idx++;
+            }
+
+            // Dedicated half-buried rocks tucked into the outer SE/NE edges of the 90-degree corner.
+            Vector3[] cornerRocks =
+            {
+                new Vector3(41.76f, EntranceFloorY + 0.14f, 27.34f),
+                new Vector3(41.74f, EntranceFloorY + 1.66f, 28.25f),
+                new Vector3(40.70f, EntranceFloorY + 0.12f, 27.24f),
+            };
+            for (int c = 0; c < cornerRocks.Length; c++)
+            {
+                string cName = $"Boulder_Corner_{c:00}";
+                EnsureCustomMesh(cName, bouldersRoot.transform,
+                    cavern.BoulderMeshes[c % cavern.BoulderMeshes.Length],
+                    cornerRocks[c],
+                    new Vector3(0.38f, 0.30f, 0.42f),
+                    Quaternion.Euler(18f * c, 45f * c, 12f * c),
+                    cavern.BoulderRockMat);
+                keep.Add(cName);
+            }
+
+            PruneUnvisitedChildren(bouldersRoot.transform, keep);
         }
 
         // Centerline point for an arc length s along the whole route (s = 0 at X = 24,
@@ -902,10 +1048,10 @@ namespace MyVirtualCommunity.Editor
                 Quaternion.Euler(0f, 0f, -6f), timberMat, false);
         }
 
-        // North end: clean dirt bulkhead at Z = 571. The El Paso manhole and the
-        // E 6th Ave street above it are Phase 4; this bulkhead is a deliberate
+        // North end: rocky unexcavated bulkhead at Z = 571. The El Paso manhole and the
+        // E 6th Ave street above it are Phase 4; this rock face is a deliberate
         // placeholder so the tunnel does not open into the void.
-        private static void BuildNorthEndBulkhead(Transform geo, Material dirtMat)
+        private static void BuildNorthEndBulkhead(Transform geo, SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern)
         {
             GameObject bulk = EnsureChild(geo, "Tunnel_NorthEnd_Bulkhead_Phase4Exit");
             bulk.transform.position = new Vector3(TunnelAxisX, ExitFloorY + 1.00f, AscentEndZ + 0.15f);
@@ -913,7 +1059,16 @@ namespace MyVirtualCommunity.Editor
             EnsureBox("Bulkhead", bulk.transform,
                 new Vector3(0f, 0f, 0f),
                 new Vector3(2.20f, 2.50f, 0.30f),
-                Quaternion.identity, dirtMat, true);
+                Quaternion.identity, cavern.CalicheRockMatB, true);
+            EnsureCustomMesh("Bulkhead_RockL", bulk.transform, cavern.BoulderMeshes[0],
+                new Vector3(-0.42f, -0.58f, -0.18f), new Vector3(0.85f, 0.80f, 0.45f),
+                Quaternion.Euler(12f, 25f, -8f), cavern.BoulderRockMat);
+            EnsureCustomMesh("Bulkhead_RockR", bulk.transform, cavern.BoulderMeshes[1],
+                new Vector3(0.38f, -0.35f, -0.16f), new Vector3(0.90f, 0.95f, 0.45f),
+                Quaternion.Euler(-10f, -35f, 15f), cavern.CalicheRockMatA);
+            EnsureCustomMesh("Bulkhead_RockTop", bulk.transform, cavern.BoulderMeshes[2],
+                new Vector3(-0.05f, 0.52f, -0.16f), new Vector3(1.10f, 0.72f, 0.42f),
+                Quaternion.Euler(8f, 60f, 5f), cavern.BoulderRockMat);
         }
 
         // Return trigger (Phase 2): lets the player walk back west out of the

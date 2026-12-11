@@ -363,6 +363,75 @@ namespace MyVirtualCommunity.Editor.Tests
             }
         }
 
+        [Test]
+        public void SewerTunnel_Phase1_CavernShellsTexturesAndGeologicalZonesPresent()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+
+            Transform geo = GameObject.Find(SewerTunnelBuilder.TunnelRootName + "/Tunnel_Geometry")?.transform;
+            Assert.IsNotNull(geo, "Tunnel_Geometry missing.");
+
+            Transform eastLeg = geo.Find("Tunnel_EastLeg");
+            Transform northLeg = geo.Find("Tunnel_NorthLeg");
+            Assert.IsNotNull(eastLeg);
+            Assert.IsNotNull(northLeg);
+
+            var distinctWallMaterials = new System.Collections.Generic.HashSet<Material>();
+            int checkedSegments = 0;
+
+            foreach (Transform leg in new[] { eastLeg, northLeg })
+            {
+                foreach (Transform seg in leg)
+                {
+                    Transform shell = seg.Find("CavernShell");
+                    Assert.IsNotNull(shell, $"Segment {seg.name} missing sculpted CavernShell.");
+                    Assert.IsNull(shell.GetComponent<Collider>(), $"CavernShell on {seg.name} must be visual-only (no collider).");
+
+                    MeshFilter shellMf = shell.GetComponent<MeshFilter>();
+                    Assert.IsNotNull(shellMf, $"CavernShell on {seg.name} missing MeshFilter.");
+                    Assert.IsNotNull(shellMf.sharedMesh, $"CavernShell on {seg.name} missing sharedMesh.");
+                    Assert.Greater(shellMf.sharedMesh.vertexCount, 100,
+                        $"CavernShell on {seg.name} must be a sculpted organic mesh, not a primitive box.");
+
+                    MeshRenderer shellMr = shell.GetComponent<MeshRenderer>();
+                    Assert.IsNotNull(shellMr, $"CavernShell on {seg.name} missing MeshRenderer.");
+                    Material mat = shellMr.sharedMaterial;
+                    Assert.IsNotNull(mat, $"CavernShell on {seg.name} missing material.");
+                    distinctWallMaterials.Add(mat);
+
+                    Transform floor = seg.Find("CavernFloor");
+                    Assert.IsNotNull(floor, $"Segment {seg.name} missing CavernFloor.");
+                    Assert.IsNull(floor.GetComponent<Collider>(), $"CavernFloor on {seg.name} must be visual-only.");
+                    checkedSegments++;
+                }
+            }
+
+            Assert.GreaterOrEqual(checkedSegments, 95, "Expected sculpted cavern shells on all tunnel segments.");
+            Assert.GreaterOrEqual(distinctWallMaterials.Count, 5,
+                $"Expected at least 5 distinct geological zone/tone materials across the tunnel, got {distinctWallMaterials.Count}.");
+
+            foreach (Material mat in distinctWallMaterials)
+            {
+                Assert.IsTrue(mat.HasProperty("_BaseMap") && mat.GetTexture("_BaseMap") != null,
+                    $"Cavern material '{mat.name}' must bind a procedural Albedo texture (_BaseMap).");
+                Assert.IsTrue(mat.HasProperty("_BumpMap") && mat.GetTexture("_BumpMap") != null,
+                    $"Cavern material '{mat.name}' must bind a procedural Normal Map (_BumpMap).");
+                Assert.IsTrue(mat.IsKeywordEnabled("_NORMALMAP"),
+                    $"Cavern material '{mat.name}' must enable _NORMALMAP keyword.");
+            }
+
+            Transform cornerLining = geo.Find("Tunnel_Corner_EastNorth/Corner_CavernLining");
+            Assert.IsNotNull(cornerLining, "90-degree corner missing sculpted Corner_CavernLining.");
+            Assert.IsNotNull(cornerLining.GetComponent<MeshFilter>()?.sharedMesh, "Corner_CavernLining missing mesh.");
+
+            Transform boulders = geo.Find("Tunnel_CavernBoulders");
+            Assert.IsNotNull(boulders, "Tunnel_CavernBoulders missing.");
+            Assert.GreaterOrEqual(boulders.childCount, 40,
+                $"Expected at least 40 half-embedded subterranean boulders, got {boulders.childCount}.");
+        }
+
         // Free width from the wall children: (east wall X - west wall X) - wall thickness.
         private static float SegmentWidth(Transform seg)
         {

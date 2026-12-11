@@ -1,0 +1,1006 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace MyVirtualCommunity.Editor
+{
+    /// <summary>
+    /// Procedural mesh &amp; PBR texture generator for the hand-dug Sewer Tunnel cavern
+    /// (Phase 1 visual overhaul, following the ElRimanSkeletalLegMeshGenerator pattern).
+    ///
+    /// Generates:
+    ///   - 4 sculpted 3D cavern shell variants (organic irregular earthen/rocky walls and
+    ///     hand-carved arched ceiling — zero sharp 90-degree box corners, seamless end rings).
+    ///   - 2 bumpy packed-earth floor mesh variants with real-world meter UVs.
+    ///   - 1 sculpted 90-degree corner cavern lining (East/South walls + rocky vaulted ceiling,
+    ///     open toward West entry and North ramp).
+    ///   - 3 faceted subterranean boulder meshes for rocks half-embedded in walls and bases.
+    ///   - 6 seamless 512x512 procedural Albedo + Normal Map PNG pairs representing geological
+    ///     zones along the 560 m tunnel: dry sandy earth, dark wet river clay, fractured rocky
+    ///     caliche/terracotta, gravelled dirt floor, rough-hewn timber, and weathered stone.
+    /// </summary>
+    public static class SewerTunnelCavernMeshGenerator
+    {
+        public const string MeshDir = "Assets/Meshes/SewerTunnel";
+        public const string TexDir = "Assets/Textures/SewerTunnel";
+        public const string MatDir = "Assets/Settings";
+
+        public const int ShellVariantCount = 4;
+        public const int FloorVariantCount = 2;
+        public const int BoulderVariantCount = 3;
+
+        private const int TexSize = 512;
+
+        // Avoids regenerating identical textures/meshes 6+ times in a single EditMode test run
+        // while guaranteeing fresh assets on every new Unity Editor / batchmode migrate session.
+        private static bool _assetsVerifiedThisSession = false;
+
+        public sealed class CavernAssetBundle
+        {
+            public Mesh[] ShellMeshes;
+            public Mesh[] FloorMeshes;
+            public Mesh[] BoulderMeshes;
+            public Mesh CornerShellMesh;
+
+            // Six wall/ceiling materials across 3 geological zones (A/B tonal pairs per zone)
+            // so color and texture naturally shift from dry earth -> dark wet clay -> caliche rock.
+            public Material DryEarthMatA;
+            public Material DryEarthMatB;
+            public Material WetClayMatA;
+            public Material WetClayMatB;
+            public Material CalicheRockMatA;
+            public Material CalicheRockMatB;
+
+            public Material FloorEarthMat;
+            public Material TimberRoughMat;
+            public Material BoulderRockMat;
+            public Material DarkEarthBackingMat;
+        }
+
+        public static string GetShellMeshPath(int variant) => $"{MeshDir}/M_SewerTunnel_CavernShell_V{variant}.asset";
+        public static string GetFloorMeshPath(int variant) => $"{MeshDir}/M_SewerTunnel_CavernFloor_V{variant}.asset";
+        public static string GetBoulderMeshPath(int variant) => $"{MeshDir}/M_SewerTunnel_Boulder_V{variant}.asset";
+        public static string CornerShellMeshPath => $"{MeshDir}/M_SewerTunnel_CavernCorner.asset";
+
+        public static CavernAssetBundle EnsureAllAssets(bool forceRegenerate = false)
+        {
+            bool rebuild = forceRegenerate || !_assetsVerifiedThisSession;
+
+            var bundle = new CavernAssetBundle
+            {
+                ShellMeshes = new Mesh[ShellVariantCount],
+                FloorMeshes = new Mesh[FloorVariantCount],
+                BoulderMeshes = new Mesh[BoulderVariantCount],
+            };
+
+            // 1. Procedural meshes
+            for (int i = 0; i < ShellVariantCount; i++)
+            {
+                bundle.ShellMeshes[i] = EnsureMeshAsset(GetShellMeshPath(i), () => BuildCavernShellMesh(101 + i * 37), rebuild);
+            }
+            for (int i = 0; i < FloorVariantCount; i++)
+            {
+                bundle.FloorMeshes[i] = EnsureMeshAsset(GetFloorMeshPath(i), () => BuildCavernFloorMesh(307 + i * 53), rebuild);
+            }
+            for (int i = 0; i < BoulderVariantCount; i++)
+            {
+                bundle.BoulderMeshes[i] = EnsureMeshAsset(GetBoulderMeshPath(i), () => BuildBoulderMesh(509 + i * 71), rebuild);
+            }
+            bundle.CornerShellMesh = EnsureMeshAsset(CornerShellMeshPath, () => BuildCornerCavernMesh(811), rebuild);
+
+            // 2. Seamless 512x512 Albedo + Normal textures
+            EnsureTexturePair("T_SewerTunnel_DryEarth", 1001, SurfaceKind.DryEarth, rebuild, out Texture2D dryAlb, out Texture2D dryNrm);
+            EnsureTexturePair("T_SewerTunnel_WetClay", 2002, SurfaceKind.WetClay, rebuild, out Texture2D wetAlb, out Texture2D wetNrm);
+            EnsureTexturePair("T_SewerTunnel_CalicheRock", 3003, SurfaceKind.CalicheRock, rebuild, out Texture2D rockAlb, out Texture2D rockNrm);
+            EnsureTexturePair("T_SewerTunnel_FloorEarth", 4004, SurfaceKind.FloorEarth, rebuild, out Texture2D flrAlb, out Texture2D flrNrm);
+            EnsureTexturePair("T_SewerTunnel_Timber", 5005, SurfaceKind.TimberRough, rebuild, out Texture2D timAlb, out Texture2D timNrm);
+            EnsureTexturePair("T_SewerTunnel_Boulder", 6006, SurfaceKind.BoulderStone, rebuild, out Texture2D bldAlb, out Texture2D bldNrm);
+
+            // 3. PBR Materials (URP/Lit with _BaseMap, _BumpMap, _BumpScale, _NORMALMAP)
+            // Keep SewerTunnel_Dirt.mat, SewerTunnel_DirtDark.mat, SewerTunnel_Timber.mat updated too
+            // so every legacy reference immediately benefits from full procedural textures + normals.
+            bundle.DryEarthMatA = EnsurePbrMaterial($"{MatDir}/SewerTunnel_Dirt.mat",
+                new Color(1.00f, 0.96f, 0.91f), dryAlb, dryNrm, 1.50f, 0.08f, Vector2.one);
+            bundle.DryEarthMatB = EnsurePbrMaterial($"{MatDir}/SewerTunnel_DryEarthB.mat",
+                new Color(0.86f, 0.78f, 0.71f), dryAlb, dryNrm, 1.55f, 0.06f, Vector2.one);
+
+            bundle.WetClayMatA = EnsurePbrMaterial($"{MatDir}/SewerTunnel_WetClayA.mat",
+                new Color(0.95f, 0.93f, 0.92f), wetAlb, wetNrm, 1.60f, 0.26f, Vector2.one);
+            bundle.WetClayMatB = EnsurePbrMaterial($"{MatDir}/SewerTunnel_WetClayB.mat",
+                new Color(0.80f, 0.82f, 0.85f), wetAlb, wetNrm, 1.65f, 0.32f, Vector2.one);
+
+            bundle.CalicheRockMatA = EnsurePbrMaterial($"{MatDir}/SewerTunnel_CalicheRockA.mat",
+                new Color(0.98f, 0.94f, 0.90f), rockAlb, rockNrm, 1.75f, 0.12f, Vector2.one);
+            bundle.CalicheRockMatB = EnsurePbrMaterial($"{MatDir}/SewerTunnel_CalicheRockB.mat",
+                new Color(0.88f, 0.82f, 0.78f), rockAlb, rockNrm, 1.75f, 0.10f, Vector2.one);
+
+            bundle.FloorEarthMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_FloorEarth.mat",
+                new Color(0.96f, 0.93f, 0.89f), flrAlb, flrNrm, 1.35f, 0.10f, Vector2.one);
+
+            bundle.TimberRoughMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_Timber.mat",
+                new Color(0.96f, 0.92f, 0.86f), timAlb, timNrm, 1.15f, 0.16f, Vector2.one);
+
+            bundle.BoulderRockMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_Boulder.mat",
+                new Color(0.95f, 0.94f, 0.92f), bldAlb, bldNrm, 1.65f, 0.14f, Vector2.one);
+
+            bundle.DarkEarthBackingMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_DirtDark.mat",
+                new Color(0.72f, 0.68f, 0.65f), wetAlb, wetNrm, 1.30f, 0.08f, Vector2.one);
+
+            _assetsVerifiedThisSession = true;
+            return bundle;
+        }
+
+        // =========================================================================
+        // 1. SCULPTED 3D CAVERN MESHES
+        // =========================================================================
+
+        /// <summary>
+        /// Unit-normalized organic cavern shell:
+        ///   localX in [-0.5, +0.5] (scaled by segment width ~1.60 m)
+        ///   localY in [-0.04, +1.0] (scaled by segment height ~2.00 m)
+        ///   localZ in [-0.506, +0.506] (scaled by segment boxLen ~4-6 m)
+        /// Seamless canonical hand-dug arch at z ends; sculpted 3D earthen/rocky relief
+        /// (bumps, hollows, tool grooves, irregular cavern haunches) throughout the interior.
+        /// </summary>
+        private static Mesh BuildCavernShellMesh(int seed)
+        {
+            const int rings = 16;          // along Z (17 rings)
+            const int profSteps = 24;      // around West wall -> Ceiling arch -> East wall (25 verts)
+            const float zMin = -0.506f;
+            const float zMax = 0.506f;
+
+            int ringVerts = profSteps + 1;
+            int totalVerts = (rings + 1) * ringVerts;
+            Vector3[] verts = new Vector3[totalVerts];
+            Vector2[] uvs = new Vector2[totalVerts];
+            int[] tris = new int[rings * profSteps * 6];
+
+            // Precompute canonical cross-section profile + inward normals + arc-length U
+            Vector2[] canonPos = new Vector2[ringVerts];
+            Vector2[] canonInward = new Vector2[ringVerts];
+            float[] arcU = new float[ringVerts];
+
+            float wallHalfX = 0.486f;
+            float shoulderY = 0.68f;       // where rough earthen walls curve organically into ceiling
+            float crownY = 0.985f;
+            float archRy = crownY - shoulderY;
+
+            for (int p = 0; p <= profSteps; p++)
+            {
+                float u = p / (float)profSteps;
+                float x, y;
+                if (u < 0.28f)
+                {
+                    // West wall rising from floor skirt (-0.04) to shoulder (0.68)
+                    float t = u / 0.28f;
+                    x = -wallHalfX;
+                    y = Mathf.Lerp(-0.04f, shoulderY, t);
+                }
+                else if (u <= 0.72f)
+                {
+                    // Hand-dug irregular cavern arch (squashed superellipse: organic cave ceiling,
+                    // neither a sharp 90-deg box nor a smooth industrial pipe)
+                    float t = (u - 0.28f) / 0.44f; // 0 (West) -> 1 (East)
+                    float ang = Mathf.Lerp(Mathf.PI, 0f, t);
+                    float c = Mathf.Cos(ang);
+                    float s = Mathf.Sin(ang);
+                    // Superellipse exponent 0.85 rounds the corners organically while keeping wide headroom
+                    x = Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 0.82f) * wallHalfX;
+                    y = shoulderY + Mathf.Pow(Mathf.Max(0f, s), 0.78f) * archRy;
+                }
+                else
+                {
+                    // East wall descending from shoulder (0.68) to floor skirt (-0.04)
+                    float t = (u - 0.72f) / 0.28f;
+                    x = wallHalfX;
+                    y = Mathf.Lerp(shoulderY, -0.04f, t);
+                }
+                canonPos[p] = new Vector2(x, y);
+            }
+
+            // Compute inward 2D normals and real-world scaled arc-length U
+            float accumArc = 0f;
+            for (int p = 0; p <= profSteps; p++)
+            {
+                if (p > 0)
+                {
+                    Vector2 d = canonPos[p] - canonPos[p - 1];
+                    // Approximate world meters (width ~1.6 m, height ~2.0 m)
+                    accumArc += new Vector2(d.x * 1.60f, d.y * 2.00f).magnitude;
+                }
+                arcU[p] = accumArc * 0.52f; // ~1.9 m per texture repeat (crisp non-repetitive grain)
+
+                Vector2 prev = canonPos[Mathf.Max(0, p - 1)];
+                Vector2 next = canonPos[Mathf.Min(profSteps, p + 1)];
+                Vector2 tang = (next - prev).normalized;
+                // Tang goes West-up -> Ceiling-right -> East-down; inward is (+tang.y, -tang.x)
+                canonInward[p] = new Vector2(tang.y, -tang.x).normalized;
+            }
+
+            // Generate displaced 3D vertices
+            for (int r = 0; r <= rings; r++)
+            {
+                float tz = r / (float)rings;
+                float z = Mathf.Lerp(zMin, zMax, tz);
+                float vCoord = tz * 2.65f; // ~5 m nominal segment -> ~1.9 m per texture repeat
+
+                // Smoothly taper displacement to 0 at end rings so adjacent segments join seamlessly
+                float endEnvelope = Mathf.Pow(Mathf.Sin(Mathf.Clamp01(tz) * Mathf.PI), 0.50f);
+                // Slight persistent organic wave even near ends using a shared low-freq seed (997)
+                // so the canonical profile itself looks hand-carved rather than geometrically sterile!
+
+                for (int p = 0; p <= profSteps; p++)
+                {
+                    float u = p / (float)profSteps;
+                    Vector2 baseXY = canonPos[p];
+                    Vector2 inward = canonInward[p];
+
+                    // Keep bottom skirt anchored below floor
+                    float floorPin = Mathf.Clamp01((baseXY.y + 0.02f) / 0.14f);
+
+                    // Shared gentle profile irregularity (identical across all variants at ends)
+                    float sharedShape = (Fbm2D(u * 4.5f, 0.35f, 997) - 0.5f) * 0.022f;
+
+                    // Multi-octave rocky/earthen displacement unique per shell variant
+                    float broad = (Fbm2D(u * 3.8f, tz * 2.8f, seed) - 0.5f) * 0.068f;
+                    float medium = (Fbm2D(u * 9.5f, tz * 7.2f, seed + 13) - 0.5f) * 0.038f;
+                    // Ridged rock/pickaxe gouges
+                    float ridge = (0.5f - Mathf.Abs(Fbm2D(u * 14.0f, tz * 10.5f, seed + 29) - 0.5f)) * 0.032f;
+
+                    // Bulge mostly inward (negative or positive along inward normal) while staying
+                    // inside the outer backing boxes (|x| <= 0.494, y <= 0.996) and preserving
+                    // comfortable walking clearance (|x| >= 0.415 -> >= 1.32 m wide, y >= 0.89 -> >= 1.78 m tall).
+                    float disp = (sharedShape + (broad + medium + ridge) * endEnvelope) * floorPin;
+                    float px = baseXY.x + inward.x * disp;
+                    float py = baseXY.y + inward.y * disp;
+
+                    // Clamp strictly within safe cavern envelope
+                    if (u < 0.32f) px = Mathf.Clamp(px, -0.494f, -0.418f);
+                    else if (u > 0.68f) px = Mathf.Clamp(px, 0.418f, 0.494f);
+                    else px = Mathf.Clamp(px, -0.494f, 0.494f);
+
+                    if (u >= 0.34f && u <= 0.66f)
+                    {
+                        py = Mathf.Clamp(py, 0.86f, 0.995f);
+                    }
+                    else
+                    {
+                        py = Mathf.Clamp(py, -0.045f, 0.995f);
+                    }
+
+                    int idx = r * ringVerts + p;
+                    verts[idx] = new Vector3(px, py, z);
+                    uvs[idx] = new Vector2(arcU[p], vCoord);
+                }
+            }
+
+            // Inward-facing triangles: (i00, i10, i01) & (i10, i11, i01)
+            int ti = 0;
+            for (int r = 0; r < rings; r++)
+            {
+                for (int p = 0; p < profSteps; p++)
+                {
+                    int i00 = r * ringVerts + p;
+                    int i10 = i00 + 1;
+                    int i01 = i00 + ringVerts;
+                    int i11 = i01 + 1;
+
+                    tris[ti++] = i00;
+                    tris[ti++] = i10;
+                    tris[ti++] = i01;
+
+                    tris[ti++] = i10;
+                    tris[ti++] = i11;
+                    tris[ti++] = i01;
+                }
+            }
+
+            Mesh mesh = new Mesh { name = $"M_SewerTunnel_CavernShell_{seed}" };
+            mesh.vertices = verts;
+            mesh.uv = uvs;
+            mesh.triangles = tris;
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Uneven packed-earth visual floor strip with real-world meter UVs and subtle +/-8 mm
+        /// organic undulations sitting cleanly over the flat Floor BoxCollider.
+        /// </summary>
+        private static Mesh BuildCavernFloorMesh(int seed)
+        {
+            const int xSteps = 8;
+            const int zSteps = 14;
+            const float xHalf = 0.51f;
+            const float zHalf = 0.506f;
+
+            int rowVerts = xSteps + 1;
+            Vector3[] verts = new Vector3[(zSteps + 1) * rowVerts];
+            Vector2[] uvs = new Vector2[verts.Length];
+            int[] tris = new int[xSteps * zSteps * 6];
+
+            for (int iz = 0; iz <= zSteps; iz++)
+            {
+                float tz = iz / (float)zSteps;
+                float z = Mathf.Lerp(-zHalf, zHalf, tz);
+                float endFade = Mathf.Sin(Mathf.Clamp01(tz) * Mathf.PI);
+
+                for (int ix = 0; ix <= xSteps; ix++)
+                {
+                    float tx = ix / (float)xSteps;
+                    float x = Mathf.Lerp(-xHalf, xHalf, tx);
+                    // Slightly higher earthen edges where walls meet floor, slightly trodden center track
+                    float edgeRise = Mathf.Pow(Mathf.Abs(tx - 0.5f) * 2f, 2.2f) * 0.022f;
+                    float bump = (Fbm2D(tx * 5.0f, tz * 8.0f, seed) - 0.5f) * 0.016f * endFade;
+                    float y = 0.008f + edgeRise + bump;
+
+                    int idx = iz * rowVerts + ix;
+                    verts[idx] = new Vector3(x, y, z);
+                    uvs[idx] = new Vector2(tx * 0.95f, tz * 2.75f);
+                }
+            }
+
+            // Upward-facing (+Y) triangles: Cross(+Z, +X) = +Y -> (i00, i01, i10)
+            int ti = 0;
+            for (int iz = 0; iz < zSteps; iz++)
+            {
+                for (int ix = 0; ix < xSteps; ix++)
+                {
+                    int i00 = iz * rowVerts + ix;
+                    int i10 = i00 + 1;
+                    int i01 = i00 + rowVerts;
+                    int i11 = i01 + 1;
+
+                    tris[ti++] = i00;
+                    tris[ti++] = i01;
+                    tris[ti++] = i10;
+
+                    tris[ti++] = i10;
+                    tris[ti++] = i01;
+                    tris[ti++] = i11;
+                }
+            }
+
+            Mesh mesh = new Mesh { name = $"M_SewerTunnel_CavernFloor_{seed}" };
+            mesh.vertices = verts;
+            mesh.uv = uvs;
+            mesh.triangles = tris;
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Sculpted rocky cavern lining for the 90-degree corner chamber (Tunnel_Corner_EastNorth).
+        /// Covers the East wall, South wall, West ramp cheek, and irregular hand-dug ceiling dome
+        /// while leaving the West entry (-X) and North ramp exit (+Z) completely open.
+        /// Local coordinates match Tunnel_Corner_EastNorth (origin at (41.0, -3.20, 28.0)).
+        /// </summary>
+        private static Mesh BuildCornerCavernMesh(int seed)
+        {
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            // Helper: add a displaced rocky wall panel facing inward toward the chamber center
+            void AddRockyQuad(Vector3 origin, Vector3 uAxis, Vector3 vAxis, Vector3 inwardNormal,
+                int uSegs, int vSegs, float dispAmp, int panelSeed)
+            {
+                int baseIdx = verts.Count;
+                float uLen = uAxis.magnitude;
+                float vLen = vAxis.magnitude;
+                for (int iv = 0; iv <= vSegs; iv++)
+                {
+                    float tv = iv / (float)vSegs;
+                    for (int iu = 0; iu <= uSegs; iu++)
+                    {
+                        float tu = iu / (float)uSegs;
+                        float edgeFade = Mathf.Sin(Mathf.Clamp01(tu) * Mathf.PI) * Mathf.Sin(Mathf.Clamp01(tv) * Mathf.PI);
+                        float n = (Fbm2D(tu * 4.5f, tv * 4.5f, panelSeed) - 0.5f) * 2f;
+                        float ridge = (0.5f - Mathf.Abs(Fbm2D(tu * 9.0f, tv * 9.0f, panelSeed + 19) - 0.5f));
+                        float d = (n * 0.7f + ridge * 0.5f) * dispAmp * (0.25f + 0.75f * edgeFade);
+                        // Gentle natural arch inward near top of walls
+                        Vector3 p = origin + uAxis * tu + vAxis * tv + inwardNormal * Mathf.Max(-0.02f, d);
+                        verts.Add(p);
+                        uvs.Add(new Vector2(tu * uLen * 0.55f, tv * vLen * 0.55f));
+                    }
+                }
+
+                // Determine winding so Cross(B - A, C - A) aligns with inwardNormal
+                Vector3 testCross = Vector3.Cross(uAxis, vAxis);
+                bool flip = Vector3.Dot(testCross, inwardNormal) < 0f;
+                int row = uSegs + 1;
+                for (int iv = 0; iv < vSegs; iv++)
+                {
+                    for (int iu = 0; iu < uSegs; iu++)
+                    {
+                        int i00 = baseIdx + iv * row + iu;
+                        int i10 = i00 + 1;
+                        int i01 = i00 + row;
+                        int i11 = i01 + 1;
+                        if (!flip)
+                        {
+                            tris.Add(i00); tris.Add(i10); tris.Add(i01);
+                            tris.Add(i10); tris.Add(i11); tris.Add(i01);
+                        }
+                        else
+                        {
+                            tris.Add(i00); tris.Add(i01); tris.Add(i10);
+                            tris.Add(i10); tris.Add(i01); tris.Add(i11);
+                        }
+                    }
+                }
+            }
+
+            // East rocky wall (X = +0.80, facing -X, spanning Z = -0.82..+1.35, Y = -0.06..+2.04)
+            AddRockyQuad(
+                new Vector3(0.80f, -0.06f, -0.82f),
+                new Vector3(0f, 0f, 2.17f),
+                new Vector3(0f, 2.10f, 0f),
+                Vector3.left, 8, 8, 0.08f, seed + 1);
+
+            // South rocky wall (Z = -0.80, facing +Z, spanning X = -0.82..+0.82, Y = -0.06..+2.04)
+            AddRockyQuad(
+                new Vector3(-0.82f, -0.06f, -0.80f),
+                new Vector3(1.64f, 0f, 0f),
+                new Vector3(0f, 2.10f, 0f),
+                Vector3.forward, 8, 8, 0.08f, seed + 2);
+
+            // West ramp cheek (X = -0.80, facing +X, spanning Z = +0.78..+1.35, Y = -0.06..+2.04)
+            AddRockyQuad(
+                new Vector3(-0.80f, -0.06f, 0.78f),
+                new Vector3(0f, 0f, 0.57f),
+                new Vector3(0f, 2.10f, 0f),
+                Vector3.right, 4, 8, 0.05f, seed + 3);
+
+            // Irregular carved ceiling dome (Y = +1.98, facing -Y, spanning X = -0.84..+0.84, Z = -0.84..+1.35)
+            AddRockyQuad(
+                new Vector3(-0.84f, 1.98f, -0.84f),
+                new Vector3(1.68f, 0f, 0f),
+                new Vector3(0f, 0f, 2.19f),
+                Vector3.down, 8, 9, 0.09f, seed + 4);
+
+            // Packed-dirt corner floor (Y = +0.008, facing +Y, spanning X = -0.84..+0.84, Z = -0.84..+0.84)
+            AddRockyQuad(
+                new Vector3(-0.84f, 0.008f, -0.84f),
+                new Vector3(1.68f, 0f, 0f),
+                new Vector3(0f, 0f, 1.68f),
+                Vector3.up, 7, 7, 0.014f, seed + 5);
+
+            Mesh mesh = new Mesh { name = "M_SewerTunnel_CavernCorner" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Craggy faceted subterranean boulder mesh (radius ~0.5 m before scaling)
+        /// for half-buried rocks embedded along cavern walls and floor bases.
+        /// </summary>
+        private static Mesh BuildBoulderMesh(int seed)
+        {
+            const int latSegs = 8;
+            const int lonSegs = 12;
+            int rowVerts = lonSegs + 1;
+            Vector3[] verts = new Vector3[(latSegs + 1) * rowVerts];
+            Vector2[] uvs = new Vector2[verts.Length];
+            int[] tris = new int[latSegs * lonSegs * 6];
+
+            for (int ilat = 0; ilat <= latSegs; ilat++)
+            {
+                float v = ilat / (float)latSegs;
+                float phi = v * Mathf.PI;
+                float sinPhi = Mathf.Sin(phi);
+                float cosPhi = Mathf.Cos(phi);
+
+                for (int ilon = 0; ilon <= lonSegs; ilon++)
+                {
+                    float u = ilon / (float)lonSegs;
+                    float theta = u * Mathf.PI * 2f;
+                    Vector3 dir = new Vector3(
+                        sinPhi * Mathf.Cos(theta),
+                        cosPhi,
+                        sinPhi * Mathf.Sin(theta));
+
+                    // Periodic angular sampling so seam at lon=0 and lon=lonSegs matches seamlessly
+                    float nx = dir.x * 1.8f + 3.1f;
+                    float ny = dir.y * 1.8f + 5.7f;
+                    float nz = dir.z * 1.8f + 2.3f;
+                    float rockN = Fbm2D(nx + nz * 0.7f, ny + nz * 0.5f, seed);
+                    float facet = Fbm2D(nx * 2.4f, ny * 2.4f + nz * 1.9f, seed + 17);
+                    float r = 0.34f + rockN * 0.20f + (facet - 0.5f) * 0.08f;
+
+                    int idx = ilat * rowVerts + ilon;
+                    verts[idx] = new Vector3(dir.x * r, dir.y * r * 0.78f, dir.z * r);
+                    uvs[idx] = new Vector2(u * 2f, v * 2f);
+                }
+            }
+
+            // Outward-facing triangles
+            int ti = 0;
+            for (int ilat = 0; ilat < latSegs; ilat++)
+            {
+                for (int ilon = 0; ilon < lonSegs; ilon++)
+                {
+                    int i00 = ilat * rowVerts + ilon;
+                    int i10 = i00 + 1;
+                    int i01 = i00 + rowVerts;
+                    int i11 = i01 + 1;
+
+                    tris[ti++] = i00;
+                    tris[ti++] = i10;
+                    tris[ti++] = i01;
+
+                    tris[ti++] = i10;
+                    tris[ti++] = i11;
+                    tris[ti++] = i01;
+                }
+            }
+
+            Mesh mesh = new Mesh { name = $"M_SewerTunnel_Boulder_{seed}" };
+            mesh.vertices = verts;
+            mesh.uv = uvs;
+            mesh.triangles = tris;
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        // =========================================================================
+        // 2. SEAMLESS PROCEDURAL PBR TEXTURES (ALBEDO + NORMAL MAP)
+        // =========================================================================
+
+        private enum SurfaceKind
+        {
+            DryEarth,
+            WetClay,
+            CalicheRock,
+            FloorEarth,
+            TimberRough,
+            BoulderStone
+        }
+
+        private static void EnsureTexturePair(string baseName, int seed, SurfaceKind kind, bool rebuild,
+            out Texture2D albedoTex, out Texture2D normalTex)
+        {
+            string albPath = $"{TexDir}/{baseName}_Albedo.png";
+            string nrmPath = $"{TexDir}/{baseName}_Normal.png";
+
+            Texture2D existingAlb = AssetDatabase.LoadAssetAtPath<Texture2D>(albPath);
+            Texture2D existingNrm = AssetDatabase.LoadAssetAtPath<Texture2D>(nrmPath);
+            if (!rebuild && existingAlb != null && existingNrm != null)
+            {
+                albedoTex = existingAlb;
+                normalTex = existingNrm;
+                return;
+            }
+
+            // Even if rebuild is true, skip expensive PNG rewrite if already valid on disk unless missing
+            // — wait: check if files exist; if missing, generate; if present and already valid normal map, reuse!
+            if (existingAlb != null && existingNrm != null)
+            {
+                var nrmImp = AssetImporter.GetAtPath(nrmPath) as TextureImporter;
+                if (nrmImp != null && nrmImp.textureType == TextureImporterType.NormalMap)
+                {
+                    albedoTex = existingAlb;
+                    normalTex = existingNrm;
+                    return;
+                }
+            }
+
+            GenerateProceduralTexturePair(albPath, nrmPath, seed, kind);
+            albedoTex = AssetDatabase.LoadAssetAtPath<Texture2D>(albPath);
+            normalTex = AssetDatabase.LoadAssetAtPath<Texture2D>(nrmPath);
+        }
+
+        private static void GenerateProceduralTexturePair(string albPath, string nrmPath, int seed, SurfaceKind kind)
+        {
+            string fullAlb = Path.GetFullPath(Path.Combine(Application.dataPath, "..", albPath));
+            string fullNrm = Path.GetFullPath(Path.Combine(Application.dataPath, "..", nrmPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullAlb));
+
+            Color[] albPixels = new Color[TexSize * TexSize];
+            float[] heights = new float[TexSize * TexSize];
+
+            float normalStrength = 2.4f;
+            for (int y = 0; y < TexSize; y++)
+            {
+                float v = y / (float)TexSize;
+                for (int x = 0; x < TexSize; x++)
+                {
+                    float u = x / (float)TexSize;
+                    EvaluateSurfacePixel(u, v, seed, kind, out Color col, out float h, out normalStrength);
+                    int idx = y * TexSize + x;
+                    albPixels[idx] = col;
+                    heights[idx] = h;
+                }
+            }
+
+            // Write Albedo PNG
+            var albTex = new Texture2D(TexSize, TexSize, TextureFormat.RGB24, false);
+            albTex.SetPixels(albPixels);
+            albTex.Apply();
+            File.WriteAllBytes(fullAlb, albTex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(albTex);
+
+            // Compute seamless Sobel tangent-space Normal Map from heights[]
+            Color[] nrmPixels = new Color[TexSize * TexSize];
+            for (int y = 0; y < TexSize; y++)
+            {
+                int ym = (y - 1 + TexSize) % TexSize;
+                int yp = (y + 1) % TexSize;
+                for (int x = 0; x < TexSize; x++)
+                {
+                    int xm = (x - 1 + TexSize) % TexSize;
+                    int xp = (x + 1) % TexSize;
+
+                    float hL = heights[y * TexSize + xm];
+                    float hR = heights[y * TexSize + xp];
+                    float hD = heights[ym * TexSize + x];
+                    float hU = heights[yp * TexSize + x];
+                    float hDL = heights[ym * TexSize + xm];
+                    float hDR = heights[ym * TexSize + xp];
+                    float hUL = heights[yp * TexSize + xm];
+                    float hUR = heights[yp * TexSize + xp];
+
+                    float dx = (hUR + 2f * hR + hDR) - (hUL + 2f * hL + hDL);
+                    float dy = (hUL + 2f * hU + hUR) - (hDL + 2f * hD + hDR);
+                    Vector3 n = new Vector3(-dx * normalStrength, -dy * normalStrength, 1f).normalized;
+                    nrmPixels[y * TexSize + x] = new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f);
+                }
+            }
+
+            var nrmTex = new Texture2D(TexSize, TexSize, TextureFormat.RGB24, false);
+            nrmTex.SetPixels(nrmPixels);
+            nrmTex.Apply();
+            File.WriteAllBytes(fullNrm, nrmTex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(nrmTex);
+
+            AssetDatabase.Refresh();
+
+            if (AssetImporter.GetAtPath(albPath) is TextureImporter albImp)
+            {
+                albImp.wrapMode = TextureWrapMode.Repeat;
+                albImp.maxTextureSize = TexSize;
+                albImp.anisoLevel = 4;
+                albImp.SaveAndReimport();
+            }
+            if (AssetImporter.GetAtPath(nrmPath) is TextureImporter nrmImp)
+            {
+                nrmImp.textureType = TextureImporterType.NormalMap;
+                nrmImp.wrapMode = TextureWrapMode.Repeat;
+                nrmImp.maxTextureSize = TexSize;
+                nrmImp.anisoLevel = 4;
+                nrmImp.SaveAndReimport();
+            }
+        }
+
+        private static void EvaluateSurfacePixel(float u, float v, int seed, SurfaceKind kind,
+            out Color color, out float height, out float normalStrength)
+        {
+            // Seamless multi-octave periodic fBM
+            float f1 = PeriodicNoise(u, v, 4, 4, seed);
+            float f2 = PeriodicNoise(u, v, 8, 8, seed + 11);
+            float f3 = PeriodicNoise(u, v, 16, 16, seed + 23);
+            float f4 = PeriodicNoise(u, v, 32, 32, seed + 37);
+            float f5 = PeriodicNoise(u, v, 64, 64, seed + 53);
+            float fbm = f1 * 0.42f + f2 * 0.26f + f3 * 0.16f + f4 * 0.10f + f5 * 0.06f;
+
+            switch (kind)
+            {
+                case SurfaceKind.DryEarth:
+                {
+                    // Warm desert earth, sandy ochre strata, embedded pebbles & pickaxe gouges
+                    normalStrength = 2.6f;
+                    float strata = 0.5f + 0.5f * Mathf.Sin((u * 5f + f1 * 1.15f + f2 * 0.45f) * Mathf.PI * 2f);
+                    SamplePeriodicVoronoi(u, v, 10, seed + 71, out float d1, out float edge);
+                    float pebble = Mathf.Clamp01(1f - d1 * 2.4f);
+                    float crack = 1f - Mathf.SmoothStep(0.02f, 0.14f, edge);
+                    // Subtle diagonal pickaxe scrapes
+                    float pick = Mathf.Pow(0.5f + 0.5f * Mathf.Sin(((u * 6f + v * 4f) + f2 * 0.6f) * Mathf.PI * 2f), 4f) * f3;
+
+                    Color sandyOchre = new Color(0.42f, 0.31f, 0.20f);
+                    Color midSoil = new Color(0.28f, 0.20f, 0.13f);
+                    Color darkCrevice = new Color(0.13f, 0.09f, 0.06f);
+                    Color paleStone = new Color(0.50f, 0.43f, 0.34f);
+
+                    color = Color.Lerp(midSoil, sandyOchre, Mathf.Clamp01(strata * 0.65f + fbm * 0.35f));
+                    color = Color.Lerp(color, paleStone, pebble * 0.45f * Mathf.SmoothStep(0.55f, 0.85f, f3));
+                    color = Color.Lerp(color, darkCrevice, Mathf.Clamp01(crack * 0.45f + pick * 0.35f));
+                    float grain = (f5 - 0.5f) * 0.09f;
+                    color = new Color(Mathf.Clamp01(color.r + grain), Mathf.Clamp01(color.g + grain), Mathf.Clamp01(color.b + grain));
+
+                    height = fbm * 0.55f + strata * 0.18f + pebble * 0.28f - crack * 0.25f - pick * 0.22f;
+                    break;
+                }
+
+                case SurfaceKind.WetClay:
+                {
+                    // Dark damp river-silt clay under Rio Bravo: slate-umber pockets + seepage streaks
+                    normalStrength = 2.8f;
+                    SamplePeriodicVoronoi(u, v, 8, seed + 83, out float d1, out float edge);
+                    float clump = Mathf.Clamp01(1f - d1 * 2.1f);
+                    float fissure = 1f - Mathf.SmoothStep(0.02f, 0.16f, edge);
+                    float seep = PeriodicNoise(u, v, 12, 4, seed + 97);
+
+                    Color darkUmber = new Color(0.18f, 0.14f, 0.10f);
+                    Color slateClay = new Color(0.16f, 0.17f, 0.18f);
+                    Color dampBlack = new Color(0.09f, 0.07f, 0.06f);
+                    Color mineralRust = new Color(0.27f, 0.18f, 0.12f);
+
+                    color = Color.Lerp(darkUmber, slateClay, Mathf.Clamp01(f1 * 0.7f + f2 * 0.3f));
+                    color = Color.Lerp(color, mineralRust, Mathf.SmoothStep(0.58f, 0.88f, seep) * 0.50f);
+                    color = Color.Lerp(color, dampBlack, Mathf.Clamp01(fissure * 0.55f + (1f - fbm) * 0.25f));
+                    float grain = (f5 - 0.5f) * 0.06f;
+                    color = new Color(Mathf.Clamp01(color.r + grain), Mathf.Clamp01(color.g + grain), Mathf.Clamp01(color.b + grain));
+
+                    height = fbm * 0.50f + clump * 0.36f - fissure * 0.34f + f4 * 0.12f;
+                    break;
+                }
+
+                case SurfaceKind.CalicheRock:
+                {
+                    // Fractured desert rock, limestone/caliche veins, terracotta mineral pockets
+                    normalStrength = 3.1f;
+                    SamplePeriodicVoronoi(u, v, 7, seed + 109, out float d1, out float edge);
+                    SamplePeriodicVoronoi(u, v, 16, seed + 127, out float d2, out float edge2);
+                    float crackBig = 1f - Mathf.SmoothStep(0.015f, 0.11f, edge);
+                    float crackFine = 1f - Mathf.SmoothStep(0.015f, 0.10f, edge2);
+                    float facetSlope = Mathf.Clamp01(1f - d1 * 1.4f);
+                    float calicheBand = 0.5f + 0.5f * Mathf.Sin((u * 3f + f1 * 1.4f) * Mathf.PI * 2f);
+
+                    Color stoneGrey = new Color(0.32f, 0.30f, 0.28f);
+                    Color terracotta = new Color(0.38f, 0.23f, 0.16f);
+                    Color calichePale = new Color(0.47f, 0.42f, 0.34f);
+                    Color deepCrack = new Color(0.10f, 0.09f, 0.08f);
+
+                    color = Color.Lerp(stoneGrey, terracotta, Mathf.SmoothStep(0.35f, 0.75f, f1));
+                    color = Color.Lerp(color, calichePale, Mathf.SmoothStep(0.60f, 0.90f, calicheBand) * 0.55f);
+                    color = Color.Lerp(color, deepCrack, Mathf.Clamp01(crackBig * 0.68f + crackFine * 0.32f));
+                    float speckle = (f5 - 0.5f) * 0.10f;
+                    color = new Color(Mathf.Clamp01(color.r + speckle), Mathf.Clamp01(color.g + speckle), Mathf.Clamp01(color.b + speckle));
+
+                    height = facetSlope * 0.42f + (1f - d2) * 0.18f + fbm * 0.35f - crackBig * 0.42f - crackFine * 0.18f;
+                    break;
+                }
+
+                case SurfaceKind.FloorEarth:
+                {
+                    // Packed trodden dirt floor with scattered crushed gravel stones
+                    normalStrength = 2.2f;
+                    SamplePeriodicVoronoi(u, v, 18, seed + 149, out float d1, out float _);
+                    float gravel = Mathf.Clamp01(1f - d1 * 2.8f) * Mathf.SmoothStep(0.45f, 0.75f, f3);
+                    float centerWear = 1f - Mathf.Abs(u - 0.5f) * 1.6f;
+
+                    Color dirtBase = new Color(0.25f, 0.19f, 0.13f);
+                    Color wornPath = new Color(0.18f, 0.13f, 0.09f);
+                    Color gravelCol = new Color(0.42f, 0.38f, 0.33f);
+
+                    color = Color.Lerp(dirtBase, wornPath, Mathf.Clamp01(centerWear * 0.45f + (1f - fbm) * 0.25f));
+                    color = Color.Lerp(color, gravelCol, gravel * 0.60f);
+                    float grit = (f5 - 0.5f) * 0.08f;
+                    color = new Color(Mathf.Clamp01(color.r + grit), Mathf.Clamp01(color.g + grit), Mathf.Clamp01(color.b + grit));
+
+                    height = fbm * 0.45f + gravel * 0.42f + f4 * 0.15f;
+                    break;
+                }
+
+                case SurfaceKind.TimberRough:
+                {
+                    // Rough-hewn aged wood grain with fibers, dark knots, and damp end stains
+                    normalStrength = 1.9f;
+                    float fiber = PeriodicNoise(u, v, 32, 4, seed + 163);
+                    float ring = 0.5f + 0.5f * Mathf.Sin((u * 14f + f1 * 1.6f) * Mathf.PI * 2f);
+                    float grime = f2 * 0.5f + f3 * 0.5f;
+
+                    Color woodLight = new Color(0.39f, 0.29f, 0.19f);
+                    Color woodDark = new Color(0.20f, 0.14f, 0.09f);
+                    Color woodGrime = new Color(0.12f, 0.09f, 0.06f);
+
+                    color = Color.Lerp(woodDark, woodLight, Mathf.Clamp01(ring * 0.55f + fiber * 0.45f));
+                    color = Color.Lerp(color, woodGrime, Mathf.SmoothStep(0.55f, 0.90f, grime) * 0.45f);
+                    height = ring * 0.35f + fiber * 0.50f + f4 * 0.15f;
+                    break;
+                }
+
+                default: // BoulderStone
+                {
+                    normalStrength = 3.0f;
+                    SamplePeriodicVoronoi(u, v, 9, seed + 181, out float d1, out float edge);
+                    float crack = 1f - Mathf.SmoothStep(0.02f, 0.12f, edge);
+
+                    Color stoneDark = new Color(0.22f, 0.21f, 0.20f);
+                    Color stoneMid = new Color(0.36f, 0.34f, 0.31f);
+                    Color rustTint = new Color(0.34f, 0.24f, 0.17f);
+
+                    color = Color.Lerp(stoneDark, stoneMid, Mathf.Clamp01(fbm * 0.75f + (1f - d1) * 0.25f));
+                    color = Color.Lerp(color, rustTint, Mathf.SmoothStep(0.62f, 0.92f, f2) * 0.35f);
+                    color = Color.Lerp(color, new Color(0.08f, 0.08f, 0.08f), crack * 0.55f);
+                    height = fbm * 0.50f + (1f - d1) * 0.35f - crack * 0.35f;
+                    break;
+                }
+            }
+        }
+
+        // =========================================================================
+        // 3. DETERMINISTIC NOISE & ASSET HELPERS
+        // =========================================================================
+
+        private static float Hash2Int(int x, int y, int seed)
+        {
+            int n = x * 374761393 + y * 668265263 + seed * 1442695041;
+            n = (n ^ (n >> 13)) * 1274126177;
+            return ((n ^ (n >> 16)) & 0xFFFF) / 65535f;
+        }
+
+        private static float SmoothNoise2D(float x, float y, int seed)
+        {
+            int ix = Mathf.FloorToInt(x);
+            int iy = Mathf.FloorToInt(y);
+            float fx = x - ix;
+            float fy = y - iy;
+            float ux = fx * fx * (3f - 2f * fx);
+            float uy = fy * fy * (3f - 2f * fy);
+
+            float a = Hash2Int(ix, iy, seed);
+            float b = Hash2Int(ix + 1, iy, seed);
+            float c = Hash2Int(ix, iy + 1, seed);
+            float d = Hash2Int(ix + 1, iy + 1, seed);
+            return Mathf.Lerp(Mathf.Lerp(a, b, ux), Mathf.Lerp(c, d, ux), uy);
+        }
+
+        private static float Fbm2D(float x, float y, int seed)
+        {
+            float sum = 0f;
+            float amp = 0.5f;
+            float freq = 1f;
+            for (int i = 0; i < 4; i++)
+            {
+                sum += SmoothNoise2D(x * freq, y * freq, seed + i * 31) * amp;
+                freq *= 2.03f;
+                amp *= 0.5f;
+            }
+            return sum;
+        }
+
+        private static float PeriodicNoise(float u, float v, int freqX, int freqY, int seed)
+        {
+            float x = u * freqX;
+            float y = v * freqY;
+            int ix = Mathf.FloorToInt(x);
+            int iy = Mathf.FloorToInt(y);
+            float fx = x - ix;
+            float fy = y - iy;
+            float ux = fx * fx * (3f - 2f * fx);
+            float uy = fy * fy * (3f - 2f * fy);
+
+            int x0 = ((ix % freqX) + freqX) % freqX;
+            int x1 = (x0 + 1) % freqX;
+            int y0 = ((iy % freqY) + freqY) % freqY;
+            int y1 = (y0 + 1) % freqY;
+
+            float a = Hash2Int(x0, y0, seed);
+            float b = Hash2Int(x1, y0, seed);
+            float c = Hash2Int(x0, y1, seed);
+            float d = Hash2Int(x1, y1, seed);
+            return Mathf.Lerp(Mathf.Lerp(a, b, ux), Mathf.Lerp(c, d, ux), uy);
+        }
+
+        private static void SamplePeriodicVoronoi(float u, float v, int cells, int seed,
+            out float nearestDist, out float edgeDist)
+        {
+            float gx = u * cells;
+            float gy = v * cells;
+            int cx = Mathf.FloorToInt(gx);
+            int cy = Mathf.FloorToInt(gy);
+
+            float d1 = 10f;
+            float d2 = 10f;
+            for (int oy = -1; oy <= 1; oy++)
+            {
+                for (int ox = -1; ox <= 1; ox++)
+                {
+                    int nx = cx + ox;
+                    int ny = cy + oy;
+                    int wx = ((nx % cells) + cells) % cells;
+                    int wy = ((ny % cells) + cells) % cells;
+                    float px = nx + Hash2Int(wx, wy, seed);
+                    float py = ny + Hash2Int(wx, wy, seed + 17);
+                    float dx = px - gx;
+                    float dy = py - gy;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    if (dist < d1)
+                    {
+                        d2 = d1;
+                        d1 = dist;
+                    }
+                    else if (dist < d2)
+                    {
+                        d2 = dist;
+                    }
+                }
+            }
+            nearestDist = d1;
+            edgeDist = d2 - d1;
+        }
+
+        private static Mesh EnsureMeshAsset(string assetPath, Func<Mesh> builder, bool rebuild)
+        {
+            Mesh existing = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            if (!rebuild && existing != null)
+            {
+                return existing;
+            }
+
+            Mesh generated = builder();
+            string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
+
+            if (existing != null)
+            {
+                existing.Clear();
+                EditorUtility.CopySerialized(generated, existing);
+                UnityEngine.Object.DestroyImmediate(generated);
+                EditorUtility.SetDirty(existing);
+                AssetDatabase.SaveAssetIfDirty(existing);
+                return existing;
+            }
+
+            AssetDatabase.CreateAsset(generated, assetPath);
+            return generated;
+        }
+
+        private static Material EnsurePbrMaterial(string matPath, Color baseColor, Texture2D albedo,
+            Texture2D normal, float bumpScale, float smoothness, Vector2 tiling)
+        {
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                mat = new Material(shader);
+                string dir = Path.GetDirectoryName(matPath);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", baseColor);
+            mat.color = baseColor;
+            if (albedo != null)
+            {
+                if (mat.HasProperty("_BaseMap"))
+                {
+                    mat.SetTexture("_BaseMap", albedo);
+                    mat.SetTextureScale("_BaseMap", tiling);
+                }
+                if (mat.HasProperty("_MainTex"))
+                {
+                    mat.SetTexture("_MainTex", albedo);
+                    mat.SetTextureScale("_MainTex", tiling);
+                }
+            }
+            if (normal != null && mat.HasProperty("_BumpMap"))
+            {
+                mat.SetTexture("_BumpMap", normal);
+                mat.SetTextureScale("_BumpMap", tiling);
+                if (mat.HasProperty("_BumpScale")) mat.SetFloat("_BumpScale", bumpScale);
+                mat.EnableKeyword("_NORMALMAP");
+            }
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssetIfDirty(mat);
+            return mat;
+        }
+    }
+}
