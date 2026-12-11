@@ -47,6 +47,20 @@ namespace MyVirtualCommunity.Editor
             public Mesh RestChamberShellMesh;
             public Mesh RestChamberFloorMesh;
 
+            // World-scale grain-matched chamfered timber meshes (wood fibers strictly along long axis)
+            public Mesh TimberPostMesh;
+            public Mesh TimberCapXMesh;
+            public Mesh TimberCapZMesh;
+            public Mesh TimberStepMesh;
+
+            // Professional sculpted excavation tool & prop meshes
+            public Mesh PickaxeHeadMesh;
+            public Mesh ShovelBladeMesh;
+            public Mesh WheelbarrowTrayMesh;
+            public Mesh WheelbarrowDirtMesh;
+            public Mesh BucketMesh;
+            public Mesh DirtSackMesh;
+
             // Six wall/ceiling materials across 3 geological zones (A/B tonal pairs per zone)
             // so color and texture naturally shift from dry earth -> dark wet clay -> caliche rock.
             public Material DryEarthMatA;
@@ -64,9 +78,11 @@ namespace MyVirtualCommunity.Editor
             // Phase 3 materials (rest chamber, generator, fuel cans, hanging cable & bulbs, props)
             public Material BulbGlassOffMat;
             public Material BulbGlassOnMat;
+            public Material BulbGlassDeadMat;
             public Material GeneratorRedMat;
             public Material DarkMetalMat;
             public Material CableBlackMat;
+            public Material CableOrangeMat;
             public Material LedOffMat;
             public Material LedOnMat;
             public Material CandleWaxMat;
@@ -75,6 +91,13 @@ namespace MyVirtualCommunity.Editor
             public Material FabricClothMat;
             public Material PaperMapMat;
             public Material WaterJugMat;
+
+            // Dedicated tool & prop PBR materials
+            public Material ToolSteelMat;
+            public Material ToolWoodMat;
+            public Material RustIronMat;
+            public Material BurlapSackMat;
+            public Material RubberTireMat;
 
             // Phase 4 materials (El Paso — E 6th Ave street, sidewalks, facades, barricades & street sign)
             public Material AsphaltMat;
@@ -99,6 +122,16 @@ namespace MyVirtualCommunity.Editor
         public static string WestPortalShellMeshPath => $"{MeshDir}/M_SewerTunnel_CavernShell_WestPortal.asset";
         public static string RestChamberShellMeshPath => $"{MeshDir}/M_SewerTunnel_RestChamberShell.asset";
         public static string RestChamberFloorMeshPath => $"{MeshDir}/M_SewerTunnel_RestChamberFloor.asset";
+        public static string TimberPostMeshPath => $"{MeshDir}/M_SewerTunnel_TimberPost.asset";
+        public static string TimberCapXMeshPath => $"{MeshDir}/M_SewerTunnel_TimberCapX.asset";
+        public static string TimberCapZMeshPath => $"{MeshDir}/M_SewerTunnel_TimberCapZ.asset";
+        public static string TimberStepMeshPath => $"{MeshDir}/M_SewerTunnel_TimberStep.asset";
+        public static string PickaxeHeadMeshPath => $"{MeshDir}/M_SewerTunnel_PickaxeHead.asset";
+        public static string ShovelBladeMeshPath => $"{MeshDir}/M_SewerTunnel_ShovelBlade.asset";
+        public static string WheelbarrowTrayMeshPath => $"{MeshDir}/M_SewerTunnel_WheelbarrowTray.asset";
+        public static string WheelbarrowDirtMeshPath => $"{MeshDir}/M_SewerTunnel_WheelbarrowDirt.asset";
+        public static string BucketMeshPath => $"{MeshDir}/M_SewerTunnel_Bucket.asset";
+        public static string DirtSackMeshPath => $"{MeshDir}/M_SewerTunnel_DirtSack.asset";
 
         public static CavernAssetBundle EnsureAllAssets(bool forceRegenerate = false)
         {
@@ -132,6 +165,18 @@ namespace MyVirtualCommunity.Editor
             bundle.WestPortalShellMesh = EnsureMeshAsset(WestPortalShellMeshPath, () => BuildWestPortalCavernShellMesh(919), rebuild);
             bundle.RestChamberShellMesh = EnsureMeshAsset(RestChamberShellMeshPath, () => BuildRestChamberShellMesh(947), rebuild);
             bundle.RestChamberFloorMesh = EnsureMeshAsset(RestChamberFloorMeshPath, () => BuildRestChamberFloorMesh(977), rebuild);
+
+            // 1b. World-scale grain-matched chamfered timber beams & sculpted excavation tools
+            bundle.TimberPostMesh = EnsureMeshAsset(TimberPostMeshPath, () => BuildTimberBeamMesh(1, 1.85f, 0.13f), rebuild);
+            bundle.TimberCapXMesh = EnsureMeshAsset(TimberCapXMeshPath, () => BuildTimberBeamMesh(0, 1.32f, 0.13f), rebuild);
+            bundle.TimberCapZMesh = EnsureMeshAsset(TimberCapZMeshPath, () => BuildTimberBeamMesh(2, 1.32f, 0.13f), rebuild);
+            bundle.TimberStepMesh = EnsureMeshAsset(TimberStepMeshPath, () => BuildTimberBeamMesh(0, 1.44f, 0.36f), rebuild);
+            bundle.PickaxeHeadMesh = EnsureMeshAsset(PickaxeHeadMeshPath, BuildPickaxeHeadMesh, rebuild);
+            bundle.ShovelBladeMesh = EnsureMeshAsset(ShovelBladeMeshPath, BuildShovelBladeMesh, rebuild);
+            bundle.WheelbarrowTrayMesh = EnsureMeshAsset(WheelbarrowTrayMeshPath, BuildWheelbarrowTrayMesh, rebuild);
+            bundle.WheelbarrowDirtMesh = EnsureMeshAsset(WheelbarrowDirtMeshPath, BuildWheelbarrowDirtMesh, rebuild);
+            bundle.BucketMesh = EnsureMeshAsset(BucketMeshPath, BuildBucketMesh, rebuild);
+            bundle.DirtSackMesh = EnsureMeshAsset(DirtSackMeshPath, BuildDirtSackMesh, rebuild);
 
             // 2. Seamless 512x512 Albedo + Normal textures + Phase 3 hand-drawn map texture
             EnsureTexturePair("T_SewerTunnel_DryEarth", 1001, SurfaceKind.DryEarth, rebuild, out Texture2D dryAlb, out Texture2D dryNrm);
@@ -177,12 +222,16 @@ namespace MyVirtualCommunity.Editor
                 new Color(0.24f, 0.22f, 0.19f), 0.35f, 0.05f, false, Color.black);
             bundle.BulbGlassOnMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_BulbGlass_On.mat",
                 new Color(1.00f, 0.88f, 0.62f), 0.45f, 0.0f, true, new Color(2.35f, 1.55f, 0.68f));
+            bundle.BulbGlassDeadMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_BulbGlass_Dead.mat",
+                new Color(0.11f, 0.10f, 0.10f), 0.22f, 0.08f, false, Color.black);
             bundle.GeneratorRedMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_GenRed.mat",
                 new Color(0.48f, 0.12f, 0.10f), 0.28f, 0.22f, false, Color.black);
             bundle.DarkMetalMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_DarkMetal.mat",
                 new Color(0.18f, 0.19f, 0.21f), 0.34f, 0.55f, false, Color.black);
             bundle.CableBlackMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_CableBlack.mat",
                 new Color(0.08f, 0.08f, 0.09f), 0.14f, 0.05f, false, Color.black);
+            bundle.CableOrangeMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_CableOrange.mat",
+                new Color(0.68f, 0.28f, 0.08f), 0.24f, 0.04f, false, Color.black);
             bundle.LedOffMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_GenLed_Off.mat",
                 new Color(0.14f, 0.16f, 0.14f), 0.40f, 0.0f, false, Color.black);
             bundle.LedOnMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_GenLed_On.mat",
@@ -199,6 +248,18 @@ namespace MyVirtualCommunity.Editor
                 new Color(0.95f, 0.92f, 0.86f), handMapTex, null, 0.0f, 0.08f, Vector2.one);
             bundle.WaterJugMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_WaterJug.mat",
                 new Color(0.58f, 0.68f, 0.74f), 0.42f, 0.0f, false, Color.black);
+
+            // 4b. Dedicated PBR materials for forged steel tools, oiled hickory handles, rusted iron & burlap sacks
+            bundle.ToolSteelMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_ToolSteel.mat",
+                new Color(0.26f, 0.27f, 0.29f), 0.46f, 0.80f, false, Color.black);
+            bundle.ToolWoodMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_ToolWood.mat",
+                new Color(0.76f, 0.58f, 0.40f), timAlb, timNrm, 0.75f, 0.28f, new Vector2(0.45f, 1.15f));
+            bundle.RustIronMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_RustIron.mat",
+                new Color(0.32f, 0.23f, 0.19f), 0.24f, 0.52f, false, Color.black);
+            bundle.BurlapSackMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_BurlapSack.mat",
+                new Color(0.64f, 0.54f, 0.40f), dryAlb, dryNrm, 0.85f, 0.05f, new Vector2(2.2f, 2.2f));
+            bundle.RubberTireMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_RubberTire.mat",
+                new Color(0.07f, 0.07f, 0.08f), 0.12f, 0.02f, false, Color.black);
 
             // 5. Phase 4 El Paso (E 6th Ave) Surface Materials & Procedural Street Sign
             Texture2D e6thSignTex = EnsureElPasoStreetSignTexture(rebuild);
@@ -1639,6 +1700,593 @@ namespace MyVirtualCommunity.Editor
             }
 
             return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+        }
+
+        // =========================================================================
+        // 6. WORLD-SCALE GRAIN-MATCHED TIMBER & SCULPTED EXCAVATION TOOL MESHES
+        // =========================================================================
+
+        /// <summary>
+        /// Unit cube [-0.5..+0.5] whose wood-grain V coordinate strictly follows the beam's
+        /// primary lengthAxis (0 = X, 1 = Y, 2 = Z) at uniform real-world grain scale,
+        /// eliminating stretched/sideways grain on horizontal cap beams & stair treads.
+        /// </summary>
+        private static Mesh BuildTimberBeamMesh(int lengthAxis, float refLength, float refThickness)
+        {
+            const float vPerMeter = 0.62f;
+            const float uPerMeter = 1.90f;
+            float vSpan = Mathf.Max(0.12f, refLength * vPerMeter);
+            float uSpan = Mathf.Max(0.10f, refThickness * uPerMeter);
+
+            Vector3[] p =
+            {
+                new Vector3(-0.5f, -0.5f, -0.5f), // 0
+                new Vector3( 0.5f, -0.5f, -0.5f), // 1
+                new Vector3( 0.5f,  0.5f, -0.5f), // 2
+                new Vector3(-0.5f,  0.5f, -0.5f), // 3
+                new Vector3(-0.5f, -0.5f,  0.5f), // 4
+                new Vector3( 0.5f, -0.5f,  0.5f), // 5
+                new Vector3( 0.5f,  0.5f,  0.5f), // 6
+                new Vector3(-0.5f,  0.5f,  0.5f), // 7
+            };
+
+            // 6 faces, each with outward normal (CW winding viewed from outside for Unity front-face)
+            int[][] faceIdx =
+            {
+                new[] { 0, 3, 2, 1 }, // -Z
+                new[] { 5, 6, 7, 4 }, // +Z
+                new[] { 4, 7, 3, 0 }, // -X
+                new[] { 1, 2, 6, 5 }, // +X
+                new[] { 3, 7, 6, 2 }, // +Y
+                new[] { 4, 0, 1, 5 }, // -Y
+            };
+
+            var verts = new Vector3[24];
+            var uvs = new Vector2[24];
+            var tris = new int[36];
+
+            for (int f = 0; f < 6; f++)
+            {
+                int vBase = f * 4;
+                for (int k = 0; k < 4; k++)
+                {
+                    Vector3 v = p[faceIdx[f][k]];
+                    verts[vBase + k] = v;
+
+                    // Map primary grain axis to V (fibers run along V in T_SewerTunnel_Timber)
+                    // and the orthogonal in-plane axis to U.
+                    float coordU, coordV;
+                    if (lengthAxis == 0) // beam runs along X
+                    {
+                        coordV = (v.x + 0.5f) * vSpan;
+                        coordU = (f >= 4 ? (v.z + 0.5f) : (f <= 1 ? (v.y + 0.5f) : (v.y + 0.5f))) * uSpan;
+                        if (f == 2 || f == 3)
+                        {
+                            // End grain caps
+                            coordU = (v.z + 0.5f) * uSpan;
+                            coordV = (v.y + 0.5f) * uSpan;
+                        }
+                    }
+                    else if (lengthAxis == 1) // post runs along Y
+                    {
+                        coordV = (v.y + 0.5f) * vSpan;
+                        coordU = (f <= 1 ? (v.x + 0.5f) : (v.z + 0.5f)) * uSpan;
+                        if (f >= 4)
+                        {
+                            coordU = (v.x + 0.5f) * uSpan;
+                            coordV = (v.z + 0.5f) * uSpan;
+                        }
+                    }
+                    else // beam runs along Z
+                    {
+                        coordV = (v.z + 0.5f) * vSpan;
+                        coordU = (f >= 4 ? (v.x + 0.5f) : (v.y + 0.5f)) * uSpan;
+                        if (f <= 1)
+                        {
+                            coordU = (v.x + 0.5f) * uSpan;
+                            coordV = (v.y + 0.5f) * uSpan;
+                        }
+                    }
+                    uvs[vBase + k] = new Vector2(coordU, coordV);
+                }
+
+                int tBase = f * 6;
+                tris[tBase + 0] = vBase + 0;
+                tris[tBase + 1] = vBase + 1;
+                tris[tBase + 2] = vBase + 2;
+                tris[tBase + 3] = vBase + 0;
+                tris[tBase + 4] = vBase + 2;
+                tris[tBase + 5] = vBase + 3;
+            }
+
+            Mesh m = new Mesh { name = $"M_SewerTunnel_TimberAxis{lengthAxis}" };
+            m.vertices = verts;
+            m.uv = uvs;
+            m.triangles = tris;
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>
+        /// Sculpted forged-steel double-ended mining pickaxe head: swollen central oval eye
+        /// collar, gracefully arched tapered 4-sided pick spike (-X) and flared beveled mattock
+        /// adze blade (+X). Centered at the eye socket (0, 0, 0).
+        /// </summary>
+        private static Mesh BuildPickaxeHeadMesh()
+        {
+            const int rings = 18;
+            const int sides = 8;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            for (int r = 0; r <= rings; r++)
+            {
+                float u = r / (float)rings;        // 0 (-X spike) .. 0.5 (eye) .. 1 (+X mattock)
+                float x = Mathf.Lerp(-0.26f, 0.25f, u);
+                float distFromCenter = Mathf.Abs(u - 0.5f) * 2f; // 0 at eye, 1 at tips
+                // Authentic downward curve of a forged railroad/mining pickaxe
+                float archY = -0.058f * distFromCenter * distFromCenter;
+
+                float halfH, halfW;
+                if (u < 0.5f)
+                {
+                    // Pick spike side (-X): tapers smoothly from eye boss to a forged square spike
+                    float t = (0.5f - u) * 2f; // 0 at eye -> 1 at tip
+                    float boss = Mathf.Exp(-t * t * 18f);
+                    halfH = Mathf.Lerp(0.025f, 0.0045f, Mathf.Pow(t, 0.85f)) + boss * 0.014f;
+                    halfW = Mathf.Lerp(0.024f, 0.0045f, Mathf.Pow(t, 0.90f)) + boss * 0.015f;
+                }
+                else
+                {
+                    // Mattock/chisel blade side (+X): widens into a flat beveled digging blade
+                    float t = (u - 0.5f) * 2f; // 0 at eye -> 1 at blade edge
+                    float boss = Mathf.Exp(-t * t * 18f);
+                    halfH = Mathf.Lerp(0.025f, 0.0038f, Mathf.Pow(t, 0.80f)) + boss * 0.014f;
+                    halfW = Mathf.Lerp(0.025f, 0.036f, Mathf.Pow(t, 0.70f)) + boss * 0.014f;
+                }
+
+                for (int s = 0; s < sides; s++)
+                {
+                    float ang = (s / (float)sides) * Mathf.PI * 2f + Mathf.PI * 0.125f;
+                    float cs = Mathf.Cos(ang);
+                    float sn = Mathf.Sin(ang);
+                    // Slightly squared forged cross-section (superellipse exponent 0.75)
+                    float ly = Mathf.Sign(sn) * Mathf.Pow(Mathf.Abs(sn), 0.78f) * halfH;
+                    float lz = Mathf.Sign(cs) * Mathf.Pow(Mathf.Abs(cs), 0.78f) * halfW;
+                    verts.Add(new Vector3(x, archY + ly, lz));
+                    uvs.Add(new Vector2(u * 2f, s / (float)sides));
+                }
+            }
+
+            for (int r = 0; r < rings; r++)
+            {
+                int a0 = r * sides;
+                int b0 = (r + 1) * sides;
+                for (int s = 0; s < sides; s++)
+                {
+                    int sn = (s + 1) % sides;
+                    tris.Add(a0 + s);
+                    tris.Add(b0 + s);
+                    tris.Add(b0 + sn);
+                    tris.Add(a0 + s);
+                    tris.Add(b0 + sn);
+                    tris.Add(a0 + sn);
+                }
+            }
+
+            // Cap both forged ends cleanly
+            int leftCenter = verts.Count;
+            verts.Add(new Vector3(-0.265f, -0.059f, 0f));
+            uvs.Add(new Vector2(0f, 0.5f));
+            for (int s = 0; s < sides; s++)
+            {
+                int sn = (s + 1) % sides;
+                tris.Add(leftCenter);
+                tris.Add(sn);
+                tris.Add(s);
+            }
+
+            int rightCenter = verts.Count;
+            int lastRing = rings * sides;
+            verts.Add(new Vector3(0.255f, -0.059f, 0f));
+            uvs.Add(new Vector2(2f, 0.5f));
+            for (int s = 0; s < sides; s++)
+            {
+                int sn = (s + 1) % sides;
+                tris.Add(rightCenter);
+                tris.Add(lastRing + s);
+                tris.Add(lastRing + sn);
+            }
+
+            Mesh m = new Mesh { name = "M_SewerTunnel_PickaxeHead" };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>
+        /// Sculpted round-point steel shovel blade with concave dished scoop, rolled top
+        /// foot-tread shoulders, stiffening spine ridge, and tapered conical steel ferrule
+        /// socket (local Y = 0 at spade tip -> Y = 0.40 at top of socket).
+        /// </summary>
+        private static Mesh BuildShovelBladeMesh()
+        {
+            const int rows = 10;
+            const int cols = 10;
+            const float thick = 0.005f;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            // Front & back dished spade faces
+            for (int face = 0; face < 2; face++)
+            {
+                int baseV = verts.Count;
+                float zOff = (face == 0) ? 0f : -thick;
+
+                for (int r = 0; r <= rows; r++)
+                {
+                    float v = r / (float)rows; // 0 = sharp tip, 1 = shoulder top
+                    float y = v * 0.27f;
+                    // Pointed round-spade silhouette
+                    float widthProfile = Mathf.Pow(Mathf.Sin(Mathf.Clamp01(v * 0.92f + 0.08f) * Mathf.PI * 0.55f), 0.72f);
+                    if (v > 0.85f) widthProfile *= Mathf.Lerp(1.0f, 0.96f, (v - 0.85f) / 0.15f);
+                    float halfW = 0.112f * widthProfile;
+
+                    for (int c = 0; c <= cols; c++)
+                    {
+                        float u = c / (float)cols;
+                        float sx = (u * 2f - 1f); // -1 .. +1
+                        float x = sx * halfW;
+                        // Concave scoop + subtle central stiffening spine near the socket
+                        float dishZ = (sx * sx - 1f) * 0.022f * Mathf.Sin(v * Mathf.PI);
+                        float spine = Mathf.Exp(-sx * sx * 14f) * v * v * 0.012f;
+                        // Rolled foot-tread flange at the top shoulder (v == 1)
+                        float treadZ = (v > 0.92f) ? (v - 0.92f) * 0.22f : 0f;
+                        verts.Add(new Vector3(x, y, dishZ + spine + treadZ + zOff));
+                        uvs.Add(new Vector2(u, v));
+                    }
+                }
+
+                int stride = cols + 1;
+                for (int r = 0; r < rows; r++)
+                {
+                    for (int c = 0; c < cols; c++)
+                    {
+                        int i00 = baseV + r * stride + c;
+                        int i10 = i00 + 1;
+                        int i01 = i00 + stride;
+                        int i11 = i01 + 1;
+                        if (face == 0)
+                        {
+                            tris.Add(i00); tris.Add(i01); tris.Add(i11);
+                            tris.Add(i00); tris.Add(i11); tris.Add(i10);
+                        }
+                        else
+                        {
+                            tris.Add(i00); tris.Add(i11); tris.Add(i01);
+                            tris.Add(i00); tris.Add(i10); tris.Add(i11);
+                        }
+                    }
+                }
+            }
+
+            // Conical steel socket ferrule sleeving around the handle base (Y = 0.23 .. 0.41)
+            const int sockRings = 6;
+            const int sockSides = 10;
+            int sockBase = verts.Count;
+            for (int r = 0; r <= sockRings; r++)
+            {
+                float t = r / (float)sockRings;
+                float y = Mathf.Lerp(0.23f, 0.41f, t);
+                float rad = Mathf.Lerp(0.025f, 0.021f, t);
+                float zCenter = Mathf.Lerp(-0.004f, -0.012f, t);
+                for (int s = 0; s < sockSides; s++)
+                {
+                    float ang = (s / (float)sockSides) * Mathf.PI * 2f;
+                    verts.Add(new Vector3(Mathf.Cos(ang) * rad, y, zCenter + Mathf.Sin(ang) * rad));
+                    uvs.Add(new Vector2(s / (float)sockSides, t));
+                }
+            }
+            for (int r = 0; r < sockRings; r++)
+            {
+                int a0 = sockBase + r * sockSides;
+                int b0 = sockBase + (r + 1) * sockSides;
+                for (int s = 0; s < sockSides; s++)
+                {
+                    int sn = (s + 1) % sockSides;
+                    tris.Add(a0 + s); tris.Add(b0 + sn); tris.Add(b0 + s);
+                    tris.Add(a0 + s); tris.Add(a0 + sn); tris.Add(b0 + sn);
+                }
+            }
+
+            Mesh m = new Mesh { name = "M_SewerTunnel_ShovelBlade" };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>
+        /// Hollow flared trapezoidal steel wheelbarrow hopper with angled front pour nose
+        /// and rolled lip rim (local origin at bottom center of tray).
+        /// </summary>
+        private static Mesh BuildWheelbarrowTrayMesh()
+        {
+            // Outer bottom (y=0), outer top rim (y=0.26), inner rim (inset), inner floor (y=0.018)
+            Vector3[] ob =
+            {
+                new Vector3(-0.20f, 0.00f, -0.28f), // 0 BL
+                new Vector3( 0.20f, 0.00f, -0.28f), // 1 BR
+                new Vector3( 0.19f, 0.00f,  0.24f), // 2 FR
+                new Vector3(-0.19f, 0.00f,  0.24f), // 3 FL
+            };
+            Vector3[] ot =
+            {
+                new Vector3(-0.28f, 0.25f, -0.37f), // 4 BL
+                new Vector3( 0.28f, 0.25f, -0.37f), // 5 BR
+                new Vector3( 0.26f, 0.28f,  0.46f), // 6 FR (sloped forward nose)
+                new Vector3(-0.26f, 0.28f,  0.46f), // 7 FL
+            };
+            Vector3[] it =
+            {
+                new Vector3(-0.262f, 0.25f, -0.352f), // 8
+                new Vector3( 0.262f, 0.25f, -0.352f), // 9
+                new Vector3( 0.242f, 0.28f,  0.440f), // 10
+                new Vector3(-0.242f, 0.28f,  0.440f), // 11
+            };
+            Vector3[] ib =
+            {
+                new Vector3(-0.185f, 0.018f, -0.265f), // 12
+                new Vector3( 0.185f, 0.018f, -0.265f), // 13
+                new Vector3( 0.175f, 0.018f,  0.225f), // 14
+                new Vector3(-0.175f, 0.018f,  0.225f), // 15
+            };
+
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
+                uvs.Add(new Vector2(0, 0)); uvs.Add(new Vector2(1, 0)); uvs.Add(new Vector2(1, 1)); uvs.Add(new Vector2(0, 1));
+                tris.Add(i); tris.Add(i + 2); tris.Add(i + 1);
+                tris.Add(i); tris.Add(i + 3); tris.Add(i + 2);
+            }
+
+            // Outer 4 sloped sides
+            for (int k = 0; k < 4; k++)
+            {
+                int kn = (k + 1) % 4;
+                AddQuad(ob[k], ob[kn], ot[kn], ot[k]);
+                // Top rim lip
+                AddQuad(ot[k], ot[kn], it[kn], it[k]);
+                // Inner 4 sloped walls (reversed winding)
+                AddQuad(it[k], it[kn], ib[kn], ib[k]);
+            }
+            // Outer underside & inner floor
+            AddQuad(ob[0], ob[3], ob[2], ob[1]);
+            AddQuad(ib[0], ib[1], ib[2], ib[3]);
+
+            Mesh m = new Mesh { name = "M_SewerTunnel_WheelbarrowTray" };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>
+        /// Organic excavated dirt/gravel heap seated inside the wheelbarrow tray.
+        /// </summary>
+        private static Mesh BuildWheelbarrowDirtMesh()
+        {
+            const int rings = 6;
+            const int segs = 14;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            verts.Add(new Vector3(0f, 0.25f, 0.02f));
+            uvs.Add(new Vector2(0.5f, 0.5f));
+
+            for (int r = 1; r <= rings; r++)
+            {
+                float t = r / (float)rings;
+                for (int s = 0; s < segs; s++)
+                {
+                    float ang = (s / (float)segs) * Mathf.PI * 2f;
+                    float x = Mathf.Cos(ang) * 0.22f * t;
+                    float z = Mathf.Sin(ang) * 0.34f * t + 0.02f;
+                    float bump = (Fbm2D(x * 7f + 2f, z * 7f + 3f, 8821) - 0.5f) * 0.045f * (1f - t * 0.4f);
+                    float y = Mathf.Lerp(0.24f, 0.14f, t * t) + bump;
+                    verts.Add(new Vector3(x, y, z));
+                    uvs.Add(new Vector2(0.5f + x * 1.5f, 0.5f + z * 1.2f));
+                }
+            }
+
+            for (int s = 0; s < segs; s++)
+            {
+                int sn = (s + 1) % segs;
+                tris.Add(0);
+                tris.Add(1 + sn);
+                tris.Add(1 + s);
+            }
+            for (int r = 1; r < rings; r++)
+            {
+                int a0 = 1 + (r - 1) * segs;
+                int b0 = 1 + r * segs;
+                for (int s = 0; s < segs; s++)
+                {
+                    int sn = (s + 1) % segs;
+                    tris.Add(a0 + s); tris.Add(a0 + sn); tris.Add(b0 + sn);
+                    tris.Add(a0 + s); tris.Add(b0 + sn); tris.Add(b0 + s);
+                }
+            }
+
+            Mesh m = new Mesh { name = "M_SewerTunnel_WheelbarrowDirt" };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>
+        /// Tapered hollow ribbed steel mining bucket with rolled lip rim (bottom at Y = 0, top at Y = 0.31).
+        /// </summary>
+        private static Mesh BuildBucketMesh()
+        {
+            // (radius, height) lathe profile: outer bottom -> outer ribs -> rolled lip -> inner wall -> inner floor
+            Vector2[] prof =
+            {
+                new Vector2(0.001f, 0.000f),
+                new Vector2(0.112f, 0.000f),
+                new Vector2(0.122f, 0.085f),
+                new Vector2(0.128f, 0.095f), // lower rib
+                new Vector2(0.125f, 0.105f),
+                new Vector2(0.139f, 0.210f),
+                new Vector2(0.145f, 0.220f), // upper rib
+                new Vector2(0.142f, 0.230f),
+                new Vector2(0.153f, 0.300f),
+                new Vector2(0.160f, 0.310f), // rolled rim outer
+                new Vector2(0.147f, 0.312f), // rolled rim top
+                new Vector2(0.141f, 0.296f), // inner wall top
+                new Vector2(0.105f, 0.015f), // inner wall bottom
+                new Vector2(0.001f, 0.015f), // inner floor center
+            };
+
+            const int segs = 18;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            for (int p = 0; p < prof.Length; p++)
+            {
+                float r = prof[p].x;
+                float y = prof[p].y;
+                float v = p / (float)(prof.Length - 1);
+                for (int s = 0; s < segs; s++)
+                {
+                    float ang = (s / (float)segs) * Mathf.PI * 2f;
+                    verts.Add(new Vector3(Mathf.Cos(ang) * r, y, Mathf.Sin(ang) * r));
+                    uvs.Add(new Vector2(s / (float)segs, v));
+                }
+            }
+
+            for (int p = 0; p < prof.Length - 1; p++)
+            {
+                int a0 = p * segs;
+                int b0 = (p + 1) * segs;
+                for (int s = 0; s < segs; s++)
+                {
+                    int sn = (s + 1) % segs;
+                    tris.Add(a0 + s); tris.Add(b0 + sn); tris.Add(b0 + s);
+                    tris.Add(a0 + s); tris.Add(a0 + sn); tris.Add(b0 + sn);
+                }
+            }
+
+            Mesh m = new Mesh { name = "M_SewerTunnel_Bucket" };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>
+        /// Organic slumped burlap excavation dirt sack with flattened bottom, pinched ears,
+        /// natural fabric folds, and a gathered tied neck nub (origin at bottom center).
+        /// </summary>
+        private static Mesh BuildDirtSackMesh()
+        {
+            const int lat = 10;
+            const int lon = 16;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            for (int j = 0; j <= lat; j++)
+            {
+                float v = j / (float)lat;
+                float phi = (v - 0.5f) * Mathf.PI; // -pi/2 .. +pi/2
+                float cp = Mathf.Cos(phi);
+                float sp = Mathf.Sin(phi);
+
+                for (int i = 0; i <= lon; i++)
+                {
+                    float u = i / (float)lon;
+                    float theta = u * Mathf.PI * 2f;
+                    float nx = cp * Mathf.Cos(theta);
+                    float ny = sp;
+                    float nz = cp * Mathf.Sin(theta);
+
+                    // Pillow-like sack proportions with gravity slump & tied neck at +X end
+                    float x = nx * 0.30f;
+                    float z = nz * 0.19f;
+                    float y = ny * 0.11f;
+
+                    // Flatten underside so it rests solidly on the dirt floor
+                    if (y < 0f) y *= 0.42f;
+                    // Pinch slightly near +X end to simulate tied burlap neck
+                    if (nx > 0.55f)
+                    {
+                        float pinch = (nx - 0.55f) / 0.45f;
+                        float neckScale = Mathf.Lerp(1.0f, 0.45f, Mathf.Sin(pinch * Mathf.PI * 0.7f));
+                        y *= neckScale;
+                        z *= neckScale;
+                    }
+                    // Organic lumpy dirt fill & cloth creases
+                    float lump = (Fbm2D(u * 4.5f, v * 3.5f, 9103) - 0.5f) * 0.028f;
+                    x += nx * lump;
+                    y += Mathf.Max(0f, ny) * lump * 0.9f;
+                    z += nz * lump;
+
+                    verts.Add(new Vector3(x, y + 0.048f, z));
+                    uvs.Add(new Vector2(u * 2f, v * 1.5f));
+                }
+            }
+
+            int stride = lon + 1;
+            for (int j = 0; j < lat; j++)
+            {
+                for (int i = 0; i < lon; i++)
+                {
+                    int i00 = j * stride + i;
+                    int i10 = i00 + 1;
+                    int i01 = i00 + stride;
+                    int i11 = i01 + 1;
+                    tris.Add(i00); tris.Add(i01); tris.Add(i11);
+                    tris.Add(i00); tris.Add(i11); tris.Add(i10);
+                }
+            }
+
+            Mesh m = new Mesh { name = "M_SewerTunnel_DirtSack" };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
         }
     }
 }

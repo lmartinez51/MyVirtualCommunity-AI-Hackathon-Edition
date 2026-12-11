@@ -557,8 +557,6 @@ namespace MyVirtualCommunity.Editor.Tests
                     pointLightCount++;
                     Assert.AreEqual(LightShadows.None, l.shadows,
                         $"Tunnel PointLight '{l.gameObject.name}' must use LightShadows.None for performance.");
-                    Assert.IsFalse(l.enabled,
-                        $"Tunnel PointLight '{l.gameObject.name}' must start OFF while generator is off.");
                 }
             }
             Assert.GreaterOrEqual(pointLightCount, SewerTunnelBuilder.TunnelPointLightBudgetMin,
@@ -566,16 +564,41 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.LessOrEqual(pointLightCount, SewerTunnelBuilder.TunnelPointLightBudgetMax,
                 $"PointLight budget exceeded in SewerTunnelScene: {pointLightCount} > {SewerTunnelBuilder.TunnelPointLightBudgetMax}.");
 
+            // Visible generator-to-tunnel power cabling & breaker/junction boxes must be present.
+            Assert.IsNotNull(lighting.Find("Chamber_BreakerBox"), "Chamber_BreakerBox missing.");
+            Assert.IsNotNull(lighting.Find("Chamber_JunctionBox"), "Chamber_JunctionBox missing.");
+            Assert.IsNotNull(lighting.Find("Cable_Gen_PlugLead"), "Generator plug feeder cable missing.");
+            Assert.IsNotNull(lighting.Find("Cable_Portal_TeeNorth"), "Northbound tunnel trunk cable tee missing.");
+            Assert.IsNotNull(lighting.Find("Cable_Portal_TeeSouth"), "Southbound tunnel trunk cable tee missing.");
+
             SewerTunnelGeneratorController gen = geo.GetComponentInChildren<SewerTunnelGeneratorController>(true);
             Assert.IsNotNull(gen, "SewerTunnelGeneratorController missing.");
             Assert.AreEqual(pointLightCount, gen.poweredLights.Count,
                 "All PointLights in SewerTunnelScene must be wired to SewerTunnelGeneratorController.");
-            Assert.GreaterOrEqual(gen.poweredBulbRenderers.Count, bulbCount,
-                "All hanging bulb renderers must be wired to SewerTunnelGeneratorController.");
+            Assert.IsNotNull(gen.chamberLight, "Dedicated chamberLight missing.");
+            Assert.AreEqual(pointLightCount - 1, gen.pooledTunnelLights.Count,
+                "Remaining PointLights must form the dynamic proximity-pooled tunnel light pool.");
+            Assert.GreaterOrEqual(gen.bulbSockets.Count, 20,
+                "All tunnel hanging bulb sockets must be registered for coherent proximity lighting.");
+            Assert.GreaterOrEqual(gen.CountBurnedOutBulbs(), 2,
+                "Expected realistic burned-out dead bulbs along the tunnel.");
             Assert.IsNotNull(gen.bulbOffMaterial, "bulbOffMaterial missing.");
             Assert.IsNotNull(gen.bulbOnMaterial, "bulbOnMaterial missing.");
+            Assert.IsNotNull(gen.bulbDeadMaterial, "bulbDeadMaterial missing.");
             Assert.IsTrue(gen.bulbOnMaterial.IsKeywordEnabled("_EMISSION"),
-                "bulbOnMaterial must have _EMISSION enabled so bulbs glow when powered.");
+                "bulbOnMaterial must have _EMISSION enabled so working bulbs glow when powered.");
+
+            // Proximity pool must reposition tunnel lights to follow player focus cleanly.
+            Vector3 deepFocus = new Vector3(41f, DeepFloorY + 1.5f, 220f);
+            gen.UpdatePooledLightsForFocus(deepFocus, 1f);
+            float closestLightDist = float.MaxValue;
+            foreach (Light pl in gen.pooledTunnelLights)
+            {
+                Assert.IsTrue(pl.enabled, "Pooled tunnel lights must be active while generator supplies power.");
+                closestLightDist = Mathf.Min(closestLightDist, Vector3.Distance(pl.transform.position, deepFocus));
+            }
+            Assert.Less(closestLightDist, 20f,
+                $"Closest pooled PointLight should illuminate the working bulb nearest player focus (was {closestLightDist:F1} m away).");
         }
 
         [Test]
@@ -592,25 +615,46 @@ namespace MyVirtualCommunity.Editor.Tests
             SewerTunnelFuelCanInteractable[] cans = geo.GetComponentsInChildren<SewerTunnelFuelCanInteractable>(true);
             Assert.GreaterOrEqual(cans.Length, 2);
 
-            // 1. Starts OFF with positive initial fuel.
-            Assert.IsFalse(gen.IsRunning, "Generator must start OFF.");
+            // 1. Starts continuously powered ON by default with positive fuel; working bulbs glow while burned-out bulbs stay dead.
+            Assert.IsTrue(gen.startRunning, "Generator must default to startRunning = true for continuous tunnel lighting.");
+            Assert.IsFalse(gen.consumeFuelContinuously, "Default continuous mode must not drain fuel until enabled by narrative/gameplay.");
+            Assert.IsTrue(gen.IsRunning, "Generator must start running after migrate.");
+            Assert.IsTrue(gen.IsPowerSupplied);
             Assert.Greater(gen.CurrentFuel, 0f, "Generator must start with initial fuel.");
-            foreach (Light l in gen.poweredLights) Assert.IsFalse(l.enabled);
-
-            // 2. Starting turns ON lights and swaps bulb materials to emissive ON material.
-            Assert.IsTrue(gen.TryStartGenerator(playSound: false), "Generator with fuel must start.");
-            Assert.IsTrue(gen.IsRunning);
-            foreach (Light l in gen.poweredLights) Assert.IsTrue(l.enabled, "Powered PointLights must turn ON when running.");
+            foreach (Light l in gen.poweredLights) Assert.IsTrue(l.enabled, "Powered PointLights must be ON when running.");
             foreach (MeshRenderer mr in gen.poweredBulbRenderers)
             {
-                Assert.AreEqual(gen.bulbOnMaterial, mr.sharedMaterial, "Bulb renderers must glow when generator runs.");
+                Assert.AreEqual(gen.bulbOnMaterial, mr.sharedMaterial, "Working bulb renderers must glow when generator runs.");
                 Assert.IsTrue(mr.sharedMaterial.IsKeywordEnabled("_EMISSION"), "Running bulb material must have _EMISSION enabled.");
             }
+            int deadChecked = 0;
+            foreach (var sock in gen.bulbSockets)
+            {
+                if (!sock.isBurnedOut) continue;
+                Assert.AreEqual(gen.bulbDeadMaterial, sock.glassRenderer.sharedMaterial,
+                    "Burned-out bulbs must stay dark/dead even when generator runs.");
+                deadChecked++;
+            }
+            Assert.GreaterOrEqual(deadChecked, 2, "Expected burned-out bulbs verified.");
 
-            // 3. Ticking burns fuel and shuts down cleanly when empty.
+            // Continuous mode ticks without draining fuel.
+            float fuelContinuousBefore = gen.CurrentFuel;
+            gen.TickGenerator(60f);
+            Assert.AreEqual(fuelContinuousBefore, gen.CurrentFuel, 0.001f, "Continuous power mode must not burn fuel.");
+
+            // 2. Future narrative blackout API cuts all lights immediately and auto-restores cleanly.
+            gen.TriggerNarrativeBlackout(autoRestoreAfterSeconds: 4.0f);
+            Assert.IsFalse(gen.IsPowerSupplied, "Narrative blackout must cut tunnel power immediately.");
+            foreach (Light l in gen.poweredLights) Assert.IsFalse(l.enabled, "Lights must turn OFF during narrative blackout.");
+            gen.TickGenerator(5.0f);
+            Assert.IsTrue(gen.IsPowerSupplied, "Timed narrative blackout must restore tunnel power cleanly.");
+            foreach (Light l in gen.poweredLights) Assert.IsTrue(l.enabled, "Lights must turn back ON after blackout ends.");
+
+            // 3. Enabling fuel-burn mode consumes fuel and shuts down cleanly when empty.
+            gen.consumeFuelContinuously = true;
             float fuelBefore = gen.CurrentFuel;
             gen.TickGenerator(20f);
-            Assert.Less(gen.CurrentFuel, fuelBefore, "Running generator must consume fuel.");
+            Assert.Less(gen.CurrentFuel, fuelBefore, "Running generator must consume fuel when consumeFuelContinuously is true.");
             Assert.IsTrue(gen.IsRunning);
 
             // Burn remaining fuel completely.
@@ -619,7 +663,7 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsFalse(gen.IsRunning, "Generator must shut off automatically when out of fuel.");
             foreach (Light l in gen.poweredLights) Assert.IsFalse(l.enabled, "Lights must turn OFF when fuel runs out.");
             foreach (MeshRenderer mr in gen.poweredBulbRenderers)
-                Assert.AreEqual(gen.bulbOffMaterial, mr.sharedMaterial, "Bulbs must revert to OFF material when fuel runs out.");
+                Assert.AreEqual(gen.bulbOffMaterial, mr.sharedMaterial, "Working bulbs must revert to OFF material when fuel runs out.");
 
             // 4. Cannot restart while empty.
             Assert.IsFalse(gen.TryStartGenerator(playSound: false), "Empty generator must not start.");
@@ -948,6 +992,165 @@ namespace MyVirtualCommunity.Editor.Tests
             StringAssert.Contains("El Paso", elPasoEn);
             StringAssert.Contains("E 6th Ave", elPasoEn);
             StringAssert.DoesNotContain("Benito Juárez", elPasoEn);
+        }
+
+        [Test]
+        public void SewerTunnel_Polish_RampStairsAreBidirectionallyClimbableWithCharacterController()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+            Physics.SyncTransforms();
+
+            Transform geo = GameObject.Find(SewerTunnelBuilder.TunnelRootName + "/Tunnel_Geometry")?.transform;
+            Assert.IsNotNull(geo, "Tunnel_Geometry missing.");
+            Transform rampSteps = geo.Find("Tunnel_RampSteps");
+            Assert.IsNotNull(rampSteps, "Tunnel_RampSteps missing.");
+
+            // 1. Visual stair sleepers must never have blocking colliders (the smooth sloped Floor owns collision).
+            int stepCount = 0;
+            foreach (Transform child in rampSteps)
+            {
+                if (!child.name.StartsWith("Step_")) continue;
+                Assert.IsNull(child.GetComponent<Collider>(),
+                    $"Ramp step '{child.name}' must not have a Collider that blocks walking back up toward Ciudad Juárez.");
+                stepCount++;
+            }
+            Assert.GreaterOrEqual(stepCount, 20, "Expected wooden steps along the North entrance ramp.");
+
+            // 2. Real CharacterController bidirectional walk test: down (Z 28 -> 55.5) AND back UP (Z 55.5 -> 28.0).
+            GameObject dummy = new GameObject("TestPlayerRampWalk");
+            try
+            {
+                var cc = dummy.AddComponent<CharacterController>();
+                cc.height = 1.80f;
+                cc.radius = 0.28f;
+                cc.skinWidth = 0.04f;
+                cc.stepOffset = 0.30f;
+                cc.slopeLimit = 45f;
+                cc.center = new Vector3(0f, 0.90f, 0f);
+
+                // Walk DOWN (North: Z = 28.0 -> Z >= 55.0)
+                dummy.transform.position = new Vector3(41.0f, EntranceFloorY + 0.05f, GardeniasZ);
+                Physics.SyncTransforms();
+                for (int i = 0; i < 360 && dummy.transform.position.z < 55.2f; i++)
+                {
+                    cc.Move(new Vector3(0f, -0.06f, 0.12f));
+                }
+                Assert.GreaterOrEqual(dummy.transform.position.z, 55.0f,
+                    $"CharacterController got stuck descending the North ramp at Z = {dummy.transform.position.z:F2}.");
+                Assert.AreEqual(DeepFloorY, dummy.transform.position.y, 0.15f,
+                    $"Unexpected floor Y after descending ramp: {dummy.transform.position.y:F2}.");
+
+                // Walk BACK UP (South: Z = 55.2 -> Z <= 28.4)
+                for (int i = 0; i < 420 && dummy.transform.position.z > 28.3f; i++)
+                {
+                    cc.Move(new Vector3(0f, -0.05f, -0.12f));
+                }
+                Assert.LessOrEqual(dummy.transform.position.z, 28.5f,
+                    $"CharacterController got stuck climbing BACK UP the stairs toward Ciudad Juárez at Z = {dummy.transform.position.z:F2} (Y = {dummy.transform.position.y:F2}).");
+                Assert.AreEqual(EntranceFloorY, dummy.transform.position.y, 0.18f,
+                    $"Unexpected floor Y after climbing back up the stairs: {dummy.transform.position.y:F2}.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(dummy);
+            }
+        }
+
+        [Test]
+        public void SewerTunnel_Polish_NoPipesGroundedToolsJoinedShoringAndDarkUndergroundCamera()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+
+            Transform geo = GameObject.Find(SewerTunnelBuilder.TunnelRootName + "/Tunnel_Geometry")?.transform;
+            Assert.IsNotNull(geo, "Tunnel_Geometry missing.");
+
+            // 1. Obtrusive hanging vertical pipes/ropes must be completely removed.
+            Transform props = geo.Find("Tunnel_Props");
+            Assert.IsNotNull(props, "Tunnel_Props missing.");
+            foreach (Transform child in props)
+            {
+                Assert.IsFalse(child.name.StartsWith("Prop_Rope_"),
+                    $"Obtrusive vertical hanging pipe '{child.name}' must be removed.");
+            }
+
+            // 2. Pickaxes must rest naturally ON THEIR FORGED STEEL HEAD (head Y strictly below handle butt Y)
+            //    and all tools must use sculpted procedural meshes rather than primitive cubes.
+            foreach (string pickName in new[] { "Prop_Pick_N00", "Prop_Pick_N01" })
+            {
+                Transform pick = props.Find(pickName);
+                Assert.IsNotNull(pick, $"{pickName} missing.");
+                Transform head = pick.Find("Head");
+                Transform butt = pick.Find("HandleButt");
+                Assert.IsNotNull(head, $"{pickName} missing Head.");
+                Assert.IsNotNull(butt, $"{pickName} missing HandleButt.");
+                Assert.Less(head.position.y, butt.position.y - 0.5f,
+                    $"{pickName} must rest grounded on its heavy iron head, not upside-down on its handle.");
+                Mesh headMesh = head.GetComponent<MeshFilter>()?.sharedMesh;
+                Assert.IsNotNull(headMesh);
+                Assert.Greater(headMesh.vertexCount, 60, $"{pickName} Head must be a sculpted forged mesh.");
+            }
+
+            Transform shovelBlade = props.Find("Prop_Shovel_N00/Blade");
+            Assert.IsNotNull(shovelBlade, "Prop_Shovel_N00/Blade missing.");
+            Assert.Greater(shovelBlade.GetComponent<MeshFilter>()?.sharedMesh?.vertexCount ?? 0, 100,
+                "Shovel blade must be a sculpted curved spade mesh.");
+
+            Transform wbBasin = props.Find("Prop_Wheelbarrow_N00/Basin");
+            Assert.IsNotNull(wbBasin, "Prop_Wheelbarrow_N00/Basin missing.");
+            Assert.IsNotNull(props.Find("Prop_Wheelbarrow_N00/DirtLoad"), "Wheelbarrow missing DirtLoad.");
+            Assert.Greater(wbBasin.GetComponent<MeshFilter>()?.sharedMesh?.vertexCount ?? 0, 30,
+                "Wheelbarrow basin must be a hollow flared tray mesh.");
+
+            Transform bucketBody = props.Find("Prop_Bucket_N00/PailBody");
+            Assert.IsNotNull(bucketBody, "Prop_Bucket_N00/PailBody missing.");
+            Assert.Greater(bucketBody.GetComponent<MeshFilter>()?.sharedMesh?.vertexCount ?? 0, 100,
+                "Bucket must be a sculpted hollow ribbed pail mesh.");
+
+            Transform sack = props.Find("Prop_Sack_N00");
+            Assert.IsNotNull(sack, "Prop_Sack_N00 missing.");
+            Assert.Greater(sack.GetComponent<MeshFilter>()?.sharedMesh?.vertexCount ?? 0, 80,
+                "Dirt sack must be a sculpted organic burlap mesh.");
+
+            // 3. Shoring timber sets must join posts cleanly under cap beams with knee braces & matched-grain meshes.
+            Transform shorings = geo.Find("Tunnel_Shorings");
+            Assert.IsNotNull(shorings, "Tunnel_Shorings missing.");
+            Transform postW = shorings.Find("Shore_000_PostW");
+            Transform beam = shorings.Find("Shore_000_Beam");
+            Transform braceW = shorings.Find("Shore_000_BraceW");
+            Transform tieW = shorings.Find("Shore_000_TieW");
+            Assert.IsNotNull(postW, "Shore_000_PostW missing.");
+            Assert.IsNotNull(beam, "Shore_000_Beam missing.");
+            Assert.IsNotNull(braceW, "Shore_000_BraceW knee brace missing.");
+            Assert.IsNotNull(tieW, "Shore_000_TieW iron corner strap missing.");
+            StringAssert.Contains("TimberAxis", postW.GetComponent<MeshFilter>()?.sharedMesh?.name ?? "",
+                "Shoring posts must use world-scale grain-matched timber mesh.");
+            StringAssert.Contains("TimberAxis", beam.GetComponent<MeshFilter>()?.sharedMesh?.name ?? "",
+                "Shoring cap beams must use world-scale grain-matched timber mesh.");
+
+            // 4. Camera clearFlags switch eliminates the far-clip Skybox light dot down straight tunnel sections.
+            GameObject camGo = new GameObject("TestUndergroundCam");
+            try
+            {
+                Camera cam = camGo.AddComponent<Camera>();
+                cam.clearFlags = CameraClearFlags.Skybox;
+                Color darkFog = new Color(0.004f, 0.007f, 0.008f, 1f);
+                UndergroundSewerAtmosphereController.ApplyCameraClearFlagsForBlend(cam, 1.0f, darkFog);
+                Assert.AreEqual(CameraClearFlags.SolidColor, cam.clearFlags,
+                    "Underground camera must clear to SolidColor so farClipPlane never shows a Skybox light dot.");
+                Assert.AreEqual(darkFog, cam.backgroundColor);
+
+                UndergroundSewerAtmosphereController.ApplyCameraClearFlagsForBlend(cam, 0.0f, darkFog, CameraClearFlags.Skybox);
+                Assert.AreEqual(CameraClearFlags.Skybox, cam.clearFlags,
+                    "Surface camera must restore Skybox clearFlags upon emerging onto E 6th Ave.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(camGo);
+            }
         }
 
         // Free width from the wall children: (east wall X - west wall X) - wall thickness.

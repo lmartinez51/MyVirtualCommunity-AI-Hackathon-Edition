@@ -3,40 +3,64 @@ using UnityEngine;
 
 namespace MyVirtualCommunity.Client.World
 {
+    [System.Serializable]
+    public struct TunnelBulbSocket
+    {
+        public Transform anchor;
+        public MeshRenderer glassRenderer;
+        public bool isBurnedOut;
+        public bool hasSubtleFlicker;
+        public float baseIntensity;
+        public float lightRange;
+        public Color lightColor;
+    }
+
     /// <summary>
     /// Interactive portable gasoline generator inside the Sewer Tunnel rest chamber
     /// (Phase 3, X ~ 36.9, Z ~ 300, Y = -7.85).
     ///
-    /// Powers the tunnel's hanging bulbs (both the 6-8 real PointLights and all
-    /// emissive bulb renderers + table work lamp) while consuming fuel over time.
-    /// Players can toggle the generator ON/OFF with [E], pick up nearby jerrycans
-    /// (SewerTunnelFuelCanInteractable) to refuel it, and hear a spatial 3D
-    /// procedural 4-stroke engine loop that attenuates naturally along the tunnel.
+    /// Supplies power via the chamber breaker box & overhead trunk cable to every
+    /// working hanging bulb along the 560 m tunnel (while realistically skipping
+    /// burned-out bulbs). Uses a fixed URP-safe pool of 8 non-shadow-casting
+    /// PointLights (1 fixed in the rest chamber + 7 dynamically assigned to the
+    /// closest working tunnel bulbs to the player) so every working bulb casts a
+    /// coherent, dim, moody tungsten pool without exceeding the 8-light budget.
     ///
-    /// When OFF or out of fuel, the tunnel remains 100% crossable with the [F]
-    /// handheld flashlight (zero softlock).
+    /// Runs continuously by default (startRunning = true, consumeFuelContinuously = false)
+    /// while exposing a clean narrative API (SetNarrativePowerOverride,
+    /// TriggerNarrativeBlackout, SetBulbBurnedOut) and full fuel/refuel mechanics for
+    /// future story events.
     /// </summary>
     public class SewerTunnelGeneratorController : MonoBehaviour
     {
         public const float DefaultMaxFuel = 100f;
-        public const float DefaultInitialFuel = 45f;
-        public const float DefaultBurnRatePerSecond = 0.25f;   // 100 units ~= 400 s (~6.7 min), 45 units ~= 3 min
+        public const float DefaultInitialFuel = 78f;
+        public const float DefaultBurnRatePerSecond = 0.25f;
         public const float DefaultFuelCanAmount = 50f;
         public const float LowFuelWarningThreshold = 12f;
 
-        [Header("Fuel & Runtime Parameters")]
+        [Header("Fuel & Runtime Power Mode")]
         public float maxFuel = DefaultMaxFuel;
         public float currentFuel = DefaultInitialFuel;
         public float burnRatePerSecond = DefaultBurnRatePerSecond;
         public float fuelCanRefillAmount = DefaultFuelCanAmount;
         public float interactionRadius = 2.65f;
+        [Tooltip("When true, the tunnel generator starts running so tunnel lighting is active immediately upon entry.")]
+        public bool startRunning = true;
+        [Tooltip("When false, lighting stays continuously powered without draining fuel automatically (future narrative events can toggle this or call TriggerNarrativeBlackout).")]
+        public bool consumeFuelContinuously = false;
 
-        [Header("Powered Tunnel Lighting")]
+        [Header("Powered Tunnel Lighting (Strict 8-Light URP Pool)")]
+        public Light chamberLight;
+        public float chamberLightBaseIntensity = 1.05f;
+        public List<Light> pooledTunnelLights = new List<Light>();
         public List<Light> poweredLights = new List<Light>();
         public List<float> poweredLightBaseIntensities = new List<float>();
         public List<MeshRenderer> poweredBulbRenderers = new List<MeshRenderer>();
+        public List<TunnelBulbSocket> bulbSockets = new List<TunnelBulbSocket>();
         public Material bulbOffMaterial;
         public Material bulbOnMaterial;
+        public Material bulbDeadMaterial;
 
         [Header("Generator Feedback Visuals")]
         public Transform vibratingEngineBlock;
@@ -45,13 +69,17 @@ namespace MyVirtualCommunity.Client.World
         public Material ledOnMaterial;
         public Transform candleFlameTransform;
 
-        private bool isRunning = false;
+        private bool isRunning = true;
+        private bool? narrativePowerOverride = null;
+        private float narrativeBlackoutTimer = -1f;
         private int carriedFuelCans = 0;
         private Vector3 engineBaseLocalPos;
         private bool hasSavedEnginePos = false;
         private Vector3 candleBaseLocalScale;
         private bool hasSavedCandleScale = false;
         private float runtimeClock = 0f;
+        private Transform cachedPlayerTransform;
+        private readonly List<int> workingSocketScratch = new List<int>(48);
 
         private AudioSource engineLoopSource;
         private AudioSource sfxSource;
@@ -63,14 +91,17 @@ namespace MyVirtualCommunity.Client.World
         private bool audioInitialized = false;
 
         public bool IsRunning => isRunning;
+        public bool IsPowerSupplied => narrativePowerOverride.HasValue ? narrativePowerOverride.Value : isRunning;
+        public bool? NarrativePowerOverride => narrativePowerOverride;
         public float CurrentFuel => currentFuel;
         public float FuelPercent => maxFuel > 0.001f ? Mathf.Clamp01(currentFuel / maxFuel) * 100f : 0f;
         public bool HasFuel => currentFuel > 0.01f;
-        public bool IsLowFuel => HasFuel && currentFuel <= LowFuelWarningThreshold;
+        public bool IsLowFuel => consumeFuelContinuously && HasFuel && currentFuel <= LowFuelWarningThreshold;
         public int CarriedFuelCans => carriedFuelCans;
 
         private void Awake()
         {
+            isRunning = startRunning && HasFuel;
             CacheBaseTransforms();
             InitializeAudioIfNeeded();
             ApplyLightingState(forceMaterialSwap: true);
@@ -78,6 +109,10 @@ namespace MyVirtualCommunity.Client.World
 
         private void Start()
         {
+            if (isRunning && Application.isPlaying)
+            {
+                StartEngineLoopAudio();
+            }
             ApplyLightingState(forceMaterialSwap: true);
         }
 
@@ -117,6 +152,61 @@ namespace MyVirtualCommunity.Client.World
         {
             if (count <= 0) return;
             carriedFuelCans += count;
+        }
+
+        public int CountBurnedOutBulbs()
+        {
+            int count = 0;
+            for (int i = 0; i < bulbSockets.Count; i++)
+            {
+                if (bulbSockets[i].isBurnedOut) count++;
+            }
+            return count;
+        }
+
+        /// <summary>
+        /// Future narrative hook: force tunnel lights ON (true), OFF/blackout (false), or
+        /// pass null to hand control back to the generator's normal running state.
+        /// </summary>
+        public void SetNarrativePowerOverride(bool? forcedOn)
+        {
+            narrativePowerOverride = forcedOn;
+            narrativeBlackoutTimer = -1f;
+            ApplyLightingState(forceMaterialSwap: true);
+        }
+
+        /// <summary>
+        /// Future narrative hook: cuts tunnel power immediately (with shutdown sound if in PlayMode).
+        /// If autoRestoreAfterSeconds > 0, restores power automatically after the blackout window;
+        /// otherwise leaves the generator OFF until narrative or player restarts it.
+        /// </summary>
+        public void TriggerNarrativeBlackout(float autoRestoreAfterSeconds = -1f)
+        {
+            if (autoRestoreAfterSeconds > 0f)
+            {
+                narrativePowerOverride = false;
+                narrativeBlackoutTimer = autoRestoreAfterSeconds;
+                PlayOneShotSafe(stopClip, 0.72f);
+                ApplyLightingState(forceMaterialSwap: true);
+            }
+            else
+            {
+                narrativePowerOverride = null;
+                narrativeBlackoutTimer = -1f;
+                StopGenerator(playSound: Application.isPlaying);
+            }
+        }
+
+        /// <summary>
+        /// Future narrative hook: blow out or restore an individual hanging bulb socket.
+        /// </summary>
+        public void SetBulbBurnedOut(int socketIndex, bool burnedOut)
+        {
+            if (socketIndex < 0 || socketIndex >= bulbSockets.Count) return;
+            TunnelBulbSocket sock = bulbSockets[socketIndex];
+            sock.isBurnedOut = burnedOut;
+            bulbSockets[socketIndex] = sock;
+            ApplyLightingState(forceMaterialSwap: true);
         }
 
         public string GetPromptText(bool isSpanish)
@@ -175,7 +265,11 @@ namespace MyVirtualCommunity.Client.World
 
         public bool TryStartGenerator(bool playSound = true)
         {
-            if (isRunning) return true;
+            if (isRunning)
+            {
+                ApplyLightingState(forceMaterialSwap: true);
+                return true;
+            }
             if (!HasFuel)
             {
                 if (playSound) PlayOneShotSafe(drySputterClip, 0.75f);
@@ -220,9 +314,9 @@ namespace MyVirtualCommunity.Client.World
         }
 
         /// <summary>
-        /// Advances generator fuel burn, sputtering, lighting intensity, and subtle visual
-        /// animations. Public so EditMode tests can drive fuel consumption deterministically
-        /// without requiring a running PlayMode Update loop.
+        /// Advances generator fuel burn (when consumeFuelContinuously is true), timed narrative
+        /// blackouts, proximity light pooling, subtle tungsten hum, and visual animations.
+        /// Public so EditMode tests can drive behavior deterministically without PlayMode.
         /// </summary>
         public void TickGenerator(float deltaSeconds)
         {
@@ -231,15 +325,47 @@ namespace MyVirtualCommunity.Client.World
 
             AnimateCandleFlame();
 
-            if (!isRunning) return;
-
-            currentFuel = Mathf.Max(0f, currentFuel - burnRatePerSecond * deltaSeconds);
-            if (currentFuel <= 0.001f)
+            if (narrativeBlackoutTimer > 0f)
             {
-                currentFuel = 0f;
-                StopGenerator(playSound: Application.isPlaying);
-                return;
+                narrativeBlackoutTimer -= deltaSeconds;
+                if (narrativeBlackoutTimer <= 0f)
+                {
+                    narrativeBlackoutTimer = -1f;
+                    narrativePowerOverride = null;
+                    ApplyLightingState(forceMaterialSwap: true);
+                }
             }
+
+            if (isRunning && consumeFuelContinuously)
+            {
+                currentFuel = Mathf.Max(0f, currentFuel - burnRatePerSecond * deltaSeconds);
+                if (currentFuel <= 0.001f)
+                {
+                    currentFuel = 0f;
+                    StopGenerator(playSound: Application.isPlaying);
+                    return;
+                }
+            }
+
+            if (isRunning)
+            {
+                if (vibratingEngineBlock != null && hasSavedEnginePos)
+                {
+                    float vibX = Mathf.Sin(runtimeClock * 88f) * 0.0022f;
+                    float vibY = Mathf.Cos(runtimeClock * 117f) * 0.0018f;
+                    vibratingEngineBlock.localPosition = engineBaseLocalPos + new Vector3(vibX, vibY, 0f);
+                }
+
+                if (engineLoopSource != null && Application.isPlaying)
+                {
+                    if (!engineLoopSource.isPlaying) engineLoopSource.Play();
+                    engineLoopSource.pitch = IsLowFuel
+                        ? Mathf.Lerp(0.82f, 1.02f, Mathf.PerlinNoise(runtimeClock * 5.2f, 4.1f))
+                        : 1.0f;
+                }
+            }
+
+            if (!IsPowerSupplied) return;
 
             // Subtle tungsten hum / low-fuel sputter modulation on active lights.
             float flicker = 1f;
@@ -250,30 +376,26 @@ namespace MyVirtualCommunity.Client.World
             }
             else
             {
-                flicker = 0.96f + 0.04f * Mathf.Sin(runtimeClock * 23f);
+                flicker = 0.965f + 0.035f * Mathf.Sin(runtimeClock * 23f);
             }
 
-            ApplyLightIntensities(flicker);
-
-            if (vibratingEngineBlock != null && hasSavedEnginePos)
-            {
-                float vibX = Mathf.Sin(runtimeClock * 88f) * 0.0022f;
-                float vibY = Mathf.Cos(runtimeClock * 117f) * 0.0018f;
-                vibratingEngineBlock.localPosition = engineBaseLocalPos + new Vector3(vibX, vibY, 0f);
-            }
-
-            if (engineLoopSource != null && Application.isPlaying)
-            {
-                if (!engineLoopSource.isPlaying) engineLoopSource.Play();
-                engineLoopSource.pitch = IsLowFuel
-                    ? Mathf.Lerp(0.82f, 1.02f, Mathf.PerlinNoise(runtimeClock * 5.2f, 4.1f))
-                    : 1.0f;
-            }
+            UpdatePooledLightsForFocus(ResolvePlayerFocusPosition(), flicker);
         }
 
         private void Update()
         {
             TickGenerator(Time.deltaTime);
+        }
+
+        private Vector3 ResolvePlayerFocusPosition()
+        {
+            if (cachedPlayerTransform == null && Application.isPlaying)
+            {
+                var fp = FindFirstObjectByType<FirstPersonPlayer>();
+                if (fp != null) cachedPlayerTransform = fp.transform;
+                else if (Camera.main != null) cachedPlayerTransform = Camera.main.transform;
+            }
+            return cachedPlayerTransform != null ? cachedPlayerTransform.position : transform.position;
         }
 
         private void AnimateCandleFlame()
@@ -290,46 +412,149 @@ namespace MyVirtualCommunity.Client.World
 
         public void ApplyLightingState(bool forceMaterialSwap)
         {
-            for (int i = 0; i < poweredLights.Count; i++)
+            bool powerOn = IsPowerSupplied;
+
+            if (chamberLight != null)
             {
-                Light l = poweredLights[i];
-                if (l == null) continue;
-                l.enabled = isRunning;
-                if (isRunning && i < poweredLightBaseIntensities.Count)
+                chamberLight.enabled = powerOn;
+                if (powerOn) chamberLight.intensity = chamberLightBaseIntensity;
+            }
+
+            if (!powerOn)
+            {
+                for (int i = 0; i < poweredLights.Count; i++)
                 {
-                    l.intensity = poweredLightBaseIntensities[i];
+                    Light l = poweredLights[i];
+                    if (l != null) l.enabled = false;
+                }
+            }
+            else if (bulbSockets.Count > 0 && pooledTunnelLights.Count > 0)
+            {
+                UpdatePooledLightsForFocus(ResolvePlayerFocusPosition(), 1f);
+            }
+            else
+            {
+                for (int i = 0; i < poweredLights.Count; i++)
+                {
+                    Light l = poweredLights[i];
+                    if (l == null) continue;
+                    l.enabled = true;
+                    if (i < poweredLightBaseIntensities.Count)
+                    {
+                        l.intensity = poweredLightBaseIntensities[i];
+                    }
                 }
             }
 
             if (forceMaterialSwap)
             {
-                Material targetBulbMat = isRunning ? bulbOnMaterial : bulbOffMaterial;
-                if (targetBulbMat != null)
+                Material targetWorkingMat = powerOn ? bulbOnMaterial : bulbOffMaterial;
+                Material deadMat = bulbDeadMaterial != null ? bulbDeadMaterial : bulbOffMaterial;
+
+                // Apply materials to working legacy list (includes chamber lamp & main chamber bulb)
+                if (targetWorkingMat != null)
                 {
                     for (int i = 0; i < poweredBulbRenderers.Count; i++)
                     {
                         MeshRenderer mr = poweredBulbRenderers[i];
-                        if (mr != null) mr.sharedMaterial = targetBulbMat;
+                        if (mr != null) mr.sharedMaterial = targetWorkingMat;
+                    }
+                }
+
+                // Apply per-socket state so burned-out bulbs ALWAYS remain visibly dark/dead
+                for (int i = 0; i < bulbSockets.Count; i++)
+                {
+                    TunnelBulbSocket sock = bulbSockets[i];
+                    if (sock.glassRenderer == null) continue;
+                    if (sock.isBurnedOut)
+                    {
+                        if (deadMat != null) sock.glassRenderer.sharedMaterial = deadMat;
+                    }
+                    else if (targetWorkingMat != null)
+                    {
+                        sock.glassRenderer.sharedMaterial = targetWorkingMat;
                     }
                 }
 
                 if (indicatorLedRenderer != null)
                 {
-                    Material targetLedMat = isRunning ? ledOnMaterial : ledOffMaterial;
+                    Material targetLedMat = powerOn ? ledOnMaterial : ledOffMaterial;
                     if (targetLedMat != null) indicatorLedRenderer.sharedMaterial = targetLedMat;
                 }
             }
         }
 
-        private void ApplyLightIntensities(float scale)
+        /// <summary>
+        /// Dynamically places the 7 pooled URP PointLights onto the 7 nearest working (non-burned-out)
+        /// tunnel bulb sockets around focusPos so every working bulb casts a coherent localized pool
+        /// of warm tungsten light while staying strictly inside the 8-PointLight scene budget.
+        /// </summary>
+        public void UpdatePooledLightsForFocus(Vector3 focusPos, float globalFlicker = 1f)
         {
-            for (int i = 0; i < poweredLights.Count; i++)
+            if (chamberLight != null)
             {
-                Light l = poweredLights[i];
+                chamberLight.enabled = IsPowerSupplied;
+                if (IsPowerSupplied) chamberLight.intensity = chamberLightBaseIntensity * globalFlicker;
+            }
+
+            if (!IsPowerSupplied || pooledTunnelLights.Count == 0 || bulbSockets.Count == 0)
+            {
+                for (int i = 0; i < pooledTunnelLights.Count; i++)
+                {
+                    if (pooledTunnelLights[i] != null) pooledTunnelLights[i].enabled = false;
+                }
+                return;
+            }
+
+            workingSocketScratch.Clear();
+            for (int i = 0; i < bulbSockets.Count; i++)
+            {
+                if (!bulbSockets[i].isBurnedOut && bulbSockets[i].anchor != null)
+                {
+                    workingSocketScratch.Add(i);
+                }
+            }
+
+            // Sort working sockets by squared distance to focusPos (tiny N ~ 30 -> negligible cost).
+            workingSocketScratch.Sort((a, b) =>
+            {
+                float da = (bulbSockets[a].anchor.position - focusPos).sqrMagnitude;
+                float db = (bulbSockets[b].anchor.position - focusPos).sqrMagnitude;
+                return da.CompareTo(db);
+            });
+
+            int poolCount = pooledTunnelLights.Count;
+            for (int p = 0; p < poolCount; p++)
+            {
+                Light l = pooledTunnelLights[p];
                 if (l == null) continue;
-                if (!l.enabled) l.enabled = true;
-                float baseIntensity = (i < poweredLightBaseIntensities.Count) ? poweredLightBaseIntensities[i] : 0.70f;
-                l.intensity = baseIntensity * scale;
+
+                if (p < workingSocketScratch.Count)
+                {
+                    int sockIdx = workingSocketScratch[p];
+                    TunnelBulbSocket sock = bulbSockets[sockIdx];
+                    l.transform.position = sock.anchor.position;
+                    l.color = sock.lightColor;
+                    l.range = sock.lightRange;
+                    l.shadows = LightShadows.None;
+
+                    float bulbMod = globalFlicker;
+                    if (sock.hasSubtleFlicker)
+                    {
+                        float n = Mathf.PerlinNoise(runtimeClock * 6.8f + sockIdx * 7.3f, 2.1f);
+                        bulbMod *= (n < 0.16f) ? 0.42f : (0.86f + 0.14f * n);
+                    }
+
+                    // Gentle edge fade beyond 55 m so pooled light reassignment is completely seamless
+                    float dist = Vector3.Distance(sock.anchor.position, focusPos);
+                    float distFade = Mathf.Clamp01(1f - Mathf.InverseLerp(52f, 72f, dist));
+                    l.intensity = sock.baseIntensity * bulbMod * Mathf.Max(0.15f, distFade);
+                    l.enabled = true;
+                }
+                else
+                {
+                    l.enabled = false;
+                }
             }
         }
 

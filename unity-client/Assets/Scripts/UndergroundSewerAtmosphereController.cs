@@ -30,6 +30,10 @@ namespace MyVirtualCommunity.Client.World
         public float undergroundReflectionIntensity = 0.02f;
 
         private Transform playerTransform;
+        private Camera playerCamera;
+        private bool savedOriginalClearFlags = false;
+        private CameraClearFlags originalClearFlags = CameraClearFlags.Skybox;
+        private Color originalCameraBgColor = Color.black;
         private Light sunLight;
         private SecretBackroomsTransitionController backroomsTransition;
         private readonly List<Light> undergroundLights = new List<Light>();
@@ -67,6 +71,7 @@ namespace MyVirtualCommunity.Client.World
 
         private void OnDestroy()
         {
+            RestoreCameraClearFlagsIfNeeded();
             if (ActiveInstance == this) ActiveInstance = null;
             if (blackTex != null) Destroy(blackTex);
         }
@@ -74,7 +79,16 @@ namespace MyVirtualCommunity.Client.World
         private void DiscoverReferences()
         {
             var fp = FindFirstObjectByType<FirstPersonPlayer>();
-            if (fp != null) playerTransform = fp.transform;
+            if (fp != null)
+            {
+                playerTransform = fp.transform;
+                playerCamera = fp.GetComponentInChildren<Camera>(true);
+            }
+            if (playerCamera == null)
+            {
+                playerCamera = Camera.main;
+            }
+            CacheOriginalCameraClearFlagsIfNeeded();
 
             GameObject sunGo = GameObject.Find("Sun_DirectionalLight");
             if (sunGo != null) sunLight = sunGo.GetComponent<Light>();
@@ -96,6 +110,45 @@ namespace MyVirtualCommunity.Client.World
                     flickeringVaultLights.Add(l);
                     flickeringBaseIntensities.Add(l.intensity);
                 }
+            }
+        }
+
+        private void CacheOriginalCameraClearFlagsIfNeeded()
+        {
+            if (playerCamera == null || savedOriginalClearFlags) return;
+            originalClearFlags = playerCamera.clearFlags;
+            originalCameraBgColor = playerCamera.backgroundColor;
+            savedOriginalClearFlags = true;
+        }
+
+        private void RestoreCameraClearFlagsIfNeeded()
+        {
+            if (playerCamera == null || !savedOriginalClearFlags) return;
+            if (playerCamera.clearFlags != originalClearFlags)
+            {
+                playerCamera.clearFlags = originalClearFlags;
+                playerCamera.backgroundColor = originalCameraBgColor;
+            }
+        }
+
+        /// <summary>
+        /// Helper used both at runtime and in EditMode tests: applies SolidColor matching
+        /// undergroundFogColor when deep underground so the camera farClipPlane never reveals
+        /// a bright daytime Skybox pinhole dot down long straight tunnels; restores Skybox on surface.
+        /// </summary>
+        public static void ApplyCameraClearFlagsForBlend(Camera cam, float undergroundBlend, Color fogColor,
+            CameraClearFlags surfaceFlags = CameraClearFlags.Skybox, Color? surfaceBg = null)
+        {
+            if (cam == null) return;
+            if (undergroundBlend > 0.35f)
+            {
+                cam.clearFlags = CameraClearFlags.SolidColor;
+                cam.backgroundColor = fogColor;
+            }
+            else
+            {
+                cam.clearFlags = surfaceFlags;
+                if (surfaceBg.HasValue) cam.backgroundColor = surfaceBg.Value;
             }
         }
 
@@ -145,8 +198,18 @@ namespace MyVirtualCommunity.Client.World
             if (playerTransform == null)
             {
                 var fp = FindFirstObjectByType<FirstPersonPlayer>();
-                if (fp != null) playerTransform = fp.transform;
+                if (fp != null)
+                {
+                    playerTransform = fp.transform;
+                    playerCamera = fp.GetComponentInChildren<Camera>(true);
+                    CacheOriginalCameraClearFlagsIfNeeded();
+                }
                 else return;
+            }
+            if (playerCamera == null)
+            {
+                playerCamera = Camera.main;
+                CacheOriginalCameraClearFlagsIfNeeded();
             }
 
             float targetBlend = ComputeTargetBlend(playerTransform.position);
@@ -172,7 +235,8 @@ namespace MyVirtualCommunity.Client.World
             {
                 if (wasUndergroundApplied)
                 {
-                    // Cleanly restore outdoor skybox reflections and surface fog density when returning to the surface
+                    // Cleanly restore outdoor skybox, reflections and surface fog density when returning to the surface
+                    RestoreCameraClearFlagsIfNeeded();
                     RenderSettings.reflectionIntensity = 1.0f;
                     RenderSettings.fogDensity = 0.0025f;
                     wasUndergroundApplied = false;
@@ -181,6 +245,12 @@ namespace MyVirtualCommunity.Client.World
             }
 
             wasUndergroundApplied = true;
+
+            // Replace Skybox clear with pitch-dark fog color while underground so camera farClipPlane
+            // (200 m) never shows a bright daylight pinhole rectangle down the 397 m straight tunnel.
+            CacheOriginalCameraClearFlagsIfNeeded();
+            ApplyCameraClearFlagsForBlend(playerCamera, currentUndergroundBlend, undergroundFogColor,
+                originalClearFlags, originalCameraBgColor);
 
             if (sunLight != null)
             {
