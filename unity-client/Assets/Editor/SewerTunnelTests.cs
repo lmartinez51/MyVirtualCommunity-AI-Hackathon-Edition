@@ -602,7 +602,10 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsTrue(gen.IsRunning);
             foreach (Light l in gen.poweredLights) Assert.IsTrue(l.enabled, "Powered PointLights must turn ON when running.");
             foreach (MeshRenderer mr in gen.poweredBulbRenderers)
-                Assert.AreSame(gen.bulbOnMaterial, mr.sharedMaterial, "Bulb renderers must glow when generator runs.");
+            {
+                Assert.AreEqual(gen.bulbOnMaterial, mr.sharedMaterial, "Bulb renderers must glow when generator runs.");
+                Assert.IsTrue(mr.sharedMaterial.IsKeywordEnabled("_EMISSION"), "Running bulb material must have _EMISSION enabled.");
+            }
 
             // 3. Ticking burns fuel and shuts down cleanly when empty.
             float fuelBefore = gen.CurrentFuel;
@@ -616,7 +619,7 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsFalse(gen.IsRunning, "Generator must shut off automatically when out of fuel.");
             foreach (Light l in gen.poweredLights) Assert.IsFalse(l.enabled, "Lights must turn OFF when fuel runs out.");
             foreach (MeshRenderer mr in gen.poweredBulbRenderers)
-                Assert.AreSame(gen.bulbOffMaterial, mr.sharedMaterial, "Bulbs must revert to OFF material when fuel runs out.");
+                Assert.AreEqual(gen.bulbOffMaterial, mr.sharedMaterial, "Bulbs must revert to OFF material when fuel runs out.");
 
             // 4. Cannot restart while empty.
             Assert.IsFalse(gen.TryStartGenerator(playSound: false), "Empty generator must not start.");
