@@ -43,6 +43,9 @@ namespace MyVirtualCommunity.Editor
             public Mesh[] FloorMeshes;
             public Mesh[] BoulderMeshes;
             public Mesh CornerShellMesh;
+            public Mesh WestPortalShellMesh;
+            public Mesh RestChamberShellMesh;
+            public Mesh RestChamberFloorMesh;
 
             // Six wall/ceiling materials across 3 geological zones (A/B tonal pairs per zone)
             // so color and texture naturally shift from dry earth -> dark wet clay -> caliche rock.
@@ -57,12 +60,30 @@ namespace MyVirtualCommunity.Editor
             public Material TimberRoughMat;
             public Material BoulderRockMat;
             public Material DarkEarthBackingMat;
+
+            // Phase 3 materials (rest chamber, generator, fuel cans, hanging cable & bulbs, props)
+            public Material BulbGlassOffMat;
+            public Material BulbGlassOnMat;
+            public Material GeneratorRedMat;
+            public Material DarkMetalMat;
+            public Material CableBlackMat;
+            public Material LedOffMat;
+            public Material LedOnMat;
+            public Material CandleWaxMat;
+            public Material CandleFlameMat;
+            public Material FabricOliveMat;
+            public Material FabricClothMat;
+            public Material PaperMapMat;
+            public Material WaterJugMat;
         }
 
         public static string GetShellMeshPath(int variant) => $"{MeshDir}/M_SewerTunnel_CavernShell_V{variant}.asset";
         public static string GetFloorMeshPath(int variant) => $"{MeshDir}/M_SewerTunnel_CavernFloor_V{variant}.asset";
         public static string GetBoulderMeshPath(int variant) => $"{MeshDir}/M_SewerTunnel_Boulder_V{variant}.asset";
         public static string CornerShellMeshPath => $"{MeshDir}/M_SewerTunnel_CavernCorner.asset";
+        public static string WestPortalShellMeshPath => $"{MeshDir}/M_SewerTunnel_CavernShell_WestPortal.asset";
+        public static string RestChamberShellMeshPath => $"{MeshDir}/M_SewerTunnel_RestChamberShell.asset";
+        public static string RestChamberFloorMeshPath => $"{MeshDir}/M_SewerTunnel_RestChamberFloor.asset";
 
         public static CavernAssetBundle EnsureAllAssets(bool forceRegenerate = false)
         {
@@ -93,14 +114,18 @@ namespace MyVirtualCommunity.Editor
                 bundle.BoulderMeshes[i] = EnsureMeshAsset(GetBoulderMeshPath(i), () => BuildBoulderMesh(509 + i * 71), rebuild);
             }
             bundle.CornerShellMesh = EnsureMeshAsset(CornerShellMeshPath, () => BuildCornerCavernMesh(811), rebuild);
+            bundle.WestPortalShellMesh = EnsureMeshAsset(WestPortalShellMeshPath, () => BuildWestPortalCavernShellMesh(919), rebuild);
+            bundle.RestChamberShellMesh = EnsureMeshAsset(RestChamberShellMeshPath, () => BuildRestChamberShellMesh(947), rebuild);
+            bundle.RestChamberFloorMesh = EnsureMeshAsset(RestChamberFloorMeshPath, () => BuildRestChamberFloorMesh(977), rebuild);
 
-            // 2. Seamless 512x512 Albedo + Normal textures
+            // 2. Seamless 512x512 Albedo + Normal textures + Phase 3 hand-drawn map texture
             EnsureTexturePair("T_SewerTunnel_DryEarth", 1001, SurfaceKind.DryEarth, rebuild, out Texture2D dryAlb, out Texture2D dryNrm);
             EnsureTexturePair("T_SewerTunnel_WetClay", 2002, SurfaceKind.WetClay, rebuild, out Texture2D wetAlb, out Texture2D wetNrm);
             EnsureTexturePair("T_SewerTunnel_CalicheRock", 3003, SurfaceKind.CalicheRock, rebuild, out Texture2D rockAlb, out Texture2D rockNrm);
             EnsureTexturePair("T_SewerTunnel_FloorEarth", 4004, SurfaceKind.FloorEarth, rebuild, out Texture2D flrAlb, out Texture2D flrNrm);
             EnsureTexturePair("T_SewerTunnel_Timber", 5005, SurfaceKind.TimberRough, rebuild, out Texture2D timAlb, out Texture2D timNrm);
             EnsureTexturePair("T_SewerTunnel_Boulder", 6006, SurfaceKind.BoulderStone, rebuild, out Texture2D bldAlb, out Texture2D bldNrm);
+            Texture2D handMapTex = EnsureHandDrawnMapTexture(rebuild);
 
             // 3. PBR Materials (URP/Lit with _BaseMap, _BumpMap, _BumpScale, _NORMALMAP)
             // Keep SewerTunnel_Dirt.mat, SewerTunnel_DirtDark.mat, SewerTunnel_Timber.mat updated too
@@ -131,6 +156,34 @@ namespace MyVirtualCommunity.Editor
 
             bundle.DarkEarthBackingMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_DirtDark.mat",
                 new Color(0.72f, 0.68f, 0.65f), wetAlb, wetNrm, 1.30f, 0.08f, Vector2.one);
+
+            // 4. Phase 3 Rest Chamber, Generator & Hanging Bulb Materials
+            bundle.BulbGlassOffMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_BulbGlass_Off.mat",
+                new Color(0.24f, 0.22f, 0.19f), 0.35f, 0.05f, false, Color.black);
+            bundle.BulbGlassOnMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_BulbGlass_On.mat",
+                new Color(1.00f, 0.88f, 0.62f), 0.45f, 0.0f, true, new Color(2.35f, 1.55f, 0.68f));
+            bundle.GeneratorRedMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_GenRed.mat",
+                new Color(0.48f, 0.12f, 0.10f), 0.28f, 0.22f, false, Color.black);
+            bundle.DarkMetalMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_DarkMetal.mat",
+                new Color(0.18f, 0.19f, 0.21f), 0.34f, 0.55f, false, Color.black);
+            bundle.CableBlackMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_CableBlack.mat",
+                new Color(0.08f, 0.08f, 0.09f), 0.14f, 0.05f, false, Color.black);
+            bundle.LedOffMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_GenLed_Off.mat",
+                new Color(0.14f, 0.16f, 0.14f), 0.40f, 0.0f, false, Color.black);
+            bundle.LedOnMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_GenLed_On.mat",
+                new Color(0.55f, 0.95f, 0.42f), 0.40f, 0.0f, true, new Color(0.65f, 1.85f, 0.45f));
+            bundle.CandleWaxMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_CandleWax.mat",
+                new Color(0.78f, 0.72f, 0.60f), 0.20f, 0.0f, false, Color.black);
+            bundle.CandleFlameMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_CandleFlame.mat",
+                new Color(1.00f, 0.78f, 0.32f), 0.10f, 0.0f, true, new Color(2.60f, 1.35f, 0.32f));
+            bundle.FabricOliveMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_FabricOlive.mat",
+                new Color(0.24f, 0.27f, 0.21f), 0.06f, 0.0f, false, Color.black);
+            bundle.FabricClothMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_FabricCloth.mat",
+                new Color(0.54f, 0.48f, 0.39f), 0.06f, 0.0f, false, Color.black);
+            bundle.PaperMapMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_PaperMap.mat",
+                new Color(0.95f, 0.92f, 0.86f), handMapTex, null, 0.0f, 0.08f, Vector2.one);
+            bundle.WaterJugMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_WaterJug.mat",
+                new Color(0.58f, 0.68f, 0.74f), 0.42f, 0.0f, false, Color.black);
 
             _assetsVerifiedThisSession = true;
             return bundle;
@@ -478,6 +531,306 @@ namespace MyVirtualCommunity.Editor
                 Vector3.up, 7, 7, 0.014f, seed + 5);
 
             Mesh mesh = new Mesh { name = "M_SewerTunnel_CavernCorner" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Variant of BuildCavernShellMesh with a clean hand-dug doorway cutout on the West
+        /// wall (-X) around localZ in [-0.185, +0.185] for the Phase 3 rest chamber entrance.
+        /// Keeps seamless ends, full East wall, vaulted ceiling, and South/North West jambs.
+        /// </summary>
+        private static Mesh BuildWestPortalCavernShellMesh(int seed)
+        {
+            const int rings = 16;
+            const int profSteps = 24;
+            const float zMin = -0.506f;
+            const float zMax = 0.506f;
+
+            int ringVerts = profSteps + 1;
+            int totalVerts = (rings + 1) * ringVerts;
+            Vector3[] verts = new Vector3[totalVerts];
+            Vector2[] uvs = new Vector2[totalVerts];
+            var tris = new List<int>(rings * profSteps * 6);
+
+            Vector2[] canonPos = new Vector2[ringVerts];
+            Vector2[] canonInward = new Vector2[ringVerts];
+            float[] arcU = new float[ringVerts];
+
+            float wallHalfX = 0.486f;
+            float shoulderY = 0.68f;
+            float crownY = 0.985f;
+            float archRy = crownY - shoulderY;
+
+            for (int p = 0; p <= profSteps; p++)
+            {
+                float u = p / (float)profSteps;
+                float x, y;
+                if (u < 0.28f)
+                {
+                    float t = u / 0.28f;
+                    x = -wallHalfX;
+                    y = Mathf.Lerp(-0.04f, shoulderY, t);
+                }
+                else if (u <= 0.72f)
+                {
+                    float t = (u - 0.28f) / 0.44f;
+                    float ang = Mathf.Lerp(Mathf.PI, 0f, t);
+                    float c = Mathf.Cos(ang);
+                    float s = Mathf.Sin(ang);
+                    x = Mathf.Sign(c) * Mathf.Pow(Mathf.Abs(c), 0.82f) * wallHalfX;
+                    y = shoulderY + Mathf.Pow(Mathf.Max(0f, s), 0.78f) * archRy;
+                }
+                else
+                {
+                    float t = (u - 0.72f) / 0.28f;
+                    x = wallHalfX;
+                    y = Mathf.Lerp(shoulderY, -0.04f, t);
+                }
+                canonPos[p] = new Vector2(x, y);
+            }
+
+            float accumArc = 0f;
+            for (int p = 0; p <= profSteps; p++)
+            {
+                if (p > 0)
+                {
+                    Vector2 d = canonPos[p] - canonPos[p - 1];
+                    accumArc += new Vector2(d.x * 1.60f, d.y * 2.00f).magnitude;
+                }
+                arcU[p] = accumArc * 0.52f;
+                Vector2 prev = canonPos[Mathf.Max(0, p - 1)];
+                Vector2 next = canonPos[Mathf.Min(profSteps, p + 1)];
+                Vector2 tang = (next - prev).normalized;
+                canonInward[p] = new Vector2(tang.y, -tang.x).normalized;
+            }
+
+            for (int r = 0; r <= rings; r++)
+            {
+                float tz = r / (float)rings;
+                float z = Mathf.Lerp(zMin, zMax, tz);
+                float vCoord = tz * 2.65f;
+                float endEnvelope = Mathf.Pow(Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01(tz) * Mathf.PI)), 0.50f);
+
+                for (int p = 0; p <= profSteps; p++)
+                {
+                    float u = p / (float)profSteps;
+                    Vector2 baseXY = canonPos[p];
+                    Vector2 inward = canonInward[p];
+                    float floorPin = Mathf.Clamp01((baseXY.y + 0.02f) / 0.14f);
+                    float sharedShape = (Fbm2D(u * 4.5f, 0.35f, 997) - 0.5f) * 0.022f;
+                    float broad = (Fbm2D(u * 3.8f, tz * 2.8f, seed) - 0.5f) * 0.064f;
+                    float medium = (Fbm2D(u * 9.5f, tz * 7.2f, seed + 13) - 0.5f) * 0.034f;
+                    float ridge = (0.5f - Mathf.Abs(Fbm2D(u * 14.0f, tz * 10.5f, seed + 29) - 0.5f)) * 0.028f;
+                    float disp = (sharedShape + (broad + medium + ridge) * endEnvelope) * floorPin;
+                    float px = baseXY.x + inward.x * disp;
+                    float py = baseXY.y + inward.y * disp;
+
+                    if (u < 0.32f) px = Mathf.Clamp(px, -0.494f, -0.425f);
+                    else if (u > 0.68f) px = Mathf.Clamp(px, 0.425f, 0.494f);
+                    else px = Mathf.Clamp(px, -0.494f, 0.494f);
+
+                    if (u >= 0.34f && u <= 0.66f) py = Mathf.Clamp(py, 0.87f, 0.995f);
+                    else py = Mathf.Clamp(py, -0.045f, 0.995f);
+
+                    int idx = r * ringVerts + p;
+                    verts[idx] = new Vector3(px, py, z);
+                    uvs[idx] = new Vector2(arcU[p], vCoord);
+                }
+            }
+
+            // Omit West-wall quads across the doorway opening (localZ in [-0.185, +0.185], p <= 9).
+            for (int r = 0; r < rings; r++)
+            {
+                float z0 = Mathf.Lerp(zMin, zMax, r / (float)rings);
+                float z1 = Mathf.Lerp(zMin, zMax, (r + 1) / (float)rings);
+                float zMid = (z0 + z1) * 0.5f;
+                bool inDoorZ = Mathf.Abs(zMid) < 0.185f;
+
+                for (int p = 0; p < profSteps; p++)
+                {
+                    if (inDoorZ && p <= 9) continue;
+
+                    int i00 = r * ringVerts + p;
+                    int i10 = i00 + 1;
+                    int i01 = i00 + ringVerts;
+                    int i11 = i01 + 1;
+
+                    tris.Add(i00); tris.Add(i10); tris.Add(i01);
+                    tris.Add(i10); tris.Add(i11); tris.Add(i01);
+                }
+            }
+
+            Mesh mesh = new Mesh { name = $"M_SewerTunnel_CavernShell_WestPortal_{seed}" };
+            mesh.vertices = verts;
+            mesh.uv = uvs;
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Sculpted cavern walls, vaulted ceiling, and alcove threshold neck for the Phase 3
+        /// excavated rest chamber (3.50 m E-W x 4.20 m N-S x 2.24 m H, open on the East face
+        /// between Z = -0.86 and +0.86 to connect smoothly into the main North tunnel).
+        /// </summary>
+        private static Mesh BuildRestChamberShellMesh(int seed)
+        {
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            void AddChamberPanel(Vector3 origin, Vector3 uAxis, Vector3 vAxis, Vector3 inwardNormal,
+                int uSegs, int vSegs, float dispAmp, float domeLift, int panelSeed)
+            {
+                int baseIdx = verts.Count;
+                float uLen = uAxis.magnitude;
+                float vLen = vAxis.magnitude;
+                for (int iv = 0; iv <= vSegs; iv++)
+                {
+                    float tv = iv / (float)vSegs;
+                    for (int iu = 0; iu <= uSegs; iu++)
+                    {
+                        float tu = iu / (float)uSegs;
+                        float edgeFade = Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01(tu) * Mathf.PI))
+                                       * Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01(tv) * Mathf.PI));
+                        float n = (Fbm2D(tu * 5.2f, tv * 5.2f, panelSeed) - 0.5f) * 2f;
+                        float ridge = 0.5f - Mathf.Abs(Fbm2D(tu * 10.5f, tv * 10.5f, panelSeed + 17) - 0.5f);
+                        float d = (n * 0.65f + ridge * 0.55f) * dispAmp * (0.20f + 0.80f * edgeFade);
+                        // Optional upward vault arch for the ceiling panel (negative along downward normal = upward)
+                        float archOffset = domeLift > 0f ? -Mathf.Pow(Mathf.Max(0f, edgeFade), 0.55f) * domeLift : 0f;
+                        Vector3 p = origin + uAxis * tu + vAxis * tv + inwardNormal * (Mathf.Max(-0.02f, d) + archOffset);
+                        verts.Add(p);
+                        uvs.Add(new Vector2(tu * uLen * 0.52f, tv * vLen * 0.52f));
+                    }
+                }
+
+                Vector3 testCross = Vector3.Cross(uAxis, vAxis);
+                bool flip = Vector3.Dot(testCross, inwardNormal) < 0f;
+                int row = uSegs + 1;
+                for (int iv = 0; iv < vSegs; iv++)
+                {
+                    for (int iu = 0; iu < uSegs; iu++)
+                    {
+                        int i00 = baseIdx + iv * row + iu;
+                        int i10 = i00 + 1;
+                        int i01 = i00 + row;
+                        int i11 = i01 + 1;
+                        if (!flip)
+                        {
+                            tris.Add(i00); tris.Add(i10); tris.Add(i01);
+                            tris.Add(i10); tris.Add(i11); tris.Add(i01);
+                        }
+                        else
+                        {
+                            tris.Add(i00); tris.Add(i01); tris.Add(i10);
+                            tris.Add(i10); tris.Add(i01); tris.Add(i11);
+                        }
+                    }
+                }
+            }
+
+            const float hx = 1.74f;
+            const float hz = 2.09f;
+            const float doorHalfZ = 0.86f;
+            const float doorH = 1.92f;
+            const float wallTopY = 2.04f;
+
+            // West wall (X = -hx, facing +X)
+            AddChamberPanel(new Vector3(-hx, -0.05f, -hz), new Vector3(0f, 0f, hz * 2f), new Vector3(0f, wallTopY + 0.14f, 0f),
+                Vector3.right, 12, 8, 0.11f, 0f, seed + 1);
+            // North wall (Z = +hz, facing -Z)
+            AddChamberPanel(new Vector3(-hx, -0.05f, hz), new Vector3(hx * 2f, 0f, 0f), new Vector3(0f, wallTopY + 0.14f, 0f),
+                Vector3.back, 10, 8, 0.11f, 0f, seed + 2);
+            // South wall (Z = -hz, facing +Z)
+            AddChamberPanel(new Vector3(-hx, -0.05f, -hz), new Vector3(hx * 2f, 0f, 0f), new Vector3(0f, wallTopY + 0.14f, 0f),
+                Vector3.forward, 10, 8, 0.11f, 0f, seed + 3);
+
+            // East wall South jamb (Z = -hz .. -doorHalfZ)
+            AddChamberPanel(new Vector3(hx, -0.05f, -hz), new Vector3(0f, 0f, hz - doorHalfZ), new Vector3(0f, wallTopY + 0.14f, 0f),
+                Vector3.left, 5, 8, 0.08f, 0f, seed + 4);
+            // East wall North jamb (Z = +doorHalfZ .. +hz)
+            AddChamberPanel(new Vector3(hx, -0.05f, doorHalfZ), new Vector3(0f, 0f, hz - doorHalfZ), new Vector3(0f, wallTopY + 0.14f, 0f),
+                Vector3.left, 5, 8, 0.08f, 0f, seed + 5);
+            // East wall doorway lintel face (Z = -doorHalfZ..+doorHalfZ, Y = doorH..wallTopY+0.14)
+            AddChamberPanel(new Vector3(hx, doorH, -doorHalfZ - 0.04f), new Vector3(0f, 0f, (doorHalfZ + 0.04f) * 2f),
+                new Vector3(0f, (wallTopY + 0.14f) - doorH, 0f), Vector3.left, 6, 3, 0.05f, 0f, seed + 6);
+
+            // Alcove doorway neck bridging from chamber East face (+1.74) into main tunnel West face (+2.24)
+            AddChamberPanel(new Vector3(hx - 0.02f, -0.05f, -doorHalfZ), new Vector3(0.54f, 0f, 0f), new Vector3(0f, doorH + 0.08f, 0f),
+                Vector3.forward, 3, 6, 0.04f, 0f, seed + 7);
+            AddChamberPanel(new Vector3(hx - 0.02f, -0.05f, doorHalfZ), new Vector3(0.54f, 0f, 0f), new Vector3(0f, doorH + 0.08f, 0f),
+                Vector3.back, 3, 6, 0.04f, 0f, seed + 8);
+            AddChamberPanel(new Vector3(hx - 0.02f, doorH, -doorHalfZ - 0.02f), new Vector3(0.54f, 0f, 0f), new Vector3(0f, 0f, (doorHalfZ + 0.02f) * 2f),
+                Vector3.down, 3, 6, 0.04f, 0f, seed + 9);
+
+            // Irregular vaulted cavern ceiling arching from Y = 2.00 at perimeter up to ~2.24 at center
+            AddChamberPanel(new Vector3(-hx - 0.03f, 2.00f, -hz - 0.03f), new Vector3((hx + 0.03f) * 2f, 0f, 0f),
+                new Vector3(0f, 0f, (hz + 0.03f) * 2f), Vector3.down, 12, 12, 0.08f, 0.24f, seed + 10);
+
+            Mesh mesh = new Mesh { name = "M_SewerTunnel_RestChamberShell" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateTangents();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Packed-earth visual floor for the Phase 3 rest chamber + doorway threshold strip.
+        /// </summary>
+        private static Mesh BuildRestChamberFloorMesh(int seed)
+        {
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            void AddFloorPatch(float xMin, float xMax, float zMin, float zMax, int xSegs, int zSegs, int patchSeed)
+            {
+                int baseIdx = verts.Count;
+                for (int iz = 0; iz <= zSegs; iz++)
+                {
+                    float tz = iz / (float)zSegs;
+                    float z = Mathf.Lerp(zMin, zMax, tz);
+                    for (int ix = 0; ix <= xSegs; ix++)
+                    {
+                        float tx = ix / (float)xSegs;
+                        float x = Mathf.Lerp(xMin, xMax, tx);
+                        float fade = Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01(tx) * Mathf.PI))
+                                   * Mathf.Max(0f, Mathf.Sin(Mathf.Clamp01(tz) * Mathf.PI));
+                        float bump = (Fbm2D(x * 1.6f, z * 1.6f, patchSeed) - 0.5f) * 0.018f * fade;
+                        verts.Add(new Vector3(x, 0.008f + bump, z));
+                        uvs.Add(new Vector2(x * 0.58f, z * 0.58f));
+                    }
+                }
+                int row = xSegs + 1;
+                for (int iz = 0; iz < zSegs; iz++)
+                {
+                    for (int ix = 0; ix < xSegs; ix++)
+                    {
+                        int i00 = baseIdx + iz * row + ix;
+                        int i10 = i00 + 1;
+                        int i01 = i00 + row;
+                        int i11 = i01 + 1;
+                        tris.Add(i00); tris.Add(i01); tris.Add(i10);
+                        tris.Add(i10); tris.Add(i01); tris.Add(i11);
+                    }
+                }
+            }
+
+            AddFloorPatch(-1.76f, 1.76f, -2.11f, 2.11f, 10, 12, seed);
+            AddFloorPatch(1.72f, 2.34f, -0.90f, 0.90f, 4, 6, seed + 19);
+
+            Mesh mesh = new Mesh { name = "M_SewerTunnel_RestChamberFloor" };
             mesh.SetVertices(verts);
             mesh.SetUVs(0, uvs);
             mesh.SetTriangles(tris, 0);
@@ -1025,6 +1378,127 @@ namespace MyVirtualCommunity.Editor
             EditorUtility.SetDirty(mat);
             AssetDatabase.SaveAssetIfDirty(mat);
             return mat;
+        }
+
+        private static Material EnsureSolidOrEmissiveMaterial(string matPath, Color baseColor,
+            float smoothness, float metallic, bool emissive, Color emissionColor)
+        {
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                mat = new Material(shader);
+                string dir = Path.GetDirectoryName(matPath)?.Replace('\\', '/');
+                if (!string.IsNullOrEmpty(dir)) EnsureAssetFolder(dir);
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", baseColor);
+            mat.color = baseColor;
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
+            if (emissive)
+            {
+                mat.EnableKeyword("_EMISSION");
+                if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", emissionColor);
+                mat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            }
+            else
+            {
+                mat.DisableKeyword("_EMISSION");
+                if (mat.HasProperty("_EmissionColor")) mat.SetColor("_EmissionColor", Color.black);
+            }
+
+            EditorUtility.SetDirty(mat);
+            AssetDatabase.SaveAssetIfDirty(mat);
+            return mat;
+        }
+
+        // 256x256 aged hand-sketched tunnel route map for the rest chamber table (Rio Bravo
+        // crossing line, east-leg dogleg, chamber mark, and north ascent arrow — zero text logos).
+        private static Texture2D EnsureHandDrawnMapTexture(bool rebuild)
+        {
+            string assetPath = $"{TexDir}/T_SewerTunnel_HandMap.png";
+            if (!rebuild)
+            {
+                Texture2D existing = AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+                if (existing != null) return existing;
+            }
+
+            const int size = 256;
+            Color32[] pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float v = y / (float)size;
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)size;
+                    float grain = (Fbm2D(u * 14f, v * 14f, 7101) - 0.5f) * 0.09f;
+                    float edge = Mathf.Clamp01(Mathf.Min(Mathf.Min(u, 1f - u), Mathf.Min(v, 1f - v)) * 12f);
+                    float stain = (Fbm2D(u * 4.5f, v * 4.5f, 7129) - 0.5f) * 0.11f;
+                    Color c = new Color(0.76f + grain + stain, 0.69f + grain + stain * 0.9f, 0.54f + grain * 0.8f);
+                    c *= Mathf.Lerp(0.74f, 1.0f, edge);
+
+                    // Faint blue-slate wavy Rio Bravo river band across v ~ 0.55..0.64
+                    float riverCenter = 0.58f + Mathf.Sin(u * 9.0f) * 0.03f;
+                    if (Mathf.Abs(v - riverCenter) < 0.045f)
+                    {
+                        c = Color.Lerp(c, new Color(0.38f, 0.46f, 0.50f), 0.42f);
+                    }
+
+                    // Charcoal hand-sketched tunnel route: horizontal dogleg at v ~ 0.22 (u 0.30..0.52),
+                    // then straight north line at u ~ 0.52 (v 0.22..0.86)
+                    bool onEastLeg = Mathf.Abs(v - 0.22f) < 0.012f && u >= 0.30f && u <= 0.53f;
+                    bool onNorthLeg = Mathf.Abs(u - 0.52f) < 0.012f && v >= 0.21f && v <= 0.86f;
+                    // Rest chamber circle off West side at (0.47, 0.54)
+                    float chamberDist = Vector2.Distance(new Vector2(u, v), new Vector2(0.47f, 0.54f));
+                    bool onChamberMark = chamberDist < 0.036f && chamberDist > 0.018f;
+                    // Reddish pencil X at north exit (0.52, 0.86)
+                    float exDx = Mathf.Abs(u - 0.52f);
+                    float exDy = Mathf.Abs(v - 0.86f);
+                    bool onExitMark = exDx < 0.04f && exDy < 0.04f && Mathf.Abs(exDx - exDy) < 0.011f;
+
+                    if (onEastLeg || onNorthLeg)
+                    {
+                        c = Color.Lerp(c, new Color(0.16f, 0.14f, 0.12f), 0.78f);
+                    }
+                    if (onChamberMark || onExitMark)
+                    {
+                        c = Color.Lerp(c, new Color(0.58f, 0.16f, 0.12f), 0.82f);
+                    }
+
+                    // Faint crease folds
+                    if (Mathf.Abs(u - 0.50f) < 0.005f || Mathf.Abs(v - 0.50f) < 0.005f)
+                    {
+                        c *= 0.88f;
+                    }
+
+                    pixels[y * size + x] = (Color32)new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b), 1f);
+                }
+            }
+
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, false, false);
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            byte[] png = tex.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(tex);
+
+            string projectRoot = Path.GetDirectoryName(Application.dataPath);
+            string fullPath = Path.Combine(projectRoot, assetPath);
+            EnsureAssetFolder(TexDir);
+            File.WriteAllBytes(fullPath, png);
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+
+            if (AssetImporter.GetAtPath(assetPath) is TextureImporter ti)
+            {
+                ti.textureType = TextureImporterType.Default;
+                ti.sRGBTexture = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.filterMode = FilterMode.Bilinear;
+                ti.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
         }
     }
 }

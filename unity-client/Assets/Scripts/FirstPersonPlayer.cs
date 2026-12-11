@@ -116,6 +116,10 @@ namespace MyVirtualCommunity.Client.World
         private SewerOutflowGateController currentNearbyOutflowGate = null;
         private SewerTunnelDoorController cachedTunnelDoor = null;
         private SewerTunnelDoorController currentNearbyTunnelDoor = null;
+        private SewerTunnelGeneratorController cachedTunnelGenerator = null;
+        private SewerTunnelGeneratorController currentNearbyTunnelGenerator = null;
+        private SewerTunnelFuelCanInteractable[] cachedTunnelFuelCans = null;
+        private SewerTunnelFuelCanInteractable currentNearbyTunnelFuelCan = null;
 
         private bool IsInBackroomsMode()
         {
@@ -1202,6 +1206,14 @@ namespace MyVirtualCommunity.Client.World
                         else if (!inBackroomsNow && currentNearbyTunnelDoor != null)
                         {
                             currentNearbyTunnelDoor.ToggleDoor();
+                        }
+                        else if (!inBackroomsNow && currentNearbyTunnelGenerator != null)
+                        {
+                            currentNearbyTunnelGenerator.Interact();
+                        }
+                        else if (!inBackroomsNow && currentNearbyTunnelFuelCan != null)
+                        {
+                            currentNearbyTunnelFuelCan.Collect();
                         }
                         else if (!inBackroomsNow && ShouldPreferKeypadDoorOverNpc())
                         {
@@ -3476,6 +3488,14 @@ namespace MyVirtualCommunity.Client.World
                         else if (!inBackroomsHud && currentNearbyTunnelDoor != null && isCursorLocked)
                         {
                             DrawSewerInteractPrompt(currentNearbyTunnelDoor.GetPromptText(currentLanguage == "es"));
+                        }
+                        else if (!inBackroomsHud && currentNearbyTunnelGenerator != null && isCursorLocked)
+                        {
+                            DrawSewerInteractPrompt(currentNearbyTunnelGenerator.GetPromptText(currentLanguage == "es"));
+                        }
+                        else if (!inBackroomsHud && currentNearbyTunnelFuelCan != null && isCursorLocked)
+                        {
+                            DrawSewerInteractPrompt(currentNearbyTunnelFuelCan.GetPromptText(currentLanguage == "es"));
                         }
                         else if (!inBackroomsHud && ShouldPreferKeypadDoorOverNpc() && isCursorLocked)
                         {
@@ -9303,6 +9323,8 @@ namespace MyVirtualCommunity.Client.World
             currentNearbyManhole = null;
             currentNearbyOutflowGate = null;
             currentNearbyTunnelDoor = null;
+            currentNearbyTunnelGenerator = null;
+            currentNearbyTunnelFuelCan = null;
             if (IsInBackroomsOrTransitioning()) return;
 
             if (cachedSewerManholes == null || cachedSewerManholes.Length == 0)
@@ -9347,6 +9369,62 @@ namespace MyVirtualCommunity.Client.World
             if (cachedTunnelDoor != null && cachedTunnelDoor.IsPlayerInRange(transform.position))
             {
                 currentNearbyTunnelDoor = cachedTunnelDoor;
+            }
+
+            // Phase 3: Sewer Tunnel rest chamber generator & gasoline cans (only active while inside SewerTunnelScene).
+            if (SewerTunnelDoorController.IsPlayerInTunnel)
+            {
+                if (cachedTunnelGenerator == null)
+                {
+                    cachedTunnelGenerator = FindFirstObjectByType<SewerTunnelGeneratorController>();
+                }
+                bool cansNeedRefresh = cachedTunnelFuelCans == null || cachedTunnelFuelCans.Length == 0 || cachedTunnelFuelCans[0] == null;
+                if (cansNeedRefresh)
+                {
+                    cachedTunnelFuelCans = FindObjectsByType<SewerTunnelFuelCanInteractable>(FindObjectsSortMode.None);
+                }
+
+                Vector3 pos = transform.position;
+                SewerTunnelGeneratorController nearGen = (cachedTunnelGenerator != null && cachedTunnelGenerator.IsPlayerInRange(pos))
+                    ? cachedTunnelGenerator
+                    : null;
+
+                SewerTunnelFuelCanInteractable closestCan = null;
+                float closestCanDist = float.MaxValue;
+                if (cachedTunnelFuelCans != null)
+                {
+                    for (int i = 0; i < cachedTunnelFuelCans.Length; i++)
+                    {
+                        var can = cachedTunnelFuelCans[i];
+                        if (can == null || !can.IsPlayerInRange(pos)) continue;
+                        float d = Vector3.Distance(pos, can.transform.position);
+                        if (d < closestCanDist)
+                        {
+                            closestCanDist = d;
+                            closestCan = can;
+                        }
+                    }
+                }
+
+                if (nearGen != null && closestCan != null)
+                {
+                    // If already carrying fuel to pour, prefer the generator; otherwise pick the closer object.
+                    float genDist = Vector3.Distance(pos, nearGen.transform.position);
+                    if (nearGen.CanRefuelFromCarriedCan() || genDist <= closestCanDist)
+                        currentNearbyTunnelGenerator = nearGen;
+                    else
+                        currentNearbyTunnelFuelCan = closestCan;
+                }
+                else
+                {
+                    currentNearbyTunnelGenerator = nearGen;
+                    currentNearbyTunnelFuelCan = closestCan;
+                }
+            }
+            else
+            {
+                cachedTunnelGenerator = null;
+                cachedTunnelFuelCans = null;
             }
         }
 

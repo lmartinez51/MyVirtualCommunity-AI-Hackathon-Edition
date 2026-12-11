@@ -1,3 +1,4 @@
+using MyVirtualCommunity.Client.World;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -430,6 +431,198 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsNotNull(boulders, "Tunnel_CavernBoulders missing.");
             Assert.GreaterOrEqual(boulders.childCount, 40,
                 $"Expected at least 40 half-embedded subterranean boulders, got {boulders.childCount}.");
+        }
+
+        [Test]
+        public void SewerTunnel_Phase3_RestChamberExistsIsSealedWalkableAndFurnished()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+            Physics.SyncTransforms();
+
+            Transform geo = GameObject.Find(SewerTunnelBuilder.TunnelRootName + "/Tunnel_Geometry")?.transform;
+            Assert.IsNotNull(geo, "Tunnel_Geometry missing.");
+
+            Transform chamber = geo.Find("Tunnel_RestChamber");
+            Assert.IsNotNull(chamber, "Phase 3 Tunnel_RestChamber missing.");
+            Assert.AreEqual(SewerTunnelBuilder.RestChamberCenterX, chamber.position.x, 0.25f,
+                "Rest chamber must be excavated on the West side of the tunnel (X ~ 38.05).");
+            Assert.AreEqual(DeepFloorY, chamber.position.y, 0.05f,
+                "Rest chamber floor must sit at DeepFloorY (-7.85).");
+            Assert.AreEqual(SewerTunnelBuilder.RestChamberTargetZ, chamber.position.z, 3.5f,
+                "Rest chamber must sit near Z ~ 300.");
+
+            float cz = chamber.position.z;
+
+            // Sealed floor, ceiling (safely below Rio Bravo riverbed Y ~ -4), and West/North/South walls.
+            Assert.IsTrue(TryFloorHit(chamber.position.x, cz, DeepFloorY + 1.0f, DeepFloorY - 1.0f, out float floorHitY),
+                "No solid floor found at center of Tunnel_RestChamber.");
+            Assert.AreEqual(DeepFloorY, floorHitY, 0.06f, "Rest chamber floor height mismatch.");
+
+            Assert.IsTrue(TryCeilingHit(chamber.position.x, cz, DeepFloorY + 0.5f, DeepFloorY + 3.5f, out float ceilHitY),
+                "No solid ceiling found at center of Tunnel_RestChamber.");
+            Assert.Less(ceilHitY, -4.5f, "Rest chamber ceiling must stay safely below the Rio Bravo riverbed.");
+            Assert.Greater(ceilHitY - DeepFloorY, 2.0f, "Rest chamber must have > 2.0 m headroom.");
+
+            Vector3 eye = new Vector3(chamber.position.x, DeepFloorY + 1.0f, cz);
+            Assert.IsTrue(Physics.Raycast(eye, Vector3.left, 2.5f, ~0, QueryTriggerInteraction.Ignore),
+                "Void detected looking West inside Tunnel_RestChamber.");
+            Assert.IsTrue(Physics.Raycast(eye, Vector3.forward, 2.8f, ~0, QueryTriggerInteraction.Ignore),
+                "Void detected looking North inside Tunnel_RestChamber.");
+            Assert.IsTrue(Physics.Raycast(eye, Vector3.back, 2.8f, ~0, QueryTriggerInteraction.Ignore),
+                "Void detected looking South inside Tunnel_RestChamber.");
+
+            // Sculpted cavern lining inside chamber.
+            Transform shell = chamber.Find("Chamber_CavernShell");
+            Assert.IsNotNull(shell, "Chamber_CavernShell missing.");
+            Assert.IsNull(shell.GetComponent<Collider>(), "Chamber_CavernShell must be visual-only.");
+            Assert.Greater(shell.GetComponent<MeshFilter>()?.sharedMesh?.vertexCount ?? 0, 100,
+                "Chamber_CavernShell must be a sculpted organic mesh.");
+            Assert.IsNotNull(chamber.Find("Chamber_CavernFloor"), "Chamber_CavernFloor missing.");
+
+            // Walkable entry from main North tunnel (X = 41) through West portal into chamber center (X = 38.05).
+            Vector3[] entryPath =
+            {
+                new Vector3(41.00f, DeepFloorY, cz),
+                new Vector3(40.25f, DeepFloorY, cz),
+                new Vector3(39.65f, DeepFloorY, cz),
+                new Vector3(38.90f, DeepFloorY, cz),
+                new Vector3(chamber.position.x, DeepFloorY, cz),
+            };
+            const float playerRadius = 0.28f;
+            foreach (Vector3 wp in entryPath)
+            {
+                Vector3 capBot = wp + Vector3.up * (playerRadius + 0.12f);
+                Vector3 capTop = wp + Vector3.up * (1.72f - playerRadius);
+                Assert.IsFalse(Physics.CheckCapsule(capBot, capTop, playerRadius, ~0, QueryTriggerInteraction.Ignore),
+                    $"Player capsule blocked entering Tunnel_RestChamber at {wp}.");
+            }
+
+            // Asymmetric lived-in chamber props & fuel cans.
+            Assert.IsNotNull(chamber.Find("Chamber_Cot"), "Chamber_Cot missing.");
+            Assert.IsNotNull(chamber.Find("Chamber_Table"), "Chamber_Table missing.");
+            Assert.IsNotNull(chamber.Find("Chamber_Table/Table_Lamp"), "Table_Lamp missing.");
+            Assert.IsNotNull(chamber.Find("Chamber_Table/Table_Candle/Candle_Flame"), "Table_Candle flame missing.");
+            Assert.IsNotNull(chamber.Find("Chamber_Table/Table_HandMap"), "Table_HandMap missing.");
+            Assert.IsNotNull(chamber.Find("Chamber_Table/Table_Radio"), "Table_Radio missing.");
+            Assert.IsNotNull(chamber.Find("Chamber_Provisions"), "Chamber_Provisions missing.");
+            Assert.IsNotNull(chamber.Find("Chamber_HangingClothes"), "Chamber_HangingClothes missing.");
+            Assert.IsNotNull(chamber.Find("Chamber_Generator"), "Chamber_Generator missing.");
+
+            SewerTunnelFuelCanInteractable[] fuelCans = chamber.GetComponentsInChildren<SewerTunnelFuelCanInteractable>(true);
+            Assert.GreaterOrEqual(fuelCans.Length, 2, "Expected at least 2 interactive fuel cans in Tunnel_RestChamber.");
+        }
+
+        [Test]
+        public void SewerTunnel_Phase3_LightingBudgetAndHangingBulbs()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+
+            Transform geo = GameObject.Find(SewerTunnelBuilder.TunnelRootName + "/Tunnel_Geometry")?.transform;
+            Assert.IsNotNull(geo, "Tunnel_Geometry missing.");
+
+            Transform lighting = geo.Find("Tunnel_Lighting");
+            Assert.IsNotNull(lighting, "Phase 3 Tunnel_Lighting missing.");
+
+            int cableCount = 0;
+            int bulbCount = 0;
+            foreach (Transform child in lighting)
+            {
+                if (child.name.StartsWith("Cable_")) cableCount++;
+                if (child.name.StartsWith("Bulb_")) bulbCount++;
+            }
+            Assert.GreaterOrEqual(cableCount, 20, $"Expected hanging ceiling cable spans along tunnel, got {cableCount}.");
+            Assert.GreaterOrEqual(bulbCount, 20, $"Expected hanging bulbs every 15-20 m along tunnel, got {bulbCount}.");
+
+            // Strict PointLight budget inside SewerTunnelScene: 6 to 8 real PointLights, non-shadow-casting.
+            int pointLightCount = 0;
+            foreach (GameObject rootGo in scene.GetRootGameObjects())
+            {
+                foreach (Light l in rootGo.GetComponentsInChildren<Light>(true))
+                {
+                    if (l.type != LightType.Point) continue;
+                    pointLightCount++;
+                    Assert.AreEqual(LightShadows.None, l.shadows,
+                        $"Tunnel PointLight '{l.gameObject.name}' must use LightShadows.None for performance.");
+                    Assert.IsFalse(l.enabled,
+                        $"Tunnel PointLight '{l.gameObject.name}' must start OFF while generator is off.");
+                }
+            }
+            Assert.GreaterOrEqual(pointLightCount, SewerTunnelBuilder.TunnelPointLightBudgetMin,
+                $"Expected at least {SewerTunnelBuilder.TunnelPointLightBudgetMin} PointLights in SewerTunnelScene.");
+            Assert.LessOrEqual(pointLightCount, SewerTunnelBuilder.TunnelPointLightBudgetMax,
+                $"PointLight budget exceeded in SewerTunnelScene: {pointLightCount} > {SewerTunnelBuilder.TunnelPointLightBudgetMax}.");
+
+            SewerTunnelGeneratorController gen = geo.GetComponentInChildren<SewerTunnelGeneratorController>(true);
+            Assert.IsNotNull(gen, "SewerTunnelGeneratorController missing.");
+            Assert.AreEqual(pointLightCount, gen.poweredLights.Count,
+                "All PointLights in SewerTunnelScene must be wired to SewerTunnelGeneratorController.");
+            Assert.GreaterOrEqual(gen.poweredBulbRenderers.Count, bulbCount,
+                "All hanging bulb renderers must be wired to SewerTunnelGeneratorController.");
+            Assert.IsNotNull(gen.bulbOffMaterial, "bulbOffMaterial missing.");
+            Assert.IsNotNull(gen.bulbOnMaterial, "bulbOnMaterial missing.");
+            Assert.IsTrue(gen.bulbOnMaterial.IsKeywordEnabled("_EMISSION"),
+                "bulbOnMaterial must have _EMISSION enabled so bulbs glow when powered.");
+        }
+
+        [Test]
+        public void SewerTunnel_Phase3_GeneratorStateFuelBurnAndRefuel()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+
+            Transform geo = GameObject.Find(SewerTunnelBuilder.TunnelRootName + "/Tunnel_Geometry")?.transform;
+            Assert.IsNotNull(geo);
+            SewerTunnelGeneratorController gen = geo.GetComponentInChildren<SewerTunnelGeneratorController>(true);
+            Assert.IsNotNull(gen, "SewerTunnelGeneratorController missing.");
+            SewerTunnelFuelCanInteractable[] cans = geo.GetComponentsInChildren<SewerTunnelFuelCanInteractable>(true);
+            Assert.GreaterOrEqual(cans.Length, 2);
+
+            // 1. Starts OFF with positive initial fuel.
+            Assert.IsFalse(gen.IsRunning, "Generator must start OFF.");
+            Assert.Greater(gen.CurrentFuel, 0f, "Generator must start with initial fuel.");
+            foreach (Light l in gen.poweredLights) Assert.IsFalse(l.enabled);
+
+            // 2. Starting turns ON lights and swaps bulb materials to emissive ON material.
+            Assert.IsTrue(gen.TryStartGenerator(playSound: false), "Generator with fuel must start.");
+            Assert.IsTrue(gen.IsRunning);
+            foreach (Light l in gen.poweredLights) Assert.IsTrue(l.enabled, "Powered PointLights must turn ON when running.");
+            foreach (MeshRenderer mr in gen.poweredBulbRenderers)
+                Assert.AreSame(gen.bulbOnMaterial, mr.sharedMaterial, "Bulb renderers must glow when generator runs.");
+
+            // 3. Ticking burns fuel and shuts down cleanly when empty.
+            float fuelBefore = gen.CurrentFuel;
+            gen.TickGenerator(20f);
+            Assert.Less(gen.CurrentFuel, fuelBefore, "Running generator must consume fuel.");
+            Assert.IsTrue(gen.IsRunning);
+
+            // Burn remaining fuel completely.
+            gen.TickGenerator(600f);
+            Assert.AreEqual(0f, gen.CurrentFuel, 0.001f, "Fuel must clamp to 0 when depleted.");
+            Assert.IsFalse(gen.IsRunning, "Generator must shut off automatically when out of fuel.");
+            foreach (Light l in gen.poweredLights) Assert.IsFalse(l.enabled, "Lights must turn OFF when fuel runs out.");
+            foreach (MeshRenderer mr in gen.poweredBulbRenderers)
+                Assert.AreSame(gen.bulbOffMaterial, mr.sharedMaterial, "Bulbs must revert to OFF material when fuel runs out.");
+
+            // 4. Cannot restart while empty.
+            Assert.IsFalse(gen.TryStartGenerator(playSound: false), "Empty generator must not start.");
+            Assert.IsFalse(gen.IsRunning);
+
+            // 5. Picking up a fuel can and interacting refuels and allows restarting.
+            Assert.IsTrue(cans[0].Collect(), "Collecting full fuel can must succeed.");
+            Assert.IsTrue(cans[0].IsCollected);
+            Assert.AreEqual(1, gen.CarriedFuelCans);
+            Assert.IsTrue(gen.CanRefuelFromCarriedCan());
+
+            gen.Interact(); // pours carried fuel can
+            Assert.AreEqual(0, gen.CarriedFuelCans);
+            Assert.Greater(gen.CurrentFuel, 0f, "Refueling must add fuel to the tank.");
+            Assert.IsTrue(gen.TryStartGenerator(playSound: false), "Refueled generator must start cleanly.");
+            Assert.IsTrue(gen.IsRunning);
         }
 
         // Free width from the wall children: (east wall X - west wall X) - wall thickness.

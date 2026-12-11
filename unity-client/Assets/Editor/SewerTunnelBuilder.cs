@@ -89,6 +89,17 @@ namespace MyVirtualCommunity.Editor
 
         // --- Materials & procedural cavern meshes are managed by SewerTunnelCavernMeshGenerator ---
 
+        // --- Phase 3: Rest chamber & lighting constants (mirrored by SewerTunnelTests) ---
+        public const float RestChamberTargetZ = 300.00f;
+        public const float RestChamberCenterX = 38.05f;
+        public const float RestChamberWidthX = 3.50f;
+        public const float RestChamberLengthZ = 4.20f;
+        public const float RestChamberHeightY = 2.24f;
+        public const float RestChamberDoorHalfZ = 0.86f;
+        public const float RestChamberDoorHeight = 1.92f;
+        public const int TunnelPointLightBudgetMin = 6;
+        public const int TunnelPointLightBudgetMax = 8;
+
         // --- Seeds (fixed, deterministic: same tunnel on every migrate) ---
         private const int EastLegSeed = 1101;
         private const int NorthRampSeed = 2202;
@@ -222,6 +233,33 @@ namespace MyVirtualCommunity.Editor
             return go;
         }
 
+        private static GameObject EnsureSphere(string name, Transform parent, Vector3 localPos,
+            Vector3 localScale, Material mat, bool addCollider)
+        {
+            Transform t = parent.Find(name);
+            GameObject go;
+            if (t == null)
+            {
+                go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                go.name = name;
+                go.transform.SetParent(parent, false);
+                var mr = go.GetComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
+                mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                if (!addCollider) UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
+            }
+            else
+            {
+                go = t.gameObject;
+                var mr = go.GetComponent<MeshRenderer>();
+                if (mr != null) mr.sharedMaterial = mat;
+            }
+            go.transform.localPosition = localPos;
+            go.transform.localScale = localScale;
+            go.transform.localRotation = Quaternion.identity;
+            return go;
+        }
+
         // Visual-only custom procedural mesh (no collider — outer structural boxes own collision).
         private static GameObject EnsureCustomMesh(string name, Transform parent, Mesh mesh,
             Vector3 localPos, Vector3 localScale, Quaternion localRot, Material mat)
@@ -277,7 +315,7 @@ namespace MyVirtualCommunity.Editor
             var eastKeep = new HashSet<string>(StringComparer.Ordinal);
             BuildStraightRun(eastLeg.transform, "Seg_E_", EastLegSeed,
                 new Vector3(GardeniasEastX, EntranceFloorY, GardeniasZ), Vector3.right,
-                EastLegLength, EntranceFloorY, EntranceFloorY, cavern, eastKeep, 3);
+                EastLegLength, EntranceFloorY, EntranceFloorY, cavern, eastKeep, 3, float.NaN, out _);
             PruneUnvisitedChildren(eastLeg.transform, eastKeep);
 
             // Sealed 90-degree corner chamber at (X = 41, Y = -3.20, Z = 28) with sculpted rocky lining + corner timbers.
@@ -288,26 +326,27 @@ namespace MyVirtualCommunity.Editor
             // Ramp down: Z 28.8 -> 53.0, floor -3.20 -> -7.85 (7 segments so Seg_NA_000 sits near Z ~ 30.5).
             BuildStraightRun(northLeg.transform, "Seg_NA_", NorthRampSeed,
                 new Vector3(TunnelAxisX, EntranceFloorY, NorthRampStartZ), Vector3.forward,
-                NorthRampLength, EntranceFloorY, DeepFloorY, cavern, northKeep, 7);
-            // Deep flat: Z 53 -> 450, floor -7.85.
+                NorthRampLength, EntranceFloorY, DeepFloorY, cavern, northKeep, 7, float.NaN, out _);
+            // Deep flat: Z 53 -> 450, floor -7.85. Carves the West doorway opening on the segment nearest Z = 300.
             BuildStraightRun(northLeg.transform, "Seg_NB_", NorthDeepSeed,
                 new Vector3(TunnelAxisX, DeepFloorY, RampDownEndZ), Vector3.forward,
-                NorthDeepLength, DeepFloorY, DeepFloorY, cavern, northKeep);
+                NorthDeepLength, DeepFloorY, DeepFloorY, cavern, northKeep, 0, RestChamberTargetZ, out float chamberZ);
             // Ascent: Z 450 -> 571, floor -7.85 -> 0.00.
             BuildStraightRun(northLeg.transform, "Seg_NC_", NorthAscentSeed,
                 new Vector3(TunnelAxisX, DeepFloorY, DeepEndZ), Vector3.forward,
-                NorthAscentLength, DeepFloorY, ExitFloorY, cavern, northKeep);
+                NorthAscentLength, DeepFloorY, ExitFloorY, cavern, northKeep, 0, float.NaN, out _);
             PruneUnvisitedChildren(northLeg.transform, northKeep);
 
             // Outer dirt seals at slope transitions (Z = 53 and Z = 450) + west entrance backing cap.
             BuildSlopeTransitionSeals(geo.transform, cavern.DarkEarthBackingMat, cavern.DarkEarthBackingMat);
 
             // Embedded subterranean rocks/boulders along cavern wall bases and ceiling haunches.
-            BuildCavernBoulders(geo.transform, cavern);
+            BuildCavernBoulders(geo.transform, cavern, chamberZ);
 
-            BuildShoring(geo.transform, cavern.TimberRoughMat);
+            BuildShoring(geo.transform, cavern.TimberRoughMat, chamberZ);
             BuildRampStepsAndHandrail(geo.transform, cavern.TimberRoughMat);
-            BuildProps(geo.transform, cavern.DryEarthMatA, cavern.DarkEarthBackingMat, cavern.TimberRoughMat);
+            BuildProps(geo.transform, cavern.DryEarthMatA, cavern.DarkEarthBackingMat, cavern.TimberRoughMat, chamberZ);
+            BuildRestChamberAndLighting(geo.transform, cavern, chamberZ);
             BuildNorthEndBulkhead(geo.transform, cavern);
             BuildReturnTrigger(geo.transform);
         }
@@ -520,8 +559,10 @@ namespace MyVirtualCommunity.Editor
         // plus a bumpy gravelled floor mesh using geological zone PBR materials.
         private static void BuildStraightRun(Transform legParent, string prefix, int seed,
             Vector3 start, Vector3 dir, float runLength, float startFloorY, float endFloorY,
-            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, HashSet<string> keepNames, int forcedSegmentCount = 0)
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, HashSet<string> keepNames,
+            int forcedSegmentCount, float westPortalTargetZ, out float resolvedPortalZ)
         {
+            resolvedPortalZ = RestChamberTargetZ;
             int n = forcedSegmentCount > 0
                 ? forcedSegmentCount
                 : Mathf.Max(1, Mathf.RoundToInt(runLength / 5.0f));
@@ -561,6 +602,27 @@ namespace MyVirtualCommunity.Editor
             float scale = runLength / total;
             for (int i = 0; i < n; i++) lengths[i] *= scale;
 
+            // Optional: find the single segment nearest westPortalTargetZ to carve the Phase 3 doorway.
+            int portalIdx = -1;
+            if (!float.IsNaN(westPortalTargetZ))
+            {
+                float sScan = 0f;
+                float bestDist = float.MaxValue;
+                for (int i = 0; i < n; i++)
+                {
+                    float sMidScan = sScan + lengths[i] * 0.5f;
+                    float zMidScan = (start + dir * sMidScan).z;
+                    float dist = Mathf.Abs(zMidScan - westPortalTargetZ);
+                    if (dist < bestDist)
+                    {
+                        bestDist = dist;
+                        portalIdx = i;
+                        resolvedPortalZ = zMidScan;
+                    }
+                    sScan += lengths[i];
+                }
+            }
+
             // Pass 2: build the segments.
             Vector3 lateralDir = Vector3.Cross(Vector3.up, dir);
             float slope = (endFloorY - startFloorY) / runLength;
@@ -578,12 +640,15 @@ namespace MyVirtualCommunity.Editor
                 forward = Quaternion.AngleAxis(yawJitters[i], Vector3.up) * forward;
                 Quaternion rot = Quaternion.LookRotation(forward, Vector3.up);
                 string segName = $"{prefix}{i:000}";
+                bool isWestPortal = (i == portalIdx);
                 Material wallMat = SelectZoneWallMaterial(pos, i, seed, cavern);
-                Mesh shellMesh = cavern.ShellMeshes[Math.Abs(seed + i) % cavern.ShellMeshes.Length];
+                Mesh shellMesh = isWestPortal
+                    ? cavern.WestPortalShellMesh
+                    : cavern.ShellMeshes[Math.Abs(seed + i) % cavern.ShellMeshes.Length];
                 Mesh floorMesh = cavern.FloorMeshes[Math.Abs(seed + i) % cavern.FloorMeshes.Length];
                 EnsureSegment(legParent, segName, pos, rot,
                     widths[i], heights[i], segLen, floorYJitters[i],
-                    cavern.DarkEarthBackingMat, cavern.FloorEarthMat, wallMat, shellMesh, floorMesh);
+                    cavern.DarkEarthBackingMat, cavern.FloorEarthMat, wallMat, shellMesh, floorMesh, isWestPortal);
                 keepNames.Add(segName);
                 s += segLen;
             }
@@ -592,9 +657,13 @@ namespace MyVirtualCommunity.Editor
         // One hand-dug cavern segment: outer structural boxes guarantee airtight collision,
         // zero skybox leaks and exact profile metrics; sculpted CavernShell + CavernFloor
         // line the interior with rocky/earthy 3D relief and geological zone PBR textures.
+        // When hasWestPortal is true (the single segment at Z ~ 300), Wall_West is split
+        // cleanly around the 1.72 m x 1.92 m doorway into the Phase 3 rest chamber while
+        // keeping Wall_West.localPosition.x intact for profile-width invariants.
         private static void EnsureSegment(Transform legParent, string name, Vector3 worldPos,
             Quaternion worldRot, float width, float height, float length, float floorYJitter,
-            Material backingMat, Material floorMat, Material wallMat, Mesh shellMesh, Mesh floorMesh)
+            Material backingMat, Material floorMat, Material wallMat, Mesh shellMesh, Mesh floorMesh,
+            bool hasWestPortal)
         {
             Transform t = legParent.Find(name);
             GameObject segGo;
@@ -620,10 +689,40 @@ namespace MyVirtualCommunity.Editor
             // Outer structural walls + ceiling (airtight colliders & dark earth backing behind shell).
             float wallH = height + FloorThickness + CeilingThickness;
             float wallCenterY = height * 0.5f + (CeilingThickness - FloorThickness) * 0.5f;
-            EnsureBox("Wall_West", segGo.transform,
-                new Vector3(-(halfW + WallThickness * 0.5f), wallCenterY, 0f),
-                new Vector3(WallThickness, wallH, boxLen),
-                Quaternion.identity, backingMat, true);
+            float westWallX = -(halfW + WallThickness * 0.5f);
+            if (hasWestPortal)
+            {
+                float halfLen = boxLen * 0.5f;
+                float jambLen = Mathf.Max(0.20f, halfLen - RestChamberDoorHalfZ);
+                float jambCenterZ = RestChamberDoorHalfZ + jambLen * 0.5f;
+                // Keep exact westWallX on Wall_West (south jamb) so SegmentWidth() invariant holds.
+                EnsureBox("Wall_West", segGo.transform,
+                    new Vector3(westWallX, wallCenterY, -jambCenterZ),
+                    new Vector3(WallThickness, wallH, jambLen),
+                    Quaternion.identity, backingMat, true);
+                EnsureBox("Wall_West_NorthJamb", segGo.transform,
+                    new Vector3(westWallX, wallCenterY, jambCenterZ),
+                    new Vector3(WallThickness, wallH, jambLen),
+                    Quaternion.identity, backingMat, true);
+                float lintelBottom = RestChamberDoorHeight;
+                float lintelTop = height + CeilingThickness;
+                float lintelH = Mathf.Max(0.16f, lintelTop - lintelBottom);
+                EnsureBox("Wall_West_Lintel", segGo.transform,
+                    new Vector3(westWallX, lintelBottom + lintelH * 0.5f, 0f),
+                    new Vector3(WallThickness, lintelH, RestChamberDoorHalfZ * 2f + 0.08f),
+                    Quaternion.identity, backingMat, true);
+            }
+            else
+            {
+                EnsureBox("Wall_West", segGo.transform,
+                    new Vector3(westWallX, wallCenterY, 0f),
+                    new Vector3(WallThickness, wallH, boxLen),
+                    Quaternion.identity, backingMat, true);
+                Transform strayNorth = segGo.transform.Find("Wall_West_NorthJamb");
+                if (strayNorth != null) UnityEngine.Object.DestroyImmediate(strayNorth.gameObject);
+                Transform strayLintel = segGo.transform.Find("Wall_West_Lintel");
+                if (strayLintel != null) UnityEngine.Object.DestroyImmediate(strayLintel.gameObject);
+            }
             EnsureBox("Wall_East", segGo.transform,
                 new Vector3(halfW + WallThickness * 0.5f, wallCenterY, 0f),
                 new Vector3(WallThickness, wallH, boxLen),
@@ -647,8 +746,9 @@ namespace MyVirtualCommunity.Editor
         }
 
         // Half-embedded subterranean stones & boulders along lower wall bases, ceiling haunches,
-        // and the 90-degree corner outer edges (visual only, strictly clear of the walking lane).
-        private static void BuildCavernBoulders(Transform geo, SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern)
+        // and the 90-degree corner outer edges (visual only, strictly clear of the walking lane
+        // and the Phase 3 rest chamber doorway).
+        private static void BuildCavernBoulders(Transform geo, SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, float chamberZ)
         {
             GameObject bouldersRoot = EnsureChild(geo, "Tunnel_CavernBoulders");
             bouldersRoot.transform.position = Vector3.zero;
@@ -668,6 +768,8 @@ namespace MyVirtualCommunity.Editor
                 CenterlinePoint(sj, out Vector3 pos, out Vector3 dir, out float _);
                 Vector3 lateralDir = Vector3.Cross(Vector3.up, dir);
                 float side = (rng.NextDouble() < 0.5) ? -1f : 1f;
+                // Never place a West-side boulder floating inside the rest chamber doorway.
+                if (dir.z > 0.5f && side < 0f && Mathf.Abs(pos.z - chamberZ) < 1.55f) continue;
                 bool isUpperHaunch = rng.NextDouble() < 0.34;
 
                 float latDist = isUpperHaunch
@@ -737,10 +839,9 @@ namespace MyVirtualCommunity.Editor
         }
 
         // Timber shoring: two posts tucked against the walls + one crossbeam every ~4 m
-        // (20% skipped, seeded). Skips the 90-degree corner zone (s in [15.2, 19.2]) where
-        // Tunnel_Corner_EastNorth provides dedicated corner framing. Prunes obsolete children
-        // from prior migrations so narrow legacy posts never linger in the walkway.
-        private static void BuildShoring(Transform geo, Material timberMat)
+        // (20% skipped, seeded). Skips the 90-degree corner zone (s in [15.2, 19.2]) and
+        // the Phase 3 rest chamber doorway (|z - chamberZ| < 1.45 m).
+        private static void BuildShoring(Transform geo, Material timberMat, float chamberZ)
         {
             GameObject shorings = EnsureChild(geo, "Tunnel_Shorings");
             var keep = new HashSet<string>(StringComparer.Ordinal);
@@ -754,6 +855,8 @@ namespace MyVirtualCommunity.Editor
                 // Keep the 90-degree corner turn clear (handled by Corner_Post_* / Corner_Beam_*).
                 if (sj > 15.2f && sj < 19.2f) continue;
                 CenterlinePoint(sj, out Vector3 pos, out Vector3 dir, out float slope);
+                // Keep the Phase 3 rest chamber doorway clear (framed by its own timber portal).
+                if (dir.z > 0.5f && Mathf.Abs(pos.z - chamberZ) < 1.45f) continue;
                 string prefix = $"Shore_{frameIndex:000}_";
                 BuildShoringFrame(shorings.transform, prefix, pos, dir, timberMat, keep);
                 frameIndex++;
@@ -857,8 +960,7 @@ namespace MyVirtualCommunity.Editor
 
         // Excavation props: few, asymmetric, "menos es mas" (nothing repetitive or
         // symmetric). Built from plain boxes/cylinders, no brands or logos.
-        // NOT included (Phase 2-4): metal door, key, generator, rest chamber, bulbs.
-        private static void BuildProps(Transform geo, Material dirtMat, Material dirtDarkMat, Material timberMat)
+        private static void BuildProps(Transform geo, Material dirtMat, Material dirtDarkMat, Material timberMat, float chamberZ)
         {
             GameObject props = EnsureChild(geo, "Tunnel_Props");
 
@@ -905,11 +1007,10 @@ namespace MyVirtualCommunity.Editor
                 AddPickMark(northLeg, 420.0f, false, 0.95f, "PickMark_07", dirtDarkMat);
             }
 
-            // Rope/cable hanging from the ceiling (thin tilted cylinders). Tops are
-            // set above the highest ceiling so the rope always reaches the ceiling.
+            // Rope/cable hanging from the ceiling (thin tilted cylinders). Keep clear of chamber doorway.
             BuildRope(props.transform, "Prop_Rope_N00", new Vector3(41.0f, -5.25f, 50.0f), 6f, dirtDarkMat);
             BuildRope(props.transform, "Prop_Rope_N01", new Vector3(41.0f, DeepFloorY + 2.30f, 100.0f), -8f, dirtDarkMat);
-            BuildRope(props.transform, "Prop_Rope_N02", new Vector3(41.0f, DeepFloorY + 2.30f, 300.0f), 5f, dirtDarkMat);
+            BuildRope(props.transform, "Prop_Rope_N02", new Vector3(41.32f, DeepFloorY + 2.30f, chamberZ + 12.0f), 5f, dirtDarkMat);
 
             // Collapsed / twisted shoring frame (deep section): posts tilted, beam down.
             BuildCollapsedFrame(props.transform, "Prop_CollapsedFrame_N00", new Vector3(41.0f, DeepFloorY, 280.0f), timberMat);
@@ -1046,6 +1147,520 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(0.05f, 0.18f, 0f),
                 new Vector3(1.20f, BeamSize, BeamSize),
                 Quaternion.Euler(0f, 0f, -6f), timberMat, false);
+        }
+
+        // =========================================================================
+        // PHASE 3: EXCAVATED REST CHAMBER, GENERATOR, FUEL CANS & TUNNEL LIGHTING
+        // =========================================================================
+
+        private static void BuildRestChamberAndLighting(Transform geo,
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, float chamberZ)
+        {
+            GameObject chamber = EnsureChild(geo, "Tunnel_RestChamber");
+            chamber.transform.position = new Vector3(RestChamberCenterX, DeepFloorY, chamberZ);
+            chamber.transform.rotation = Quaternion.identity;
+
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+            float hx = RestChamberWidthX * 0.5f;      // 1.75 m
+            float hz = RestChamberLengthZ * 0.5f;     // 2.10 m
+            float wallH = RestChamberHeightY + FloorThickness + CeilingThickness + 0.10f;
+            float wallCY = RestChamberHeightY * 0.5f + (CeilingThickness - FloorThickness) * 0.5f;
+
+            // 1. Airtight outer structural BoxColliders (zero void leaks, solid floor/walls/ceiling).
+            EnsureBox("Chamber_Floor", chamber.transform,
+                new Vector3(0.25f, -FloorThickness * 0.5f, 0f),
+                new Vector3(RestChamberWidthX + 1.10f, FloorThickness, RestChamberLengthZ + 2f * WallThickness),
+                Quaternion.identity, cavern.FloorEarthMat, true);
+            keep.Add("Chamber_Floor");
+
+            EnsureBox("Chamber_Ceiling", chamber.transform,
+                new Vector3(0.0f, RestChamberHeightY + CeilingThickness * 0.5f, 0f),
+                new Vector3(RestChamberWidthX + 2f * WallThickness, CeilingThickness, RestChamberLengthZ + 2f * WallThickness),
+                Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            keep.Add("Chamber_Ceiling");
+
+            EnsureBox("Chamber_Wall_West", chamber.transform,
+                new Vector3(-(hx + WallThickness * 0.5f), wallCY, 0f),
+                new Vector3(WallThickness, wallH, RestChamberLengthZ + 2f * WallThickness),
+                Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            keep.Add("Chamber_Wall_West");
+
+            EnsureBox("Chamber_Wall_North", chamber.transform,
+                new Vector3(0f, wallCY, hz + WallThickness * 0.5f),
+                new Vector3(RestChamberWidthX + 2f * WallThickness, wallH, WallThickness),
+                Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            keep.Add("Chamber_Wall_North");
+
+            EnsureBox("Chamber_Wall_South", chamber.transform,
+                new Vector3(0f, wallCY, -(hz + WallThickness * 0.5f)),
+                new Vector3(RestChamberWidthX + 2f * WallThickness, wallH, WallThickness),
+                Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            keep.Add("Chamber_Wall_South");
+
+            // East wall split around the 1.72 m doorway opening (Z in [-0.86, +0.86]).
+            float eastJambLen = (hz - RestChamberDoorHalfZ) + WallThickness;
+            float eastJambCZ = RestChamberDoorHalfZ + eastJambLen * 0.5f;
+            float eastWallX = hx + WallThickness * 0.5f;
+            EnsureBox("Chamber_Wall_EastSouth", chamber.transform,
+                new Vector3(eastWallX, wallCY, -eastJambCZ),
+                new Vector3(WallThickness, wallH, eastJambLen),
+                Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            keep.Add("Chamber_Wall_EastSouth");
+
+            EnsureBox("Chamber_Wall_EastNorth", chamber.transform,
+                new Vector3(eastWallX, wallCY, eastJambCZ),
+                new Vector3(WallThickness, wallH, eastJambLen),
+                Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            keep.Add("Chamber_Wall_EastNorth");
+
+            float eastLintelH = (RestChamberHeightY + CeilingThickness) - RestChamberDoorHeight;
+            EnsureBox("Chamber_Wall_EastLintel", chamber.transform,
+                new Vector3(eastWallX, RestChamberDoorHeight + eastLintelH * 0.5f, 0f),
+                new Vector3(WallThickness, eastLintelH, RestChamberDoorHalfZ * 2f + 0.10f),
+                Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            keep.Add("Chamber_Wall_EastLintel");
+
+            // Threshold alcove walls & roof bridging chamber East wall (+1.75) to main tunnel West wall (+2.25).
+            float neckCenterX = 2.00f;
+            float neckLenX = 0.62f;
+            EnsureBox("Chamber_Threshold_South", chamber.transform,
+                new Vector3(neckCenterX, wallCY, -(RestChamberDoorHalfZ + WallThickness * 0.5f)),
+                new Vector3(neckLenX, wallH, WallThickness),
+                Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            keep.Add("Chamber_Threshold_South");
+
+            EnsureBox("Chamber_Threshold_North", chamber.transform,
+                new Vector3(neckCenterX, wallCY, RestChamberDoorHalfZ + WallThickness * 0.5f),
+                new Vector3(neckLenX, wallH, WallThickness),
+                Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            keep.Add("Chamber_Threshold_North");
+
+            EnsureBox("Chamber_Threshold_Ceiling", chamber.transform,
+                new Vector3(neckCenterX, RestChamberDoorHeight + CeilingThickness * 0.5f + 0.02f, 0f),
+                new Vector3(neckLenX, CeilingThickness, RestChamberDoorHalfZ * 2f + 2f * WallThickness),
+                Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            keep.Add("Chamber_Threshold_Ceiling");
+
+            // 2. Sculpted organic cavern shell & uneven dirt floor (visual-only).
+            EnsureCustomMesh("Chamber_CavernShell", chamber.transform, cavern.RestChamberShellMesh,
+                Vector3.zero, Vector3.one, Quaternion.identity, cavern.WetClayMatA);
+            keep.Add("Chamber_CavernShell");
+
+            EnsureCustomMesh("Chamber_CavernFloor", chamber.transform, cavern.RestChamberFloorMesh,
+                Vector3.zero, Vector3.one, Quaternion.identity, cavern.FloorEarthMat);
+            keep.Add("Chamber_CavernFloor");
+
+            // 3. Rough timber doorway frame & interior shoring beams holding up the 3.5 m chamber span.
+            BuildChamberTimbersAndRocks(chamber.transform, cavern, keep);
+
+            // 4. Asymmetric lived-in props (cot, table, lamp, candle, hand-sketched map, radio, provisions, clothes).
+            MeshRenderer tableLampBulbMr;
+            Transform candleFlameTr;
+            BuildChamberProps(chamber.transform, cavern, keep, out tableLampBulbMr, out candleFlameTr);
+
+            // 5. Interactive gasoline generator + 3 nearby fuel jerrycans.
+            SewerTunnelGeneratorController genCtrl = BuildChamberGeneratorAndFuelCans(
+                chamber.transform, cavern, keep, candleFlameTr);
+
+            PruneUnvisitedChildren(chamber.transform, keep);
+
+            // 6. Hanging ceiling cable, bulbs every ~18 m, and 8 real PointLights wired to the generator.
+            BuildTunnelLightingSystem(geo, cavern, chamberZ, genCtrl, tableLampBulbMr);
+        }
+
+        private static void BuildChamberTimbersAndRocks(Transform chamber,
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, HashSet<string> keep)
+        {
+            Material timber = cavern.TimberRoughMat;
+
+            // Doorway portal timber frame (clean 1.56 m clear width, 1.88 m clear height).
+            EnsureBox("Chamber_DoorPost_S", chamber, new Vector3(2.00f, 0.96f, -0.82f), new Vector3(0.13f, 1.94f, 0.13f), Quaternion.identity, timber, true);
+            keep.Add("Chamber_DoorPost_S");
+            EnsureBox("Chamber_DoorPost_N", chamber, new Vector3(2.00f, 0.96f, 0.82f), new Vector3(0.13f, 1.94f, 0.13f), Quaternion.identity, timber, true);
+            keep.Add("Chamber_DoorPost_N");
+            EnsureBox("Chamber_DoorLintel", chamber, new Vector3(2.00f, 1.91f, 0f), new Vector3(0.14f, 0.13f, 1.78f), Quaternion.identity, timber, false);
+            keep.Add("Chamber_DoorLintel");
+
+            // Interior ceiling shoring frames (tucked against North/South perimeter walls, zero walking obstruction).
+            EnsureBox("Chamber_Post_NW", chamber, new Vector3(-1.58f, 1.04f, 1.92f), new Vector3(0.13f, 2.08f, 0.13f), Quaternion.identity, timber, true);
+            keep.Add("Chamber_Post_NW");
+            EnsureBox("Chamber_Post_SW", chamber, new Vector3(-1.58f, 1.04f, -1.92f), new Vector3(0.13f, 2.08f, 0.13f), Quaternion.identity, timber, true);
+            keep.Add("Chamber_Post_SW");
+            EnsureBox("Chamber_Post_NE", chamber, new Vector3(1.56f, 1.04f, 1.92f), new Vector3(0.13f, 2.08f, 0.13f), Quaternion.identity, timber, true);
+            keep.Add("Chamber_Post_NE");
+            EnsureBox("Chamber_Post_SE", chamber, new Vector3(1.56f, 1.04f, -1.92f), new Vector3(0.13f, 2.08f, 0.13f), Quaternion.identity, timber, true);
+            keep.Add("Chamber_Post_SE");
+
+            EnsureBox("Chamber_Beam_North", chamber, new Vector3(0f, 2.04f, 1.12f), new Vector3(3.38f, 0.13f, 0.13f), Quaternion.identity, timber, false);
+            keep.Add("Chamber_Beam_North");
+            EnsureBox("Chamber_Beam_South", chamber, new Vector3(0f, 2.04f, -1.12f), new Vector3(3.38f, 0.13f, 0.13f), Quaternion.identity, timber, false);
+            keep.Add("Chamber_Beam_South");
+
+            // Half-buried cavern boulders tucked into outer room corners.
+            EnsureCustomMesh("Chamber_Rock_SW", chamber, cavern.BoulderMeshes[0],
+                new Vector3(-1.66f, 0.16f, -1.96f), new Vector3(0.46f, 0.34f, 0.44f), Quaternion.Euler(10f, 34f, -6f), cavern.BoulderRockMat);
+            keep.Add("Chamber_Rock_SW");
+            EnsureCustomMesh("Chamber_Rock_NW", chamber, cavern.BoulderMeshes[1],
+                new Vector3(-1.64f, 1.78f, 1.88f), new Vector3(0.42f, 0.32f, 0.48f), Quaternion.Euler(-14f, 112f, 8f), cavern.CalicheRockMatB);
+            keep.Add("Chamber_Rock_NW");
+            EnsureCustomMesh("Chamber_Rock_NE", chamber, cavern.BoulderMeshes[2],
+                new Vector3(1.62f, 0.14f, 1.98f), new Vector3(0.40f, 0.28f, 0.38f), Quaternion.Euler(6f, -45f, 12f), cavern.BoulderRockMat);
+            keep.Add("Chamber_Rock_NE");
+        }
+
+        private static void BuildChamberProps(Transform chamber,
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, HashSet<string> keep,
+            out MeshRenderer tableLampBulbMr, out Transform candleFlameTr)
+        {
+            // 1. Cot with folded blanket & pillow (South-West side, slightly crooked).
+            GameObject cot = EnsureChild(chamber, "Chamber_Cot");
+            cot.transform.localPosition = new Vector3(-0.74f, 0f, -1.52f);
+            cot.transform.localRotation = Quaternion.Euler(0f, -4f, 0f);
+            keep.Add("Chamber_Cot");
+            EnsureBox("Cot_Frame", cot.transform, new Vector3(0f, 0.34f, 0f), new Vector3(1.86f, 0.08f, 0.80f), Quaternion.identity, cavern.TimberRoughMat, true);
+            EnsureBox("Cot_Leg_FL", cot.transform, new Vector3(-0.86f, 0.17f, -0.34f), new Vector3(0.06f, 0.34f, 0.06f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureBox("Cot_Leg_FR", cot.transform, new Vector3(0.86f, 0.17f, -0.34f), new Vector3(0.06f, 0.34f, 0.06f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureBox("Cot_Leg_BL", cot.transform, new Vector3(-0.86f, 0.17f, 0.34f), new Vector3(0.06f, 0.34f, 0.06f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureBox("Cot_Leg_BR", cot.transform, new Vector3(0.86f, 0.17f, 0.34f), new Vector3(0.06f, 0.34f, 0.06f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureBox("Cot_Mattress", cot.transform, new Vector3(0f, 0.43f, 0f), new Vector3(1.78f, 0.10f, 0.74f), Quaternion.identity, cavern.FabricClothMat, false);
+            EnsureBox("Cot_Blanket", cot.transform, new Vector3(0.24f, 0.50f, 0.02f), new Vector3(1.18f, 0.07f, 0.72f), Quaternion.Euler(0f, 2f, 0f), cavern.FabricOliveMat, false);
+            EnsureBox("Cot_Pillow", cot.transform, new Vector3(-0.68f, 0.52f, -0.02f), new Vector3(0.36f, 0.10f, 0.52f), Quaternion.Euler(0f, 7f, 0f), cavern.FabricClothMat, false);
+
+            // 2. Small wooden table + crate stool (South-East corner) with lamp, candle, hand-drawn map & turned-off radio.
+            GameObject table = EnsureChild(chamber, "Chamber_Table");
+            table.transform.localPosition = new Vector3(0.92f, 0f, -1.48f);
+            table.transform.localRotation = Quaternion.Euler(0f, 7f, 0f);
+            keep.Add("Chamber_Table");
+            EnsureBox("Table_Top", table.transform, new Vector3(0f, 0.74f, 0f), new Vector3(1.06f, 0.06f, 0.68f), Quaternion.identity, cavern.TimberRoughMat, true);
+            EnsureBox("Table_Leg_FL", table.transform, new Vector3(-0.46f, 0.36f, -0.28f), new Vector3(0.06f, 0.72f, 0.06f), Quaternion.identity, cavern.TimberRoughMat, false);
+            EnsureBox("Table_Leg_FR", table.transform, new Vector3(0.46f, 0.36f, -0.28f), new Vector3(0.06f, 0.72f, 0.06f), Quaternion.identity, cavern.TimberRoughMat, false);
+            EnsureBox("Table_Leg_BL", table.transform, new Vector3(-0.46f, 0.36f, 0.28f), new Vector3(0.06f, 0.72f, 0.06f), Quaternion.identity, cavern.TimberRoughMat, false);
+            EnsureBox("Table_Leg_BR", table.transform, new Vector3(0.46f, 0.36f, 0.28f), new Vector3(0.06f, 0.72f, 0.06f), Quaternion.identity, cavern.TimberRoughMat, false);
+            // Crate stool tucked slightly askew beside the table
+            EnsureBox("Table_CrateStool", table.transform, new Vector3(-0.18f, 0.22f, 0.56f), new Vector3(0.40f, 0.44f, 0.38f), Quaternion.Euler(0f, -19f, 0f), cavern.TimberRoughMat, true);
+
+            // Table work lamp (powered by generator alongside ceiling bulbs)
+            GameObject lamp = EnsureChild(table.transform, "Table_Lamp");
+            lamp.transform.localPosition = new Vector3(-0.34f, 0.77f, -0.14f);
+            lamp.transform.localRotation = Quaternion.Euler(0f, 22f, 0f);
+            EnsureCylinder("Lamp_Base", lamp.transform, new Vector3(0f, 0.02f, 0f), new Vector3(0.16f, 0.02f, 0.16f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureCylinder("Lamp_Stem", lamp.transform, new Vector3(0f, 0.16f, 0f), new Vector3(0.022f, 0.15f, 0.022f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureCylinder("Lamp_Shade", lamp.transform, new Vector3(0f, 0.31f, 0.03f), new Vector3(0.18f, 0.07f, 0.18f), Quaternion.Euler(14f, 0f, 0f), cavern.DarkMetalMat, false);
+            GameObject lampBulb = EnsureSphere("Lamp_Bulb", lamp.transform, new Vector3(0f, 0.26f, 0.03f), new Vector3(0.065f, 0.075f, 0.065f), cavern.BulbGlassOffMat, false);
+            tableLampBulbMr = lampBulb.GetComponent<MeshRenderer>();
+
+            // Melted wax candle on a tin saucer (warm emissive flame gently flickers even with generator off)
+            GameObject candle = EnsureChild(table.transform, "Table_Candle");
+            candle.transform.localPosition = new Vector3(-0.08f, 0.77f, 0.14f);
+            candle.transform.localRotation = Quaternion.identity;
+            EnsureCylinder("Candle_Saucer", candle.transform, new Vector3(0f, 0.008f, 0f), new Vector3(0.11f, 0.008f, 0.11f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureCylinder("Candle_Wax", candle.transform, new Vector3(0f, 0.07f, 0f), new Vector3(0.042f, 0.065f, 0.042f), Quaternion.identity, cavern.CandleWaxMat, false);
+            GameObject flame = EnsureSphere("Candle_Flame", candle.transform, new Vector3(0f, 0.152f, 0f), new Vector3(0.018f, 0.036f, 0.018f), cavern.CandleFlameMat, false);
+            candleFlameTr = flame.transform;
+
+            // Annotated hand-drawn tunnel map + loose note sheet + pencil
+            EnsureBox("Table_HandMap", table.transform, new Vector3(0.08f, 0.775f, -0.02f), new Vector3(0.42f, 0.005f, 0.34f), Quaternion.Euler(0f, -8f, 0f), cavern.PaperMapMat, false);
+            EnsureBox("Table_NoteSheet", table.transform, new Vector3(-0.22f, 0.774f, 0.15f), new Vector3(0.18f, 0.004f, 0.22f), Quaternion.Euler(0f, 16f, 0f), cavern.FabricClothMat, false);
+            EnsureCylinder("Table_Pencil", table.transform, new Vector3(0.24f, 0.782f, 0.14f), new Vector3(0.010f, 0.085f, 0.010f), Quaternion.Euler(90f, 34f, 0f), cavern.TimberRoughMat, false);
+
+            // Turned-off portable radio with collapsed/extended metal whip antenna
+            GameObject radio = EnsureChild(table.transform, "Table_Radio");
+            radio.transform.localPosition = new Vector3(0.36f, 0.77f, -0.14f);
+            radio.transform.localRotation = Quaternion.Euler(0f, -24f, 0f);
+            EnsureBox("Radio_Body", radio.transform, new Vector3(0f, 0.085f, 0f), new Vector3(0.24f, 0.17f, 0.10f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureBox("Radio_Dial", radio.transform, new Vector3(0f, 0.11f, 0.052f), new Vector3(0.16f, 0.045f, 0.006f), Quaternion.identity, cavern.LedOffMat, false);
+            EnsureCylinder("Radio_Antenna", radio.transform, new Vector3(0.09f, 0.28f, -0.02f), new Vector3(0.007f, 0.18f, 0.007f), Quaternion.Euler(0f, 0f, -12f), cavern.DarkMetalMat, false);
+
+            // 3. Provisions crate, water jugs, and stacked tin food cans (North-East corner).
+            GameObject prov = EnsureChild(chamber, "Chamber_Provisions");
+            prov.transform.localPosition = new Vector3(1.02f, 0f, 1.54f);
+            prov.transform.localRotation = Quaternion.Euler(0f, -9f, 0f);
+            keep.Add("Chamber_Provisions");
+            EnsureBox("Food_Crate", prov.transform, new Vector3(0f, 0.21f, 0f), new Vector3(0.68f, 0.42f, 0.46f), Quaternion.identity, cavern.TimberRoughMat, true);
+            // Water jugs (1 on floor beside crate, 1 on top)
+            EnsureCylinder("WaterJug_00", prov.transform, new Vector3(-0.46f, 0.20f, 0.04f), new Vector3(0.24f, 0.20f, 0.24f), Quaternion.identity, cavern.WaterJugMat, true);
+            EnsureCylinder("WaterJug_00_Cap", prov.transform, new Vector3(-0.46f, 0.42f, 0.04f), new Vector3(0.06f, 0.03f, 0.06f), Quaternion.identity, cavern.GeneratorRedMat, false);
+            EnsureCylinder("WaterJug_01", prov.transform, new Vector3(-0.16f, 0.60f, -0.04f), new Vector3(0.22f, 0.18f, 0.22f), Quaternion.identity, cavern.WaterJugMat, false);
+            EnsureCylinder("WaterJug_01_Cap", prov.transform, new Vector3(-0.16f, 0.80f, -0.04f), new Vector3(0.055f, 0.028f, 0.055f), Quaternion.identity, cavern.GeneratorRedMat, false);
+            // Tin food cans stacked unevenly on the crate
+            EnsureCylinder("FoodCan_00", prov.transform, new Vector3(0.14f, 0.48f, 0.06f), new Vector3(0.09f, 0.06f, 0.09f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureCylinder("FoodCan_01", prov.transform, new Vector3(0.24f, 0.48f, -0.02f), new Vector3(0.09f, 0.06f, 0.09f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureCylinder("FoodCan_02", prov.transform, new Vector3(0.18f, 0.60f, 0.02f), new Vector3(0.09f, 0.06f, 0.09f), Quaternion.identity, cavern.GeneratorRedMat, false);
+
+            // 4. Hanging work clothes on wooden wall pegs along the West cavern wall.
+            GameObject clothes = EnsureChild(chamber, "Chamber_HangingClothes");
+            clothes.transform.localPosition = new Vector3(-1.58f, 1.48f, -0.18f);
+            clothes.transform.localRotation = Quaternion.identity;
+            keep.Add("Chamber_HangingClothes");
+            EnsureBox("Peg_Rail", clothes.transform, new Vector3(-0.04f, 0f, 0f), new Vector3(0.05f, 0.09f, 0.86f), Quaternion.identity, cavern.TimberRoughMat, false);
+            EnsureBox("Hanging_Jacket", clothes.transform, new Vector3(0.05f, -0.40f, -0.18f), new Vector3(0.09f, 0.74f, 0.38f), Quaternion.Euler(0f, 0f, 4f), cavern.FabricOliveMat, false);
+            EnsureBox("Hanging_Shirt", clothes.transform, new Vector3(0.04f, -0.34f, 0.22f), new Vector3(0.07f, 0.60f, 0.30f), Quaternion.Euler(0f, 0f, 3f), cavern.FabricClothMat, false);
+        }
+
+        private static SewerTunnelGeneratorController BuildChamberGeneratorAndFuelCans(Transform chamber,
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, HashSet<string> keep, Transform candleFlameTr)
+        {
+            GameObject genGo = EnsureChild(chamber, "Chamber_Generator");
+            genGo.transform.localPosition = new Vector3(-1.05f, 0f, 1.28f);
+            genGo.transform.localRotation = Quaternion.Euler(0f, 18f, 0f);
+            keep.Add("Chamber_Generator");
+
+            // Tubular steel frame & solid collider footprint
+            EnsureBox("Gen_BaseSkid", genGo.transform, new Vector3(0f, 0.05f, 0f), new Vector3(0.76f, 0.10f, 0.54f), Quaternion.identity, cavern.DarkMetalMat, true);
+            EnsureBox("Gen_FrameTop", genGo.transform, new Vector3(0f, 0.62f, 0f), new Vector3(0.76f, 0.04f, 0.54f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureBox("Gen_Post_FL", genGo.transform, new Vector3(-0.36f, 0.34f, -0.25f), new Vector3(0.04f, 0.58f, 0.04f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureBox("Gen_Post_FR", genGo.transform, new Vector3(0.36f, 0.34f, -0.25f), new Vector3(0.04f, 0.58f, 0.04f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureBox("Gen_Post_BL", genGo.transform, new Vector3(-0.36f, 0.34f, 0.25f), new Vector3(0.04f, 0.58f, 0.04f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureBox("Gen_Post_BR", genGo.transform, new Vector3(0.36f, 0.34f, 0.25f), new Vector3(0.04f, 0.58f, 0.04f), Quaternion.identity, cavern.DarkMetalMat, false);
+
+            // Red overhead fuel tank + black filler cap
+            EnsureBox("Gen_FuelTank", genGo.transform, new Vector3(0f, 0.53f, 0f), new Vector3(0.68f, 0.14f, 0.44f), Quaternion.identity, cavern.GeneratorRedMat, true);
+            EnsureCylinder("Gen_TankCap", genGo.transform, new Vector3(-0.14f, 0.62f, 0.04f), new Vector3(0.08f, 0.03f, 0.08f), Quaternion.identity, cavern.CableBlackMat, false);
+
+            // Vibrating engine block + pull-cord flywheel + exhaust muffler pipe ducted into rock wall
+            GameObject engineBlock = EnsureChild(genGo.transform, "Gen_EngineBlock");
+            engineBlock.transform.localPosition = new Vector3(0f, 0.27f, 0f);
+            engineBlock.transform.localRotation = Quaternion.identity;
+            EnsureBox("Engine_Core", engineBlock.transform, new Vector3(-0.08f, 0f, 0f), new Vector3(0.36f, 0.28f, 0.32f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureCylinder("Engine_Alternator", engineBlock.transform, new Vector3(0.20f, 0f, 0f), new Vector3(0.22f, 0.12f, 0.22f), Quaternion.Euler(0f, 0f, 90f), cavern.DarkMetalMat, false);
+            EnsureCylinder("Engine_PullCord", engineBlock.transform, new Vector3(-0.27f, 0.02f, -0.02f), new Vector3(0.18f, 0.04f, 0.18f), Quaternion.Euler(0f, 0f, 90f), cavern.GeneratorRedMat, false);
+            EnsureCylinder("Engine_ExhaustPipe", engineBlock.transform, new Vector3(-0.20f, 0.62f, 0.22f), new Vector3(0.055f, 0.68f, 0.055f), Quaternion.Euler(-14f, 0f, 10f), cavern.DarkMetalMat, false);
+
+            // Control panel + status LED facing the room
+            EnsureBox("Gen_ControlPanel", genGo.transform, new Vector3(0.36f, 0.36f, -0.02f), new Vector3(0.04f, 0.26f, 0.34f), Quaternion.identity, cavern.CableBlackMat, false);
+            GameObject statusLed = EnsureSphere("Gen_StatusLed", genGo.transform, new Vector3(0.388f, 0.42f, -0.06f), new Vector3(0.028f, 0.028f, 0.028f), cavern.LedOffMat, false);
+
+            // Wire SewerTunnelGeneratorController component
+            var genCtrl = genGo.GetComponent<SewerTunnelGeneratorController>();
+            if (genCtrl == null) genCtrl = genGo.AddComponent<SewerTunnelGeneratorController>();
+            genCtrl.maxFuel = SewerTunnelGeneratorController.DefaultMaxFuel;
+            genCtrl.currentFuel = SewerTunnelGeneratorController.DefaultInitialFuel;
+            genCtrl.burnRatePerSecond = SewerTunnelGeneratorController.DefaultBurnRatePerSecond;
+            genCtrl.fuelCanRefillAmount = SewerTunnelGeneratorController.DefaultFuelCanAmount;
+            genCtrl.bulbOffMaterial = cavern.BulbGlassOffMat;
+            genCtrl.bulbOnMaterial = cavern.BulbGlassOnMat;
+            genCtrl.vibratingEngineBlock = engineBlock.transform;
+            genCtrl.indicatorLedRenderer = statusLed.GetComponent<MeshRenderer>();
+            genCtrl.ledOffMaterial = cavern.LedOffMat;
+            genCtrl.ledOnMaterial = cavern.LedOnMat;
+            genCtrl.candleFlameTransform = candleFlameTr;
+
+            // 3 interactive red 20L gasoline jerrycans placed beside the generator
+            Vector3[] canPositions =
+            {
+                new Vector3(-0.32f, 0f, 1.62f),
+                new Vector3(0.04f, 0f, 1.54f),
+                new Vector3(-1.14f, 0f, 0.56f),
+            };
+            float[] canYaws = { -14f, 22f, 11f };
+            for (int i = 0; i < canPositions.Length; i++)
+            {
+                string canName = $"Chamber_FuelCan_{i:00}";
+                GameObject canGo = EnsureChild(chamber, canName);
+                canGo.transform.localPosition = canPositions[i];
+                canGo.transform.localRotation = Quaternion.Euler(0f, canYaws[i], 0f);
+                keep.Add(canName);
+
+                EnsureBox("Can_Body", canGo.transform, new Vector3(0f, 0.21f, 0f), new Vector3(0.28f, 0.42f, 0.16f), Quaternion.identity, cavern.GeneratorRedMat, true);
+                EnsureBox("Can_Handle", canGo.transform, new Vector3(0f, 0.44f, 0f), new Vector3(0.18f, 0.035f, 0.04f), Quaternion.identity, cavern.GeneratorRedMat, false);
+                EnsureCylinder("Can_Spout", canGo.transform, new Vector3(0.08f, 0.44f, 0f), new Vector3(0.045f, 0.035f, 0.045f), Quaternion.identity, cavern.DarkMetalMat, false);
+
+                var canComp = canGo.GetComponent<SewerTunnelFuelCanInteractable>();
+                if (canComp == null) canComp = canGo.AddComponent<SewerTunnelFuelCanInteractable>();
+                canComp.generator = genCtrl;
+            }
+
+            return genCtrl;
+        }
+
+        // Builds the overhead hanging power cable, hanging bulbs every ~18 m along the entire
+        // tunnel + rest chamber, and strictly 8 real PointLights (1 in chamber + 7 spaced along
+        // the tunnel) wired directly to SewerTunnelGeneratorController.
+        private static void BuildTunnelLightingSystem(Transform geo,
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, float chamberZ,
+            SewerTunnelGeneratorController genCtrl, MeshRenderer tableLampBulbMr)
+        {
+            GameObject lighting = EnsureChild(geo, "Tunnel_Lighting");
+            lighting.transform.position = Vector3.zero;
+            lighting.transform.rotation = Quaternion.identity;
+
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+            var poweredLights = new List<Light>();
+            var poweredIntensities = new List<float>();
+            var poweredBulbRenderers = new List<MeshRenderer>();
+
+            if (tableLampBulbMr != null)
+            {
+                poweredBulbRenderers.Add(tableLampBulbMr);
+            }
+
+            // 1. Overhead cable rising from the generator up to the chamber ceiling and out into the main tunnel.
+            Vector3 genOut = new Vector3(RestChamberCenterX - 0.72f, DeepFloorY + 0.56f, chamberZ + 1.24f);
+            Vector3 genCeil = new Vector3(RestChamberCenterX - 0.72f, DeepFloorY + 2.04f, chamberZ + 1.24f);
+            Vector3 chamberMidCeil = new Vector3(RestChamberCenterX + 0.05f, DeepFloorY + 2.08f, chamberZ);
+            Vector3 portalCeil = new Vector3(TunnelAxisX - 0.42f, DeepFloorY + 1.88f, chamberZ);
+
+            EnsureCableSpan("Cable_Chamber_Riser", lighting.transform, genOut, genCeil, cavern.CableBlackMat, keep);
+            EnsureCableSpan("Cable_Chamber_Across", lighting.transform, genCeil, chamberMidCeil, cavern.CableBlackMat, keep);
+            EnsureCableSpan("Cable_Chamber_Portal", lighting.transform, chamberMidCeil, portalCeil, cavern.CableBlackMat, keep);
+
+            // 2. Rest Chamber central hanging bulb + 1 real PointLight (Light #1 of 8).
+            BuildHangingBulb(lighting.transform, "Bulb_Chamber_Main",
+                chamberMidCeil, 0.24f, cavern, keep,
+                poweredBulbRenderers, addPointLight: true,
+                lightColor: new Color(1.00f, 0.80f, 0.50f), lightIntensity: 1.05f, lightRange: 8.5f,
+                poweredLights: poweredLights, poweredIntensities: poweredIntensities);
+
+            // 3. Main tunnel ceiling power cable & hanging bulbs every ~18 m from East leg (s = 6) to ascent (s = 546).
+            // Exactly 7 real PointLights spaced across the 560 m route (total 1 + 7 = 8 PointLights in scene).
+            const float bulbSpacing = 18.0f;
+            const int tunnelLightCount = 7;
+            var bulbArcPositions = new List<float>();
+            for (float s = 6.0f; s <= 550.0f; s += bulbSpacing)
+            {
+                // Avoid placing a cable hook directly across the 90-degree corner turn gap.
+                if (s > 15.5f && s < 19.5f) continue;
+                bulbArcPositions.Add(s);
+            }
+
+            // Pick 7 evenly distributed bulb indices to carry real URP PointLights (including the one nearest chamberZ).
+            var realLightIndices = new HashSet<int>();
+            float chamberArcS = EastToCornerLength + (chamberZ - GardeniasZ);
+            int closestToChamber = 0;
+            float bestChamberDiff = float.MaxValue;
+            for (int i = 0; i < bulbArcPositions.Count; i++)
+            {
+                float d = Mathf.Abs(bulbArcPositions[i] - chamberArcS);
+                if (d < bestChamberDiff)
+                {
+                    bestChamberDiff = d;
+                    closestToChamber = i;
+                }
+            }
+            realLightIndices.Add(closestToChamber);
+
+            // Fill remaining 6 evenly spaced slots across the route (start ramp -> deep -> ascent).
+            float[] desiredArcTargets = { 26f, 108f, 198f, 378f, 468f, 540f };
+            for (int t = 0; t < desiredArcTargets.Length && realLightIndices.Count < tunnelLightCount; t++)
+            {
+                int bestIdx = -1;
+                float bestDiff = float.MaxValue;
+                for (int i = 0; i < bulbArcPositions.Count; i++)
+                {
+                    if (realLightIndices.Contains(i)) continue;
+                    float d = Mathf.Abs(bulbArcPositions[i] - desiredArcTargets[t]);
+                    if (d < bestDiff)
+                    {
+                        bestDiff = d;
+                        bestIdx = i;
+                    }
+                }
+                if (bestIdx >= 0) realLightIndices.Add(bestIdx);
+            }
+
+            Vector3? prevAnchor = null;
+            for (int i = 0; i < bulbArcPositions.Count; i++)
+            {
+                float s = bulbArcPositions[i];
+                CenterlinePoint(s, out Vector3 floorPos, out Vector3 dir, out float _);
+                Vector3 lateralDir = Vector3.Cross(Vector3.up, dir);
+                // Tucked along the west/north ceiling haunch at Y = floor + 1.88 m so headroom stays completely clear.
+                Vector3 anchor = floorPos + lateralDir * -0.40f + Vector3.up * 1.88f;
+
+                if (prevAnchor.HasValue)
+                {
+                    // Insert a clean corner bend waypoint when crossing from East leg (s <= 17) to North leg (s > 17).
+                    if (bulbArcPositions[i - 1] <= EastToCornerLength && s > EastToCornerLength)
+                    {
+                        Vector3 cornerAnchor = new Vector3(TunnelAxisX - 0.40f, EntranceFloorY + 1.88f, GardeniasZ + 0.40f);
+                        EnsureCableSpan($"Cable_Span_{i:00}_A", lighting.transform, prevAnchor.Value, cornerAnchor, cavern.CableBlackMat, keep);
+                        EnsureCableSpan($"Cable_Span_{i:00}_B", lighting.transform, cornerAnchor, anchor, cavern.CableBlackMat, keep);
+                    }
+                    else
+                    {
+                        EnsureCableSpan($"Cable_Span_{i:00}", lighting.transform, prevAnchor.Value, anchor, cavern.CableBlackMat, keep);
+                    }
+                }
+                prevAnchor = anchor;
+
+                bool hasRealLight = realLightIndices.Contains(i);
+                BuildHangingBulb(lighting.transform, $"Bulb_Tunnel_{i:00}",
+                    anchor, 0.16f, cavern, keep,
+                    poweredBulbRenderers, addPointLight: hasRealLight,
+                    lightColor: new Color(1.00f, 0.74f, 0.42f), lightIntensity: 0.72f, lightRange: 7.5f,
+                    poweredLights: poweredLights, poweredIntensities: poweredIntensities);
+            }
+
+            PruneUnvisitedChildren(lighting.transform, keep);
+
+            // Finalize generator wiring (starts OFF; lighting matches OFF state cleanly on save).
+            genCtrl.poweredLights = poweredLights;
+            genCtrl.poweredLightBaseIntensities = poweredIntensities;
+            genCtrl.poweredBulbRenderers = poweredBulbRenderers;
+            genCtrl.ApplyLightingState(forceMaterialSwap: true);
+            EditorUtility.SetDirty(genCtrl);
+        }
+
+        private static void EnsureCableSpan(string name, Transform parent, Vector3 a, Vector3 b,
+            Material cableMat, HashSet<string> keep)
+        {
+            Vector3 delta = b - a;
+            float dist = delta.magnitude;
+            if (dist < 0.01f) return;
+            Vector3 mid = (a + b) * 0.5f;
+            Quaternion rot = Quaternion.FromToRotation(Vector3.up, delta / dist);
+            EnsureCylinder(name, parent, mid, new Vector3(0.022f, dist * 0.5f, 0.022f), rot, cableMat, false);
+            keep.Add(name);
+        }
+
+        private static void BuildHangingBulb(Transform parent, string name, Vector3 ceilingAnchor, float dropLen,
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, HashSet<string> keep,
+            List<MeshRenderer> bulbRenderers, bool addPointLight,
+            Color lightColor, float lightIntensity, float lightRange,
+            List<Light> poweredLights, List<float> poweredIntensities)
+        {
+            GameObject fixture = EnsureChild(parent, name);
+            fixture.transform.localPosition = ceilingAnchor;
+            fixture.transform.localRotation = Quaternion.identity;
+            keep.Add(name);
+
+            EnsureCylinder("DropCord", fixture.transform,
+                new Vector3(0f, -dropLen * 0.5f, 0f),
+                new Vector3(0.016f, dropLen * 0.5f, 0.016f),
+                Quaternion.identity, cavern.CableBlackMat, false);
+            EnsureCylinder("Socket", fixture.transform,
+                new Vector3(0f, -dropLen - 0.025f, 0f),
+                new Vector3(0.052f, 0.028f, 0.052f),
+                Quaternion.identity, cavern.DarkMetalMat, false);
+            GameObject glass = EnsureSphere("BulbGlass", fixture.transform,
+                new Vector3(0f, -dropLen - 0.085f, 0f),
+                new Vector3(0.082f, 0.095f, 0.082f),
+                cavern.BulbGlassOffMat, false);
+
+            var mr = glass.GetComponent<MeshRenderer>();
+            if (mr != null) bulbRenderers.Add(mr);
+
+            Transform existingLight = fixture.transform.Find("PointLight");
+            if (addPointLight)
+            {
+                GameObject lightGo = existingLight != null ? existingLight.gameObject : new GameObject("PointLight");
+                lightGo.transform.SetParent(fixture.transform, false);
+                lightGo.transform.localPosition = new Vector3(0f, -dropLen - 0.14f, 0f);
+                var pt = lightGo.GetComponent<Light>();
+                if (pt == null) pt = lightGo.AddComponent<Light>();
+                pt.type = LightType.Point;
+                pt.color = lightColor;
+                pt.intensity = lightIntensity;
+                pt.range = lightRange;
+                pt.shadows = LightShadows.None;
+                pt.enabled = false;
+                poweredLights.Add(pt);
+                poweredIntensities.Add(lightIntensity);
+            }
+            else if (existingLight != null)
+            {
+                UnityEngine.Object.DestroyImmediate(existingLight.gameObject);
+            }
         }
 
         // North end: rocky unexcavated bulkhead at Z = 571. The El Paso manhole and the
