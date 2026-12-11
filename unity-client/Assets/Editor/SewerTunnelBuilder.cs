@@ -47,6 +47,9 @@ namespace MyVirtualCommunity.Editor
         private const float GardeniasEastX = 24.00f;   // EndGrate_Gardenias_East X
         private const float GardeniasZ = 28.00f;       // east leg Z
         private const float TunnelAxisX = 41.00f;      // north leg X
+        private const float CornerHalfWidth = 0.80f;   // half-width of the 90-degree corner chamber
+        private const float EastLegEndX = TunnelAxisX - CornerHalfWidth;     // 40.20 (stops cleanly at corner)
+        private const float NorthRampStartZ = GardeniasZ + CornerHalfWidth;  // 28.80 (starts cleanly past corner)
         private const float EntranceFloorY = -3.20f;   // floor at Gardenias (Z = 28)
         private const float DeepFloorY = -7.85f;       // deep flat floor
         private const float ExitFloorY = 0.00f;        // El Paso exit floor
@@ -55,20 +58,21 @@ namespace MyVirtualCommunity.Editor
         private const float DeepEndZ = 450.00f;        // end of deep flat section
         private const float AscentEndZ = 571.00f;      // exit Z
         private const float UnderpassSlabY = -5.35f;   // Av. Abasolo slab (crown must stay below)
-        private const float EastLegLength = 17.00f;    // X 24 -> 41
-        private const float NorthRampLength = 25.00f;  // Z 28 -> 53
+        private const float EastToCornerLength = TunnelAxisX - GardeniasEastX; // 17.00 m centerline to corner
+        private const float EastLegLength = EastLegEndX - GardeniasEastX;      // 16.20 m (X 24.0 -> 40.2)
+        private const float NorthRampLength = RampDownEndZ - NorthRampStartZ;  // 24.20 m (Z 28.8 -> 53.0)
         private const float NorthDeepLength = 397.00f; // Z 53 -> 450
         private const float NorthAscentLength = 121.00f; // Z 450 -> 571
 
-        // --- Section (hand-dug, irregular) ---
-        private const float NominalWidth = 1.40f;
-        private const float WidthJitter = 0.20f;       // free width 1.2-1.6 m
+        // --- Section (rudimentary hand-dug dirt walls, clean without jagged protrusions) ---
+        private const float NominalWidth = 1.60f;
+        private const float WidthJitter = 0.025f;      // subtle +/-2.5 cm variation (avoids coplanar z-fighting without wall ledges)
         private const float NominalHeight = 2.00f;
-        private const float HeightJitter = 0.20f;      // free height 1.8-2.2 m
-        private const float AxisJitter = 0.05f;        // lateral deviation +/-5 cm
-        private const float YawJitterDeg = 1.5f;
-        private const float FloorYJitter = 0.01f;      // +/-1 cm (also breaks coplanar floor tops)
-        private const float MinAdjacentWidthDiff = 0.02f; // adjacent segments never coplanar
+        private const float HeightJitter = 0.025f;     // subtle +/-2.5 cm variation (underpass crown stays ~ -5.85)
+        private const float AxisJitter = 0.0f;         // straight centerline (no awkward wall offsets)
+        private const float YawJitterDeg = 0.0f;       // zero yaw skew (eliminates trapezoidal wall slivers)
+        private const float FloorYJitter = 0.004f;     // +/-4 mm (breaks coplanar floor tops smoothly)
+        private const float MinAdjacentWidthDiff = 0.015f; // adjacent segments never coplanar (>= 1.5 cm)
         private const float SegmentLengthMin = 4.00f;
         private const float SegmentLengthMax = 6.00f;
         public const float WallThickness = 0.25f;
@@ -145,11 +149,13 @@ namespace MyVirtualCommunity.Editor
         }
 
         // Floor Y along the north leg for a given Z (piecewise linear profile).
+        // Stays level through the 90-degree corner chamber (Z <= NorthRampStartZ)
+        // before descending down the North ramp to DeepFloorY.
         private static float FloorYAt(float z)
         {
-            if (z <= GardeniasZ) return EntranceFloorY;
+            if (z <= NorthRampStartZ) return EntranceFloorY;
             if (z <= RampDownEndZ)
-                return Mathf.Lerp(EntranceFloorY, DeepFloorY, (z - GardeniasZ) / (RampDownEndZ - GardeniasZ));
+                return Mathf.Lerp(EntranceFloorY, DeepFloorY, (z - NorthRampStartZ) / (RampDownEndZ - NorthRampStartZ));
             if (z <= DeepEndZ) return DeepFloorY;
             return Mathf.Lerp(DeepFloorY, ExitFloorY, (z - DeepEndZ) / (AscentEndZ - DeepEndZ));
         }
@@ -239,30 +245,52 @@ namespace MyVirtualCommunity.Editor
             return mat;
         }
 
+        private static void PruneUnvisitedChildren(Transform parent, HashSet<string> keepNames)
+        {
+            for (int i = parent.childCount - 1; i >= 0; i--)
+            {
+                Transform child = parent.GetChild(i);
+                if (!keepNames.Contains(child.name))
+                {
+                    UnityEngine.Object.DestroyImmediate(child.gameObject);
+                }
+            }
+        }
+
         private static void BuildTunnelGeometry(Transform root, Material dirtMat, Material dirtDarkMat, Material timberMat)
         {
             GameObject geo = EnsureChild(root, "Tunnel_Geometry");
             GameObject eastLeg = EnsureChild(geo.transform, "Tunnel_EastLeg");
             GameObject northLeg = EnsureChild(geo.transform, "Tunnel_NorthLeg");
 
-            // East leg: X 24 -> 41, Z = 28, floor -3.20 (level).
+            // East leg: X 24.0 -> 40.2, Z = 28, floor -3.20 (level). Stops flush at corner chamber.
+            var eastKeep = new HashSet<string>(StringComparer.Ordinal);
             BuildStraightRun(eastLeg.transform, "Seg_E_", EastLegSeed,
                 new Vector3(GardeniasEastX, EntranceFloorY, GardeniasZ), Vector3.right,
-                EastLegLength, EntranceFloorY, EntranceFloorY, dirtMat);
+                EastLegLength, EntranceFloorY, EntranceFloorY, dirtMat, eastKeep, 3);
+            PruneUnvisitedChildren(eastLeg.transform, eastKeep);
+
+            // Sealed 90-degree corner chamber at (X = 41, Y = -3.20, Z = 28) with dedicated corner timbers.
+            BuildCornerChamber(geo.transform, dirtMat, timberMat);
 
             // North leg in three constant-slope sub-runs so no segment straddles a kink.
-            // Ramp down: Z 28 -> 53, floor -3.20 -> -7.85.
+            var northKeep = new HashSet<string>(StringComparer.Ordinal);
+            // Ramp down: Z 28.8 -> 53.0, floor -3.20 -> -7.85 (7 segments so Seg_NA_000 sits near Z ~ 30.5).
             BuildStraightRun(northLeg.transform, "Seg_NA_", NorthRampSeed,
-                new Vector3(TunnelAxisX, EntranceFloorY, GardeniasZ), Vector3.forward,
-                NorthRampLength, EntranceFloorY, DeepFloorY, dirtMat);
+                new Vector3(TunnelAxisX, EntranceFloorY, NorthRampStartZ), Vector3.forward,
+                NorthRampLength, EntranceFloorY, DeepFloorY, dirtMat, northKeep, 7);
             // Deep flat: Z 53 -> 450, floor -7.85.
             BuildStraightRun(northLeg.transform, "Seg_NB_", NorthDeepSeed,
                 new Vector3(TunnelAxisX, DeepFloorY, RampDownEndZ), Vector3.forward,
-                NorthDeepLength, DeepFloorY, DeepFloorY, dirtMat);
+                NorthDeepLength, DeepFloorY, DeepFloorY, dirtMat, northKeep);
             // Ascent: Z 450 -> 571, floor -7.85 -> 0.00.
             BuildStraightRun(northLeg.transform, "Seg_NC_", NorthAscentSeed,
                 new Vector3(TunnelAxisX, DeepFloorY, DeepEndZ), Vector3.forward,
-                NorthAscentLength, DeepFloorY, ExitFloorY, dirtMat);
+                NorthAscentLength, DeepFloorY, ExitFloorY, dirtMat, northKeep);
+            PruneUnvisitedChildren(northLeg.transform, northKeep);
+
+            // Outer dirt seals at slope transitions (Z = 53 and Z = 450) + west entrance backing cap.
+            BuildSlopeTransitionSeals(geo.transform, dirtMat, dirtDarkMat);
 
             BuildShoring(geo.transform, timberMat);
             BuildRampStepsAndHandrail(geo.transform, timberMat);
@@ -271,17 +299,171 @@ namespace MyVirtualCommunity.Editor
             BuildReturnTrigger(geo.transform);
         }
 
-        // One straight run of irregular hand-dug segments. The run direction is a
-        // horizontal unit vector (+X east leg, +Z north leg); the floor slopes linearly
-        // from startFloorY to endFloorY. Segment lengths vary 4-6 m (seeded, then
-        // normalised so they sum exactly to the run length); width, height, axis and
-        // yaw vary per segment (seeded). Adjacent widths are forced to differ by at
-        // least MinAdjacentWidthDiff so no two neighbouring faces are coplanar.
+        // Sealed 90-degree corner chamber connecting East leg (X <= 40.20) to North ramp
+        // (Z >= 28.80) around (X = 41.0, Y = -3.20, Z = 28.0). Keeps the full interior
+        // open and walkable while sealing the East/South outer walls, floor, ceiling,
+        // and the +0.38 m roof wedge created by the downward-pitched North ramp.
+        private static void BuildCornerChamber(Transform geo, Material dirtMat, Material timberMat)
+        {
+            GameObject corner = EnsureChild(geo, "Tunnel_Corner_EastNorth");
+            corner.transform.position = new Vector3(TunnelAxisX, EntranceFloorY, GardeniasZ);
+            corner.transform.rotation = Quaternion.identity;
+
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+            float outerHalfW = CornerHalfWidth + 0.02f; // 0.82 m inner face, zero z-fighting with segments
+            float wallH = NominalHeight + FloorThickness + CeilingThickness + 0.45f; // 3.00 m tall
+            float wallCenterY = NominalHeight * 0.5f - 0.10f; // covers -0.60..+2.40 local Y
+
+            // Floor: spans X [-1.05..+1.15], Z [-1.05..+0.84], top at local Y = 0 (-3.20 world).
+            EnsureBox("Corner_Floor", corner.transform,
+                new Vector3(0.05f, -FloorThickness * 0.5f, -0.105f),
+                new Vector3(2.20f, FloorThickness, 1.89f),
+                Quaternion.identity, dirtMat, true);
+            keep.Add("Corner_Floor");
+
+            // Ceiling: spans X [-1.05..+1.15], Z [-1.05..+1.65] (extends to world Z = 29.65 to seal ramp pitch wedge).
+            // Bottom at local Y = NominalHeight + 0.03f (-1.17 world).
+            EnsureBox("Corner_Ceiling", corner.transform,
+                new Vector3(0.05f, NominalHeight + 0.03f + CeilingThickness * 0.5f, 0.30f),
+                new Vector3(2.20f, CeilingThickness, 2.70f),
+                Quaternion.identity, dirtMat, true);
+            keep.Add("Corner_Ceiling");
+
+            // East outer wall: inner face at local X = +0.82 (world X = 41.82), spans Z [-1.05..+1.65].
+            EnsureBox("Corner_Wall_East", corner.transform,
+                new Vector3(outerHalfW + WallThickness * 0.5f, wallCenterY, 0.30f),
+                new Vector3(WallThickness, wallH, 2.70f),
+                Quaternion.identity, dirtMat, true);
+            keep.Add("Corner_Wall_East");
+
+            // South outer wall: inner face at local Z = -0.82 (world Z = 27.18), spans X [-1.05..+1.15].
+            EnsureBox("Corner_Wall_South", corner.transform,
+                new Vector3(0.05f, wallCenterY, -(outerHalfW + WallThickness * 0.5f)),
+                new Vector3(2.20f, wallH, WallThickness),
+                Quaternion.identity, dirtMat, true);
+            keep.Add("Corner_Wall_South");
+
+            // West ramp cheek wall: starts strictly at local Z = +0.80 (world Z = 28.80) so it NEVER
+            // blocks the East leg opening, and extends north to Z = +1.65 to seal the ramp's west wedge.
+            EnsureBox("Corner_Wall_WestCheek", corner.transform,
+                new Vector3(-(outerHalfW + WallThickness * 0.5f), wallCenterY, 1.225f),
+                new Vector3(WallThickness, wallH, 0.85f),
+                Quaternion.identity, dirtMat, true);
+            keep.Add("Corner_Wall_WestCheek");
+
+            // Dedicated wooden corner shoring posts tucked flush against the four corner angles
+            // (clear interior passage > 1.32 m wide in both East and North directions).
+            float postOffset = 0.72f;
+            float postH = 2.08f;
+            float beamLen = 1.56f;
+            EnsureBox("Corner_Post_NW", corner.transform,
+                new Vector3(-postOffset, postH * 0.5f, postOffset),
+                new Vector3(PostSize, postH, PostSize),
+                Quaternion.identity, timberMat, true);
+            keep.Add("Corner_Post_NW");
+            EnsureBox("Corner_Post_NE", corner.transform,
+                new Vector3(postOffset, postH * 0.5f, postOffset),
+                new Vector3(PostSize, postH, PostSize),
+                Quaternion.identity, timberMat, true);
+            keep.Add("Corner_Post_NE");
+            EnsureBox("Corner_Post_SW", corner.transform,
+                new Vector3(-postOffset, postH * 0.5f, -postOffset),
+                new Vector3(PostSize, postH, PostSize),
+                Quaternion.identity, timberMat, true);
+            keep.Add("Corner_Post_SW");
+            EnsureBox("Corner_Post_SE", corner.transform,
+                new Vector3(postOffset, postH * 0.5f, -postOffset),
+                new Vector3(PostSize, postH, PostSize),
+                Quaternion.identity, timberMat, true);
+            keep.Add("Corner_Post_SE");
+
+            // Overhead corner timber crossbeams framing the East entry and North ramp exit.
+            EnsureBox("Corner_Beam_West", corner.transform,
+                new Vector3(-postOffset, 1.94f, 0f),
+                new Vector3(BeamSize, BeamSize, beamLen),
+                Quaternion.identity, timberMat, false);
+            keep.Add("Corner_Beam_West");
+            EnsureBox("Corner_Beam_North", corner.transform,
+                new Vector3(0f, 1.94f, postOffset),
+                new Vector3(beamLen, BeamSize, BeamSize),
+                Quaternion.identity, timberMat, false);
+            keep.Add("Corner_Beam_North");
+            EnsureBox("Corner_Beam_East", corner.transform,
+                new Vector3(postOffset, 1.94f, 0f),
+                new Vector3(BeamSize, BeamSize, beamLen),
+                Quaternion.identity, timberMat, false);
+            keep.Add("Corner_Beam_East");
+
+            PruneUnvisitedChildren(corner.transform, keep);
+        }
+
+        // Outer dirt collars sealing the slope kinks (Z = 53 ramp->deep and Z = 450 deep->ascent)
+        // plus a dark backing cap behind the west entrance return trigger so no skybox can leak.
+        private static void BuildSlopeTransitionSeals(Transform geo, Material dirtMat, Material dirtDarkMat)
+        {
+            GameObject seals = EnsureChild(geo, "Tunnel_TransitionSeals");
+            seals.transform.position = Vector3.zero;
+            seals.transform.rotation = Quaternion.identity;
+
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+            BuildOuterCollar(seals.transform, "Seal_RampBottom_",
+                new Vector3(TunnelAxisX, DeepFloorY, RampDownEndZ + 0.05f), 0.90f, dirtMat, keep);
+            BuildOuterCollar(seals.transform, "Seal_AscentStart_",
+                new Vector3(TunnelAxisX, DeepFloorY, DeepEndZ), 0.90f, dirtMat, keep);
+
+            // Dark backing behind X = 24.0 (west of Tunnel_ReturnTrigger at X = 23.8, no collider).
+            EnsureBox("Seal_WestEntranceBack", seals.transform,
+                new Vector3(GardeniasEastX - 0.55f, EntranceFloorY + 1.00f, GardeniasZ),
+                new Vector3(0.20f, 2.50f, 2.30f),
+                Quaternion.identity, dirtDarkMat, false);
+            keep.Add("Seal_WestEntranceBack");
+
+            PruneUnvisitedChildren(seals.transform, keep);
+        }
+
+        private static void BuildOuterCollar(Transform parent, string prefix, Vector3 centerFloor,
+            float lengthZ, Material dirtMat, HashSet<string> keep)
+        {
+            // Placed slightly outside the nominal +/-0.80 m walls & 2.00 m roof (and safely
+            // below UnderpassSlabY = -5.35 at Z = 53) so they never intrude into the tunnel.
+            float outerHalfW = CornerHalfWidth + 0.04f;
+            float wallH = NominalHeight + FloorThickness + CeilingThickness + 0.20f;
+            EnsureBox(prefix + "Floor", parent,
+                centerFloor + new Vector3(0f, -FloorThickness * 0.5f - 0.04f, 0f),
+                new Vector3(2.20f, FloorThickness, lengthZ),
+                Quaternion.identity, dirtMat, false);
+            keep.Add(prefix + "Floor");
+
+            EnsureBox(prefix + "Ceiling", parent,
+                centerFloor + new Vector3(0f, NominalHeight + 0.04f + CeilingThickness * 0.5f, 0f),
+                new Vector3(2.20f, CeilingThickness, lengthZ),
+                Quaternion.identity, dirtMat, false);
+            keep.Add(prefix + "Ceiling");
+
+            EnsureBox(prefix + "WallW", parent,
+                centerFloor + new Vector3(-(outerHalfW + WallThickness * 0.5f), NominalHeight * 0.5f, 0f),
+                new Vector3(WallThickness, wallH, lengthZ),
+                Quaternion.identity, dirtMat, false);
+            keep.Add(prefix + "WallW");
+
+            EnsureBox(prefix + "WallE", parent,
+                centerFloor + new Vector3(outerHalfW + WallThickness * 0.5f, NominalHeight * 0.5f, 0f),
+                new Vector3(WallThickness, wallH, lengthZ),
+                Quaternion.identity, dirtMat, false);
+            keep.Add(prefix + "WallE");
+        }
+
+        // One straight run of hand-dug segments. The run direction is a horizontal unit
+        // vector (+X east leg, +Z north leg); the floor slopes linearly from startFloorY
+        // to endFloorY. Width and height vary subtly per segment (seeded) so no two
+        // neighbouring faces are coplanar (no z-fighting) without creating trapezoidal ledges.
         private static void BuildStraightRun(Transform legParent, string prefix, int seed,
             Vector3 start, Vector3 dir, float runLength, float startFloorY, float endFloorY,
-            Material dirtMat)
+            Material dirtMat, HashSet<string> keepNames, int forcedSegmentCount = 0)
         {
-            int n = Mathf.Max(1, Mathf.RoundToInt(runLength / 5.0f));
+            int n = forcedSegmentCount > 0
+                ? forcedSegmentCount
+                : Mathf.Max(1, Mathf.RoundToInt(runLength / 5.0f));
             float baseLen = runLength / n;
 
             // Pass 1: per-segment parameters (deterministic, fixed seed per segment).
@@ -300,9 +482,9 @@ namespace MyVirtualCommunity.Editor
                 float w = NominalWidth + ((float)rng.NextDouble() * 2f - 1f) * WidthJitter;
                 if (prevWidth > 0f && Mathf.Abs(w - prevWidth) < MinAdjacentWidthDiff)
                 {
-                    w = (w + MinAdjacentWidthDiff + 0.01f <= NominalWidth + WidthJitter)
-                        ? w + MinAdjacentWidthDiff + 0.01f
-                        : w - MinAdjacentWidthDiff - 0.01f;
+                    w = (prevWidth + MinAdjacentWidthDiff <= NominalWidth + WidthJitter)
+                        ? prevWidth + MinAdjacentWidthDiff
+                        : prevWidth - MinAdjacentWidthDiff;
                     w = Mathf.Clamp(w, NominalWidth - WidthJitter, NominalWidth + WidthJitter);
                 }
                 widths[i] = w;
@@ -334,8 +516,10 @@ namespace MyVirtualCommunity.Editor
                 forward.Normalize();
                 forward = Quaternion.AngleAxis(yawJitters[i], Vector3.up) * forward;
                 Quaternion rot = Quaternion.LookRotation(forward, Vector3.up);
-                EnsureSegment(legParent, $"{prefix}{i:000}", pos, rot,
+                string segName = $"{prefix}{i:000}";
+                EnsureSegment(legParent, segName, pos, rot,
                     widths[i], heights[i], segLen, floorYJitters[i], dirtMat);
+                keepNames.Add(segName);
                 s += segLen;
             }
         }
@@ -391,7 +575,7 @@ namespace MyVirtualCommunity.Editor
         // Z = 28; s = 17 at the corner X = 41, Z = 28; s = 560 at the exit X = 41, Z = 571).
         private static void CenterlinePoint(float s, out Vector3 pos, out Vector3 dir, out float slope)
         {
-            if (s <= EastLegLength)
+            if (s <= EastToCornerLength)
             {
                 pos = new Vector3(GardeniasEastX + s, EntranceFloorY, GardeniasZ);
                 dir = Vector3.right;
@@ -399,20 +583,21 @@ namespace MyVirtualCommunity.Editor
             }
             else
             {
-                float z = GardeniasZ + (s - EastLegLength);
+                float z = GardeniasZ + (s - EastToCornerLength);
                 pos = new Vector3(TunnelAxisX, FloorYAt(z), z);
                 dir = Vector3.forward;
                 slope = (FloorYAt(z + 0.5f) - FloorYAt(z - 0.5f)) / 1.0f;
             }
         }
 
-        // Timber shoring: two posts + one crossbeam every ~4 m (20% skipped, seeded),
-        // plus an extra frame wherever a segment ceiling is low (< 1.90 m). Posts are
-        // tall enough to always reach the ceiling; the beam sits just under the nominal
-        // ceiling. No per-frame parent (posts/beam are axis-aligned, slope-independent).
+        // Timber shoring: two posts tucked against the walls + one crossbeam every ~4 m
+        // (20% skipped, seeded). Skips the 90-degree corner zone (s in [15.2, 19.2]) where
+        // Tunnel_Corner_EastNorth provides dedicated corner framing. Prunes obsolete children
+        // from prior migrations so narrow legacy posts never linger in the walkway.
         private static void BuildShoring(Transform geo, Material timberMat)
         {
             GameObject shorings = EnsureChild(geo, "Tunnel_Shorings");
+            var keep = new HashSet<string>(StringComparer.Ordinal);
             System.Random rng = new System.Random(ShoringSeed);
             int frameIndex = 0;
             for (float s = 2.0f; s <= 559.0f; s += ShoringSpacing)
@@ -420,103 +605,108 @@ namespace MyVirtualCommunity.Editor
                 // Irregular spacing: jitter the position and skip ~20% of frames.
                 float sj = s + ((float)rng.NextDouble() * 2f - 1f) * 0.3f;
                 if (rng.NextDouble() < ShoringSkipChance) continue;
+                // Keep the 90-degree corner turn clear (handled by Corner_Post_* / Corner_Beam_*).
+                if (sj > 15.2f && sj < 19.2f) continue;
                 CenterlinePoint(sj, out Vector3 pos, out Vector3 dir, out float slope);
                 string prefix = $"Shore_{frameIndex:000}_";
-                BuildShoringFrame(shorings.transform, prefix, pos, dir, timberMat);
+                BuildShoringFrame(shorings.transform, prefix, pos, dir, timberMat, keep);
                 frameIndex++;
             }
 
-            // Extra frames where the ceiling is low: one at the middle of every
-            // north-leg segment whose height is below LowCeilingHeight.
-            Transform northLeg = geo.Find("Tunnel_NorthLeg");
-            if (northLeg != null)
-            {
-                foreach (Transform seg in northLeg)
-                {
-                    Transform ceil = seg.Find("Ceiling");
-                    if (ceil == null) continue;
-                    float height = ceil.localPosition.y - CeilingThickness * 0.5f;
-                    if (height >= LowCeilingHeight) continue;
-                    Vector3 pos = seg.position;
-                    Vector3 dir = seg.rotation * Vector3.forward;
-                    dir.y = 0f;
-                    dir.Normalize();
-                    string prefix = $"ShoreLow_{frameIndex:000}_";
-                    BuildShoringFrame(shorings.transform, prefix, pos, dir, timberMat);
-                    frameIndex++;
-                }
-            }
+            PruneUnvisitedChildren(shorings.transform, keep);
         }
 
-        private static void BuildShoringFrame(Transform parent, string prefix, Vector3 pos, Vector3 dir, Material timberMat)
+        private static void BuildShoringFrame(Transform parent, string prefix, Vector3 pos, Vector3 dir,
+            Material timberMat, HashSet<string> keep)
         {
-            // Posts at +/-0.55 m lateral (inside the narrowest 1.20 m width), 2.30 m
-            // tall so they always reach the ceiling; beam across at 1.95 m.
+            // Posts tucked flush against the 1.60 m walls at +/-0.72 m lateral (leaving 1.32 m
+            // clear walking corridor), 2.08 m tall; crossbeam across at 1.94 m.
             Vector3 lateralDir = Vector3.Cross(Vector3.up, dir);
             Vector3 beamDir = lateralDir; // beam spans the width
-            float postH = 2.30f;
-            float beamLen = 1.30f;
+            float postOffset = 0.72f;
+            float postH = 2.08f;
+            float beamLen = 1.56f;
             EnsureBox(prefix + "PostW", parent,
-                pos + lateralDir * -0.55f + Vector3.up * (postH * 0.5f),
+                pos + lateralDir * -postOffset + Vector3.up * (postH * 0.5f),
                 new Vector3(PostSize, postH, PostSize),
                 Quaternion.identity, timberMat, true);
+            keep.Add(prefix + "PostW");
             EnsureBox(prefix + "PostE", parent,
-                pos + lateralDir * 0.55f + Vector3.up * (postH * 0.5f),
+                pos + lateralDir * postOffset + Vector3.up * (postH * 0.5f),
                 new Vector3(PostSize, postH, PostSize),
                 Quaternion.identity, timberMat, true);
+            keep.Add(prefix + "PostE");
             // Beam: long axis along the width (lateral). Build it as an axis-aligned
             // box: for the north leg the width is along X, for the east leg along Z.
             Vector3 beamScale = Mathf.Abs(beamDir.x) > 0.5f
                 ? new Vector3(beamLen, BeamSize, BeamSize)
                 : new Vector3(BeamSize, BeamSize, beamLen);
             EnsureBox(prefix + "Beam", parent,
-                pos + Vector3.up * 1.95f,
+                pos + Vector3.up * 1.94f,
                 beamScale,
                 Quaternion.identity, timberMat, false);
+            keep.Add(prefix + "Beam");
         }
 
-        // Entrance ramp (Z 28 -> 53, 18.6% down): wooden steps + a handrail on the
-        // west side. The steps are horizontal timber treads on the sloping dirt floor;
-        // the handrail is a single sloped timber rail on short posts.
+        // Entrance ramp (Z 28.8 -> 53.0): wooden steps + a handrail on the west side.
+        // Both the steps and the handrail start cleanly inside the ramp (Z = 29.20) and
+        // terminate flush on support posts (Z = 29.20 .. 52.20) with zero overhang into
+        // the 90-degree corner chamber.
         private static void BuildRampStepsAndHandrail(Transform geo, Material timberMat)
         {
             GameObject ramp = EnsureChild(geo, "Tunnel_RampSteps");
+            var keep = new HashSet<string>(StringComparer.Ordinal);
             float stepRise = 0.12f;
+            float railStartZ = 29.20f;
+            float railEndZ = 52.40f;
             int stepIndex = 0;
-            for (float z = 29.0f; z <= 52.0f; z += 1.0f)
+            for (float z = 29.40f; z <= 52.41f; z += 1.0f)
             {
                 float floorY = FloorYAt(z);
-                EnsureBox($"Step_{stepIndex:00}", ramp.transform,
+                string stepName = $"Step_{stepIndex:00}";
+                EnsureBox(stepName, ramp.transform,
                     new Vector3(TunnelAxisX, floorY + stepRise * 0.5f, z),
-                    new Vector3(1.20f, stepRise, 0.40f),
+                    new Vector3(1.44f, stepRise, 0.42f),
                     Quaternion.identity, timberMat, true);
+                keep.Add(stepName);
                 stepIndex++;
             }
 
-            // Handrail: sloped rail along the west side (X = 41 - 0.55), ~0.90 m above
-            // the floor, following the ramp slope; 5 short support posts.
+            // Handrail: sloped rail along the west side (X = 41 - 0.68), ~0.90 m above
+            // the floor, running strictly from Handrail_Post_0 (Z = 29.20) to
+            // Handrail_Post_5 (Z = 52.20) with zero protrusion into the 90-degree corner.
             // NOTE: the Euler X angle is the NEGATIVE of Atan(slope): Rx(theta) maps
-            // local +Z to (0, -sin(theta), cos(theta)), so a ramp that descends toward
-            // +Z needs a positive theta. (A negative angle would slope the rail up
-            // toward the north, the wrong way.)
-            float rampSlope = (DeepFloorY - EntranceFloorY) / (RampDownEndZ - GardeniasZ);
-            float railLen = Mathf.Sqrt(NorthRampLength * NorthRampLength + (DeepFloorY - EntranceFloorY) * (DeepFloorY - EntranceFloorY));
-            float railMidZ = (GardeniasZ + RampDownEndZ) * 0.5f;
-            float railMidY = (EntranceFloorY + DeepFloorY) * 0.5f + 0.90f;
+            // local +Z to (0, -sin(theta), cos(theta)), so a descending ramp needs +theta.
+            float railX = TunnelAxisX - 0.68f;
+            float yStart = FloorYAt(railStartZ) + 0.90f;
+            float yEnd = FloorYAt(railEndZ) + 0.90f;
+            float spanZ = railEndZ - railStartZ;
+            float dy = yEnd - yStart;
+            float rampSlope = dy / spanZ;
+            float railLen = Mathf.Sqrt(spanZ * spanZ + dy * dy);
+            float railMidZ = (railStartZ + railEndZ) * 0.5f;
+            float railMidY = (yStart + yEnd) * 0.5f;
             Quaternion railRot = Quaternion.Euler(-Mathf.Atan(rampSlope) * Mathf.Rad2Deg, 0f, 0f);
             EnsureBox("Handrail_Rail", ramp.transform,
-                new Vector3(TunnelAxisX - 0.55f, railMidY, railMidZ),
+                new Vector3(railX, railMidY, railMidZ),
                 new Vector3(0.08f, 0.08f, railLen),
                 railRot, timberMat, false);
-            for (int i = 0; i < 5; i++)
+            keep.Add("Handrail_Rail");
+
+            const int postCount = 6;
+            for (int i = 0; i < postCount; i++)
             {
-                float z = GardeniasZ + 2.5f + i * 5.0f;
+                float z = Mathf.Lerp(railStartZ, railEndZ, i / (float)(postCount - 1));
                 float floorY = FloorYAt(z);
-                EnsureBox($"Handrail_Post_{i}", ramp.transform,
-                    new Vector3(TunnelAxisX - 0.55f, floorY + 0.45f, z),
+                string postName = $"Handrail_Post_{i}";
+                EnsureBox(postName, ramp.transform,
+                    new Vector3(railX, floorY + 0.45f, z),
                     new Vector3(0.08f, 0.90f, 0.08f),
                     Quaternion.identity, timberMat, false);
+                keep.Add(postName);
             }
+
+            PruneUnvisitedChildren(ramp.transform, keep);
         }
 
         // Excavation props: few, asymmetric, "menos es mas" (nothing repetitive or
@@ -526,29 +716,29 @@ namespace MyVirtualCommunity.Editor
         {
             GameObject props = EnsureChild(geo, "Tunnel_Props");
 
-            // Shovels (handle + blade, leaning on a wall).
-            BuildShovel(props.transform, "Prop_Shovel_E00", new Vector3(30.0f, EntranceFloorY, 28.55f), 18f, timberMat, dirtDarkMat);
-            BuildShovel(props.transform, "Prop_Shovel_N00", new Vector3(40.62f, DeepFloorY, 150.0f), -14f, timberMat, dirtDarkMat);
-            BuildShovel(props.transform, "Prop_Shovel_N01", new Vector3(41.32f, -1.36f, 550.0f), 12f, timberMat, dirtDarkMat);
+            // Shovels (handle + blade, leaning cleanly against the walls).
+            BuildShovel(props.transform, "Prop_Shovel_E00", new Vector3(30.0f, EntranceFloorY, 28.68f), 14f, timberMat, dirtDarkMat);
+            BuildShovel(props.transform, "Prop_Shovel_N00", new Vector3(40.34f, DeepFloorY, 150.0f), -12f, timberMat, dirtDarkMat);
+            BuildShovel(props.transform, "Prop_Shovel_N01", new Vector3(41.66f, -1.36f, 550.0f), 12f, timberMat, dirtDarkMat);
 
             // Picks (handle + head).
-            BuildPick(props.transform, "Prop_Pick_N00", new Vector3(40.70f, DeepFloorY, 152.0f), -20f, timberMat, dirtDarkMat);
-            BuildPick(props.transform, "Prop_Pick_N01", new Vector3(41.25f, -4.61f, 500.0f), 16f, timberMat, dirtDarkMat);
+            BuildPick(props.transform, "Prop_Pick_N00", new Vector3(40.38f, DeepFloorY, 152.0f), -16f, timberMat, dirtDarkMat);
+            BuildPick(props.transform, "Prop_Pick_N01", new Vector3(41.62f, -4.61f, 500.0f), 14f, timberMat, dirtDarkMat);
 
-            // Wheelbarrow (basin + wheel + handles + legs), deep section, west side.
-            BuildWheelbarrow(props.transform, "Prop_Wheelbarrow_N00", new Vector3(40.70f, DeepFloorY, 200.0f), 8f, timberMat, dirtDarkMat);
+            // Wheelbarrow (basin + wheel + handles + legs), deep section, tucked on west side.
+            BuildWheelbarrow(props.transform, "Prop_Wheelbarrow_N00", new Vector3(40.56f, DeepFloorY, 200.0f), 6f, timberMat, dirtDarkMat);
 
-            // Buckets (short cylinders).
-            EnsureCylinder("Prop_Bucket_N00", props.transform, new Vector3(41.40f, DeepFloorY + 0.14f, 63.0f), new Vector3(0.28f, 0.28f, 0.28f), Quaternion.identity, dirtDarkMat, false);
-            EnsureCylinder("Prop_Bucket_N01", props.transform, new Vector3(41.42f, DeepFloorY + 0.14f, 220.0f), new Vector3(0.28f, 0.28f, 0.28f), Quaternion.identity, dirtDarkMat, false);
-            EnsureCylinder("Prop_Bucket_N02", props.transform, new Vector3(40.68f, DeepFloorY + 0.14f, 350.0f), new Vector3(0.28f, 0.28f, 0.28f), Quaternion.identity, dirtDarkMat, false);
+            // Buckets (short cylinders, tucked against the walls).
+            EnsureCylinder("Prop_Bucket_N00", props.transform, new Vector3(41.58f, DeepFloorY + 0.14f, 63.0f), new Vector3(0.28f, 0.28f, 0.28f), Quaternion.identity, dirtDarkMat, false);
+            EnsureCylinder("Prop_Bucket_N01", props.transform, new Vector3(41.58f, DeepFloorY + 0.14f, 220.0f), new Vector3(0.28f, 0.28f, 0.28f), Quaternion.identity, dirtDarkMat, false);
+            EnsureCylinder("Prop_Bucket_N02", props.transform, new Vector3(40.42f, DeepFloorY + 0.14f, 350.0f), new Vector3(0.28f, 0.28f, 0.28f), Quaternion.identity, dirtDarkMat, false);
 
-            // Dirt sacks (squashed boxes, slightly rotated).
-            BuildSack(props.transform, "Prop_Sack_E00", new Vector3(35.5f, EntranceFloorY + 0.09f, 27.62f), 24f, dirtDarkMat);
-            BuildSack(props.transform, "Prop_Sack_N00", new Vector3(40.80f, DeepFloorY + 0.09f, 250.0f), -18f, dirtDarkMat);
-            BuildSack(props.transform, "Prop_Sack_N01", new Vector3(40.95f, DeepFloorY + 0.27f, 250.3f), 40f, dirtDarkMat);
-            BuildSack(props.transform, "Prop_Sack_N02", new Vector3(40.72f, DeepFloorY + 0.09f, 250.8f), 70f, dirtDarkMat);
-            BuildSack(props.transform, "Prop_Sack_N03", new Vector3(40.85f, -3.31f + 0.09f, 520.0f), -30f, dirtDarkMat);
+            // Dirt sacks (squashed boxes, tucked along the side walls so walking space stays clear).
+            BuildSack(props.transform, "Prop_Sack_E00", new Vector3(35.5f, EntranceFloorY + 0.09f, 27.44f), 20f, dirtDarkMat);
+            BuildSack(props.transform, "Prop_Sack_N00", new Vector3(40.48f, DeepFloorY + 0.09f, 250.0f), -16f, dirtDarkMat);
+            BuildSack(props.transform, "Prop_Sack_N01", new Vector3(40.55f, DeepFloorY + 0.27f, 250.3f), 32f, dirtDarkMat);
+            BuildSack(props.transform, "Prop_Sack_N02", new Vector3(40.46f, DeepFloorY + 0.09f, 250.8f), 68f, dirtDarkMat);
+            BuildSack(props.transform, "Prop_Sack_N03", new Vector3(40.52f, -3.31f + 0.09f, 520.0f), -26f, dirtDarkMat);
 
             // Rubble pile (overlapping dirt boxes, under the underpass).
             BuildRubblePile(props.transform, "Prop_Rubble_N00", new Vector3(41.0f, DeepFloorY, 60.0f), dirtMat, dirtDarkMat);
@@ -697,11 +887,11 @@ namespace MyVirtualCommunity.Editor
             GameObject prop = EnsureChild(props, name);
             prop.transform.position = basePos;
             prop.transform.rotation = Quaternion.Euler(0f, 12f, 0f);
-            // One post still standing (tilted), one fallen across the floor, beam down.
+            // One post still standing (tucked near west wall, tilted), one fallen across the floor, beam down.
             EnsureBox("PostStanding", prop.transform,
-                new Vector3(-0.55f, 1.05f, 0f),
-                new Vector3(PostSize, 2.10f, PostSize),
-                Quaternion.Euler(0f, 0f, 14f), timberMat, true);
+                new Vector3(-0.68f, 1.02f, 0f),
+                new Vector3(PostSize, 2.04f, PostSize),
+                Quaternion.Euler(0f, 0f, 10f), timberMat, true);
             EnsureBox("PostFallen", prop.transform,
                 new Vector3(0.10f, 0.08f, 0.20f),
                 new Vector3(PostSize, 0.10f, 2.10f),

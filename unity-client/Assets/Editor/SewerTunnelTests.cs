@@ -13,6 +13,7 @@ namespace MyVirtualCommunity.Editor.Tests
         // Route profile (mirrors SewerTunnelBuilder; the tests verify the built
         // geometry matches this design spec).
         private const float GardeniasZ = 28.00f;
+        private const float NorthRampStartZ = 28.80f;
         private const float EntranceFloorY = -3.20f;
         private const float DeepFloorY = -7.85f;
         private const float ExitFloorY = 0.00f;
@@ -23,9 +24,9 @@ namespace MyVirtualCommunity.Editor.Tests
 
         private static float FloorYAt(float z)
         {
-            if (z <= GardeniasZ) return EntranceFloorY;
+            if (z <= NorthRampStartZ) return EntranceFloorY;
             if (z <= RampDownEndZ)
-                return Mathf.Lerp(EntranceFloorY, DeepFloorY, (z - GardeniasZ) / (RampDownEndZ - GardeniasZ));
+                return Mathf.Lerp(EntranceFloorY, DeepFloorY, (z - NorthRampStartZ) / (RampDownEndZ - NorthRampStartZ));
             if (z <= DeepEndZ) return DeepFloorY;
             return Mathf.Lerp(DeepFloorY, ExitFloorY, (z - DeepEndZ) / (AscentEndZ - DeepEndZ));
         }
@@ -284,6 +285,82 @@ namespace MyVirtualCommunity.Editor.Tests
                 }
             }
             Assert.GreaterOrEqual(checkedPairs, 90, "Must check at least 90 adjacent segment pairs.");
+        }
+
+        [Test]
+        public void SewerTunnel_Phase1_CornerIsSealedWalkableAndHandrailTrimmed()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+            Physics.SyncTransforms();
+
+            Transform geo = GameObject.Find(SewerTunnelBuilder.TunnelRootName + "/Tunnel_Geometry")?.transform;
+            Assert.IsNotNull(geo, "Tunnel_Geometry missing.");
+            Transform corner = geo.Find("Tunnel_Corner_EastNorth");
+            Assert.IsNotNull(corner, "Tunnel_Corner_EastNorth corner chamber missing.");
+
+            // 1. Sealed corner envelope: east outer wall, south outer wall, and overhead ceiling
+            // across the corner and pitched ramp transition must all hit solid geometry (zero void).
+            Vector3 cornerCenterEye = new Vector3(41.0f, EntranceFloorY + 1.0f, GardeniasZ);
+            Assert.IsTrue(Physics.Raycast(cornerCenterEye, Vector3.right, out RaycastHit eastHit, 2.0f, ~0, QueryTriggerInteraction.Ignore),
+                "Void detected looking East inside the 90-degree corner.");
+            Assert.GreaterOrEqual(eastHit.point.x, 41.65f, "East corner wall intrudes too far inward.");
+
+            Assert.IsTrue(Physics.Raycast(cornerCenterEye, Vector3.back, out RaycastHit southHit, 2.0f, ~0, QueryTriggerInteraction.Ignore),
+                "Void detected looking South inside the 90-degree corner.");
+            Assert.LessOrEqual(southHit.point.z, 27.35f, "South corner wall intrudes too far inward.");
+
+            foreach (float z in new[] { 27.5f, 28.0f, 28.8f, 29.15f, 29.5f })
+            {
+                float floorY = FloorYAt(z);
+                Assert.IsTrue(TryCeilingHit(41.0f, z, floorY + 0.5f, floorY + 3.0f, out _),
+                    $"Ceiling void detected at corner/ramp transition Z = {z:F2}.");
+            }
+
+            // 2. Walkable 90-degree turn: a player-sized capsule must pass smoothly from the
+            // East leg around the corner and down the start of the North ramp with zero wall block.
+            Vector3[] waypoints =
+            {
+                new Vector3(39.5f, EntranceFloorY, GardeniasZ),
+                new Vector3(40.2f, EntranceFloorY, GardeniasZ),
+                new Vector3(41.0f, EntranceFloorY, GardeniasZ),
+                new Vector3(41.0f, EntranceFloorY, 28.8f),
+                new Vector3(41.0f, FloorYAt(30.0f), 30.0f),
+                new Vector3(41.0f, FloorYAt(32.0f), 32.0f),
+            };
+            const float playerRadius = 0.30f;
+            foreach (Vector3 wp in waypoints)
+            {
+                Vector3 capBottom = wp + Vector3.up * (playerRadius + 0.16f);
+                Vector3 capTop = wp + Vector3.up * (1.72f - playerRadius);
+                bool blocked = Physics.CheckCapsule(capBottom, capTop, playerRadius, ~0, QueryTriggerInteraction.Ignore);
+                Assert.IsFalse(blocked, $"Player capsule is blocked around the 90-degree turn at {wp}.");
+            }
+
+            // 3. Handrail must start inside the North ramp and never protrude into the 90-degree corner.
+            Transform rail = geo.Find("Tunnel_RampSteps/Handrail_Rail");
+            Assert.IsNotNull(rail, "Handrail_Rail missing.");
+            MeshRenderer railMr = rail.GetComponent<MeshRenderer>();
+            Assert.IsNotNull(railMr, "Handrail_Rail missing MeshRenderer.");
+            Assert.GreaterOrEqual(railMr.bounds.min.z, 29.0f,
+                $"Handrail_Rail protrudes into the 90-degree corner (min.z = {railMr.bounds.min.z:F2}).");
+
+            // 4. Rudimentary clean walls: every segment stays within a tight +/-3 cm band around 1.60 m
+            // (eliminating large trapezoidal wall shelves/protrusions while preserving anti-z-fighting).
+            Transform northLeg = geo.Find("Tunnel_NorthLeg");
+            Transform eastLeg = geo.Find("Tunnel_EastLeg");
+            Assert.IsNotNull(northLeg);
+            Assert.IsNotNull(eastLeg);
+            foreach (Transform leg in new[] { eastLeg, northLeg })
+            {
+                foreach (Transform seg in leg)
+                {
+                    float w = SegmentWidth(seg);
+                    Assert.LessOrEqual(Mathf.Abs(w - 1.60f), 0.03f,
+                        $"Segment {seg.name} width {w:F3} m deviates too far from clean 1.60 m profile.");
+                }
+            }
         }
 
         // Free width from the wall children: (east wall X - west wall X) - wall thickness.
