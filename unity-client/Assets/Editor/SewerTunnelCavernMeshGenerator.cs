@@ -116,6 +116,7 @@ namespace MyVirtualCommunity.Editor
 
             // El Paso municipal storm-drain junction (MH-604 beneath E 6th Ave)
             public Mesh ElPasoManholeRiserMesh;
+            public Mesh ElPasoCeilingMesh;
             public Material ElPasoConcreteMat;
             public Material ElPasoConcreteDarkMat;
             public Material ElPasoWaterMat;
@@ -146,6 +147,7 @@ namespace MyVirtualCommunity.Editor
         public static string BucketMeshPath => $"{MeshDir}/M_SewerTunnel_Bucket.asset";
         public static string DirtSackMeshPath => $"{MeshDir}/M_SewerTunnel_DirtSack.asset";
         public static string ElPasoManholeRiserMeshPath => $"{MeshDir}/M_SewerTunnel_ElPasoManholeRiser.asset";
+        public static string ElPasoCeilingMeshPath => $"{MeshDir}/M_SewerTunnel_ElPasoCeiling.asset";
 
         public static CavernAssetBundle EnsureAllAssets(bool forceRegenerate = false)
         {
@@ -192,6 +194,7 @@ namespace MyVirtualCommunity.Editor
             bundle.BucketMesh = EnsureMeshAsset(BucketMeshPath, BuildBucketMesh, rebuild);
             bundle.DirtSackMesh = EnsureMeshAsset(DirtSackMeshPath, BuildDirtSackMesh, rebuild);
             bundle.ElPasoManholeRiserMesh = EnsureMeshAsset(ElPasoManholeRiserMeshPath, BuildElPasoManholeRiserMesh, rebuild);
+            bundle.ElPasoCeilingMesh = EnsureMeshAsset(ElPasoCeilingMeshPath, BuildElPasoCeilingMesh, rebuild);
 
             // 2. Seamless 512x512 Albedo + Normal textures + Phase 3 hand-drawn map texture
             EnsureTexturePair("T_SewerTunnel_DryEarth", 1001, SurfaceKind.DryEarth, rebuild, out Texture2D dryAlb, out Texture2D dryNrm);
@@ -2434,6 +2437,109 @@ namespace MyVirtualCommunity.Editor
             }
 
             Mesh m = new Mesh { name = "M_SewerTunnel_ElPasoManholeRiser" };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>
+        /// Single unified underside ceiling mesh for the entire El Paso storm-drain junction
+        /// (main gallery + North manhole alcove) with uniform world-scale planar UVs and an exact
+        /// circular cutout around the manhole riser at (0, 0), eliminating stretched vs squished
+        /// box UVs and any square corner gap behind the round concrete riser collar.
+        /// </summary>
+        private static Mesh BuildElPasoCeilingMesh()
+        {
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            const float uvScale = 0.42f; // * 1.5 material tiling = uniform ~0.63 tiles/m across entire ceiling
+            const float joinZ = -1.08f;
+
+            // 1. Main East-West gallery ceiling quad: x in [-2.85..+2.85], z in [-6.95..joinZ], facing -Y
+            Vector3[] gPts =
+            {
+                new Vector3(-2.85f, 0f, -6.95f),
+                new Vector3( 2.85f, 0f, -6.95f),
+                new Vector3( 2.85f, 0f,  joinZ),
+                new Vector3(-2.85f, 0f,  joinZ),
+            };
+            int gBase = verts.Count;
+            for (int i = 0; i < 4; i++)
+            {
+                verts.Add(gPts[i]);
+                uvs.Add(new Vector2(gPts[i].x * uvScale, gPts[i].z * uvScale));
+            }
+            tris.Add(gBase + 0); tris.Add(gBase + 1); tris.Add(gBase + 2);
+            tris.Add(gBase + 0); tris.Add(gBase + 2); tris.Add(gBase + 3);
+
+            // 2. North manhole alcove ceiling: rect [-1.55..+1.55] x [joinZ..+0.98] minus centered circle r = 0.45 m
+            const float minX = -1.55f, maxX = 1.55f;
+            const float minZ = joinZ, maxZ = 0.98f;
+            const float holeR = 0.45f;
+
+            var angles = new List<float>();
+            const int circleSteps = 24;
+            for (int i = 0; i < circleSteps; i++)
+            {
+                angles.Add(-Mathf.PI + (i / (float)circleSteps) * Mathf.PI * 2f);
+            }
+            // Insert the 4 exact outer rectangle corner angles so outer edges stay razor straight
+            angles.Add(Mathf.Atan2(minZ, minX));
+            angles.Add(Mathf.Atan2(minZ, maxX));
+            angles.Add(Mathf.Atan2(maxZ, maxX));
+            angles.Add(Mathf.Atan2(maxZ, minX));
+            angles.Sort();
+
+            // Deduplicate nearly identical angles
+            var ringAngles = new List<float>();
+            for (int i = 0; i < angles.Count; i++)
+            {
+                if (ringAngles.Count == 0 || Mathf.Abs(angles[i] - ringAngles[ringAngles.Count - 1]) > 0.002f)
+                {
+                    ringAngles.Add(angles[i]);
+                }
+            }
+
+            int ringBase = verts.Count;
+            int count = ringAngles.Count;
+            for (int i = 0; i < count; i++)
+            {
+                float a = ringAngles[i];
+                float ca = Mathf.Cos(a);
+                float sa = Mathf.Sin(a);
+
+                Vector3 inner = new Vector3(ca * holeR, 0f, sa * holeR);
+                float tx = ca > 1e-5f ? (maxX / ca) : (ca < -1e-5f ? (minX / ca) : 1e9f);
+                float tz = sa > 1e-5f ? (maxZ / sa) : (sa < -1e-5f ? (minZ / sa) : 1e9f);
+                float t = Mathf.Min(tx, tz);
+                Vector3 outer = new Vector3(ca * t, 0f, sa * t);
+
+                verts.Add(inner);
+                uvs.Add(new Vector2(inner.x * uvScale, inner.z * uvScale));
+                verts.Add(outer);
+                uvs.Add(new Vector2(outer.x * uvScale, outer.z * uvScale));
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                int next = (i + 1) % count;
+                int in0 = ringBase + i * 2;
+                int out0 = in0 + 1;
+                int in1 = ringBase + next * 2;
+                int out1 = in1 + 1;
+
+                // Downward-facing (-Y) winding visible from inside the El Paso storm drain
+                tris.Add(in0); tris.Add(out0); tris.Add(out1);
+                tris.Add(in0); tris.Add(out1); tris.Add(in1);
+            }
+
+            Mesh m = new Mesh { name = "M_SewerTunnel_ElPasoCeiling" };
             m.SetVertices(verts);
             m.SetUVs(0, uvs);
             m.SetTriangles(tris, 0);

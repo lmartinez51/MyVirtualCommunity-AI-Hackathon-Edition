@@ -2229,21 +2229,31 @@ namespace MyVirtualCommunity.Editor
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("ElPaso_GalleryWall_EN");
 
-            // --- E. Ceiling Slabs + Recessed Hollow Concrete Manhole Riser Chimney (ZERO hanging gray cylinder!) ---
-            // Main gallery ceiling slab (z = -6.95 .. -0.45)
-            EnsureBox("ElPaso_GalleryCeiling", shaft.transform,
+            // --- E. Ceiling Colliders + Single Unified Concrete Ceiling Mesh + Recessed Circular Manhole Riser ---
+            // Invisible physics slabs guarantee solid collision & ceiling raycasts while ElPaso_UnifiedCeiling
+            // renders ONE continuous, uniform-grain poured-concrete ceiling with a true circular manhole cutout.
+            GameObject gCeil = EnsureBox("ElPaso_GalleryCeiling", shaft.transform,
                 new Vector3(0f, 2.31f, -3.70f),
                 new Vector3(5.70f, 0.26f, 6.50f),
                 Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            if (gCeil.TryGetComponent<MeshRenderer>(out var gCeilMr)) gCeilMr.enabled = false;
             shaftKeep.Add("ElPaso_GalleryCeiling");
 
-            // Manhole alcove ceiling framed cleanly around the 0.90 x 0.90 m circular riser opening at (0, 2.18, 0)
-            EnsureBox("Shaft_Ceil_N", shaft.transform, new Vector3(0f, 2.31f, 0.72f), new Vector3(3.10f, 0.26f, 0.54f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            GameObject cN = EnsureBox("Shaft_Ceil_N", shaft.transform, new Vector3(0f, 2.31f, 0.72f), new Vector3(3.10f, 0.26f, 0.54f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            if (cN.TryGetComponent<MeshRenderer>(out var cNMr)) cNMr.enabled = false;
             shaftKeep.Add("Shaft_Ceil_N");
-            EnsureBox("Shaft_Ceil_W", shaft.transform, new Vector3(-1.00f, 2.31f, 0f), new Vector3(1.10f, 0.26f, 0.90f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            GameObject cW = EnsureBox("Shaft_Ceil_W", shaft.transform, new Vector3(-1.00f, 2.31f, 0f), new Vector3(1.10f, 0.26f, 0.90f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            if (cW.TryGetComponent<MeshRenderer>(out var cWMr)) cWMr.enabled = false;
             shaftKeep.Add("Shaft_Ceil_W");
-            EnsureBox("Shaft_Ceil_E", shaft.transform, new Vector3(1.00f, 2.31f, 0f), new Vector3(1.10f, 0.26f, 0.90f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            GameObject cE = EnsureBox("Shaft_Ceil_E", shaft.transform, new Vector3(1.00f, 2.31f, 0f), new Vector3(1.10f, 0.26f, 0.90f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            if (cE.TryGetComponent<MeshRenderer>(out var cEMr)) cEMr.enabled = false;
             shaftKeep.Add("Shaft_Ceil_E");
+
+            // Unified single-pattern ceiling mesh across both gallery & manhole alcove (exact circular hole at (0,0))
+            EnsureCustomMesh("ElPaso_UnifiedCeiling", shaft.transform, cavern.ElPasoCeilingMesh,
+                new Vector3(0f, ceilUnderY, 0f), Vector3.one,
+                Quaternion.identity, cavern.ElPasoConcreteDarkMat);
+            shaftKeep.Add("ElPaso_UnifiedCeiling");
 
             // Solid cap slab right beneath street lid (world Y = -0.06) so TryCeilingHit hits solidly without hanging down
             EnsureBox("Shaft_CeilingSlab", shaft.transform,
@@ -2252,7 +2262,7 @@ namespace MyVirtualCommunity.Editor
                 Quaternion.identity, cavern.CastIronMat, true);
             shaftKeep.Add("Shaft_CeilingSlab");
 
-            // Sculpted hollow recessed concrete manhole riser chimney flush into the ceiling opening
+            // Sculpted hollow recessed concrete manhole riser chimney flush into the circular ceiling opening
             EnsureCustomMesh("Shaft_ManholeRiser", shaft.transform, cavern.ElPasoManholeRiserMesh,
                 new Vector3(0f, ceilUnderY - 0.01f, 0f), new Vector3(1.0f, 0.52f, 1.0f),
                 Quaternion.identity, cavern.ElPasoConcreteDarkMat);
@@ -2303,13 +2313,22 @@ namespace MyVirtualCommunity.Editor
                 Quaternion.Euler(0f, 0f, 180f), cavern.ElPasoStencilSignMat, false);
             shaftKeep.Add("ElPaso_JunctionSign");
 
-            // Overhead galvanized drainage utility pipes running along the gallery walls
+            // Overhead galvanized municipal drainage main suspended along the central gallery ceiling directly
+            // above the East-West storm-drain channel (Y = 2.02, z = -3.30 — >2.4 m clear of the one-way exit door swing!)
             EnsureCylinder("ElPaso_UtilityPipe_S", shaft.transform,
-                new Vector3(0f, 1.94f, -6.58f), new Vector3(0.14f, 2.55f, 0.14f),
+                new Vector3(0f, 2.02f, channelZ), new Vector3(0.13f, 2.65f, 0.13f),
                 Quaternion.Euler(0f, 0f, 90f), cavern.ElPasoGalvanizedMat, false);
             shaftKeep.Add("ElPaso_UtilityPipe_S");
+            float[] hangerX = { -1.85f, 0f, 1.85f };
+            for (int h = 0; h < hangerX.Length; h++)
+            {
+                string hName = $"ElPaso_PipeHanger_{h:00}";
+                EnsureBox(hName, shaft.transform, new Vector3(hangerX[h], 2.09f, channelZ),
+                    new Vector3(0.05f, 0.19f, 0.16f), Quaternion.identity, cavern.DarkMetalMat, false);
+                shaftKeep.Add(hName);
+            }
             EnsureCylinder("ElPaso_ConduitPipe_N", shaft.transform,
-                new Vector3(0f, 1.96f, -1.24f), new Vector3(0.06f, 2.55f, 0.06f),
+                new Vector3(0f, 2.08f, -1.26f), new Vector3(0.055f, 2.55f, 0.055f),
                 Quaternion.Euler(0f, 0f, 90f), cavern.DarkMetalMat, false);
             shaftKeep.Add("ElPaso_ConduitPipe_N");
 

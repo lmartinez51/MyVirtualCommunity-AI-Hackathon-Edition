@@ -1266,12 +1266,17 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsFalse(door.IsOpen, "One-way exit door must start closed.");
             Assert.IsTrue(door.doorBlockingCollider.enabled, "Closed one-way exit door must block passage.");
 
-            // Cannot open from El Paso (+Z) side!
+            // Cannot open from El Paso (+Z) side — and shows ZERO prompt/hint (point of no return)!
             Assert.IsTrue(door.IsPlayerOnElPasoSide(elPasoSidePos));
+            Assert.IsFalse(door.IsPlayerInRange(elPasoSidePos),
+                "El Paso (+Z) side must not register as interactive — silent point of no return.");
             Assert.IsFalse(door.TryInteractFromPosition(elPasoSidePos, playSound: false),
                 "Camouflaged one-way door must NEVER open from the El Paso (+Z) side.");
             Assert.IsFalse(door.IsOpen);
-            StringAssert.Contains("sin picaporte", door.GetPromptText(elPasoSidePos, isSpanish: true));
+            Assert.IsTrue(string.IsNullOrEmpty(door.GetPromptText(elPasoSidePos, isSpanish: true)),
+                "El Paso (+Z) side must display zero Spanish prompt/hint.");
+            Assert.IsTrue(string.IsNullOrEmpty(door.GetPromptText(elPasoSidePos, isSpanish: false)),
+                "El Paso (+Z) side must display zero English prompt/hint.");
 
             // Push-bar opens cleanly from clandestine tunnel (-Z) side
             Assert.IsTrue(door.IsPlayerOnTunnelSide(tunnelSidePos));
@@ -1352,6 +1357,22 @@ namespace MyVirtualCommunity.Editor.Tests
                 "West Stub_Floor must not overlap Shaft_Floor coplanarly (prevents Z-fighting under West grate).");
             Assert.GreaterOrEqual(eastStubFloorB.min.x, shaftFloorB.max.x - 0.01f,
                 "East Stub_Floor must not overlap Shaft_Floor coplanarly (prevents Z-fighting under East grate).");
+
+            // 7. Single unified ceiling pattern (ElPaso_UnifiedCeiling) & overhead utility pipe clear of exit door swing.
+            Transform unifiedCeil = shaft.Find("ElPaso_UnifiedCeiling");
+            Assert.IsNotNull(unifiedCeil, "ElPaso_UnifiedCeiling unified concrete ceiling mesh missing.");
+            Assert.Greater(unifiedCeil.GetComponent<MeshFilter>()?.sharedMesh?.vertexCount ?? 0, 50,
+                "ElPaso_UnifiedCeiling must be a sculpted world-UV mesh with circular manhole cutout.");
+            Assert.IsFalse(shaft.Find("ElPaso_GalleryCeiling").GetComponent<MeshRenderer>().enabled,
+                "ElPaso_GalleryCeiling renderer must be hidden so ElPaso_UnifiedCeiling provides one seamless pattern.");
+            Assert.IsFalse(shaft.Find("Shaft_Ceil_N").GetComponent<MeshRenderer>().enabled,
+                "Shaft_Ceil_N renderer must be hidden so ceiling has no mismatched texture density.");
+
+            Transform utilPipe = shaft.Find("ElPaso_UtilityPipe_S");
+            Assert.IsNotNull(utilPipe, "ElPaso_UtilityPipe_S missing.");
+            Assert.Greater(utilPipe.localPosition.z, doorTr.localPosition.z + 2.0f,
+                "Overhead drainage pipe must be located well clear of the outward-swinging one-way exit door.");
+            Assert.IsNotNull(shaft.Find("ElPaso_PipeHanger_00"), "Overhead pipe ceiling hanger missing.");
         }
 
         // Free width from the wall children: (east wall X - west wall X) - wall thickness.

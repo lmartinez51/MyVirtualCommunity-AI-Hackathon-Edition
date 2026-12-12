@@ -83,7 +83,9 @@ namespace MyVirtualCommunity.Client.World
 
         public bool IsPlayerInRange(Vector3 playerPos)
         {
-            return IsPlayerOnTunnelSide(playerPos) || IsPlayerOnElPasoSide(playerPos);
+            // Strict one-way point of no return: only the clandestine tunnel (-Z) side is interactive.
+            // Once the player crosses into El Paso (+Z), the flush panel gives zero prompt and zero hint.
+            return IsPlayerOnTunnelSide(playerPos);
         }
 
         public string GetPromptText(Vector3 playerPos, bool isSpanish)
@@ -101,26 +103,14 @@ namespace MyVirtualCommunity.Client.World
                     : "[E] Push crash bar — Exit into El Paso storm drain (one-way)";
             }
 
-            if (IsPlayerOnElPasoSide(playerPos))
-            {
-                if (isOpen)
-                {
-                    return isSpanish
-                        ? "Compuerta cerrándose..."
-                        : "Hatch closing...";
-                }
-                return isSpanish
-                    ? "[E] Panel metálico remachado sin picaporte (sellado desde el otro lado)"
-                    : "[E] Flush riveted steel panel — no handle (sealed from the other side)";
-            }
-
+            // El Paso (+Z) side: zero prompt, zero hint — point of no return.
             return string.Empty;
         }
 
         /// <summary>
         /// Attempts to interact with the door from playerPos.
-        /// Returns true ONLY when unlatched from the tunnel (South) side; returns false from the
-        /// El Paso (North) side so the door remains strictly one-way.
+        /// Returns true ONLY when unlatched from the tunnel (South) side; returns false silently
+        /// from the El Paso (North) side so the door remains strictly one-way with no hint.
         /// </summary>
         public bool TryInteractFromPosition(Vector3 playerPos, bool playSound = true)
         {
@@ -135,15 +125,6 @@ namespace MyVirtualCommunity.Client.World
                     ApplyDoorTransformAndCollider();
                 }
                 return true;
-            }
-
-            if (IsPlayerOnElPasoSide(playerPos))
-            {
-                if (playSound && !isOpen)
-                {
-                    PlayOneShotSafe(lockedKnockClip, 0.72f);
-                }
-                return false;
             }
 
             return false;
