@@ -1126,9 +1126,9 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsNotNull(beam, "Shore_000_Beam missing.");
             Assert.IsNotNull(braceW, "Shore_000_BraceW knee brace missing.");
             Assert.IsNotNull(tieW, "Shore_000_TieW iron corner strap missing.");
-            StringAssert.Contains("TimberAxis", postW.GetComponent<MeshFilter>()?.sharedMesh?.name ?? "",
+            StringAssert.Contains("TimberPost", postW.GetComponent<MeshFilter>()?.sharedMesh?.name ?? "",
                 "Shoring posts must use world-scale grain-matched timber mesh.");
-            StringAssert.Contains("TimberAxis", beam.GetComponent<MeshFilter>()?.sharedMesh?.name ?? "",
+            StringAssert.Contains("TimberCap", beam.GetComponent<MeshFilter>()?.sharedMesh?.name ?? "",
                 "Shoring cap beams must use world-scale grain-matched timber mesh.");
 
             // 4. Camera clearFlags switch eliminates the far-clip Skybox light dot down straight tunnel sections.
