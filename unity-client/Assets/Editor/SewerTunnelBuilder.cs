@@ -1281,14 +1281,42 @@ namespace MyVirtualCommunity.Editor
 
             var keep = new HashSet<string>(StringComparer.Ordinal);
 
-            // Flared hollow dark-rusted steel tray + excavated dirt heap inside
+            // Flared hollow dark-rusted steel tray + conformal fine excavated soil & sand heap filling entire pan
             EnsureCustomMesh("Basin", prop.transform, cavern.WheelbarrowTrayMesh,
                 new Vector3(0f, 0.31f, 0.02f), Vector3.one, Quaternion.identity, cavern.RustIronMat);
             keep.Add("Basin");
 
             EnsureCustomMesh("DirtLoad", prop.transform, cavern.WheelbarrowDirtMesh,
-                new Vector3(0f, 0.31f, 0.02f), Vector3.one, Quaternion.identity, cavern.FloorEarthMat);
+                new Vector3(0f, 0.31f, 0.02f), Vector3.one, Quaternion.identity, cavern.WheelbarrowSoilMat);
             keep.Add("DirtLoad");
+
+            // Half-buried irregular earth clods & angular tunnel rocks breaking up the shoveled soil silhouette
+            Vector3[] clodPos =
+            {
+                new Vector3(-0.07f, 0.59f, -0.04f),
+                new Vector3( 0.09f, 0.56f,  0.08f),
+                new Vector3(-0.13f, 0.51f,  0.14f),
+                new Vector3( 0.02f, 0.61f, -0.11f),
+                new Vector3( 0.14f, 0.49f, -0.15f),
+                new Vector3(-0.02f, 0.53f,  0.23f),
+            };
+            Vector3[] clodScale =
+            {
+                new Vector3(0.085f, 0.052f, 0.072f),
+                new Vector3(0.068f, 0.046f, 0.062f),
+                new Vector3(0.058f, 0.038f, 0.054f),
+                new Vector3(0.052f, 0.036f, 0.048f),
+                new Vector3(0.064f, 0.040f, 0.058f),
+                new Vector3(0.055f, 0.035f, 0.052f),
+            };
+            for (int c = 0; c < clodPos.Length; c++)
+            {
+                string cName = $"DirtClod_{c:00}";
+                Material cMat = (c % 2 == 0) ? cavern.WheelbarrowSoilMat : cavern.BoulderRockMat;
+                EnsureCustomMesh(cName, prop.transform, cavern.BoulderMeshes[c % cavern.BoulderMeshes.Length],
+                    clodPos[c], clodScale[c], Quaternion.Euler(14f * c, 47f * c, -9f * c), cMat);
+                keep.Add(cName);
+            }
 
             // Helper: places a timber shaft or cylinder bar strictly between two exact 3D points so handles,
             // grips, forks, and braces ALWAYS connect seamlessly without floating or misaligned Euler angles.
@@ -1662,89 +1690,297 @@ namespace MyVirtualCommunity.Editor
             SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, HashSet<string> keep,
             out MeshRenderer tableLampBulbMr, out Transform candleFlameTr)
         {
-            // 1. Cot with folded blanket & pillow (South-West side, slightly crooked).
+            // 1. Folding field cot with X-braced legs, woven canvas mattress, draped wool blanket & sculpted pillow.
             GameObject cot = EnsureChild(chamber, "Chamber_Cot");
             cot.transform.localPosition = new Vector3(-0.74f, 0f, -1.52f);
             cot.transform.localRotation = Quaternion.Euler(0f, -4f, 0f);
             keep.Add("Chamber_Cot");
-            EnsureBox("Cot_Frame", cot.transform, new Vector3(0f, 0.34f, 0f), new Vector3(1.86f, 0.08f, 0.80f), Quaternion.identity, cavern.TimberRoughMat, true);
-            EnsureBox("Cot_Leg_FL", cot.transform, new Vector3(-0.86f, 0.17f, -0.34f), new Vector3(0.06f, 0.34f, 0.06f), Quaternion.identity, cavern.DarkMetalMat, false);
-            EnsureBox("Cot_Leg_FR", cot.transform, new Vector3(0.86f, 0.17f, -0.34f), new Vector3(0.06f, 0.34f, 0.06f), Quaternion.identity, cavern.DarkMetalMat, false);
-            EnsureBox("Cot_Leg_BL", cot.transform, new Vector3(-0.86f, 0.17f, 0.34f), new Vector3(0.06f, 0.34f, 0.06f), Quaternion.identity, cavern.DarkMetalMat, false);
-            EnsureBox("Cot_Leg_BR", cot.transform, new Vector3(0.86f, 0.17f, 0.34f), new Vector3(0.06f, 0.34f, 0.06f), Quaternion.identity, cavern.DarkMetalMat, false);
-            EnsureBox("Cot_Mattress", cot.transform, new Vector3(0f, 0.43f, 0f), new Vector3(1.78f, 0.10f, 0.74f), Quaternion.identity, cavern.FabricClothMat, false);
-            EnsureBox("Cot_Blanket", cot.transform, new Vector3(0.24f, 0.50f, 0.02f), new Vector3(1.18f, 0.07f, 0.72f), Quaternion.Euler(0f, 2f, 0f), cavern.FabricOliveMat, false);
-            EnsureBox("Cot_Pillow", cot.transform, new Vector3(-0.68f, 0.52f, -0.02f), new Vector3(0.36f, 0.10f, 0.52f), Quaternion.Euler(0f, 7f, 0f), cavern.FabricClothMat, false);
+            var cotKeep = new HashSet<string>(StringComparer.Ordinal);
 
-            // 2. Small wooden table + crate stool (South-East corner) with lamp, candle, hand-drawn map & turned-off radio.
+            // Invisible solid collision footprint + detailed timber side/end rails & X-braced steel legs
+            GameObject cotCol = EnsureBox("Cot_Frame", cot.transform, new Vector3(0f, 0.34f, 0f), new Vector3(1.86f, 0.08f, 0.80f), Quaternion.identity, cavern.TimberRoughMat, true);
+            if (cotCol.TryGetComponent<MeshRenderer>(out var cotColMr)) cotColMr.enabled = false;
+            cotKeep.Add("Cot_Frame");
+
+            EnsureTimberMesh("Cot_Rail_S", cot.transform, cavern.TimberCapXMesh, new Vector3(0f, 0.34f, -0.37f), new Vector3(1.88f, 0.065f, 0.055f), Quaternion.identity, cavern.TimberRoughMat, false);
+            cotKeep.Add("Cot_Rail_S");
+            EnsureTimberMesh("Cot_Rail_N", cot.transform, cavern.TimberCapXMesh, new Vector3(0f, 0.34f,  0.37f), new Vector3(1.88f, 0.065f, 0.055f), Quaternion.identity, cavern.TimberRoughMat, false);
+            cotKeep.Add("Cot_Rail_N");
+            EnsureTimberMesh("Cot_Rail_W", cot.transform, cavern.TimberCapZMesh, new Vector3(-0.91f, 0.34f, 0f), new Vector3(0.055f, 0.065f, 0.78f), Quaternion.identity, cavern.TimberRoughMat, false);
+            cotKeep.Add("Cot_Rail_W");
+            EnsureTimberMesh("Cot_Rail_E", cot.transform, cavern.TimberCapZMesh, new Vector3( 0.91f, 0.34f, 0f), new Vector3(0.055f, 0.065f, 0.78f), Quaternion.identity, cavern.TimberRoughMat, false);
+            cotKeep.Add("Cot_Rail_E");
+
+            // Three pairs of X-braced dark steel folding cot legs
+            float[] cotLegX = { -0.78f, 0f, 0.78f };
+            for (int l = 0; l < cotLegX.Length; l++)
+            {
+                string lxA = $"Cot_XLegA_{l}";
+                string lxB = $"Cot_XLegB_{l}";
+                EnsureBox(lxA, cot.transform, new Vector3(cotLegX[l], 0.17f, 0f), new Vector3(0.036f, 0.032f, 0.76f), Quaternion.Euler(27f, 0f, 0f), cavern.DarkMetalMat, false);
+                EnsureBox(lxB, cot.transform, new Vector3(cotLegX[l], 0.17f, 0f), new Vector3(0.036f, 0.032f, 0.76f), Quaternion.Euler(-27f, 0f, 0f), cavern.DarkMetalMat, false);
+                cotKeep.Add(lxA);
+                cotKeep.Add(lxB);
+            }
+            EnsureBox("Cot_Mattress", cot.transform, new Vector3(0f, 0.415f, 0f), new Vector3(1.80f, 0.095f, 0.72f), Quaternion.identity, cavern.FabricClothMat, false);
+            cotKeep.Add("Cot_Mattress");
+            EnsureBox("Cot_Blanket", cot.transform, new Vector3(0.24f, 0.485f, 0.01f), new Vector3(1.22f, 0.055f, 0.74f), Quaternion.Euler(0f, 1.8f, 0f), cavern.FabricOliveMat, false);
+            cotKeep.Add("Cot_Blanket");
+            // Turned-back top cuff fold & front drape edge of wool blanket
+            EnsureBox("Cot_BlanketCuff", cot.transform, new Vector3(-0.34f, 0.515f, 0.01f), new Vector3(0.16f, 0.036f, 0.75f), Quaternion.Euler(0f, 1.8f, 0f), cavern.FabricOliveMat, false);
+            cotKeep.Add("Cot_BlanketCuff");
+            EnsureBox("Cot_BlanketDrapeN", cot.transform, new Vector3(0.24f, 0.415f, 0.375f), new Vector3(1.20f, 0.16f, 0.032f), Quaternion.Euler(0f, 1.8f, 0f), cavern.FabricOliveMat, false);
+            cotKeep.Add("Cot_BlanketDrapeN");
+            EnsureCustomMesh("Cot_Pillow", cot.transform, cavern.CotPillowMesh, new Vector3(-0.67f, 0.455f, -0.02f), Vector3.one, Quaternion.Euler(0f, 8f, 0f), cavern.FabricClothMat);
+            cotKeep.Add("Cot_Pillow");
+            PruneUnvisitedChildren(cot.transform, cotKeep);
+
+            // 2. Grain-matched plank wooden table + 4-legged carpenter stool (South-East corner)
+            //    with articulated plugged-in desk lamp, unlit backup candle, hand-drawn map, mug & vintage radio.
             GameObject table = EnsureChild(chamber, "Chamber_Table");
             table.transform.localPosition = new Vector3(0.92f, 0f, -1.48f);
             table.transform.localRotation = Quaternion.Euler(0f, 7f, 0f);
             keep.Add("Chamber_Table");
-            EnsureBox("Table_Top", table.transform, new Vector3(0f, 0.74f, 0f), new Vector3(1.06f, 0.06f, 0.68f), Quaternion.identity, cavern.TimberRoughMat, true);
-            EnsureBox("Table_Leg_FL", table.transform, new Vector3(-0.46f, 0.36f, -0.28f), new Vector3(0.06f, 0.72f, 0.06f), Quaternion.identity, cavern.TimberRoughMat, false);
-            EnsureBox("Table_Leg_FR", table.transform, new Vector3(0.46f, 0.36f, -0.28f), new Vector3(0.06f, 0.72f, 0.06f), Quaternion.identity, cavern.TimberRoughMat, false);
-            EnsureBox("Table_Leg_BL", table.transform, new Vector3(-0.46f, 0.36f, 0.28f), new Vector3(0.06f, 0.72f, 0.06f), Quaternion.identity, cavern.TimberRoughMat, false);
-            EnsureBox("Table_Leg_BR", table.transform, new Vector3(0.46f, 0.36f, 0.28f), new Vector3(0.06f, 0.72f, 0.06f), Quaternion.identity, cavern.TimberRoughMat, false);
-            // Crate stool tucked slightly askew beside the table
-            EnsureBox("Table_CrateStool", table.transform, new Vector3(-0.18f, 0.22f, 0.56f), new Vector3(0.40f, 0.44f, 0.38f), Quaternion.Euler(0f, -19f, 0f), cavern.TimberRoughMat, true);
+            var tblKeep = new HashSet<string>(StringComparer.Ordinal);
 
-            // Table work lamp (powered by generator alongside ceiling bulbs)
+            // Solid invisible tabletop collider + 4 separate grain-matched chamfered wooden planks
+            GameObject tblTopCol = EnsureBox("Table_Top", table.transform, new Vector3(0f, 0.74f, 0f), new Vector3(1.08f, 0.06f, 0.68f), Quaternion.identity, cavern.TimberRoughMat, true);
+            if (tblTopCol.TryGetComponent<MeshRenderer>(out var tblTopMr)) tblTopMr.enabled = false;
+            tblKeep.Add("Table_Top");
+            for (int p = 0; p < 4; p++)
+            {
+                float pz = -0.255f + p * 0.170f;
+                string pName = $"Table_Plank_{p}";
+                EnsureTimberMesh(pName, table.transform, cavern.TimberCapXMesh, new Vector3(0f, 0.745f, pz), new Vector3(1.08f, 0.048f, 0.162f), Quaternion.identity, cavern.TimberRoughMat, false);
+                tblKeep.Add(pName);
+            }
+            // Under-table apron skirt & lower H-stretcher braces
+            EnsureTimberMesh("Table_Apron_N", table.transform, cavern.TimberCapXMesh, new Vector3(0f, 0.685f,  0.27f), new Vector3(0.94f, 0.075f, 0.032f), Quaternion.identity, cavern.TimberRoughMat, false);
+            tblKeep.Add("Table_Apron_N");
+            EnsureTimberMesh("Table_Apron_S", table.transform, cavern.TimberCapXMesh, new Vector3(0f, 0.685f, -0.27f), new Vector3(0.94f, 0.075f, 0.032f), Quaternion.identity, cavern.TimberRoughMat, false);
+            tblKeep.Add("Table_Apron_S");
+            EnsureTimberMesh("Table_Stretcher_W", table.transform, cavern.TimberCapZMesh, new Vector3(-0.46f, 0.19f, 0f), new Vector3(0.038f, 0.044f, 0.56f), Quaternion.identity, cavern.TimberRoughMat, false);
+            tblKeep.Add("Table_Stretcher_W");
+            EnsureTimberMesh("Table_Stretcher_E", table.transform, cavern.TimberCapZMesh, new Vector3( 0.46f, 0.19f, 0f), new Vector3(0.038f, 0.044f, 0.56f), Quaternion.identity, cavern.TimberRoughMat, false);
+            tblKeep.Add("Table_Stretcher_E");
+            EnsureTimberMesh("Table_Stretcher_Mid", table.transform, cavern.TimberCapXMesh, new Vector3(0f, 0.19f, -0.14f), new Vector3(0.92f, 0.040f, 0.040f), Quaternion.identity, cavern.TimberRoughMat, false);
+            tblKeep.Add("Table_Stretcher_Mid");
+
+            EnsureTimberMesh("Table_Leg_FL", table.transform, cavern.TimberPostMesh, new Vector3(-0.46f, 0.36f, -0.27f), new Vector3(0.062f, 0.72f, 0.062f), Quaternion.identity, cavern.TimberRoughMat, false);
+            tblKeep.Add("Table_Leg_FL");
+            EnsureTimberMesh("Table_Leg_FR", table.transform, cavern.TimberPostMesh, new Vector3( 0.46f, 0.36f, -0.27f), new Vector3(0.062f, 0.72f, 0.062f), Quaternion.identity, cavern.TimberRoughMat, false);
+            tblKeep.Add("Table_Leg_FR");
+            EnsureTimberMesh("Table_Leg_BL", table.transform, cavern.TimberPostMesh, new Vector3(-0.46f, 0.36f,  0.27f), new Vector3(0.062f, 0.72f, 0.062f), Quaternion.identity, cavern.TimberRoughMat, false);
+            tblKeep.Add("Table_Leg_BL");
+            EnsureTimberMesh("Table_Leg_BR", table.transform, cavern.TimberPostMesh, new Vector3( 0.46f, 0.36f,  0.27f), new Vector3(0.062f, 0.72f, 0.062f), Quaternion.identity, cavern.TimberRoughMat, false);
+            tblKeep.Add("Table_Leg_BR");
+
+            // 4-legged wooden workshop stool tucked slightly askew beside the table
+            GameObject stool = EnsureChild(table.transform, "Table_CrateStool");
+            stool.transform.localPosition = new Vector3(-0.18f, 0f, 0.56f);
+            stool.transform.localRotation = Quaternion.Euler(0f, -19f, 0f);
+            stool.transform.localScale = Vector3.one;
+            // Remove legacy MeshRenderer/MeshFilter if upgrading from an old primitive Cube Table_CrateStool
+            if (stool.TryGetComponent<MeshRenderer>(out var oldStoolMr)) UnityEngine.Object.DestroyImmediate(oldStoolMr);
+            if (stool.TryGetComponent<MeshFilter>(out var oldStoolMf)) UnityEngine.Object.DestroyImmediate(oldStoolMf);
+            if (stool.TryGetComponent<BoxCollider>(out var oldStoolCol)) UnityEngine.Object.DestroyImmediate(oldStoolCol);
+            tblKeep.Add("Table_CrateStool");
+            var stoolKeep = new HashSet<string>(StringComparer.Ordinal);
+            EnsureTimberMesh("Stool_Seat0", stool.transform, cavern.TimberCapXMesh, new Vector3(0f, 0.44f, -0.095f), new Vector3(0.38f, 0.044f, 0.18f), Quaternion.identity, cavern.TimberRoughMat, true);
+            stoolKeep.Add("Stool_Seat0");
+            EnsureTimberMesh("Stool_Seat1", stool.transform, cavern.TimberCapXMesh, new Vector3(0f, 0.44f,  0.095f), new Vector3(0.38f, 0.044f, 0.18f), Quaternion.identity, cavern.TimberRoughMat, false);
+            stoolKeep.Add("Stool_Seat1");
+            EnsureTimberMesh("Stool_Leg_FL", stool.transform, cavern.TimberPostMesh, new Vector3(-0.14f, 0.215f, -0.13f), new Vector3(0.044f, 0.43f, 0.044f), Quaternion.Euler(-4f, 0f, -4f), cavern.TimberRoughMat, false);
+            stoolKeep.Add("Stool_Leg_FL");
+            EnsureTimberMesh("Stool_Leg_FR", stool.transform, cavern.TimberPostMesh, new Vector3( 0.14f, 0.215f, -0.13f), new Vector3(0.044f, 0.43f, 0.044f), Quaternion.Euler(-4f, 0f,  4f), cavern.TimberRoughMat, false);
+            stoolKeep.Add("Stool_Leg_FR");
+            EnsureTimberMesh("Stool_Leg_BL", stool.transform, cavern.TimberPostMesh, new Vector3(-0.14f, 0.215f,  0.13f), new Vector3(0.044f, 0.43f, 0.044f), Quaternion.Euler( 4f, 0f, -4f), cavern.TimberRoughMat, false);
+            stoolKeep.Add("Stool_Leg_BL");
+            EnsureTimberMesh("Stool_Leg_BR", stool.transform, cavern.TimberPostMesh, new Vector3( 0.14f, 0.215f,  0.13f), new Vector3(0.044f, 0.43f, 0.044f), Quaternion.Euler( 4f, 0f,  4f), cavern.TimberRoughMat, false);
+            stoolKeep.Add("Stool_Leg_BR");
+            EnsureTimberMesh("Stool_Rung_S", stool.transform, cavern.TimberCapXMesh, new Vector3(0f, 0.15f, -0.135f), new Vector3(0.28f, 0.028f, 0.028f), Quaternion.identity, cavern.TimberRoughMat, false);
+            stoolKeep.Add("Stool_Rung_S");
+            EnsureTimberMesh("Stool_Rung_N", stool.transform, cavern.TimberCapXMesh, new Vector3(0f, 0.15f,  0.135f), new Vector3(0.28f, 0.028f, 0.028f), Quaternion.identity, cavern.TimberRoughMat, false);
+            stoolKeep.Add("Stool_Rung_N");
+            EnsureTimberMesh("Stool_Rung_W", stool.transform, cavern.TimberCapZMesh, new Vector3(-0.145f, 0.18f, 0f), new Vector3(0.028f, 0.028f, 0.26f), Quaternion.identity, cavern.TimberRoughMat, false);
+            stoolKeep.Add("Stool_Rung_W");
+            EnsureTimberMesh("Stool_Rung_E", stool.transform, cavern.TimberCapZMesh, new Vector3( 0.145f, 0.18f, 0f), new Vector3(0.028f, 0.028f, 0.26f), Quaternion.identity, cavern.TimberRoughMat, false);
+            stoolKeep.Add("Stool_Rung_E");
+            PruneUnvisitedChildren(stool.transform, stoolKeep);
+
+            // Articulated workshop desk lamp (classic dark-enamel green spun-metal conical shade + brass joints,
+            // plugged into the wall outlet directly behind the table and powered by the generator).
             GameObject lamp = EnsureChild(table.transform, "Table_Lamp");
-            lamp.transform.localPosition = new Vector3(-0.34f, 0.77f, -0.14f);
-            lamp.transform.localRotation = Quaternion.Euler(0f, 22f, 0f);
-            EnsureCylinder("Lamp_Base", lamp.transform, new Vector3(0f, 0.02f, 0f), new Vector3(0.16f, 0.02f, 0.16f), Quaternion.identity, cavern.DarkMetalMat, false);
-            EnsureCylinder("Lamp_Stem", lamp.transform, new Vector3(0f, 0.16f, 0f), new Vector3(0.022f, 0.15f, 0.022f), Quaternion.identity, cavern.DarkMetalMat, false);
-            EnsureCylinder("Lamp_Shade", lamp.transform, new Vector3(0f, 0.31f, 0.03f), new Vector3(0.18f, 0.07f, 0.18f), Quaternion.Euler(14f, 0f, 0f), cavern.DarkMetalMat, false);
-            GameObject lampBulb = EnsureSphere("Lamp_Bulb", lamp.transform, new Vector3(0f, 0.26f, 0.03f), new Vector3(0.065f, 0.075f, 0.065f), cavern.BulbGlassOffMat, false);
+            lamp.transform.localPosition = new Vector3(-0.36f, 0.77f, -0.17f);
+            lamp.transform.localRotation = Quaternion.Euler(0f, 26f, 0f);
+            tblKeep.Add("Table_Lamp");
+            var lampKeep = new HashSet<string>(StringComparer.Ordinal);
+            EnsureCylinder("Lamp_Base", lamp.transform, new Vector3(0f, 0.014f, 0f), new Vector3(0.165f, 0.014f, 0.165f), Quaternion.identity, cavern.LampShadeGreenMat, false);
+            lampKeep.Add("Lamp_Base");
+            EnsureCylinder("Lamp_BaseCollar", lamp.transform, new Vector3(0f, 0.032f, 0f), new Vector3(0.112f, 0.014f, 0.112f), Quaternion.identity, cavern.BrassMat, false);
+            lampKeep.Add("Lamp_BaseCollar");
+            EnsureBox("Lamp_Switch", lamp.transform, new Vector3(0f, 0.034f, 0.055f), new Vector3(0.018f, 0.018f, 0.024f), Quaternion.Euler(-16f, 0f, 0f), cavern.GeneratorRedMat, false);
+            lampKeep.Add("Lamp_Switch");
+            EnsureCylinder("Lamp_CordGrommet", lamp.transform, new Vector3(0f, 0.016f, -0.084f), new Vector3(0.020f, 0.014f, 0.020f), Quaternion.Euler(90f, 0f, 0f), cavern.CableBlackMat, false);
+            lampKeep.Add("Lamp_CordGrommet");
+            // Articulated lower & upper brass arms + swivel knuckle joints
+            EnsureCylinder("Lamp_ArmLower", lamp.transform, new Vector3(0f, 0.145f, -0.036f), new Vector3(0.016f, 0.115f, 0.016f), Quaternion.Euler(-17f, 0f, 0f), cavern.BrassMat, false);
+            lampKeep.Add("Lamp_ArmLower");
+            EnsureCylinder("Lamp_Joint", lamp.transform, new Vector3(0f, 0.252f, -0.070f), new Vector3(0.032f, 0.018f, 0.032f), Quaternion.Euler(0f, 0f, 90f), cavern.DarkMetalMat, false);
+            lampKeep.Add("Lamp_Joint");
+            EnsureCylinder("Lamp_ArmUpper", lamp.transform, new Vector3(0f, 0.340f, -0.008f), new Vector3(0.014f, 0.105f, 0.014f), Quaternion.Euler(34f, 0f, 0f), cavern.BrassMat, false);
+            lampKeep.Add("Lamp_ArmUpper");
+            EnsureSphere("Lamp_HeadJoint", lamp.transform, new Vector3(0f, 0.422f, 0.052f), new Vector3(0.034f, 0.034f, 0.034f), cavern.BrassMat, false);
+            lampKeep.Add("Lamp_HeadJoint");
+            // Sculpted spun-metal flared conical lamp shade + warm glowing bulb inside
+            EnsureCustomMesh("Lamp_Shade", lamp.transform, cavern.DeskLampShadeMesh, new Vector3(0f, 0.405f, 0.068f), Vector3.one, Quaternion.Euler(24f, 0f, 0f), cavern.LampShadeGreenMat);
+            lampKeep.Add("Lamp_Shade");
+            GameObject lampBulb = EnsureSphere("Lamp_Bulb", lamp.transform, new Vector3(0f, 0.335f, 0.095f), new Vector3(0.058f, 0.072f, 0.058f), cavern.BulbGlassOffMat, false);
+            lampKeep.Add("Lamp_Bulb");
             tableLampBulbMr = lampBulb.GetComponent<MeshRenderer>();
+            PruneUnvisitedChildren(lamp.transform, lampKeep);
 
-            // Melted wax candle on a tin saucer (warm emissive flame gently flickers even with generator off)
+            // Unlit backup wax candle moved back toward the rear edge of the table (ready for future generator failure backup).
             GameObject candle = EnsureChild(table.transform, "Table_Candle");
-            candle.transform.localPosition = new Vector3(-0.08f, 0.77f, 0.14f);
-            candle.transform.localRotation = Quaternion.identity;
-            EnsureCylinder("Candle_Saucer", candle.transform, new Vector3(0f, 0.008f, 0f), new Vector3(0.11f, 0.008f, 0.11f), Quaternion.identity, cavern.DarkMetalMat, false);
-            EnsureCylinder("Candle_Wax", candle.transform, new Vector3(0f, 0.07f, 0f), new Vector3(0.042f, 0.065f, 0.042f), Quaternion.identity, cavern.CandleWaxMat, false);
-            GameObject flame = EnsureSphere("Candle_Flame", candle.transform, new Vector3(0f, 0.152f, 0f), new Vector3(0.018f, 0.036f, 0.018f), cavern.CandleFlameMat, false);
+            candle.transform.localPosition = new Vector3(-0.14f, 0.77f, -0.22f);
+            candle.transform.localRotation = Quaternion.Euler(0f, 18f, 0f);
+            tblKeep.Add("Table_Candle");
+            var candleKeep = new HashSet<string>(StringComparer.Ordinal);
+            EnsureCylinder("Candle_Saucer", candle.transform, new Vector3(0f, 0.007f, 0f), new Vector3(0.115f, 0.007f, 0.115f), Quaternion.identity, cavern.BrassMat, false);
+            candleKeep.Add("Candle_Saucer");
+            EnsureCylinder("Candle_SaucerRing", candle.transform, new Vector3(0.058f, 0.016f, 0f), new Vector3(0.026f, 0.007f, 0.026f), Quaternion.Euler(90f, 0f, 0f), cavern.BrassMat, false);
+            candleKeep.Add("Candle_SaucerRing");
+            EnsureCylinder("Candle_Wax", candle.transform, new Vector3(0f, 0.062f, 0f), new Vector3(0.040f, 0.056f, 0.040f), Quaternion.identity, cavern.CandleWaxMat, false);
+            candleKeep.Add("Candle_Wax");
+            EnsureSphere("Candle_Drip_0", candle.transform, new Vector3(0.018f, 0.082f, 0.008f), new Vector3(0.012f, 0.036f, 0.012f), cavern.CandleWaxMat, false);
+            candleKeep.Add("Candle_Drip_0");
+            EnsureSphere("Candle_Drip_1", candle.transform, new Vector3(-0.016f, 0.068f, -0.010f), new Vector3(0.011f, 0.028f, 0.011f), cavern.CandleWaxMat, false);
+            candleKeep.Add("Candle_Drip_1");
+            // Charred unlit wick protruding cleanly from top of extinguished candle
+            EnsureCylinder("Candle_Wick", candle.transform, new Vector3(0f, 0.125f, 0f), new Vector3(0.004f, 0.010f, 0.004f), Quaternion.Euler(8f, 0f, -6f), cavern.CableBlackMat, false);
+            candleKeep.Add("Candle_Wick");
+            // Keep Candle_Flame child disabled (extinguished) so future generator-blackout backup logic can re-light it cleanly.
+            GameObject flame = EnsureSphere("Candle_Flame", candle.transform, new Vector3(0f, 0.146f, 0f), new Vector3(0.018f, 0.036f, 0.018f), cavern.CandleFlameMat, false);
+            flame.SetActive(false);
+            candleKeep.Add("Candle_Flame");
             candleFlameTr = flame.transform;
+            PruneUnvisitedChildren(candle.transform, candleKeep);
 
-            // Annotated hand-drawn tunnel map + loose note sheet + pencil
-            EnsureBox("Table_HandMap", table.transform, new Vector3(0.08f, 0.775f, -0.02f), new Vector3(0.42f, 0.005f, 0.34f), Quaternion.Euler(0f, -8f, 0f), cavern.PaperMapMat, false);
-            EnsureBox("Table_NoteSheet", table.transform, new Vector3(-0.22f, 0.774f, 0.15f), new Vector3(0.18f, 0.004f, 0.22f), Quaternion.Euler(0f, 16f, 0f), cavern.FabricClothMat, false);
-            EnsureCylinder("Table_Pencil", table.transform, new Vector3(0.24f, 0.782f, 0.14f), new Vector3(0.010f, 0.085f, 0.010f), Quaternion.Euler(90f, 34f, 0f), cavern.TimberRoughMat, false);
+            // Annotated hand-drawn tunnel map + corner paperweight + loose note sheet + carpenter pencil + tin coffee mug
+            EnsureBox("Table_HandMap", table.transform, new Vector3(0.06f, 0.773f, 0.04f), new Vector3(0.44f, 0.004f, 0.34f), Quaternion.Euler(0f, -7f, 0f), cavern.PaperMapMat, false);
+            tblKeep.Add("Table_HandMap");
+            EnsureCylinder("Table_MapWeight", table.transform, new Vector3(0.23f, 0.788f, -0.09f), new Vector3(0.044f, 0.014f, 0.044f), Quaternion.identity, cavern.BrassMat, false);
+            tblKeep.Add("Table_MapWeight");
+            EnsureBox("Table_NoteSheet", table.transform, new Vector3(-0.24f, 0.772f, 0.15f), new Vector3(0.18f, 0.003f, 0.22f), Quaternion.Euler(0f, 16f, 0f), cavern.FabricClothMat, false);
+            tblKeep.Add("Table_NoteSheet");
+            EnsureCylinder("Table_Pencil", table.transform, new Vector3(0.24f, 0.779f, 0.17f), new Vector3(0.010f, 0.075f, 0.010f), Quaternion.Euler(90f, 34f, 0f), cavern.HardHatYellowMat, false);
+            tblKeep.Add("Table_Pencil");
+            EnsureCylinder("Table_PencilFerrule", table.transform, new Vector3(0.285f, 0.779f, 0.235f), new Vector3(0.011f, 0.010f, 0.011f), Quaternion.Euler(90f, 34f, 0f), cavern.BrassMat, false);
+            tblKeep.Add("Table_PencilFerrule");
+            EnsureCylinder("Table_Mug", table.transform, new Vector3(-0.40f, 0.816f, 0.16f), new Vector3(0.078f, 0.046f, 0.078f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+            tblKeep.Add("Table_Mug");
+            EnsureBox("Table_MugHandle", table.transform, new Vector3(-0.446f, 0.816f, 0.16f), new Vector3(0.024f, 0.052f, 0.012f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+            tblKeep.Add("Table_MugHandle");
 
-            // Turned-off portable radio with collapsed/extended metal whip antenna
+            // Vintage portable transistor radio with speaker grille, analog dial faceplate, rotary knobs & carry handle
             GameObject radio = EnsureChild(table.transform, "Table_Radio");
-            radio.transform.localPosition = new Vector3(0.36f, 0.77f, -0.14f);
+            radio.transform.localPosition = new Vector3(0.37f, 0.77f, -0.14f);
             radio.transform.localRotation = Quaternion.Euler(0f, -24f, 0f);
-            EnsureBox("Radio_Body", radio.transform, new Vector3(0f, 0.085f, 0f), new Vector3(0.24f, 0.17f, 0.10f), Quaternion.identity, cavern.DarkMetalMat, false);
-            EnsureBox("Radio_Dial", radio.transform, new Vector3(0f, 0.11f, 0.052f), new Vector3(0.16f, 0.045f, 0.006f), Quaternion.identity, cavern.LedOffMat, false);
-            EnsureCylinder("Radio_Antenna", radio.transform, new Vector3(0.09f, 0.28f, -0.02f), new Vector3(0.007f, 0.18f, 0.007f), Quaternion.Euler(0f, 0f, -12f), cavern.DarkMetalMat, false);
+            tblKeep.Add("Table_Radio");
+            var radioKeep = new HashSet<string>(StringComparer.Ordinal);
+            EnsureBox("Radio_Body", radio.transform, new Vector3(0f, 0.088f, 0f), new Vector3(0.255f, 0.172f, 0.098f), Quaternion.identity, cavern.DarkMetalMat, false);
+            radioKeep.Add("Radio_Body");
+            EnsureBox("Radio_Dial", radio.transform, new Vector3(0f, 0.090f, 0.051f), new Vector3(0.232f, 0.144f, 0.008f), Quaternion.Euler(0f, 180f, 180f), cavern.RadioFaceMat, false);
+            radioKeep.Add("Radio_Dial");
+            EnsureCylinder("Radio_KnobL", radio.transform, new Vector3(0.052f, 0.052f, 0.058f), new Vector3(0.028f, 0.012f, 0.028f), Quaternion.Euler(90f, 0f, 0f), cavern.BrassMat, false);
+            radioKeep.Add("Radio_KnobL");
+            EnsureCylinder("Radio_KnobR", radio.transform, new Vector3(0.094f, 0.052f, 0.058f), new Vector3(0.028f, 0.012f, 0.028f), Quaternion.Euler(90f, 0f, 0f), cavern.BrassMat, false);
+            radioKeep.Add("Radio_KnobR");
+            EnsureBox("Radio_HandleL", radio.transform, new Vector3(-0.088f, 0.194f, 0f), new Vector3(0.014f, 0.044f, 0.016f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+            radioKeep.Add("Radio_HandleL");
+            EnsureBox("Radio_HandleR", radio.transform, new Vector3( 0.088f, 0.194f, 0f), new Vector3(0.014f, 0.044f, 0.016f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+            radioKeep.Add("Radio_HandleR");
+            EnsureBox("Radio_HandleBar", radio.transform, new Vector3(0f, 0.214f, 0f), new Vector3(0.190f, 0.014f, 0.018f), Quaternion.identity, cavern.CableBlackMat, false);
+            radioKeep.Add("Radio_HandleBar");
+            EnsureCylinder("Radio_Antenna", radio.transform, new Vector3(0.098f, 0.295f, -0.022f), new Vector3(0.007f, 0.185f, 0.007f), Quaternion.Euler(0f, 0f, -12f), cavern.ElPasoGalvanizedMat, false);
+            radioKeep.Add("Radio_Antenna");
+            EnsureSphere("Radio_AntennaTip", radio.transform, new Vector3(0.136f, 0.474f, -0.022f), new Vector3(0.015f, 0.015f, 0.015f), cavern.ElPasoGalvanizedMat, false);
+            radioKeep.Add("Radio_AntennaTip");
+            PruneUnvisitedChildren(radio.transform, radioKeep);
+            PruneUnvisitedChildren(table.transform, tblKeep);
 
-            // 3. Provisions crate, water jugs, and stacked tin food cans (North-East corner).
+            // 3. Slatted wooden provisions crate, ribbed water jugs with handles & tin food cans (North-East corner).
             GameObject prov = EnsureChild(chamber, "Chamber_Provisions");
             prov.transform.localPosition = new Vector3(1.02f, 0f, 1.54f);
             prov.transform.localRotation = Quaternion.Euler(0f, -9f, 0f);
             keep.Add("Chamber_Provisions");
-            EnsureBox("Food_Crate", prov.transform, new Vector3(0f, 0.21f, 0f), new Vector3(0.68f, 0.42f, 0.46f), Quaternion.identity, cavern.TimberRoughMat, true);
-            // Water jugs (1 on floor beside crate, 1 on top)
-            EnsureCylinder("WaterJug_00", prov.transform, new Vector3(-0.46f, 0.20f, 0.04f), new Vector3(0.24f, 0.20f, 0.24f), Quaternion.identity, cavern.WaterJugMat, true);
-            EnsureCylinder("WaterJug_00_Cap", prov.transform, new Vector3(-0.46f, 0.42f, 0.04f), new Vector3(0.06f, 0.03f, 0.06f), Quaternion.identity, cavern.GeneratorRedMat, false);
-            EnsureCylinder("WaterJug_01", prov.transform, new Vector3(-0.16f, 0.60f, -0.04f), new Vector3(0.22f, 0.18f, 0.22f), Quaternion.identity, cavern.WaterJugMat, false);
-            EnsureCylinder("WaterJug_01_Cap", prov.transform, new Vector3(-0.16f, 0.80f, -0.04f), new Vector3(0.055f, 0.028f, 0.055f), Quaternion.identity, cavern.GeneratorRedMat, false);
-            // Tin food cans stacked unevenly on the crate
-            EnsureCylinder("FoodCan_00", prov.transform, new Vector3(0.14f, 0.48f, 0.06f), new Vector3(0.09f, 0.06f, 0.09f), Quaternion.identity, cavern.DarkMetalMat, false);
-            EnsureCylinder("FoodCan_01", prov.transform, new Vector3(0.24f, 0.48f, -0.02f), new Vector3(0.09f, 0.06f, 0.09f), Quaternion.identity, cavern.DarkMetalMat, false);
-            EnsureCylinder("FoodCan_02", prov.transform, new Vector3(0.18f, 0.60f, 0.02f), new Vector3(0.09f, 0.06f, 0.09f), Quaternion.identity, cavern.GeneratorRedMat, false);
+            var provKeep = new HashSet<string>(StringComparer.Ordinal);
+            EnsureBox("Food_Crate", prov.transform, new Vector3(0f, 0.21f, 0f), new Vector3(0.64f, 0.39f, 0.42f), Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            provKeep.Add("Food_Crate");
+            // Slatted crate frame posts & horizontal side slats
+            for (int sl = 0; sl < 3; sl++)
+            {
+                float sy = 0.075f + sl * 0.135f;
+                EnsureTimberMesh($"Crate_SlatS_{sl}", prov.transform, cavern.TimberCapXMesh, new Vector3(0f, sy, -0.225f), new Vector3(0.68f, 0.095f, 0.024f), Quaternion.identity, cavern.TimberRoughMat, false);
+                EnsureTimberMesh($"Crate_SlatN_{sl}", prov.transform, cavern.TimberCapXMesh, new Vector3(0f, sy,  0.225f), new Vector3(0.68f, 0.095f, 0.024f), Quaternion.identity, cavern.TimberRoughMat, false);
+                provKeep.Add($"Crate_SlatS_{sl}");
+                provKeep.Add($"Crate_SlatN_{sl}");
+            }
+            EnsureTimberMesh("Crate_Top0", prov.transform, cavern.TimberCapXMesh, new Vector3(0f, 0.415f, -0.11f), new Vector3(0.68f, 0.028f, 0.19f), Quaternion.identity, cavern.TimberRoughMat, false);
+            provKeep.Add("Crate_Top0");
+            EnsureTimberMesh("Crate_Top1", prov.transform, cavern.TimberCapXMesh, new Vector3(0f, 0.415f,  0.11f), new Vector3(0.68f, 0.028f, 0.19f), Quaternion.identity, cavern.TimberRoughMat, false);
+            provKeep.Add("Crate_Top1");
+            // Water jugs (1 on floor beside crate, 1 on top) with neck collar & cap
+            EnsureCylinder("WaterJug_00", prov.transform, new Vector3(-0.46f, 0.19f, 0.04f), new Vector3(0.24f, 0.19f, 0.24f), Quaternion.identity, cavern.WaterJugMat, true);
+            provKeep.Add("WaterJug_00");
+            EnsureCylinder("WaterJug_00_Neck", prov.transform, new Vector3(-0.46f, 0.39f, 0.04f), new Vector3(0.08f, 0.025f, 0.08f), Quaternion.identity, cavern.WaterJugMat, false);
+            provKeep.Add("WaterJug_00_Neck");
+            EnsureCylinder("WaterJug_00_Cap", prov.transform, new Vector3(-0.46f, 0.425f, 0.04f), new Vector3(0.062f, 0.024f, 0.062f), Quaternion.identity, cavern.GeneratorRedMat, false);
+            provKeep.Add("WaterJug_00_Cap");
+            EnsureCylinder("WaterJug_01", prov.transform, new Vector3(-0.16f, 0.59f, -0.04f), new Vector3(0.22f, 0.165f, 0.22f), Quaternion.identity, cavern.WaterJugMat, false);
+            provKeep.Add("WaterJug_01");
+            EnsureCylinder("WaterJug_01_Cap", prov.transform, new Vector3(-0.16f, 0.775f, -0.04f), new Vector3(0.055f, 0.024f, 0.055f), Quaternion.identity, cavern.GeneratorRedMat, false);
+            provKeep.Add("WaterJug_01_Cap");
+            // Tin food cans stacked unevenly on the crate with bright tin rims & colored label wraps
+            EnsureCylinder("FoodCan_00", prov.transform, new Vector3(0.14f, 0.485f, 0.06f), new Vector3(0.092f, 0.056f, 0.092f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+            provKeep.Add("FoodCan_00");
+            EnsureCylinder("FoodCan_00_Label", prov.transform, new Vector3(0.14f, 0.485f, 0.06f), new Vector3(0.095f, 0.042f, 0.095f), Quaternion.identity, cavern.FabricOliveMat, false);
+            provKeep.Add("FoodCan_00_Label");
+            EnsureCylinder("FoodCan_01", prov.transform, new Vector3(0.25f, 0.485f, -0.02f), new Vector3(0.092f, 0.056f, 0.092f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+            provKeep.Add("FoodCan_01");
+            EnsureCylinder("FoodCan_01_Label", prov.transform, new Vector3(0.25f, 0.485f, -0.02f), new Vector3(0.095f, 0.042f, 0.095f), Quaternion.identity, cavern.GeneratorRedMat, false);
+            provKeep.Add("FoodCan_01_Label");
+            EnsureCylinder("FoodCan_02", prov.transform, new Vector3(0.19f, 0.597f, 0.02f), new Vector3(0.092f, 0.056f, 0.092f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+            provKeep.Add("FoodCan_02");
+            EnsureCylinder("FoodCan_02_Label", prov.transform, new Vector3(0.19f, 0.597f, 0.02f), new Vector3(0.095f, 0.042f, 0.095f), Quaternion.identity, cavern.HardHatYellowMat, false);
+            provKeep.Add("FoodCan_02_Label");
+            PruneUnvisitedChildren(prov.transform, provKeep);
 
-            // 4. Hanging work clothes on wooden wall pegs along the West cavern wall.
+            // 4. Sculpted draped work coat, canvas shirt & dusty mining hard hat on a wooden wall peg rack (West wall).
             GameObject clothes = EnsureChild(chamber, "Chamber_HangingClothes");
-            clothes.transform.localPosition = new Vector3(-1.58f, 1.48f, -0.18f);
+            clothes.transform.localPosition = new Vector3(-1.58f, 1.50f, -0.18f);
             clothes.transform.localRotation = Quaternion.identity;
             keep.Add("Chamber_HangingClothes");
-            EnsureBox("Peg_Rail", clothes.transform, new Vector3(-0.04f, 0f, 0f), new Vector3(0.05f, 0.09f, 0.86f), Quaternion.identity, cavern.TimberRoughMat, false);
-            EnsureBox("Hanging_Jacket", clothes.transform, new Vector3(0.05f, -0.40f, -0.18f), new Vector3(0.09f, 0.74f, 0.38f), Quaternion.Euler(0f, 0f, 4f), cavern.FabricOliveMat, false);
-            EnsureBox("Hanging_Shirt", clothes.transform, new Vector3(0.04f, -0.34f, 0.22f), new Vector3(0.07f, 0.60f, 0.30f), Quaternion.Euler(0f, 0f, 3f), cavern.FabricClothMat, false);
+            var clothKeep = new HashSet<string>(StringComparer.Ordinal);
+            EnsureTimberMesh("Peg_Rail", clothes.transform, cavern.TimberCapZMesh, new Vector3(-0.04f, 0f, 0f), new Vector3(0.048f, 0.095f, 1.04f), Quaternion.identity, cavern.TimberRoughMat, false);
+            clothKeep.Add("Peg_Rail");
+            float[] pegZ = { -0.32f, 0.04f, 0.36f };
+            for (int pg = 0; pg < pegZ.Length; pg++)
+            {
+                string pgName = $"Peg_Dowel_{pg}";
+                EnsureCylinder(pgName, clothes.transform, new Vector3(0.022f, 0.005f, pegZ[pg]), new Vector3(0.022f, 0.048f, 0.022f), Quaternion.Euler(0f, 0f, -78f), cavern.ToolWoodMat, false);
+                clothKeep.Add(pgName);
+            }
+            EnsureCustomMesh("Hanging_Jacket", clothes.transform, cavern.HangingCoatMesh, new Vector3(0.048f, 0.01f, -0.32f), Vector3.one, Quaternion.identity, cavern.FabricOliveMat);
+            clothKeep.Add("Hanging_Jacket");
+            EnsureCustomMesh("Hanging_Shirt", clothes.transform, cavern.HangingShirtMesh, new Vector3(0.045f, 0.01f, 0.04f), Vector3.one, Quaternion.identity, cavern.FabricClothMat);
+            clothKeep.Add("Hanging_Shirt");
+            // Dusty yellow mining hard hat hanging on the third peg
+            EnsureSphere("Hanging_HardHatCrown", clothes.transform, new Vector3(0.088f, -0.02f, 0.36f), new Vector3(0.145f, 0.22f, 0.20f), cavern.HardHatYellowMat, false);
+            clothKeep.Add("Hanging_HardHatCrown");
+            EnsureCylinder("Hanging_HardHatBrim", clothes.transform, new Vector3(0.040f, -0.02f, 0.36f), new Vector3(0.24f, 0.012f, 0.28f), Quaternion.Euler(0f, 0f, 90f), cavern.HardHatYellowMat, false);
+            clothKeep.Add("Hanging_HardHatBrim");
+            PruneUnvisitedChildren(clothes.transform, clothKeep);
         }
 
         private static SewerTunnelGeneratorController BuildChamberGeneratorAndFuelCans(Transform chamber,
@@ -1814,10 +2050,35 @@ namespace MyVirtualCommunity.Editor
                 canGo.transform.localPosition = canPositions[i];
                 canGo.transform.localRotation = Quaternion.Euler(0f, canYaws[i], 0f);
                 keep.Add(canName);
+                var canKeep = new HashSet<string>(StringComparer.Ordinal);
 
-                EnsureBox("Can_Body", canGo.transform, new Vector3(0f, 0.21f, 0f), new Vector3(0.28f, 0.42f, 0.16f), Quaternion.identity, cavern.GeneratorRedMat, true);
-                EnsureBox("Can_Handle", canGo.transform, new Vector3(0f, 0.44f, 0f), new Vector3(0.18f, 0.035f, 0.04f), Quaternion.identity, cavern.GeneratorRedMat, false);
-                EnsureCylinder("Can_Spout", canGo.transform, new Vector3(0.08f, 0.44f, 0f), new Vector3(0.045f, 0.035f, 0.045f), Quaternion.identity, cavern.DarkMetalMat, false);
+                // Sculpted chamfered military 20L jerrycan body with embossed X-ribs + solid collider
+                GameObject body = EnsureCustomMesh("Can_Body", canGo.transform, cavern.JerrycanBodyMesh, Vector3.zero, Vector3.one, Quaternion.identity, cavern.JerrycanRedMat);
+                BoxCollider bodyCol = body.GetComponent<BoxCollider>();
+                if (bodyCol == null) bodyCol = body.AddComponent<BoxCollider>();
+                bodyCol.center = new Vector3(0f, 0.205f, 0f);
+                bodyCol.size = new Vector3(0.28f, 0.41f, 0.16f);
+                canKeep.Add("Can_Body");
+
+                // Triple-bar stamped steel carrying handle on top deck
+                EnsureBox("Can_Handle", canGo.transform, new Vector3(-0.02f, 0.450f, 0f), new Vector3(0.17f, 0.018f, 0.022f), Quaternion.identity, cavern.JerrycanRedMat, false);
+                canKeep.Add("Can_Handle");
+                EnsureBox("Can_HandleL", canGo.transform, new Vector3(-0.02f, 0.450f, -0.040f), new Vector3(0.17f, 0.018f, 0.018f), Quaternion.identity, cavern.JerrycanRedMat, false);
+                canKeep.Add("Can_HandleL");
+                EnsureBox("Can_HandleR", canGo.transform, new Vector3(-0.02f, 0.450f,  0.040f), new Vector3(0.17f, 0.018f, 0.018f), Quaternion.identity, cavern.JerrycanRedMat, false);
+                canKeep.Add("Can_HandleR");
+                EnsureBox("Can_HandlePostW", canGo.transform, new Vector3(-0.095f, 0.426f, 0f), new Vector3(0.022f, 0.045f, 0.095f), Quaternion.identity, cavern.JerrycanRedMat, false);
+                canKeep.Add("Can_HandlePostW");
+                EnsureBox("Can_HandlePostE", canGo.transform, new Vector3( 0.055f, 0.426f, 0f), new Vector3(0.022f, 0.045f, 0.095f), Quaternion.identity, cavern.JerrycanRedMat, false);
+                canKeep.Add("Can_HandlePostE");
+                // Angled metal pour neck + knurled screw cap + brass breather vent
+                EnsureCylinder("Can_Spout", canGo.transform, new Vector3(0.096f, 0.422f, 0f), new Vector3(0.042f, 0.032f, 0.042f), Quaternion.Euler(0f, 0f, -24f), cavern.DarkMetalMat, false);
+                canKeep.Add("Can_Spout");
+                EnsureCylinder("Can_SpoutCap", canGo.transform, new Vector3(0.112f, 0.452f, 0f), new Vector3(0.048f, 0.016f, 0.048f), Quaternion.Euler(0f, 0f, -24f), cavern.CableBlackMat, false);
+                canKeep.Add("Can_SpoutCap");
+                EnsureCylinder("Can_VentCap", canGo.transform, new Vector3(-0.115f, 0.410f, 0f), new Vector3(0.018f, 0.012f, 0.018f), Quaternion.identity, cavern.BrassMat, false);
+                canKeep.Add("Can_VentCap");
+                PruneUnvisitedChildren(canGo.transform, canKeep);
 
                 var canComp = canGo.GetComponent<SewerTunnelFuelCanInteractable>();
                 if (canComp == null) canComp = canGo.AddComponent<SewerTunnelFuelCanInteractable>();
@@ -1882,6 +2143,64 @@ namespace MyVirtualCommunity.Editor
             EnsureCableSpan("Cable_Chamber_Portal", lighting.transform, junctionPos + new Vector3(0.06f, 0.06f, -0.06f), portalCeil, cavern.CableOrangeMat, keep, 0.026f);
             EnsureCableSpan("Cable_Portal_TeeSouth", lighting.transform, portalCeil, portalTeeSouth, cavern.CableBlackMat, keep, 0.024f);
             EnsureCableSpan("Cable_Portal_TeeNorth", lighting.transform, portalCeil, portalTeeNorth, cavern.CableBlackMat, keep, 0.024f);
+
+            // 1b. Second electrical extension branched directly from the central ceiling bulb junction
+            //     across to the opposite (South) cavern wall -> surface-mount duplex wall outlet -> desk lamp plug cord!
+            EnsureBox("Chamber_BulbSplitterBox", lighting.transform, chamberMidCeil + new Vector3(0f, 0.01f, 0f),
+                new Vector3(0.10f, 0.055f, 0.10f), Quaternion.identity, cavern.DarkMetalMat, false);
+            keep.Add("Chamber_BulbSplitterBox");
+
+            Vector3 extBeamPt = new Vector3(RestChamberCenterX + 0.42f, DeepFloorY + 2.00f, chamberZ - 1.12f);
+            Vector3 extWallTop = new Vector3(RestChamberCenterX + 0.56f, DeepFloorY + 1.94f, chamberZ - 1.94f);
+            Vector3 outletPos = new Vector3(RestChamberCenterX + 0.56f, DeepFloorY + 0.98f, chamberZ - 1.94f);
+
+            EnsureCableSpan("Cable_LampExt_Ceil", lighting.transform, chamberMidCeil, extBeamPt, cavern.CableBlackMat, keep, 0.022f);
+            EnsureCableSpan("Cable_LampExt_ToWall", lighting.transform, extBeamPt, extWallTop, cavern.CableBlackMat, keep, 0.022f);
+            EnsureCableSpan("Cable_LampExt_Drop", lighting.transform, extWallTop, outletPos + new Vector3(0f, 0.07f, 0f), cavern.CableBlackMat, keep, 0.020f);
+
+            // Cable fastener clips pinning the vertical extension drop cleanly against the South wall
+            for (int cl = 0; cl < 3; cl++)
+            {
+                float cy = Mathf.Lerp(1.22f, 1.78f, cl / 2f);
+                string clName = $"Cable_LampExt_Clip_{cl}";
+                EnsureBox(clName, lighting.transform, new Vector3(RestChamberCenterX + 0.56f, DeepFloorY + cy, chamberZ - 1.95f),
+                    new Vector3(0.044f, 0.018f, 0.036f), Quaternion.identity, cavern.DarkMetalMat, false);
+                keep.Add(clName);
+            }
+
+            // Surface-mount industrial duplex electrical outlet box on the South wall behind the desk lamp
+            GameObject outletGo = EnsureChild(lighting.transform, "Chamber_WallOutlet");
+            outletGo.transform.position = outletPos;
+            outletGo.transform.rotation = Quaternion.identity;
+            keep.Add("Chamber_WallOutlet");
+            var outKeep = new HashSet<string>(StringComparer.Ordinal);
+            EnsureBox("Outlet_Box", outletGo.transform, new Vector3(0f, 0f, 0.022f), new Vector3(0.095f, 0.140f, 0.048f), Quaternion.identity, cavern.DarkMetalMat, false);
+            outKeep.Add("Outlet_Box");
+            EnsureBox("Outlet_Faceplate", outletGo.transform, new Vector3(0f, 0f, 0.049f), new Vector3(0.082f, 0.126f, 0.008f), Quaternion.identity, cavern.OutletIvoryMat, false);
+            outKeep.Add("Outlet_Faceplate");
+            EnsureBox("Outlet_SocketTop", outletGo.transform, new Vector3(0f, 0.028f, 0.054f), new Vector3(0.044f, 0.034f, 0.005f), Quaternion.identity, cavern.CableBlackMat, false);
+            outKeep.Add("Outlet_SocketTop");
+            EnsureBox("Outlet_SocketBot", outletGo.transform, new Vector3(0f, -0.028f, 0.054f), new Vector3(0.044f, 0.034f, 0.005f), Quaternion.identity, cavern.CableBlackMat, false);
+            outKeep.Add("Outlet_SocketBot");
+            EnsureCylinder("Outlet_Screw", outletGo.transform, new Vector3(0f, 0f, 0.055f), new Vector3(0.009f, 0.004f, 0.009f), Quaternion.Euler(90f, 0f, 0f), cavern.BrassMat, false);
+            outKeep.Add("Outlet_Screw");
+            // Molded black 2-prong plug inserted cleanly into the lower duplex socket
+            EnsureBox("Outlet_Plug", outletGo.transform, new Vector3(0f, -0.028f, 0.068f), new Vector3(0.032f, 0.028f, 0.030f), Quaternion.identity, cavern.CableBlackMat, false);
+            outKeep.Add("Outlet_Plug");
+            PruneUnvisitedChildren(outletGo.transform, outKeep);
+
+            // Flexible black power cord curving seamlessly from Outlet_Plug down onto the table & into Table_Lamp base
+            Vector3 plugOutPt = outletPos + new Vector3(0f, -0.028f, 0.082f);
+            Vector3 cordMidDrop = outletPos + new Vector3(0.01f, -0.17f, 0.14f);
+            Transform lampGrommetTr = geo.Find("Tunnel_RestChamber/Chamber_Table/Table_Lamp/Lamp_CordGrommet");
+            Vector3 lampCordEnd = lampGrommetTr != null
+                ? lampGrommetTr.position
+                : new Vector3(RestChamberCenterX + 0.56f, DeepFloorY + 0.785f, chamberZ - 1.66f);
+            Vector3 cordTableEdge = new Vector3((cordMidDrop.x + lampCordEnd.x) * 0.5f, DeepFloorY + 0.782f, Mathf.Min(lampCordEnd.z - 0.06f, chamberZ - 1.74f));
+
+            EnsureCableSpan("Cable_Lamp_Cord0", lighting.transform, plugOutPt, cordMidDrop, cavern.CableBlackMat, keep, 0.013f);
+            EnsureCableSpan("Cable_Lamp_Cord1", lighting.transform, cordMidDrop, cordTableEdge, cavern.CableBlackMat, keep, 0.013f);
+            EnsureCableSpan("Cable_Lamp_Cord2", lighting.transform, cordTableEdge, lampCordEnd, cavern.CableBlackMat, keep, 0.013f);
 
             // 2. Rest Chamber central hanging bulb + 1 fixed real PointLight (Light #1 of 8).
             BuildHangingBulb(lighting.transform, "Bulb_Chamber_Main",
@@ -2155,19 +2474,27 @@ namespace MyVirtualCommunity.Editor
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Wall_SouthUpper");
 
-            // Heavy timber bracing frame on the clandestine tunnel (-Z) face bracing broken earth against concrete wall
+            // Heavy timber portal frame bracing the broken tunnel earth tightly against the bolted steel bulkhead
             EnsureTimberMesh("Shaft_PortalPost_W", shaft.transform, cavern.TimberPostMesh,
-                new Vector3(-0.68f, 0.94f, doorLocalZ - 0.22f), new Vector3(0.13f, 1.88f, 0.13f),
+                new Vector3(-0.64f, 0.96f, doorLocalZ - 0.19f), new Vector3(0.14f, 1.92f, 0.14f),
                 Quaternion.identity, cavern.TimberRoughMat, true);
             shaftKeep.Add("Shaft_PortalPost_W");
             EnsureTimberMesh("Shaft_PortalPost_E", shaft.transform, cavern.TimberPostMesh,
-                new Vector3(0.68f, 0.94f, doorLocalZ - 0.22f), new Vector3(0.13f, 1.88f, 0.13f),
+                new Vector3( 0.64f, 0.96f, doorLocalZ - 0.19f), new Vector3(0.14f, 1.92f, 0.14f),
                 Quaternion.identity, cavern.TimberRoughMat, true);
             shaftKeep.Add("Shaft_PortalPost_E");
             EnsureTimberMesh("Shaft_PortalBeam", shaft.transform, cavern.TimberCapXMesh,
-                new Vector3(0f, 1.945f, doorLocalZ - 0.22f), new Vector3(1.52f, 0.13f, 0.13f),
+                new Vector3(0f, 1.985f, doorLocalZ - 0.19f), new Vector3(1.56f, 0.14f, 0.14f),
                 Quaternion.identity, cavern.TimberRoughMat, false);
             shaftKeep.Add("Shaft_PortalBeam");
+            EnsureBox("Shaft_PortalTie_W", shaft.transform,
+                new Vector3(-0.64f, 1.91f, doorLocalZ - 0.19f), new Vector3(0.16f, 0.13f, 0.16f),
+                Quaternion.identity, cavern.DarkMetalMat, false);
+            shaftKeep.Add("Shaft_PortalTie_W");
+            EnsureBox("Shaft_PortalTie_E", shaft.transform,
+                new Vector3( 0.64f, 1.91f, doorLocalZ - 0.19f), new Vector3(0.16f, 0.13f, 0.16f),
+                Quaternion.identity, cavern.DarkMetalMat, false);
+            shaftKeep.Add("Shaft_PortalTie_E");
 
             // --- C. Strict One-Way Camouflaged Push-Bar Security Exit Door at Z = 565.00 ---
             BuildElPasoOneWayDoor(shaft.transform, doorLocalZ, cavern, shaftKeep);
@@ -2441,15 +2768,28 @@ namespace MyVirtualCommunity.Editor
 
             var keep = new HashSet<string>(StringComparer.Ordinal);
 
-            // Heavy recessed steel door frame around 1.04 x 1.94 m breach opening
-            EnsureBox("Frame_L", doorRoot.transform, new Vector3(-0.54f, 0.97f, 0f), new Vector3(0.08f, 1.96f, 0.30f), Quaternion.identity, cavern.DarkMetalMat, false);
+            // Heavy recessed industrial steel bulkhead door frame around 1.04 x 1.94 m breach opening
+            EnsureBox("Frame_L", doorRoot.transform, new Vector3(-0.54f, 0.97f, 0f), new Vector3(0.08f, 1.96f, 0.30f), Quaternion.identity, cavern.IndustrialSteelDoorMat, false);
             keep.Add("Frame_L");
-            EnsureBox("Frame_R", doorRoot.transform, new Vector3(0.54f, 0.97f, 0f), new Vector3(0.08f, 1.96f, 0.30f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureBox("Frame_R", doorRoot.transform, new Vector3(0.54f, 0.97f, 0f), new Vector3(0.08f, 1.96f, 0.30f), Quaternion.identity, cavern.IndustrialSteelDoorMat, false);
             keep.Add("Frame_R");
-            EnsureBox("Frame_Top", doorRoot.transform, new Vector3(0f, 1.95f, 0f), new Vector3(1.16f, 0.08f, 0.30f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureBox("Frame_Top", doorRoot.transform, new Vector3(0f, 1.95f, 0f), new Vector3(1.16f, 0.08f, 0.30f), Quaternion.identity, cavern.IndustrialSteelDoorMat, false);
             keep.Add("Frame_Top");
-            EnsureBox("Frame_Sill", doorRoot.transform, new Vector3(0f, 0.015f, 0f), new Vector3(1.06f, 0.03f, 0.30f), Quaternion.identity, cavern.DarkMetalMat, false);
+            // Raised solid steel threshold plate bridging tunnel dirt floor cleanly with zero floor sliver clipping
+            EnsureBox("Frame_Sill", doorRoot.transform, new Vector3(0f, 0.024f, -0.02f), new Vector3(1.16f, 0.048f, 0.36f), Quaternion.identity, cavern.DarkMetalMat, false);
             keep.Add("Frame_Sill");
+            EnsureBox("Frame_SillRamp", doorRoot.transform, new Vector3(0f, 0.012f, -0.22f), new Vector3(1.16f, 0.028f, 0.14f), Quaternion.Euler(10f, 0f, 0f), cavern.DarkMetalMat, false);
+            keep.Add("Frame_SillRamp");
+
+            // Wide bolted steel bulkhead collar flanges sealing the tunnel (-Z) face between the door frame
+            // and the timber shoring posts so ZERO pale concrete slivers or dark corner gaps ever show.
+            // Vertical flanges terminate cleanly at y = 1.93 beneath Frame_FlangeTop (zero coplanar corner overlap).
+            EnsureBox("Frame_FlangeL", doorRoot.transform, new Vector3(-0.70f, 0.965f, -0.135f), new Vector3(0.32f, 1.93f, 0.04f), Quaternion.identity, cavern.IndustrialSteelDoorMat, false);
+            keep.Add("Frame_FlangeL");
+            EnsureBox("Frame_FlangeR", doorRoot.transform, new Vector3( 0.70f, 0.965f, -0.135f), new Vector3(0.32f, 1.93f, 0.04f), Quaternion.identity, cavern.IndustrialSteelDoorMat, false);
+            keep.Add("Frame_FlangeR");
+            EnsureBox("Frame_FlangeTop", doorRoot.transform, new Vector3(0f, 2.04f, -0.135f), new Vector3(1.72f, 0.22f, 0.04f), Quaternion.identity, cavern.IndustrialSteelDoorMat, false);
+            keep.Add("Frame_FlangeTop");
 
             // Hinged door leaf swinging North (+Z) into El Paso storm drain by -98 deg
             GameObject pivot = EnsureChild(doorRoot.transform, "DoorPivot");
@@ -2460,25 +2800,61 @@ namespace MyVirtualCommunity.Editor
             var leafKeep = new HashSet<string>(StringComparer.Ordinal);
             GameObject leaf = EnsureBox("DoorLeaf", pivot.transform,
                 new Vector3(0.50f, 0.96f, 0f), new Vector3(1.00f, 1.90f, 0.07f),
-                Quaternion.identity, cavern.DarkMetalMat, true);
+                Quaternion.identity, cavern.IndustrialSteelDoorMat, true);
             leafKeep.Add("DoorLeaf");
             BoxCollider blockCol = leaf.GetComponent<BoxCollider>();
             if (blockCol == null) blockCol = leaf.AddComponent<BoxCollider>();
             blockCol.enabled = true;
 
-            // TUNNEL SIDE (-Z): Waist-height horizontal mechanical push-bar / crash-bar mechanism + warning stencil
-            EnsureBox("PushBar_MountL", pivot.transform, new Vector3(0.14f, 0.96f, -0.055f), new Vector3(0.08f, 0.13f, 0.06f), Quaternion.identity, cavern.ToolSteelMat, false);
+            // TUNNEL SIDE (-Z): Heavy industrial security door architecture — stamped panel ribs, riveted
+            // bottom kickplate, barrel hinges, overhead hydraulic closer, dark gunmetal panic push-bar & framed sign.
+            // Horizontal ribs & kickplate fit cleanly between Leaf_EdgeStileL/R inner faces (0.088..0.912) for zero Z-fighting.
+            EnsureBox("Leaf_Kickplate", pivot.transform, new Vector3(0.50f, 0.19f, -0.039f), new Vector3(0.822f, 0.30f, 0.010f), Quaternion.identity, cavern.RustIronMat, false);
+            leafKeep.Add("Leaf_Kickplate");
+            EnsureBox("Leaf_RibTop", pivot.transform, new Vector3(0.50f, 1.76f, -0.039f), new Vector3(0.822f, 0.045f, 0.012f), Quaternion.identity, cavern.DarkMetalMat, false);
+            leafKeep.Add("Leaf_RibTop");
+            EnsureBox("Leaf_RibMid", pivot.transform, new Vector3(0.50f, 1.15f, -0.039f), new Vector3(0.822f, 0.038f, 0.010f), Quaternion.identity, cavern.DarkMetalMat, false);
+            leafKeep.Add("Leaf_RibMid");
+            EnsureBox("Leaf_RibBot", pivot.transform, new Vector3(0.50f, 0.42f, -0.039f), new Vector3(0.822f, 0.038f, 0.010f), Quaternion.identity, cavern.DarkMetalMat, false);
+            leafKeep.Add("Leaf_RibBot");
+            EnsureBox("Leaf_EdgeStileL", pivot.transform, new Vector3(0.055f, 0.96f, -0.040f), new Vector3(0.065f, 1.82f, 0.012f), Quaternion.identity, cavern.DarkMetalMat, false);
+            leafKeep.Add("Leaf_EdgeStileL");
+            EnsureBox("Leaf_EdgeStileR", pivot.transform, new Vector3(0.945f, 0.96f, -0.040f), new Vector3(0.065f, 1.82f, 0.012f), Quaternion.identity, cavern.DarkMetalMat, false);
+            leafKeep.Add("Leaf_EdgeStileR");
+
+            // Heavy welded barrel hinges on left edge + upper hydraulic closer arm
+            EnsureCylinder("Leaf_HingeTop", pivot.transform, new Vector3(0.018f, 1.56f, -0.048f), new Vector3(0.036f, 0.075f, 0.036f), Quaternion.identity, cavern.RustIronMat, false);
+            leafKeep.Add("Leaf_HingeTop");
+            EnsureCylinder("Leaf_HingeBot", pivot.transform, new Vector3(0.018f, 0.36f, -0.048f), new Vector3(0.036f, 0.075f, 0.036f), Quaternion.identity, cavern.RustIronMat, false);
+            leafKeep.Add("Leaf_HingeBot");
+            EnsureBox("Leaf_CloserBody", pivot.transform, new Vector3(0.24f, 1.82f, -0.058f), new Vector3(0.24f, 0.062f, 0.052f), Quaternion.identity, cavern.DarkMetalMat, false);
+            leafKeep.Add("Leaf_CloserBody");
+            EnsureBox("Leaf_CloserArm", pivot.transform, new Vector3(0.41f, 1.86f, -0.078f), new Vector3(0.26f, 0.022f, 0.022f), Quaternion.Euler(0f, 18f, 14f), cavern.ToolSteelMat, false);
+            leafKeep.Add("Leaf_CloserArm");
+
+            // Industrial panic push-bar mechanism (dark gunmetal housing + brushed oxidized steel bar + rubber pad)
+            EnsureBox("PushBar_Chassis", pivot.transform, new Vector3(0.50f, 0.96f, -0.046f), new Vector3(0.84f, 0.088f, 0.022f), Quaternion.identity, cavern.DarkMetalMat, false);
+            leafKeep.Add("PushBar_Chassis");
+            EnsureBox("PushBar_MountL", pivot.transform, new Vector3(0.13f, 0.96f, -0.068f), new Vector3(0.075f, 0.125f, 0.064f), Quaternion.identity, cavern.DarkMetalMat, false);
             leafKeep.Add("PushBar_MountL");
-            EnsureBox("PushBar_MountR", pivot.transform, new Vector3(0.86f, 0.96f, -0.055f), new Vector3(0.08f, 0.13f, 0.06f), Quaternion.identity, cavern.ToolSteelMat, false);
+            EnsureBox("PushBar_MountR", pivot.transform, new Vector3(0.87f, 0.96f, -0.068f), new Vector3(0.075f, 0.125f, 0.064f), Quaternion.identity, cavern.DarkMetalMat, false);
             leafKeep.Add("PushBar_MountR");
-            EnsureBox("PushBar_LatchBox", pivot.transform, new Vector3(0.88f, 0.96f, -0.048f), new Vector3(0.11f, 0.16f, 0.05f), Quaternion.identity, cavern.GeneratorRedMat, false);
+            EnsureBox("PushBar_LatchBox", pivot.transform, new Vector3(0.90f, 0.96f, -0.064f), new Vector3(0.115f, 0.155f, 0.062f), Quaternion.identity, cavern.RustIronMat, false);
             leafKeep.Add("PushBar_LatchBox");
             GameObject pushRail = EnsureBox("PushBar_Rail", pivot.transform,
-                new Vector3(0.50f, 0.96f, -0.098f), new Vector3(0.76f, 0.068f, 0.042f),
+                new Vector3(0.50f, 0.96f, -0.104f), new Vector3(0.74f, 0.062f, 0.036f),
                 Quaternion.identity, cavern.ElPasoPushBarMat, false);
             leafKeep.Add("PushBar_Rail");
+            EnsureBox("PushBar_GripPad", pivot.transform, new Vector3(0.50f, 0.96f, -0.124f), new Vector3(0.46f, 0.044f, 0.008f), Quaternion.identity, cavern.CableBlackMat, false);
+            leafKeep.Add("PushBar_GripPad");
+
+            // Beveled dark steel backing plate behind the riveted warning plaque
+            EnsureBox("TunnelExitSign_Backing", pivot.transform,
+                new Vector3(0.50f, 1.40f, -0.040f), new Vector3(0.68f, 0.275f, 0.012f),
+                Quaternion.identity, cavern.DarkMetalMat, false);
+            leafKeep.Add("TunnelExitSign_Backing");
             EnsureBox("TunnelExitSign", pivot.transform,
-                new Vector3(0.50f, 1.38f, -0.040f), new Vector3(0.64f, 0.24f, 0.012f),
+                new Vector3(0.50f, 1.40f, -0.048f), new Vector3(0.64f, 0.24f, 0.010f),
                 Quaternion.Euler(0f, 0f, 180f), cavern.ElPasoOneWayDoorSignMat, false);
             leafKeep.Add("TunnelExitSign");
 

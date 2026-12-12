@@ -1479,6 +1479,116 @@ namespace MyVirtualCommunity.Editor.Tests
             }
         }
 
+        [Test]
+        public void SewerTunnel_Polish6_ExitDoorWheelbarrowSoilAndRestChamberUpgrades()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+            Physics.SyncTransforms();
+
+            Transform geo = GameObject.Find(SewerTunnelBuilder.TunnelRootName + "/Tunnel_Geometry")?.transform;
+            Assert.IsNotNull(geo, "Tunnel_Geometry missing.");
+
+            // 1. El Paso One-Way Exit Door (tunnel -Z side): textured industrial steel leaf, bulkhead collar flanges,
+            //    raised threshold ramp, kickplate, closer, gunmetal push-bar chassis/grip & framed sign backing.
+            Transform doorTr = geo.Find("Tunnel_ExitShaft/ElPaso_OneWayExitDoor");
+            Assert.IsNotNull(doorTr, "ElPaso_OneWayExitDoor missing.");
+            Assert.IsNotNull(doorTr.Find("Frame_FlangeL"), "Frame_FlangeL steel bulkhead collar missing.");
+            Assert.IsNotNull(doorTr.Find("Frame_FlangeR"), "Frame_FlangeR steel bulkhead collar missing.");
+            Assert.IsNotNull(doorTr.Find("Frame_FlangeTop"), "Frame_FlangeTop steel bulkhead collar missing.");
+            Assert.IsNotNull(doorTr.Find("Frame_SillRamp"), "Frame_SillRamp threshold bridge missing.");
+
+            Transform pivot = doorTr.Find("DoorPivot");
+            Assert.IsNotNull(pivot, "DoorPivot missing.");
+            Material doorMat = pivot.Find("DoorLeaf")?.GetComponent<MeshRenderer>()?.sharedMaterial;
+            Assert.IsNotNull(doorMat, "DoorLeaf material missing.");
+            Assert.IsTrue(doorMat.HasProperty("_BaseMap") && doorMat.GetTexture("_BaseMap") != null,
+                "DoorLeaf must bind procedural industrial steel Albedo map.");
+            Assert.IsTrue(doorMat.HasProperty("_BumpMap") && doorMat.GetTexture("_BumpMap") != null,
+                "DoorLeaf must bind procedural industrial steel Normal map.");
+            Assert.IsNotNull(pivot.Find("Leaf_Kickplate"), "Leaf_Kickplate missing.");
+            Assert.IsNotNull(pivot.Find("Leaf_CloserBody"), "Leaf_CloserBody missing.");
+            Assert.IsNotNull(pivot.Find("PushBar_Chassis"), "PushBar_Chassis missing.");
+            Assert.IsNotNull(pivot.Find("PushBar_GripPad"), "PushBar_GripPad missing.");
+            Assert.IsNotNull(pivot.Find("TunnelExitSign_Backing"), "TunnelExitSign_Backing missing.");
+
+            // 2. Wheelbarrow conformal full-basin soil heap + dedicated sandy-loam PBR material + earth clods.
+            Transform wb = geo.Find("Tunnel_Props/Prop_Wheelbarrow_N00");
+            Assert.IsNotNull(wb, "Prop_Wheelbarrow_N00 missing.");
+            Transform dirtLoad = wb.Find("DirtLoad");
+            Assert.IsNotNull(dirtLoad, "Wheelbarrow DirtLoad missing.");
+            Mesh dirtMesh = dirtLoad.GetComponent<MeshFilter>()?.sharedMesh;
+            Assert.IsNotNull(dirtMesh, "Wheelbarrow DirtLoad mesh missing.");
+            Assert.Greater(dirtMesh.vertexCount, 400,
+                "Wheelbarrow DirtLoad must be a high-detail conformal trapezoidal heap filling the entire tray.");
+            Material soilMat = dirtLoad.GetComponent<MeshRenderer>()?.sharedMaterial;
+            Assert.IsNotNull(soilMat, "Wheelbarrow DirtLoad material missing.");
+            Assert.IsTrue(soilMat.HasProperty("_BaseMap") && soilMat.GetTexture("_BaseMap") != null,
+                "Wheelbarrow soil must bind dedicated fine sandy-loam Albedo texture.");
+            Assert.IsTrue(soilMat.HasProperty("_BumpMap") && soilMat.GetTexture("_BumpMap") != null,
+                "Wheelbarrow soil must bind dedicated fine sandy-loam Normal texture.");
+            Assert.IsNotNull(wb.Find("DirtClod_00"), "Wheelbarrow irregular surface DirtClod_00 missing.");
+
+            // 3. Rest Chamber: second overhead extension cable -> South wall duplex outlet -> plugged desk lamp cord.
+            Transform lighting = geo.Find("Tunnel_Lighting");
+            Assert.IsNotNull(lighting, "Tunnel_Lighting missing.");
+            Assert.IsNotNull(lighting.Find("Chamber_BulbSplitterBox"), "Chamber_BulbSplitterBox missing.");
+            Assert.IsNotNull(lighting.Find("Cable_LampExt_Ceil"), "Second extension ceiling run Cable_LampExt_Ceil missing.");
+            Assert.IsNotNull(lighting.Find("Cable_LampExt_ToWall"), "Second extension wall span Cable_LampExt_ToWall missing.");
+            Assert.IsNotNull(lighting.Find("Cable_LampExt_Drop"), "Second extension vertical wall drop Cable_LampExt_Drop missing.");
+            Transform outlet = lighting.Find("Chamber_WallOutlet");
+            Assert.IsNotNull(outlet, "South wall Chamber_WallOutlet missing.");
+            Assert.IsNotNull(outlet.Find("Outlet_Faceplate"), "Chamber_WallOutlet/Outlet_Faceplate missing.");
+            Assert.IsNotNull(outlet.Find("Outlet_Plug"), "Chamber_WallOutlet/Outlet_Plug missing.");
+            Assert.IsNotNull(lighting.Find("Cable_Lamp_Cord0"), "Desk lamp power cord Cable_Lamp_Cord0 missing.");
+            Assert.IsNotNull(lighting.Find("Cable_Lamp_Cord2"), "Desk lamp power cord Cable_Lamp_Cord2 missing.");
+
+            // 4. Rest Chamber props: sculpted enamel desk lamp, extinguished & recessed backup candle,
+            //    sculpted cot pillow, hanging coat/shirt, vintage radio faceplate, and sculpted military jerrycans.
+            Transform chamber = geo.Find("Tunnel_RestChamber");
+            Assert.IsNotNull(chamber, "Tunnel_RestChamber missing.");
+
+            Transform lampShade = chamber.Find("Chamber_Table/Table_Lamp/Lamp_Shade");
+            Assert.IsNotNull(lampShade, "Upgraded Table_Lamp/Lamp_Shade missing.");
+            StringAssert.Contains("DeskLampShade", lampShade.GetComponent<MeshFilter>()?.sharedMesh?.name ?? "",
+                "Table_Lamp must use sculpted hollow spun-metal DeskLampShade mesh.");
+
+            Transform candle = chamber.Find("Chamber_Table/Table_Candle");
+            Assert.IsNotNull(candle, "Table_Candle missing.");
+            Assert.Less(candle.localPosition.z, -0.15f,
+                "Table_Candle must be positioned back toward the rear edge of the table as an unlit backup.");
+            Assert.IsNotNull(candle.Find("Candle_Wick"), "Unlit charred Candle_Wick missing.");
+            Transform candleFlame = candle.Find("Candle_Flame");
+            Assert.IsNotNull(candleFlame, "Candle_Flame backup child must remain present for future blackout logic.");
+            Assert.IsFalse(candleFlame.gameObject.activeSelf,
+                "Table_Candle flame must be extinguished (inactive) until future generator-failure backup feature.");
+
+            Transform radioFace = chamber.Find("Chamber_Table/Table_Radio/Radio_Faceplate");
+            Assert.IsNotNull(radioFace, "Table_Radio/Radio_Faceplate missing.");
+            Material radioMat = radioFace.GetComponent<MeshRenderer>()?.sharedMaterial;
+            Assert.IsNotNull(radioMat);
+            Assert.IsTrue(radioMat.HasProperty("_BaseMap") && radioMat.GetTexture("_BaseMap") != null,
+                "Table_Radio faceplate must bind procedural speaker-grille & AM/FM dial texture.");
+
+            Transform pillow = chamber.Find("Chamber_Cot/Cot_Pillow");
+            Assert.IsNotNull(pillow, "Chamber_Cot/Cot_Pillow missing.");
+            StringAssert.Contains("CotPillow", pillow.GetComponent<MeshFilter>()?.sharedMesh?.name ?? "",
+                "Cot_Pillow must use sculpted CotPillow mesh.");
+
+            Transform coat = chamber.Find("Chamber_HangingClothes/Hanging_Jacket");
+            Assert.IsNotNull(coat, "Chamber_HangingClothes/Hanging_Jacket missing.");
+            StringAssert.Contains("HangingCoat", coat.GetComponent<MeshFilter>()?.sharedMesh?.name ?? "",
+                "Hanging_Jacket must use sculpted draped HangingCoat mesh.");
+
+            Transform canBody = chamber.Find("Chamber_FuelCan_00/Can_Body");
+            Assert.IsNotNull(canBody, "Chamber_FuelCan_00/Can_Body missing.");
+            StringAssert.Contains("JerrycanBody", canBody.GetComponent<MeshFilter>()?.sharedMesh?.name ?? "",
+                "Fuel cans must use sculpted chamfered military JerrycanBody mesh.");
+            Assert.IsNotNull(canBody.GetComponent<BoxCollider>(),
+                "Fuel can Can_Body must retain BoxCollider for player raycast pickup.");
+        }
+
         // Free width from the wall children: (east wall X - west wall X) - wall thickness.
         private static float SegmentWidth(Transform seg)
         {

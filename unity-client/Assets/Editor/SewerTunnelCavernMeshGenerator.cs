@@ -60,6 +60,11 @@ namespace MyVirtualCommunity.Editor
             public Mesh WheelbarrowDirtMesh;
             public Mesh BucketMesh;
             public Mesh DirtSackMesh;
+            public Mesh DeskLampShadeMesh;
+            public Mesh CotPillowMesh;
+            public Mesh HangingCoatMesh;
+            public Mesh HangingShirtMesh;
+            public Mesh JerrycanBodyMesh;
 
             // Six wall/ceiling materials across 3 geological zones (A/B tonal pairs per zone)
             // so color and texture naturally shift from dry earth -> dark wet clay -> caliche rock.
@@ -71,6 +76,7 @@ namespace MyVirtualCommunity.Editor
             public Material CalicheRockMatB;
 
             public Material FloorEarthMat;
+            public Material WheelbarrowSoilMat;
             public Material TimberRoughMat;
             public Material BoulderRockMat;
             public Material DarkEarthBackingMat;
@@ -80,7 +86,9 @@ namespace MyVirtualCommunity.Editor
             public Material BulbGlassOnMat;
             public Material BulbGlassDeadMat;
             public Material GeneratorRedMat;
+            public Material JerrycanRedMat;
             public Material DarkMetalMat;
+            public Material IndustrialSteelDoorMat;
             public Material CableBlackMat;
             public Material CableOrangeMat;
             public Material LedOffMat;
@@ -90,7 +98,12 @@ namespace MyVirtualCommunity.Editor
             public Material FabricOliveMat;
             public Material FabricClothMat;
             public Material PaperMapMat;
+            public Material RadioFaceMat;
             public Material WaterJugMat;
+            public Material LampShadeGreenMat;
+            public Material BrassMat;
+            public Material OutletIvoryMat;
+            public Material HardHatYellowMat;
 
             // Dedicated tool & prop PBR materials
             public Material ToolSteelMat;
@@ -146,6 +159,11 @@ namespace MyVirtualCommunity.Editor
         public static string WheelbarrowDirtMeshPath => $"{MeshDir}/M_SewerTunnel_WheelbarrowDirt.asset";
         public static string BucketMeshPath => $"{MeshDir}/M_SewerTunnel_Bucket.asset";
         public static string DirtSackMeshPath => $"{MeshDir}/M_SewerTunnel_DirtSack.asset";
+        public static string DeskLampShadeMeshPath => $"{MeshDir}/M_SewerTunnel_DeskLampShade.asset";
+        public static string CotPillowMeshPath => $"{MeshDir}/M_SewerTunnel_CotPillow.asset";
+        public static string HangingCoatMeshPath => $"{MeshDir}/M_SewerTunnel_HangingCoat.asset";
+        public static string HangingShirtMeshPath => $"{MeshDir}/M_SewerTunnel_HangingShirt.asset";
+        public static string JerrycanBodyMeshPath => $"{MeshDir}/M_SewerTunnel_JerrycanBody.asset";
         public static string ElPasoManholeRiserMeshPath => $"{MeshDir}/M_SewerTunnel_ElPasoManholeRiser.asset";
         public static string ElPasoCeilingMeshPath => $"{MeshDir}/M_SewerTunnel_ElPasoCeiling.asset";
 
@@ -193,18 +211,28 @@ namespace MyVirtualCommunity.Editor
             bundle.WheelbarrowDirtMesh = EnsureMeshAsset(WheelbarrowDirtMeshPath, BuildWheelbarrowDirtMesh, rebuild);
             bundle.BucketMesh = EnsureMeshAsset(BucketMeshPath, BuildBucketMesh, rebuild);
             bundle.DirtSackMesh = EnsureMeshAsset(DirtSackMeshPath, BuildDirtSackMesh, rebuild);
+            bundle.DeskLampShadeMesh = EnsureMeshAsset(DeskLampShadeMeshPath, BuildDeskLampShadeMesh, rebuild);
+            bundle.CotPillowMesh = EnsureMeshAsset(CotPillowMeshPath, BuildCotPillowMesh, rebuild);
+            bundle.HangingCoatMesh = EnsureMeshAsset(HangingCoatMeshPath, () => BuildHangingGarmentMesh(isCoat: true), rebuild);
+            bundle.HangingShirtMesh = EnsureMeshAsset(HangingShirtMeshPath, () => BuildHangingGarmentMesh(isCoat: false), rebuild);
+            bundle.JerrycanBodyMesh = EnsureMeshAsset(JerrycanBodyMeshPath, BuildJerrycanBodyMesh, rebuild);
             bundle.ElPasoManholeRiserMesh = EnsureMeshAsset(ElPasoManholeRiserMeshPath, BuildElPasoManholeRiserMesh, rebuild);
             bundle.ElPasoCeilingMesh = EnsureMeshAsset(ElPasoCeilingMeshPath, BuildElPasoCeilingMesh, rebuild);
 
-            // 2. Seamless 512x512 Albedo + Normal textures + Phase 3 hand-drawn map texture
+            // 2. Seamless 512x512 Albedo + Normal textures + Phase 3 hand-drawn map & radio face textures
             EnsureTexturePair("T_SewerTunnel_DryEarth", 1001, SurfaceKind.DryEarth, rebuild, out Texture2D dryAlb, out Texture2D dryNrm);
             EnsureTexturePair("T_SewerTunnel_WetClay", 2002, SurfaceKind.WetClay, rebuild, out Texture2D wetAlb, out Texture2D wetNrm);
             EnsureTexturePair("T_SewerTunnel_CalicheRock", 3003, SurfaceKind.CalicheRock, rebuild, out Texture2D rockAlb, out Texture2D rockNrm);
             EnsureTexturePair("T_SewerTunnel_FloorEarth", 4004, SurfaceKind.FloorEarth, rebuild, out Texture2D flrAlb, out Texture2D flrNrm);
+            EnsureTexturePair("T_SewerTunnel_FineSoil", 4111, SurfaceKind.FineSoil, rebuild, out Texture2D fineSoilAlb, out Texture2D fineSoilNrm);
             EnsureTexturePair("T_SewerTunnel_Timber", 5005, SurfaceKind.TimberRough, rebuild, out Texture2D timAlb, out Texture2D timNrm);
             EnsureTexturePair("T_SewerTunnel_Boulder", 6006, SurfaceKind.BoulderStone, rebuild, out Texture2D bldAlb, out Texture2D bldNrm);
             EnsureTexturePair("T_SewerTunnel_ElPasoConcrete", 7007, SurfaceKind.ElPasoConcrete, rebuild, out Texture2D epConcAlb, out Texture2D epConcNrm);
+            EnsureTexturePair("T_SewerTunnel_SteelDoor", 7213, SurfaceKind.IndustrialSteel, rebuild, out Texture2D steelDoorAlb, out Texture2D steelDoorNrm);
+            EnsureTexturePair("T_SewerTunnel_WovenFabric", 7309, SurfaceKind.WovenFabric, rebuild, out Texture2D fabricAlb, out Texture2D fabricNrm);
+            EnsureTexturePair("T_SewerTunnel_JerrycanRed", 7417, SurfaceKind.JerrycanMetal, rebuild, out Texture2D jerryAlb, out Texture2D jerryNrm);
             Texture2D handMapTex = EnsureHandDrawnMapTexture(rebuild);
+            Texture2D radioFaceTex = EnsureRadioFaceTexture(rebuild);
 
             // 3. PBR Materials (URP/Lit with _BaseMap, _BumpMap, _BumpScale, _NORMALMAP)
             // Keep SewerTunnel_Dirt.mat, SewerTunnel_DirtDark.mat, SewerTunnel_Timber.mat updated too
@@ -227,6 +255,9 @@ namespace MyVirtualCommunity.Editor
             bundle.FloorEarthMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_FloorEarth.mat",
                 new Color(0.96f, 0.93f, 0.89f), flrAlb, flrNrm, 1.35f, 0.10f, Vector2.one);
 
+            bundle.WheelbarrowSoilMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_WheelbarrowSoil.mat",
+                new Color(0.92f, 0.88f, 0.84f), fineSoilAlb, fineSoilNrm, 1.25f, 0.05f, new Vector2(1.4f, 1.4f));
+
             bundle.TimberRoughMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_Timber.mat",
                 new Color(0.96f, 0.92f, 0.86f), timAlb, timNrm, 1.15f, 0.16f, Vector2.one);
 
@@ -245,8 +276,14 @@ namespace MyVirtualCommunity.Editor
                 new Color(0.11f, 0.10f, 0.10f), 0.22f, 0.08f, false, Color.black);
             bundle.GeneratorRedMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_GenRed.mat",
                 new Color(0.48f, 0.12f, 0.10f), 0.28f, 0.22f, false, Color.black);
+            bundle.JerrycanRedMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_JerrycanRed.mat",
+                new Color(0.92f, 0.88f, 0.86f), jerryAlb, jerryNrm, 0.85f, 0.26f, Vector2.one);
+            bundle.JerrycanRedMat.SetFloat("_Metallic", 0.32f);
             bundle.DarkMetalMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_DarkMetal.mat",
                 new Color(0.18f, 0.19f, 0.21f), 0.34f, 0.55f, false, Color.black);
+            bundle.IndustrialSteelDoorMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_SteelDoor.mat",
+                new Color(0.86f, 0.88f, 0.89f), steelDoorAlb, steelDoorNrm, 0.85f, 0.30f, new Vector2(1.0f, 1.6f));
+            bundle.IndustrialSteelDoorMat.SetFloat("_Metallic", 0.64f);
             bundle.CableBlackMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_CableBlack.mat",
                 new Color(0.08f, 0.08f, 0.09f), 0.14f, 0.05f, false, Color.black);
             bundle.CableOrangeMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_CableOrange.mat",
@@ -256,17 +293,27 @@ namespace MyVirtualCommunity.Editor
             bundle.LedOnMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_GenLed_On.mat",
                 new Color(0.55f, 0.95f, 0.42f), 0.40f, 0.0f, true, new Color(0.65f, 1.85f, 0.45f));
             bundle.CandleWaxMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_CandleWax.mat",
-                new Color(0.78f, 0.72f, 0.60f), 0.20f, 0.0f, false, Color.black);
+                new Color(0.76f, 0.70f, 0.58f), 0.22f, 0.0f, false, Color.black);
             bundle.CandleFlameMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_CandleFlame.mat",
                 new Color(1.00f, 0.78f, 0.32f), 0.10f, 0.0f, true, new Color(2.60f, 1.35f, 0.32f));
-            bundle.FabricOliveMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_FabricOlive.mat",
-                new Color(0.24f, 0.27f, 0.21f), 0.06f, 0.0f, false, Color.black);
-            bundle.FabricClothMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_FabricCloth.mat",
-                new Color(0.54f, 0.48f, 0.39f), 0.06f, 0.0f, false, Color.black);
+            bundle.FabricOliveMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_FabricOlive.mat",
+                new Color(0.32f, 0.38f, 0.27f), fabricAlb, fabricNrm, 0.95f, 0.06f, new Vector2(2.6f, 2.6f));
+            bundle.FabricClothMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_FabricCloth.mat",
+                new Color(0.72f, 0.65f, 0.53f), fabricAlb, fabricNrm, 0.85f, 0.06f, new Vector2(2.4f, 2.4f));
             bundle.PaperMapMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_PaperMap.mat",
                 new Color(0.95f, 0.92f, 0.86f), handMapTex, null, 0.0f, 0.08f, Vector2.one);
+            bundle.RadioFaceMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_RadioFace.mat",
+                Color.white, radioFaceTex, null, 0.0f, 0.25f, Vector2.one);
             bundle.WaterJugMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_WaterJug.mat",
-                new Color(0.58f, 0.68f, 0.74f), 0.42f, 0.0f, false, Color.black);
+                new Color(0.56f, 0.67f, 0.74f), 0.46f, 0.0f, false, Color.black);
+            bundle.LampShadeGreenMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_LampShadeGreen.mat",
+                new Color(0.11f, 0.26f, 0.18f), 0.48f, 0.36f, false, Color.black);
+            bundle.BrassMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_Brass.mat",
+                new Color(0.62f, 0.48f, 0.22f), 0.48f, 0.76f, false, Color.black);
+            bundle.OutletIvoryMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_OutletIvory.mat",
+                new Color(0.76f, 0.73f, 0.66f), 0.26f, 0.0f, false, Color.black);
+            bundle.HardHatYellowMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_HardHatYellow.mat",
+                new Color(0.68f, 0.50f, 0.10f), 0.36f, 0.04f, false, Color.black);
 
             // 4b. Dedicated PBR materials for forged steel tools, oiled hickory handles, rusted iron & burlap sacks
             bundle.ToolSteelMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_ToolSteel.mat",
@@ -320,7 +367,7 @@ namespace MyVirtualCommunity.Editor
             bundle.ElPasoGalvanizedMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_Sewer_Galvanized.mat",
                 new Color(0.54f, 0.56f, 0.58f), 0.42f, 0.78f, false, Color.black);
             bundle.ElPasoPushBarMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_Sewer_PushBar.mat",
-                new Color(0.76f, 0.78f, 0.80f), 0.58f, 0.85f, false, Color.black);
+                new Color(0.46f, 0.48f, 0.50f), 0.48f, 0.82f, false, Color.black);
             bundle.ElPasoCageLampMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_Sewer_CageLamp.mat",
                 new Color(0.84f, 0.98f, 0.90f), 0.45f, 0.0f, true, new Color(1.55f, 2.25f, 1.85f));
 
@@ -350,11 +397,11 @@ namespace MyVirtualCommunity.Editor
 
             Texture2D epExitDoorTex = EnsureMunicipalSignTexture(
                 "T_ElPaso_OneWayExitSign.png",
-                new Color32(42, 46, 48, 255), new Color32(238, 206, 86, 255), new Color32(186, 62, 34, 255),
+                new Color32(26, 29, 31, 255), new Color32(218, 186, 78, 255), new Color32(142, 46, 28, 255),
                 new[] { "PUSH BAR TO EXIT", "SOLO SALIDA - ONE WAY", "AUTO-LATCHING DOOR" },
                 rebuild);
             bundle.ElPasoOneWayDoorSignMat = EnsurePbrMaterial($"{MatDir}/ElPaso_Sewer_OneWayExitSign.mat",
-                Color.white, epExitDoorTex, null, 0.0f, 0.24f, Vector2.one);
+                new Color(0.84f, 0.84f, 0.82f), epExitDoorTex, null, 0.0f, 0.18f, Vector2.one);
 
             _assetsVerifiedThisSession = true;
             return bundle;
@@ -1095,9 +1142,13 @@ namespace MyVirtualCommunity.Editor
             WetClay,
             CalicheRock,
             FloorEarth,
+            FineSoil,
             TimberRough,
             BoulderStone,
-            ElPasoConcrete
+            ElPasoConcrete,
+            IndustrialSteel,
+            WovenFabric,
+            JerrycanMetal
         }
 
         private static void EnsureTexturePair(string baseName, int seed, SurfaceKind kind, bool rebuild,
@@ -1363,6 +1414,84 @@ namespace MyVirtualCommunity.Editor
                     color = Color.Lerp(color, concDamp, dampStain * 0.55f);
                     color = Color.Lerp(color, new Color(0.16f, 0.17f, 0.16f), formJoint * 0.65f);
                     height = fbm * 0.42f + fineAgg * 0.28f - formJoint * 0.45f - dampStain * 0.10f;
+                    break;
+                }
+
+                case SurfaceKind.FineSoil:
+                {
+                    // Loose shoveled sandy-loam excavated soil with crisp fine sand grain & small dark clods
+                    // (zero giant blister dots, calibrated dark earthy albedo so flashlight reveals rich granular soil).
+                    normalStrength = 2.0f;
+                    float fineSand = PeriodicNoise(u, v, 96, 96, seed + 301);
+                    float medGrain = PeriodicNoise(u, v, 40, 40, seed + 317);
+                    float clod = PeriodicNoise(u, v, 14, 14, seed + 331);
+                    float gritSpeck = Mathf.SmoothStep(0.76f, 0.94f, fineSand);
+
+                    Color darkLoam = new Color(0.14f, 0.10f, 0.07f);
+                    Color midSoil = new Color(0.24f, 0.17f, 0.11f);
+                    Color ochreSand = new Color(0.35f, 0.26f, 0.17f);
+                    Color quartzFleck = new Color(0.46f, 0.39f, 0.31f);
+
+                    color = Color.Lerp(darkLoam, midSoil, Mathf.Clamp01(fbm * 0.65f + clod * 0.35f));
+                    color = Color.Lerp(color, ochreSand, Mathf.SmoothStep(0.42f, 0.85f, medGrain * 0.6f + f2 * 0.4f) * 0.62f);
+                    color = Color.Lerp(color, quartzFleck, gritSpeck * 0.42f);
+                    float micro = (fineSand - 0.5f) * 0.08f;
+                    color = new Color(Mathf.Clamp01(color.r + micro), Mathf.Clamp01(color.g + micro), Mathf.Clamp01(color.b + micro));
+                    height = fbm * 0.42f + clod * 0.24f + medGrain * 0.22f + fineSand * 0.18f;
+                    break;
+                }
+
+                case SurfaceKind.IndustrialSteel:
+                {
+                    // Heavy cold-rolled brushed gunmetal steel with subtle vertical oil streaks,
+                    // faint oxide/rust patina near seams, and fine micro-scratches.
+                    normalStrength = 1.15f;
+                    float brush = PeriodicNoise(u, v, 72, 6, seed + 401);
+                    float scratch = PeriodicNoise(u, v, 12, 64, seed + 419);
+                    float oilStreak = PeriodicNoise(u, v, 16, 4, seed + 433);
+                    float rustPatch = Mathf.SmoothStep(0.64f, 0.90f, f1 * 0.6f + f2 * 0.4f);
+
+                    Color gunmetalDark = new Color(0.13f, 0.14f, 0.15f);
+                    Color gunmetalMid = new Color(0.22f, 0.24f, 0.25f);
+                    Color brushedHi = new Color(0.30f, 0.32f, 0.33f);
+                    Color rustOxide = new Color(0.26f, 0.15f, 0.10f);
+
+                    color = Color.Lerp(gunmetalDark, gunmetalMid, Mathf.Clamp01(fbm * 0.55f + brush * 0.45f));
+                    color = Color.Lerp(color, brushedHi, Mathf.SmoothStep(0.55f, 0.88f, scratch) * 0.32f);
+                    color = Color.Lerp(color, rustOxide, rustPatch * 0.38f);
+                    color *= Mathf.Lerp(0.84f, 1.06f, oilStreak);
+                    height = brush * 0.38f + fbm * 0.32f + scratch * 0.20f - rustPatch * 0.12f;
+                    break;
+                }
+
+                case SurfaceKind.WovenFabric:
+                {
+                    // Tactile heavy canvas / army wool twill weave with warp/weft thread relief & soft wear.
+                    normalStrength = 1.25f;
+                    float warp = 0.5f + 0.5f * Mathf.Sin(u * 128f * Mathf.PI * 2f);
+                    float weft = 0.5f + 0.5f * Mathf.Sin((v * 128f + u * 32f) * Mathf.PI * 2f);
+                    float weave = warp * 0.55f + weft * 0.45f;
+                    float drape = PeriodicNoise(u, v, 6, 3, seed + 503);
+
+                    float lum = Mathf.Lerp(0.68f, 1.04f, weave * 0.42f + fbm * 0.38f + drape * 0.20f);
+                    color = new Color(lum, lum * 0.99f, lum * 0.96f);
+                    height = weave * 0.46f + fbm * 0.34f + drape * 0.20f;
+                    break;
+                }
+
+                case SurfaceKind.JerrycanMetal:
+                {
+                    // Weathered stamped industrial crimson-red painted steel with subtle dark grime & edge chips.
+                    normalStrength = 1.10f;
+                    float grime = PeriodicNoise(u, v, 10, 10, seed + 607);
+                    float chip = Mathf.SmoothStep(0.80f, 0.95f, f3 * 0.6f + f4 * 0.4f);
+                    Color baseRed = new Color(0.46f, 0.11f, 0.09f);
+                    Color deepRed = new Color(0.28f, 0.07f, 0.06f);
+                    Color bareSteel = new Color(0.32f, 0.30f, 0.29f);
+
+                    color = Color.Lerp(deepRed, baseRed, Mathf.Clamp01(fbm * 0.60f + grime * 0.40f));
+                    color = Color.Lerp(color, bareSteel, chip * 0.45f);
+                    height = fbm * 0.45f + grime * 0.30f - chip * 0.25f;
                     break;
                 }
 
@@ -2181,50 +2310,89 @@ namespace MyVirtualCommunity.Editor
         }
 
         /// <summary>
-        /// Organic excavated dirt/gravel heap seated inside the wheelbarrow tray.
+        /// High-detail conformal excavated soil & sand heap seated tightly across the ENTIRE
+        /// inner trapezoidal floor and walls of BuildWheelbarrowTrayMesh (zero corner gaps!),
+        /// rising organically into an asymmetric, hand-shoveled pile with realistic scoop ridges.
         /// </summary>
         private static Mesh BuildWheelbarrowDirtMesh()
         {
-            const int rings = 6;
-            const int segs = 14;
-            var verts = new List<Vector3>();
-            var uvs = new List<Vector2>();
-            var tris = new List<int>();
+            const int nx = 20;
+            const int nz = 24;
+            int stride = nx + 1;
+            int totalVerts = (nx + 1) * (nz + 1);
+            Vector3[] verts = new Vector3[totalVerts];
+            Vector2[] uvs = new Vector2[totalVerts];
+            var tris = new List<int>(nx * nz * 6);
 
-            verts.Add(new Vector3(0f, 0.25f, 0.02f));
-            uvs.Add(new Vector2(0.5f, 0.5f));
-
-            for (int r = 1; r <= rings; r++)
+            // Evaluate exact inner wall bounds of BuildWheelbarrowTrayMesh at height fraction hT in [0..1]
+            // Inner bottom: x +/-0.185..-0.175, z -0.265..+0.225 (y = 0.018)
+            // Inner rim:    x +/-0.262..-0.242, z -0.352..+0.440 (y = 0.25..0.28)
+            for (int iz = 0; iz <= nz; iz++)
             {
-                float t = r / (float)rings;
-                for (int s = 0; s < segs; s++)
+                float vz = iz / (float)nz; // 0 = rear wall, 1 = front sloped pour nose
+                float snz = vz * 2f - 1f;  // [-1..+1]
+                for (int ix = 0; ix <= nx; ix++)
                 {
-                    float ang = (s / (float)segs) * Mathf.PI * 2f;
-                    float x = Mathf.Cos(ang) * 0.22f * t;
-                    float z = Mathf.Sin(ang) * 0.34f * t + 0.02f;
-                    float bump = (Fbm2D(x * 7f + 2f, z * 7f + 3f, 8821) - 0.5f) * 0.045f * (1f - t * 0.4f);
-                    float y = Mathf.Lerp(0.24f, 0.14f, t * t) + bump;
-                    verts.Add(new Vector3(x, y, z));
-                    uvs.Add(new Vector2(0.5f + x * 1.5f, 0.5f + z * 1.2f));
+                    float ux = ix / (float)nx; // 0 = left wall, 1 = right wall
+                    float snx = ux * 2f - 1f;  // [-1..+1]
+
+                    // Distance inward from tray wall edge (0 on exact inner wall perimeter, 1 at center)
+                    float edgeDist = 1f - Mathf.Max(Mathf.Abs(snx), Mathf.Abs(snz));
+                    float rimBlend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(edgeDist * 1.35f));
+
+                    // Natural uneven wall fill line: fills 100% of floor/corners, slightly lower toward front pour nose
+                    float edgeNoise = (Fbm2D(snx * 2.4f + 4.1f, snz * 2.4f + 7.3f, 8821) - 0.5f) * 0.038f;
+                    float rimY = Mathf.Lerp(0.185f, 0.155f, vz) + edgeNoise * 0.7f;
+
+                    // Multi-scoop asymmetric shoveled mound rising cleanly in the middle/slightly off-center
+                    float d1 = Vector2.Distance(new Vector2(snx, snz), new Vector2(-0.10f, -0.06f));
+                    float d2 = Vector2.Distance(new Vector2(snx, snz), new Vector2( 0.22f,  0.14f));
+                    float d3 = Vector2.Distance(new Vector2(snx, snz), new Vector2(-0.24f,  0.22f));
+                    float scoop1 = Mathf.Exp(-d1 * d1 * 2.2f) * 0.145f;
+                    float scoop2 = Mathf.Exp(-d2 * d2 * 3.1f) * 0.095f;
+                    float scoop3 = Mathf.Exp(-d3 * d3 * 3.8f) * 0.055f;
+
+                    float ridge = (1f - Mathf.Abs(Fbm2D(snx * 3.6f + 1.7f, snz * 4.2f + 2.9f, 8837) * 2f - 1f)) * 0.036f;
+                    float microClod = (Fbm2D(snx * 9.5f + 5.1f, snz * 11.0f + 3.7f, 8861) - 0.5f) * 0.022f;
+
+                    float y = rimY + (scoop1 + scoop2 + scoop3 + ridge) * rimBlend + microClod * (0.25f + 0.75f * rimBlend);
+                    y = Mathf.Clamp(y, 0.06f, 0.345f);
+
+                    // Compute exact inner tray X and Z bounds at the perimeter fill height so the dirt skirt
+                    // seats flush against every sloped inner steel wall (zero gap AND zero exterior poke-through!)
+                    float wallH = Mathf.Clamp01((Mathf.Min(y, 0.235f) - 0.018f) / 0.235f);
+                    float zBack = Mathf.Lerp(-0.262f, -0.346f, wallH);
+                    float zFront = Mathf.Lerp(0.222f, 0.432f, wallH);
+                    float z = Mathf.Lerp(zBack, zFront, vz);
+
+                    float xHalfBack = Mathf.Lerp(0.183f, 0.256f, wallH);
+                    float xHalfFront = Mathf.Lerp(0.173f, 0.237f, wallH);
+                    float xHalf = Mathf.Lerp(xHalfBack, xHalfFront, vz);
+                    float x = snx * xHalf;
+
+                    // Tuck outer perimeter vertices slightly down into the tray seam so edges look naturally settled
+                    if (ix == 0 || ix == nx || iz == 0 || iz == nz)
+                    {
+                        y -= 0.018f;
+                    }
+
+                    int idx = iz * stride + ix;
+                    verts[idx] = new Vector3(x, y, z);
+                    uvs[idx] = new Vector2(x * 2.2f + 0.5f, z * 2.2f + 0.5f);
                 }
             }
 
-            for (int s = 0; s < segs; s++)
+            for (int iz = 0; iz < nz; iz++)
             {
-                int sn = (s + 1) % segs;
-                tris.Add(0);
-                tris.Add(1 + sn);
-                tris.Add(1 + s);
-            }
-            for (int r = 1; r < rings; r++)
-            {
-                int a0 = 1 + (r - 1) * segs;
-                int b0 = 1 + r * segs;
-                for (int s = 0; s < segs; s++)
+                for (int ix = 0; ix < nx; ix++)
                 {
-                    int sn = (s + 1) % segs;
-                    tris.Add(a0 + s); tris.Add(a0 + sn); tris.Add(b0 + sn);
-                    tris.Add(a0 + s); tris.Add(b0 + sn); tris.Add(b0 + s);
+                    int a = iz * stride + ix;
+                    int b = a + 1;
+                    int c = a + stride;
+                    int d = c + 1;
+                    // +Y upward normals in Unity left-handed coordinates
+                    tris.Add(a); tris.Add(c); tris.Add(b);
+                    tris.Add(b); tris.Add(c); tris.Add(d);
                 }
             }
 
@@ -2236,6 +2404,388 @@ namespace MyVirtualCommunity.Editor
             m.RecalculateTangents();
             m.RecalculateBounds();
             return m;
+        }
+
+        /// <summary>
+        /// Spun-metal flared workshop desk lamp shade (hollow conical dome with rolled lip rim
+        /// and upper ventilation neck, local origin at top socket neck Y = 0, hanging down to -0.135 m).
+        /// </summary>
+        private static Mesh BuildDeskLampShadeMesh()
+        {
+            Vector2[] prof =
+            {
+                new Vector2(0.001f,  0.025f), // top cap center
+                new Vector2(0.026f,  0.025f), // neck top
+                new Vector2(0.030f,  0.000f), // neck base
+                new Vector2(0.056f, -0.028f), // upper shoulder
+                new Vector2(0.095f, -0.088f), // mid flare
+                new Vector2(0.118f, -0.128f), // outer bottom rim
+                new Vector2(0.120f, -0.134f), // rolled bead outer
+                new Vector2(0.112f, -0.134f), // rolled bead inner
+                new Vector2(0.088f, -0.086f), // inner cone
+                new Vector2(0.048f, -0.028f), // inner upper
+                new Vector2(0.022f, -0.004f), // inner socket roof
+                new Vector2(0.001f, -0.004f),
+            };
+            return BuildLatheMesh("M_SewerTunnel_DeskLampShade", prof, 24, 1.0f);
+        }
+
+        /// <summary>
+        /// Softly plump, beveled field-cot pillow with pinched stitched corners and gentle center dimple.
+        /// Spans roughly X [-0.18..+0.18], Y [0..0.11], Z [-0.26..+0.26].
+        /// </summary>
+        private static Mesh BuildCotPillowMesh()
+        {
+            const int rings = 8;
+            const int segs = 20;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            // Superellipse-blended plump pillow: top dome + bottom face
+            for (int side = 0; side < 2; side++)
+            {
+                float signY = (side == 0) ? 1f : -1f;
+                int baseIdx = verts.Count;
+                verts.Add(new Vector3(0f, 0.052f + signY * 0.046f, 0f));
+                uvs.Add(new Vector2(0.5f, 0.5f));
+
+                for (int r = 1; r <= rings; r++)
+                {
+                    float t = r / (float)rings;
+                    float dome = Mathf.Sqrt(Mathf.Max(0f, 1f - t * t));
+                    for (int s = 0; s < segs; s++)
+                    {
+                        float ang = (s / (float)segs) * Mathf.PI * 2f;
+                        float ca = Mathf.Cos(ang);
+                        float sa = Mathf.Sin(ang);
+                        // Squircle cross-section for rectangular pillow with soft rounded corners
+                        float sx = Mathf.Sign(ca) * Mathf.Pow(Mathf.Abs(ca), 0.58f);
+                        float sz = Mathf.Sign(sa) * Mathf.Pow(Mathf.Abs(sa), 0.58f);
+                        float x = sx * 0.185f * t;
+                        float z = sz * 0.265f * t;
+                        float dimple = (side == 0) ? -Mathf.Exp(-t * t * 5.0f) * 0.012f : 0f;
+                        float crease = (Fbm2D(x * 8f + 1.2f, z * 8f + 2.3f, 9203) - 0.5f) * 0.008f;
+                        float y = 0.052f + signY * (0.052f * dome + dimple) + crease;
+                        verts.Add(new Vector3(x, Mathf.Max(0.002f, y), z));
+                        uvs.Add(new Vector2(0.5f + x * 2.2f, 0.5f + z * 1.6f));
+                    }
+                }
+
+                for (int s = 0; s < segs; s++)
+                {
+                    int sn = (s + 1) % segs;
+                    if (side == 0)
+                    {
+                        tris.Add(baseIdx); tris.Add(baseIdx + 1 + sn); tris.Add(baseIdx + 1 + s);
+                    }
+                    else
+                    {
+                        tris.Add(baseIdx); tris.Add(baseIdx + 1 + s); tris.Add(baseIdx + 1 + sn);
+                    }
+                }
+                for (int r = 1; r < rings; r++)
+                {
+                    int a0 = baseIdx + 1 + (r - 1) * segs;
+                    int b0 = baseIdx + 1 + r * segs;
+                    for (int s = 0; s < segs; s++)
+                    {
+                        int sn = (s + 1) % segs;
+                        if (side == 0)
+                        {
+                            tris.Add(a0 + s); tris.Add(a0 + sn); tris.Add(b0 + sn);
+                            tris.Add(a0 + s); tris.Add(b0 + sn); tris.Add(b0 + s);
+                        }
+                        else
+                        {
+                            tris.Add(a0 + s); tris.Add(b0 + sn); tris.Add(a0 + sn);
+                            tris.Add(a0 + s); tris.Add(b0 + s); tris.Add(b0 + sn);
+                        }
+                    }
+                }
+            }
+
+            Mesh m = new Mesh { name = "M_SewerTunnel_CotPillow" };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>
+        /// Sculpted draped work coat or shirt hanging vertically from a wall peg (local origin at
+        /// collar peg hook Y = 0, draping down to -0.68 / -0.58 m along -Y, facing +X into the room).
+        /// Features natural pinched collar gather, tapered draped silhouette & vertical gravity pleats.
+        /// </summary>
+        private static Mesh BuildHangingGarmentMesh(bool isCoat)
+        {
+            const int rows = 14;
+            const int cols = 14;
+            float height = isCoat ? 0.72f : 0.58f;
+            float maxHalfZ = isCoat ? 0.20f : 0.165f;
+            float baseThick = isCoat ? 0.078f : 0.056f;
+            int seed = isCoat ? 9311 : 9377;
+
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            int ringStride = cols * 2;
+            for (int r = 0; r <= rows; r++)
+            {
+                float v = r / (float)rows; // 0 = peg top, 1 = hem bottom
+                // Pinched at peg collar, widens through shoulders, hangs softly flared at hem
+                float widthProfile = Mathf.Clamp01(0.24f + Mathf.Pow(v, 0.42f) * 0.78f);
+                float halfZ = maxHalfZ * widthProfile;
+                float y = -v * height;
+                float gravityOut = Mathf.Sin(v * Mathf.PI * 0.65f) * 0.032f + v * 0.025f;
+
+                for (int k = 0; k < ringStride; k++)
+                {
+                    float ang = (k / (float)ringStride) * Mathf.PI * 2f;
+                    float sz = Mathf.Cos(ang);
+                    float sx = Mathf.Sin(ang);
+
+                    // Soft vertical cloth pleats running down from the peg pinch
+                    float pleat = Mathf.Sin(sz * (isCoat ? 5.2f : 6.4f) + v * 1.2f) * 0.016f * (0.3f + 0.7f * v);
+                    float n = (Fbm2D(sz * 3.0f + 2.0f, v * 4.5f + 1.0f, seed) - 0.5f) * 0.014f * v;
+                    float hemWave = (r == rows) ? Mathf.Sin(sz * 7f) * 0.014f : 0f;
+
+                    float z = sz * halfZ;
+                    float x = gravityOut + sx * (baseThick * 0.5f * (0.45f + 0.55f * widthProfile)) + pleat + n;
+                    verts.Add(new Vector3(x, y + hemWave, z));
+                    uvs.Add(new Vector2((k / (float)ringStride) * 1.4f, v * 1.4f));
+                }
+            }
+
+            for (int r = 0; r < rows; r++)
+            {
+                int a0 = r * ringStride;
+                int b0 = (r + 1) * ringStride;
+                for (int k = 0; k < ringStride; k++)
+                {
+                    int kn = (k + 1) % ringStride;
+                    tris.Add(a0 + k); tris.Add(b0 + kn); tris.Add(a0 + kn);
+                    tris.Add(a0 + k); tris.Add(b0 + k); tris.Add(b0 + kn);
+                }
+            }
+
+            // Cap top collar & bottom hem so mesh is completely solid from every viewing angle
+            int topCenter = verts.Count;
+            verts.Add(new Vector3(0.01f, 0.012f, 0f));
+            uvs.Add(new Vector2(0.5f, 0f));
+            for (int k = 0; k < ringStride; k++)
+            {
+                int kn = (k + 1) % ringStride;
+                tris.Add(topCenter); tris.Add(k); tris.Add(kn);
+            }
+
+            int botStart = rows * ringStride;
+            int botCenter = verts.Count;
+            verts.Add(new Vector3(0.03f, -height, 0f));
+            uvs.Add(new Vector2(0.5f, 1f));
+            for (int k = 0; k < ringStride; k++)
+            {
+                int kn = (k + 1) % ringStride;
+                tris.Add(botCenter); tris.Add(botStart + kn); tris.Add(botStart + k);
+            }
+
+            Mesh m = new Mesh { name = isCoat ? "M_SewerTunnel_HangingCoat" : "M_SewerTunnel_HangingShirt" };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        /// <summary>
+        /// Chamfered 20L stamped-steel military gasoline jerrycan body (Y = 0..0.41, X = +/-0.145, Z = +/-0.082)
+        /// with beveled vertical corners and raised embossed X-reinforcement ribs on both broad sides.
+        /// </summary>
+        private static Mesh BuildJerrycanBodyMesh()
+        {
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+            {
+                int i = verts.Count;
+                verts.Add(a); verts.Add(b); verts.Add(c); verts.Add(d);
+                uvs.Add(new Vector2(0f, 0f)); uvs.Add(new Vector2(1f, 0f));
+                uvs.Add(new Vector2(1f, 1f)); uvs.Add(new Vector2(0f, 1f));
+                tris.Add(i); tris.Add(i + 2); tris.Add(i + 1);
+                tris.Add(i); tris.Add(i + 3); tris.Add(i + 2);
+            }
+
+            // Octagonal chamfered horizontal ring profile (counter-clockwise looking down from +Y)
+            const float hx = 0.142f, hz = 0.080f, ch = 0.022f;
+            Vector2[] ring =
+            {
+                new Vector2(-hx + ch, -hz),
+                new Vector2( hx - ch, -hz),
+                new Vector2( hx, -hz + ch),
+                new Vector2( hx,  hz - ch),
+                new Vector2( hx - ch,  hz),
+                new Vector2(-hx + ch,  hz),
+                new Vector2(-hx,  hz - ch),
+                new Vector2(-hx, -hz + ch),
+            };
+
+            // Vertical profile: bottom foot -> body -> tapered upper shoulder -> flat top deck
+            float[] yLevels = { 0.00f, 0.025f, 0.355f, 0.405f };
+            float[] scales = { 0.96f, 1.00f, 1.00f, 0.88f };
+
+            for (int ly = 0; ly < yLevels.Length - 1; ly++)
+            {
+                float y0 = yLevels[ly], y1 = yLevels[ly + 1];
+                float s0 = scales[ly], s1 = scales[ly + 1];
+                for (int k = 0; k < ring.Length; k++)
+                {
+                    int kn = (k + 1) % ring.Length;
+                    Vector3 p00 = new Vector3(ring[k].x * s0, y0, ring[k].y * s0);
+                    Vector3 p10 = new Vector3(ring[kn].x * s0, y0, ring[kn].y * s0);
+                    Vector3 p11 = new Vector3(ring[kn].x * s1, y1, ring[kn].y * s1);
+                    Vector3 p01 = new Vector3(ring[k].x * s1, y1, ring[k].y * s1);
+                    AddQuad(p00, p10, p11, p01);
+                }
+            }
+
+            // Top & bottom octagonal caps
+            int topIdx = verts.Count;
+            verts.Add(new Vector3(0f, yLevels[yLevels.Length - 1], 0f));
+            uvs.Add(new Vector2(0.5f, 0.5f));
+            float sTop = scales[scales.Length - 1];
+            for (int k = 0; k < ring.Length; k++)
+            {
+                verts.Add(new Vector3(ring[k].x * sTop, yLevels[yLevels.Length - 1], ring[k].y * sTop));
+                uvs.Add(new Vector2(0.5f + ring[k].x * 2f, 0.5f + ring[k].y * 2f));
+            }
+            for (int k = 0; k < ring.Length; k++)
+            {
+                int kn = (k + 1) % ring.Length;
+                tris.Add(topIdx); tris.Add(topIdx + 1 + kn); tris.Add(topIdx + 1 + k);
+            }
+
+            // Raised embossed X-stiffening ribs stamped on both broad Z faces (+hz and -hz)
+            void AddEmbossedRib(float sideSign, Vector2 a, Vector2 b, float halfW, float depth)
+            {
+                Vector2 dir = (b - a).normalized;
+                Vector2 perp = new Vector2(-dir.y, dir.x) * halfW;
+                float zBase = sideSign * hz;
+                float zOut = sideSign * (hz + depth);
+                Vector3 v0 = new Vector3(a.x - perp.x, a.y - perp.y, zOut);
+                Vector3 v1 = new Vector3(b.x - perp.x, b.y - perp.y, zOut);
+                Vector3 v2 = new Vector3(b.x + perp.x, b.y + perp.y, zOut);
+                Vector3 v3 = new Vector3(a.x + perp.x, a.y + perp.y, zOut);
+                if (sideSign > 0f) AddQuad(v0, v3, v2, v1);
+                else AddQuad(v0, v1, v2, v3);
+
+                // Side bevel skirts on the embossed rib
+                Vector3 b0 = new Vector3(v0.x, v0.y, zBase);
+                Vector3 b1 = new Vector3(v1.x, v1.y, zBase);
+                Vector3 b2 = new Vector3(v2.x, v2.y, zBase);
+                Vector3 b3 = new Vector3(v3.x, v3.y, zBase);
+                if (sideSign > 0f)
+                {
+                    AddQuad(b0, b1, v1, v0);
+                    AddQuad(b2, b3, v3, v2);
+                }
+                else
+                {
+                    AddQuad(b1, b0, v0, v1);
+                    AddQuad(b3, b2, v2, v3);
+                }
+            }
+
+            foreach (float sideSign in new[] { -1f, 1f })
+            {
+                AddEmbossedRib(sideSign, new Vector2(-0.088f, 0.09f), new Vector2(0.088f, 0.29f), 0.015f, 0.008f);
+                AddEmbossedRib(sideSign, new Vector2(-0.088f, 0.29f), new Vector2(0.088f, 0.09f), 0.015f, 0.008f);
+            }
+
+            Mesh m = new Mesh { name = "M_SewerTunnel_JerrycanBody" };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        private static Texture2D EnsureRadioFaceTexture(bool rebuild)
+        {
+            string assetPath = $"{TexDir}/T_SewerTunnel_RadioFace.png";
+            if (!rebuild)
+            {
+                Texture2D existing = AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+                if (existing != null) return existing;
+            }
+
+            const int w = 256;
+            const int h = 128;
+            Color32[] pixels = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                float v = y / (float)h;
+                for (int x = 0; x < w; x++)
+                {
+                    float u = x / (float)w;
+                    // Dark brushed metal radio face
+                    Color col = new Color(0.14f, 0.145f, 0.15f);
+
+                    // Left speaker grille panel (perforated horizontal mesh slots)
+                    if (u >= 0.06f && u <= 0.56f && v >= 0.14f && v <= 0.86f)
+                    {
+                        bool dotX = (x % 7) >= 2 && (x % 7) <= 5;
+                        bool dotY = (y % 6) >= 2 && (y % 6) <= 4;
+                        col = (dotX && dotY) ? new Color(0.04f, 0.04f, 0.045f) : new Color(0.24f, 0.23f, 0.21f);
+                    }
+                    // Right upper analog AM/FM tuning dial window
+                    else if (u >= 0.62f && u <= 0.94f && v >= 0.52f && v <= 0.84f)
+                    {
+                        col = new Color(0.68f, 0.64f, 0.52f); // aged ivory dial face
+                        // Dark horizontal frequency rail + tick marks
+                        if (Mathf.Abs(v - 0.68f) < 0.025f) col = new Color(0.18f, 0.17f, 0.15f);
+                        if ((x % 9 == 0) && v >= 0.62f && v <= 0.78f) col = new Color(0.18f, 0.17f, 0.15f);
+                        // Crimson tuning needle at ~102 MHz
+                        if (Mathf.Abs(u - 0.81f) < 0.012f) col = new Color(0.76f, 0.14f, 0.10f);
+                    }
+                    // Metallic bezel frame lines
+                    if (x < 4 || x >= w - 4 || y < 4 || y >= h - 4)
+                    {
+                        col = new Color(0.42f, 0.43f, 0.44f);
+                    }
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false, false);
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            byte[] png = tex.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(tex);
+
+            string projectRoot = Path.GetDirectoryName(Application.dataPath);
+            string fullPath = Path.Combine(projectRoot, assetPath);
+            EnsureAssetFolder(TexDir);
+            File.WriteAllBytes(fullPath, png);
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            if (AssetImporter.GetAtPath(assetPath) is TextureImporter ti)
+            {
+                ti.textureType = TextureImporterType.Default;
+                ti.sRGBTexture = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.SaveAndReimport();
+            }
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
         }
 
         /// <summary>
