@@ -1270,7 +1270,8 @@ namespace MyVirtualCommunity.Editor
         }
 
         // Professional excavation wheelbarrow: hollow flared rusted-iron tray + sculpted dirt load,
-        // hardwood shafts with rubber grips, steel front bumper, braced support legs, spoked hub & rubber tire.
+        // mathematically aligned converging hardwood shafts with coaxial rubber handgrips, cross-rails,
+        // braced rear support legs, front axle forks, curved steel nose bumper & protruding rubber tire.
         private static void BuildWheelbarrow(Transform props, string name, Vector3 basePos,
             float yawDeg, SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern)
         {
@@ -1280,60 +1281,95 @@ namespace MyVirtualCommunity.Editor
 
             var keep = new HashSet<string>(StringComparer.Ordinal);
 
-            // Flared hollow steel tray + excavated dirt heap inside
+            // Flared hollow dark-rusted steel tray + excavated dirt heap inside
             EnsureCustomMesh("Basin", prop.transform, cavern.WheelbarrowTrayMesh,
-                new Vector3(0f, 0.30f, 0.02f), Vector3.one, Quaternion.identity, cavern.RustIronMat);
+                new Vector3(0f, 0.31f, 0.02f), Vector3.one, Quaternion.identity, cavern.RustIronMat);
             keep.Add("Basin");
 
             EnsureCustomMesh("DirtLoad", prop.transform, cavern.WheelbarrowDirtMesh,
-                new Vector3(0f, 0.30f, 0.02f), Vector3.one, Quaternion.identity, cavern.FloorEarthMat);
+                new Vector3(0f, 0.31f, 0.02f), Vector3.one, Quaternion.identity, cavern.FloorEarthMat);
             keep.Add("DirtLoad");
 
-            // Twin full-length angled hardwood frame shafts (running from rear handles to front axle)
-            EnsureTimberMesh("HandleL", prop.transform, cavern.TimberCapZMesh,
-                new Vector3(-0.21f, 0.32f, -0.14f), new Vector3(0.042f, 0.048f, 1.38f),
-                Quaternion.Euler(5f, -5f, 0f), cavern.ToolWoodMat, false);
-            keep.Add("HandleL");
-            EnsureTimberMesh("HandleR", prop.transform, cavern.TimberCapZMesh,
-                new Vector3(0.21f, 0.32f, -0.14f), new Vector3(0.042f, 0.048f, 1.38f),
-                Quaternion.Euler(5f, 5f, 0f), cavern.ToolWoodMat, false);
-            keep.Add("HandleR");
+            // Helper: places a timber shaft or cylinder bar strictly between two exact 3D points so handles,
+            // grips, forks, and braces ALWAYS connect seamlessly without floating or misaligned Euler angles.
+            void PlaceTimberBar(string barName, Vector3 a, Vector3 b, float w, float h, Material mat)
+            {
+                Vector3 delta = b - a;
+                float len = delta.magnitude;
+                EnsureTimberMesh(barName, prop.transform, cavern.TimberCapZMesh,
+                    (a + b) * 0.5f, new Vector3(w, h, len),
+                    Quaternion.LookRotation(delta.normalized, Vector3.up), mat, false);
+                keep.Add(barName);
+            }
 
-            // Contoured rubber handgrips at rear tips
-            EnsureCylinder("GripL", prop.transform,
-                new Vector3(-0.27f, 0.38f, -0.82f), new Vector3(0.044f, 0.085f, 0.044f),
-                Quaternion.Euler(95f, -5f, 0f), cavern.RubberTireMat, false);
-            keep.Add("GripL");
-            EnsureCylinder("GripR", prop.transform,
-                new Vector3(0.27f, 0.38f, -0.82f), new Vector3(0.044f, 0.085f, 0.044f),
-                Quaternion.Euler(95f, 5f, 0f), cavern.RubberTireMat, false);
-            keep.Add("GripR");
+            void PlaceCylBar(string barName, Vector3 a, Vector3 b, float diam, Material mat)
+            {
+                Vector3 delta = b - a;
+                float len = delta.magnitude;
+                EnsureCylinder(barName, prop.transform,
+                    (a + b) * 0.5f, new Vector3(diam, len * 0.5f, diam),
+                    Quaternion.FromToRotation(Vector3.up, delta.normalized), mat, false);
+                keep.Add(barName);
+            }
 
-            // Bent steel rear support legs + horizontal steel cross-brace
-            EnsureBox("LegL", prop.transform, new Vector3(-0.20f, 0.145f, -0.32f), new Vector3(0.032f, 0.29f, 0.036f), Quaternion.Euler(10f, 0f, 0f), cavern.DarkMetalMat, false);
-            keep.Add("LegL");
-            EnsureBox("LegR", prop.transform, new Vector3(0.20f, 0.145f, -0.32f), new Vector3(0.032f, 0.29f, 0.036f), Quaternion.Euler(10f, 0f, 0f), cavern.DarkMetalMat, false);
-            keep.Add("LegR");
-            EnsureBox("LegBrace", prop.transform, new Vector3(0f, 0.09f, -0.34f), new Vector3(0.42f, 0.026f, 0.026f), Quaternion.identity, cavern.DarkMetalMat, false);
-            keep.Add("LegBrace");
-            EnsureBox("LegShoeL", prop.transform, new Vector3(-0.20f, 0.015f, -0.24f), new Vector3(0.034f, 0.024f, 0.22f), Quaternion.identity, cavern.DarkMetalMat, false);
+            // Twin converging hardwood shafts: wide at rear handgrips (x = +/-0.27), narrow at front wheel axle (x = +/-0.095)
+            Vector3 rearL = new Vector3(-0.27f, 0.39f, -0.72f);
+            Vector3 frontL = new Vector3(-0.095f, 0.22f, 0.62f);
+            Vector3 rearR = new Vector3( 0.27f, 0.39f, -0.72f);
+            Vector3 frontR = new Vector3( 0.095f, 0.22f, 0.62f);
+
+            PlaceTimberBar("HandleL", rearL, frontL, 0.042f, 0.048f, cavern.ToolWoodMat);
+            PlaceTimberBar("HandleR", rearR, frontR, 0.042f, 0.048f, cavern.ToolWoodMat);
+
+            // Coaxial contoured rubber handgrips sleeved directly onto the rear tips of the exact same shaft rays
+            Vector3 dirBackL = (rearL - frontL).normalized;
+            Vector3 dirBackR = (rearR - frontR).normalized;
+            PlaceCylBar("GripL", rearL - dirBackL * 0.02f, rearL + dirBackL * 0.17f, 0.050f, cavern.RubberTireMat);
+            PlaceCylBar("GripR", rearR - dirBackR * 0.02f, rearR + dirBackR * 0.17f, 0.050f, cavern.RubberTireMat);
+
+            // Steel saddle cross-rails supporting the bottom of the tray directly atop the twin shafts
+            EnsureBox("TrayRail_R", prop.transform, new Vector3(0f, 0.31f, -0.18f), new Vector3(0.42f, 0.030f, 0.036f), Quaternion.identity, cavern.DarkMetalMat, false);
+            keep.Add("TrayRail_R");
+            EnsureBox("TrayRail_F", prop.transform, new Vector3(0f, 0.295f, 0.18f), new Vector3(0.36f, 0.030f, 0.036f), Quaternion.identity, cavern.DarkMetalMat, false);
+            keep.Add("TrayRail_F");
+
+            // Bent steel rear support legs bolted cleanly to the underside of the shafts + cross-brace + floor shoes
+            Vector3 legTopL = Vector3.Lerp(rearL, frontL, 0.33f);
+            Vector3 legTopR = Vector3.Lerp(rearR, frontR, 0.33f);
+            Vector3 legBotL = new Vector3(legTopL.x, 0.015f, legTopL.z - 0.05f);
+            Vector3 legBotR = new Vector3(legTopR.x, 0.015f, legTopR.z - 0.05f);
+            PlaceCylBar("LegL", legBotL, legTopL, 0.032f, cavern.DarkMetalMat);
+            PlaceCylBar("LegR", legBotR, legTopR, 0.032f, cavern.DarkMetalMat);
+            PlaceCylBar("LegBrace", Vector3.Lerp(legBotL, legTopL, 0.32f), Vector3.Lerp(legBotR, legTopR, 0.32f), 0.024f, cavern.DarkMetalMat);
+            EnsureBox("LegShoeL", prop.transform, new Vector3(legBotL.x, 0.014f, legBotL.z + 0.05f), new Vector3(0.038f, 0.024f, 0.22f), Quaternion.identity, cavern.DarkMetalMat, false);
             keep.Add("LegShoeL");
-            EnsureBox("LegShoeR", prop.transform, new Vector3(0.20f, 0.015f, -0.24f), new Vector3(0.034f, 0.024f, 0.22f), Quaternion.identity, cavern.DarkMetalMat, false);
+            EnsureBox("LegShoeR", prop.transform, new Vector3(legBotR.x, 0.014f, legBotR.z + 0.05f), new Vector3(0.038f, 0.024f, 0.22f), Quaternion.identity, cavern.DarkMetalMat, false);
             keep.Add("LegShoeR");
 
-            // Front steel nose brace + pneumatic rubber tire & steel rim hub
-            EnsureBox("FrontGuard", prop.transform, new Vector3(0f, 0.27f, 0.62f), new Vector3(0.32f, 0.028f, 0.028f), Quaternion.identity, cavern.DarkMetalMat, false);
-            keep.Add("FrontGuard");
+            // Front axle fork brackets + steel nose bumper looping cleanly ahead of the protruding pneumatic wheel
+            Vector3 axleCenter = new Vector3(0f, 0.19f, 0.62f);
+            Vector3 axleL = new Vector3(-0.095f, 0.19f, 0.62f);
+            Vector3 axleR = new Vector3( 0.095f, 0.19f, 0.62f);
+            PlaceCylBar("ForkL", frontL, axleL, 0.026f, cavern.DarkMetalMat);
+            PlaceCylBar("ForkR", frontR, axleR, 0.026f, cavern.DarkMetalMat);
+
+            Vector3 guardTipL = new Vector3(-0.095f, 0.26f, 0.81f);
+            Vector3 guardTipR = new Vector3( 0.095f, 0.26f, 0.81f);
+            PlaceCylBar("FrontGuardL", frontL, guardTipL, 0.024f, cavern.DarkMetalMat);
+            PlaceCylBar("FrontGuardR", frontR, guardTipR, 0.024f, cavern.DarkMetalMat);
+            PlaceCylBar("FrontGuard", guardTipL, guardTipR, 0.026f, cavern.DarkMetalMat);
+
+            // Rugged 0.38 m pneumatic rubber tire, steel rim & axle protruding cleanly in front of the tray nose
             EnsureCylinder("WheelTire", prop.transform,
-                new Vector3(0f, 0.165f, 0.52f), new Vector3(0.33f, 0.048f, 0.33f),
+                axleCenter, new Vector3(0.38f, 0.052f, 0.38f),
                 Quaternion.Euler(0f, 0f, 90f), cavern.RubberTireMat, false);
             keep.Add("WheelTire");
             EnsureCylinder("WheelRim", prop.transform,
-                new Vector3(0f, 0.165f, 0.52f), new Vector3(0.18f, 0.052f, 0.18f),
+                axleCenter, new Vector3(0.20f, 0.056f, 0.20f),
                 Quaternion.Euler(0f, 0f, 90f), cavern.ToolSteelMat, false);
             keep.Add("WheelRim");
             EnsureCylinder("WheelAxle", prop.transform,
-                new Vector3(0f, 0.165f, 0.52f), new Vector3(0.036f, 0.15f, 0.036f),
+                axleCenter, new Vector3(0.038f, 0.115f, 0.038f),
                 Quaternion.Euler(0f, 0f, 90f), cavern.DarkMetalMat, false);
             keep.Add("WheelAxle");
 
@@ -2144,52 +2180,52 @@ namespace MyVirtualCommunity.Editor
             shaftKeep.Add("Shaft_Wall_North");
 
             EnsureBox("Shaft_Wall_West", shaft.transform,
-                new Vector3(-(1.40f + WallThickness * 0.5f), fullWallCY, -0.12f),
-                new Vector3(WallThickness, fullWallH, 2.20f),
+                new Vector3(-(1.40f + WallThickness * 0.5f), fullWallCY, -0.11f),
+                new Vector3(WallThickness, fullWallH, 1.96f),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Wall_West");
 
             EnsureBox("Shaft_Wall_East", shaft.transform,
-                new Vector3(1.40f + WallThickness * 0.5f, fullWallCY, -0.12f),
-                new Vector3(WallThickness, fullWallH, 2.20f),
+                new Vector3(1.40f + WallThickness * 0.5f, fullWallCY, -0.11f),
+                new Vector3(WallThickness, fullWallH, 1.96f),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Wall_East");
 
-            // Shoulder walls connecting the 5.20 m gallery to the 2.80 m manhole alcove at local z = -1.10
+            // Shoulder walls connecting the 5.20 m gallery to the 2.80 m manhole alcove at local z = -1.10 (zero coplanar overlap)
             EnsureBox("Shaft_AlcoveShoulder_W", shaft.transform,
-                new Vector3(-2.05f, fullWallCY, -1.10f),
-                new Vector3(1.36f, fullWallH, WallThickness),
+                new Vector3(-2.02f, fullWallCY, -1.10f),
+                new Vector3(1.24f, fullWallH, WallThickness),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_AlcoveShoulder_W");
 
             EnsureBox("Shaft_AlcoveShoulder_E", shaft.transform,
-                new Vector3(2.05f, fullWallCY, -1.10f),
-                new Vector3(1.36f, fullWallH, WallThickness),
+                new Vector3(2.02f, fullWallCY, -1.10f),
+                new Vector3(1.24f, fullWallH, WallThickness),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_AlcoveShoulder_E");
 
             // Gallery West/East walls framing the 2.20 m wide future-expansion collector portals (z = -4.40..-2.20)
             EnsureBox("ElPaso_GalleryWall_WS", shaft.transform,
-                new Vector3(-(2.60f + WallThickness * 0.5f), fullWallCY, -5.62f),
+                new Vector3(-(2.60f + WallThickness * 0.5f), fullWallCY, -5.65f),
                 new Vector3(WallThickness, fullWallH, 2.50f),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("ElPaso_GalleryWall_WS");
 
             EnsureBox("ElPaso_GalleryWall_WN", shaft.transform,
                 new Vector3(-(2.60f + WallThickness * 0.5f), fullWallCY, -1.65f),
-                new Vector3(WallThickness, fullWallH, 1.20f),
+                new Vector3(WallThickness, fullWallH, 1.10f),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("ElPaso_GalleryWall_WN");
 
             EnsureBox("ElPaso_GalleryWall_ES", shaft.transform,
-                new Vector3(2.60f + WallThickness * 0.5f, fullWallCY, -5.62f),
+                new Vector3(2.60f + WallThickness * 0.5f, fullWallCY, -5.65f),
                 new Vector3(WallThickness, fullWallH, 2.50f),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("ElPaso_GalleryWall_ES");
 
             EnsureBox("ElPaso_GalleryWall_EN", shaft.transform,
                 new Vector3(2.60f + WallThickness * 0.5f, fullWallCY, -1.65f),
-                new Vector3(WallThickness, fullWallH, 1.20f),
+                new Vector3(WallThickness, fullWallH, 1.10f),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("ElPaso_GalleryWall_EN");
 
@@ -2204,9 +2240,9 @@ namespace MyVirtualCommunity.Editor
             // Manhole alcove ceiling framed cleanly around the 0.90 x 0.90 m circular riser opening at (0, 2.18, 0)
             EnsureBox("Shaft_Ceil_N", shaft.transform, new Vector3(0f, 2.31f, 0.72f), new Vector3(3.10f, 0.26f, 0.54f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
             shaftKeep.Add("Shaft_Ceil_N");
-            EnsureBox("Shaft_Ceil_W", shaft.transform, new Vector3(-1.00f, 2.31f, 0f), new Vector3(1.10f, 0.26f, 0.96f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            EnsureBox("Shaft_Ceil_W", shaft.transform, new Vector3(-1.00f, 2.31f, 0f), new Vector3(1.10f, 0.26f, 0.90f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
             shaftKeep.Add("Shaft_Ceil_W");
-            EnsureBox("Shaft_Ceil_E", shaft.transform, new Vector3(1.00f, 2.31f, 0f), new Vector3(1.10f, 0.26f, 0.96f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            EnsureBox("Shaft_Ceil_E", shaft.transform, new Vector3(1.00f, 2.31f, 0f), new Vector3(1.10f, 0.26f, 0.90f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
             shaftKeep.Add("Shaft_Ceil_E");
 
             // Solid cap slab right beneath street lid (world Y = -0.06) so TryCeilingHit hits solidly without hanging down
@@ -2261,10 +2297,10 @@ namespace MyVirtualCommunity.Editor
                 shaftKeep.Add(gName);
             }
 
-            // --- G. Municipal Wall Stencil Plaque, Utility Pipes & Caged Vapor Lamp ---
+            // --- G. Municipal Wall Stencil Plaque (Z=180 cancels Unity Cube -Z UV inversion), Utility Pipes & Caged Vapor Lamp ---
             EnsureBox("ElPaso_JunctionSign", shaft.transform,
                 new Vector3(-0.82f, 1.46f, 0.83f), new Vector3(0.84f, 0.34f, 0.024f),
-                Quaternion.identity, cavern.ElPasoStencilSignMat, false);
+                Quaternion.Euler(0f, 0f, 180f), cavern.ElPasoStencilSignMat, false);
             shaftKeep.Add("ElPaso_JunctionSign");
 
             // Overhead galvanized drainage utility pipes running along the gallery walls
@@ -2424,7 +2460,7 @@ namespace MyVirtualCommunity.Editor
             leafKeep.Add("PushBar_Rail");
             EnsureBox("TunnelExitSign", pivot.transform,
                 new Vector3(0.50f, 1.38f, -0.040f), new Vector3(0.64f, 0.24f, 0.012f),
-                Quaternion.identity, cavern.ElPasoOneWayDoorSignMat, false);
+                Quaternion.Euler(0f, 0f, 180f), cavern.ElPasoOneWayDoorSignMat, false);
             leafKeep.Add("TunnelExitSign");
 
             // EL PASO SIDE (+Z): Seamless flush riveted utility maintenance panel — NO handle, NO hinges!
@@ -2434,7 +2470,7 @@ namespace MyVirtualCommunity.Editor
             leafKeep.Add("Panel_CamoFace");
             EnsureBox("Panel_CamoPlaque", pivot.transform,
                 new Vector3(0.50f, 1.32f, 0.048f), new Vector3(0.66f, 0.24f, 0.012f),
-                Quaternion.Euler(0f, 180f, 0f), cavern.ElPasoCamoPanelMat, false);
+                Quaternion.Euler(0f, 180f, 180f), cavern.ElPasoCamoPanelMat, false);
             leafKeep.Add("Panel_CamoPlaque");
 
             // Flush perimeter hex bolts disguising the door as a bolted storm-drain service hatch
@@ -2481,19 +2517,22 @@ namespace MyVirtualCommunity.Editor
             var keep = new HashSet<string>(StringComparer.Ordinal);
             const float stubLen = 4.00f;
             const float stubHalfW = 1.10f; // 2.20 m wide collector
-            float stubMidX = dirSign * (stubLen * 0.5f);
+            // Start stub shell strictly at x = +/-2.85 (local +/-0.25) — exact outer edge of Shaft_Floor
+            // and ElPaso_GalleryCeiling — eliminating ALL coplanar floor/ceiling/wall Z-fighting under the grates!
+            const float stubStartLocal = 0.25f;
+            float stubMidX = dirSign * (stubStartLocal + stubLen * 0.5f); // +/-2.25 -> spans +/-0.25 .. +/-4.25
             float stubH = ceilUnderY;
 
             // Sealed concrete tunnel shell (floor, ceiling, north/south walls, dark far backstop wall)
-            EnsureBox("Stub_Floor", stub.transform, new Vector3(stubMidX, -FloorThickness * 0.5f, 0f), new Vector3(stubLen + 0.30f, FloorThickness, stubHalfW * 2f + 0.40f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            EnsureBox("Stub_Floor", stub.transform, new Vector3(stubMidX, -FloorThickness * 0.5f, 0f), new Vector3(stubLen, FloorThickness, stubHalfW * 2f + 0.40f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
             keep.Add("Stub_Floor");
-            EnsureBox("Stub_Ceiling", stub.transform, new Vector3(stubMidX, stubH + 0.13f, 0f), new Vector3(stubLen + 0.30f, 0.26f, stubHalfW * 2f + 0.40f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            EnsureBox("Stub_Ceiling", stub.transform, new Vector3(stubMidX, stubH + 0.13f, 0f), new Vector3(stubLen, 0.26f, stubHalfW * 2f + 0.40f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
             keep.Add("Stub_Ceiling");
-            EnsureBox("Stub_Wall_N", stub.transform, new Vector3(stubMidX, stubH * 0.5f, stubHalfW + 0.12f), new Vector3(stubLen + 0.30f, stubH + 0.30f, 0.24f), Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            EnsureBox("Stub_Wall_N", stub.transform, new Vector3(stubMidX, stubH * 0.5f, stubHalfW + 0.12f), new Vector3(stubLen, stubH + 0.30f, 0.24f), Quaternion.identity, cavern.ElPasoConcreteMat, true);
             keep.Add("Stub_Wall_N");
-            EnsureBox("Stub_Wall_S", stub.transform, new Vector3(stubMidX, stubH * 0.5f, -(stubHalfW + 0.12f)), new Vector3(stubLen + 0.30f, stubH + 0.30f, 0.24f), Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            EnsureBox("Stub_Wall_S", stub.transform, new Vector3(stubMidX, stubH * 0.5f, -(stubHalfW + 0.12f)), new Vector3(stubLen, stubH + 0.30f, 0.24f), Quaternion.identity, cavern.ElPasoConcreteMat, true);
             keep.Add("Stub_Wall_S");
-            EnsureBox("Stub_BackBulkhead", stub.transform, new Vector3(dirSign * (stubLen + 0.10f), stubH * 0.5f, 0f), new Vector3(0.24f, stubH + 0.30f, stubHalfW * 2f + 0.40f), Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            EnsureBox("Stub_BackBulkhead", stub.transform, new Vector3(dirSign * (stubStartLocal + stubLen + 0.10f), stubH * 0.5f, 0f), new Vector3(0.24f, stubH + 0.30f, stubHalfW * 2f + 0.40f), Quaternion.identity, cavern.DarkEarthBackingMat, true);
             keep.Add("Stub_BackBulkhead");
 
             // Heavy locked vertical-bar steel security grate at 0.85 m into the collector stub
@@ -2525,12 +2564,12 @@ namespace MyVirtualCommunity.Editor
                 keep.Add(bName);
             }
 
-            // Heavy chain padlock + municipal red/yellow barricade warning plaque facing inward into the junction
+            // Heavy chain padlock + municipal red/yellow barricade warning plaque (Z=180 cancels Cube -Z UV inversion)
             EnsureBox("Grate_Padlock", stub.transform, new Vector3(grateX - dirSign * 0.04f, 1.02f, 0.08f), new Vector3(0.06f, 0.10f, 0.07f), Quaternion.identity, cavern.ToolSteelMat, false);
             keep.Add("Grate_Padlock");
             EnsureBox("Grate_WarningPlaque", stub.transform,
                 new Vector3(grateX - dirSign * 0.05f, 1.44f, 0f), new Vector3(0.76f, 0.30f, 0.02f),
-                Quaternion.Euler(0f, dirSign < 0 ? -90f : 90f, 0f), cavern.ElPasoBarricadeSignMat, false);
+                Quaternion.Euler(0f, dirSign < 0 ? -90f : 90f, 180f), cavern.ElPasoBarricadeSignMat, false);
             keep.Add("Grate_WarningPlaque");
 
             PruneUnvisitedChildren(stub.transform, keep);

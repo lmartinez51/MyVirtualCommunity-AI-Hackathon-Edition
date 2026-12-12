@@ -1310,6 +1310,48 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsFalse(door.TryInteractFromPosition(elPasoSidePos, playSound: false),
                 "Once exited into El Paso, player must NOT be able to reopen the door from the El Paso side.");
             Assert.IsFalse(door.IsOpen);
+
+            // 4. Wheelbarrow coaxial handles/grips, front forks & protruding rubber tire (never detached grips).
+            Transform wb = props.Find("Prop_Wheelbarrow_N00");
+            Assert.IsNotNull(wb, "Prop_Wheelbarrow_N00 missing.");
+            Transform wbHandleL = wb.Find("HandleL");
+            Transform wbGripL = wb.Find("GripL");
+            Transform wbWheel = wb.Find("WheelTire");
+            Assert.IsNotNull(wbHandleL, "Wheelbarrow HandleL missing.");
+            Assert.IsNotNull(wbGripL, "Wheelbarrow GripL missing.");
+            Assert.IsNotNull(wbWheel, "Wheelbarrow WheelTire missing.");
+            Assert.IsNotNull(wb.Find("ForkL"), "Wheelbarrow ForkL missing.");
+            Assert.IsNotNull(wb.Find("ForkR"), "Wheelbarrow ForkR missing.");
+            Assert.GreaterOrEqual(wbWheel.localPosition.z, 0.58f,
+                "Wheelbarrow front tire must protrude cleanly ahead of the tray nose.");
+            Vector3 handleRearTip = wbHandleL.localPosition - wbHandleL.localRotation * Vector3.forward * (wbHandleL.localScale.z * 0.5f);
+            Assert.Less(Vector3.Distance(handleRearTip, wbGripL.localPosition), 0.14f,
+                "Wheelbarrow rubber handgrip must sit coaxially on the rear tip of HandleL (never floating detached).");
+
+            // 5. All El Paso municipal stencil signs must apply 180 deg Z-roll to cancel Unity Cube -Z UV inversion.
+            Transform[] uprightSigns =
+            {
+                jSign,
+                door.doorPivot.Find("TunnelExitSign"),
+                door.doorPivot.Find("Panel_CamoPlaque"),
+                shaft.Find("ElPaso_WestCollector/Grate_WarningPlaque"),
+                shaft.Find("ElPaso_EastCollector/Grate_WarningPlaque"),
+            };
+            foreach (Transform s in uprightSigns)
+            {
+                Assert.IsNotNull(s, "Expected El Paso municipal sign missing.");
+                Assert.Greater(Vector3.Dot(s.up, Vector3.down), 0.95f,
+                    $"Municipal sign '{s.name}' must have 180 deg Z-roll so text renders upright & left-to-right on Cube -Z face.");
+            }
+
+            // 6. Zero coplanar floor overlap between Shaft_Floor and West/East Stub_Floor (eliminates grate flickering).
+            Bounds shaftFloorB = shaft.Find("Shaft_Floor").GetComponent<MeshRenderer>().bounds;
+            Bounds westStubFloorB = shaft.Find("ElPaso_WestCollector/Stub_Floor").GetComponent<MeshRenderer>().bounds;
+            Bounds eastStubFloorB = shaft.Find("ElPaso_EastCollector/Stub_Floor").GetComponent<MeshRenderer>().bounds;
+            Assert.LessOrEqual(westStubFloorB.max.x, shaftFloorB.min.x + 0.01f,
+                "West Stub_Floor must not overlap Shaft_Floor coplanarly (prevents Z-fighting under West grate).");
+            Assert.GreaterOrEqual(eastStubFloorB.min.x, shaftFloorB.max.x - 0.01f,
+                "East Stub_Floor must not overlap Shaft_Floor coplanarly (prevents Z-fighting under East grate).");
         }
 
         // Free width from the wall children: (east wall X - west wall X) - wall thickness.

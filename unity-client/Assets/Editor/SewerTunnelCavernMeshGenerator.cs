@@ -270,8 +270,9 @@ namespace MyVirtualCommunity.Editor
                 new Color(0.26f, 0.27f, 0.29f), 0.46f, 0.80f, false, Color.black);
             bundle.ToolWoodMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_ToolWood.mat",
                 new Color(0.76f, 0.58f, 0.40f), timAlb, timNrm, 0.75f, 0.28f, new Vector2(0.45f, 1.15f));
-            bundle.RustIronMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_RustIron.mat",
-                new Color(0.32f, 0.23f, 0.19f), 0.24f, 0.52f, false, Color.black);
+            bundle.RustIronMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_RustIron.mat",
+                new Color(0.28f, 0.21f, 0.17f), bouldAlb, bouldNrm, 0.42f, 0.30f, new Vector2(1.8f, 1.8f));
+            bundle.RustIronMat.SetFloat("_Metallic", 0.58f);
             bundle.BurlapSackMat = EnsurePbrMaterial($"{MatDir}/SewerTunnel_BurlapSack.mat",
                 new Color(0.64f, 0.54f, 0.40f), dryAlb, dryNrm, 0.85f, 0.05f, new Vector2(2.2f, 2.2f));
             bundle.RubberTireMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/SewerTunnel_RubberTire.mat",
