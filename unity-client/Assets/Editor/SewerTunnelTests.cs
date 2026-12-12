@@ -24,7 +24,7 @@ namespace MyVirtualCommunity.Editor.Tests
         private const float ExitFloorY = SewerTunnelBuilder.ExitShaftFloorY;
         private const float RampDownEndZ = 53.00f;
         private const float DeepEndZ = 450.00f;
-        private const float AscentEndZ = 571.00f;
+        private const float AscentEndZ = SewerTunnelBuilder.AscentEndZ;
         private const float UnderpassSlabY = -5.35f;
 
         private static float FloorYAt(float z)
@@ -33,6 +33,7 @@ namespace MyVirtualCommunity.Editor.Tests
             if (z <= RampDownEndZ)
                 return Mathf.Lerp(EntranceFloorY, DeepFloorY, (z - NorthRampStartZ) / (RampDownEndZ - NorthRampStartZ));
             if (z <= DeepEndZ) return DeepFloorY;
+            if (z >= AscentEndZ) return ExitFloorY;
             return Mathf.Lerp(DeepFloorY, ExitFloorY, (z - DeepEndZ) / (AscentEndZ - DeepEndZ));
         }
 
@@ -159,8 +160,8 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.LessOrEqual(minEastX, 28f, "East leg must start near X = 24.");
             Assert.GreaterOrEqual(maxEastX, 37f, "East leg must reach near X = 41.");
 
-            // North leg: Z 28 -> 571 (segments centred near both ends).
-            Assert.GreaterOrEqual(northLeg.childCount, 90, "North leg must have at least 90 segments.");
+            // North leg: Z 28 -> 565 (where clandestine tunnel meets El Paso storm-drain concrete wall).
+            Assert.GreaterOrEqual(northLeg.childCount, 88, "North leg must have at least 88 segments.");
             float minNorthZ = float.MaxValue, maxNorthZ = float.MinValue;
             foreach (Transform seg in northLeg)
             {
@@ -168,7 +169,7 @@ namespace MyVirtualCommunity.Editor.Tests
                 maxNorthZ = Mathf.Max(maxNorthZ, seg.position.z);
             }
             Assert.LessOrEqual(minNorthZ, 31f, "North leg must start near Z = 28.");
-            Assert.GreaterOrEqual(maxNorthZ, 568f, "North leg must reach near Z = 571.");
+            Assert.GreaterOrEqual(maxNorthZ, 561f, "North leg must reach the El Paso storm-drain concrete wall near Z = 565.");
 
             // Phase 4 replaces the old placeholder bulkhead with the El Paso exit shaft, manhole, and E 6th Ave surface.
             Assert.IsNull(geo.Find("Tunnel_NorthEnd_Bulkhead_Phase4Exit"),
@@ -642,10 +643,22 @@ namespace MyVirtualCommunity.Editor.Tests
             gen.TickGenerator(60f);
             Assert.AreEqual(fuelContinuousBefore, gen.CurrentFuel, 0.001f, "Continuous power mode must not burn fuel.");
 
-            // 2. Future narrative blackout API cuts all lights immediately and auto-restores cleanly.
+            // 2. Future narrative blackout API cuts all generator-fed tunnel lights immediately and auto-restores cleanly
+            //    (while El Paso's independent municipal storm-drain cage lamp remains powered on its own grid).
+            int expectedMunicipalLights = gen.CountIndependentMunicipalSockets();
             gen.TriggerNarrativeBlackout(autoRestoreAfterSeconds: 4.0f);
             Assert.IsFalse(gen.IsPowerSupplied, "Narrative blackout must cut tunnel power immediately.");
-            foreach (Light l in gen.poweredLights) Assert.IsFalse(l.enabled, "Lights must turn OFF during narrative blackout.");
+            Assert.IsFalse(gen.chamberLight.enabled, "Chamber light must turn OFF during narrative blackout.");
+            int enabledDuringBlackout = 0;
+            foreach (Light l in gen.poweredLights)
+            {
+                if (!l.enabled) continue;
+                enabledDuringBlackout++;
+                Assert.Greater(l.transform.position.z, SewerTunnelBuilder.ElPasoDoorZ,
+                    "Only El Paso's independent municipal lamp may remain lit during clandestine generator blackout.");
+            }
+            Assert.AreEqual(expectedMunicipalLights, enabledDuringBlackout,
+                "All clandestine generator lights must turn OFF during narrative blackout.");
             gen.TickGenerator(5.0f);
             Assert.IsTrue(gen.IsPowerSupplied, "Timed narrative blackout must restore tunnel power cleanly.");
             foreach (Light l in gen.poweredLights) Assert.IsTrue(l.enabled, "Lights must turn back ON after blackout ends.");
@@ -661,7 +674,17 @@ namespace MyVirtualCommunity.Editor.Tests
             gen.TickGenerator(600f);
             Assert.AreEqual(0f, gen.CurrentFuel, 0.001f, "Fuel must clamp to 0 when depleted.");
             Assert.IsFalse(gen.IsRunning, "Generator must shut off automatically when out of fuel.");
-            foreach (Light l in gen.poweredLights) Assert.IsFalse(l.enabled, "Lights must turn OFF when fuel runs out.");
+            Assert.IsFalse(gen.chamberLight.enabled, "Chamber light must turn OFF when fuel runs out.");
+            int enabledWhenEmpty = 0;
+            foreach (Light l in gen.poweredLights)
+            {
+                if (!l.enabled) continue;
+                enabledWhenEmpty++;
+                Assert.Greater(l.transform.position.z, SewerTunnelBuilder.ElPasoDoorZ,
+                    "Only El Paso's independent municipal lamp may remain lit when clandestine generator runs dry.");
+            }
+            Assert.AreEqual(expectedMunicipalLights, enabledWhenEmpty,
+                "All clandestine generator lights must turn OFF when fuel runs out.");
             foreach (MeshRenderer mr in gen.poweredBulbRenderers)
                 Assert.AreEqual(gen.bulbOffMaterial, mr.sharedMaterial, "Working bulbs must revert to OFF material when fuel runs out.");
 
@@ -1151,6 +1174,142 @@ namespace MyVirtualCommunity.Editor.Tests
             {
                 UnityEngine.Object.DestroyImmediate(camGo);
             }
+        }
+
+        [Test]
+        public void SewerTunnel_Polish2_ElPasoStormDrainJunctionOneWayDoorAndFixedTools()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+            SewerTunnelBuilder.MigrateInOpenScene(scene);
+            Physics.SyncTransforms();
+
+            Transform geo = GameObject.Find(SewerTunnelBuilder.TunnelRootName + "/Tunnel_Geometry")?.transform;
+            Assert.IsNotNull(geo, "Tunnel_Geometry missing.");
+
+            // 1. Pickaxe & shovel handles must use real Cylinder primitive meshes (not legacy Cube meshes)
+            //    and the pickaxe handle must seat cleanly into the iron head eye with zero floating gap.
+            Transform props = geo.Find("Tunnel_Props");
+            Assert.IsNotNull(props, "Tunnel_Props missing.");
+
+            Transform pick = props.Find("Prop_Pick_N00");
+            Assert.IsNotNull(pick, "Prop_Pick_N00 missing.");
+            Transform pickHandle = pick.Find("Handle");
+            Transform pickHead = pick.Find("Head");
+            Assert.IsNotNull(pickHandle, "Prop_Pick_N00/Handle missing.");
+            Assert.IsNotNull(pickHead, "Prop_Pick_N00/Head missing.");
+            Mesh pickHandleMesh = pickHandle.GetComponent<MeshFilter>()?.sharedMesh;
+            Assert.IsNotNull(pickHandleMesh);
+            StringAssert.Contains("Cylinder", pickHandleMesh.name,
+                "Pickaxe handle must use a true Cylinder mesh (not a legacy Cube).");
+            Bounds handleBounds = pickHandle.GetComponent<MeshRenderer>().bounds;
+            Bounds headBounds = pickHead.GetComponent<MeshRenderer>().bounds;
+            Assert.LessOrEqual(handleBounds.min.y, headBounds.max.y + 0.02f,
+                "Pickaxe handle must seat solidly into the forged iron head eye with zero floating gap.");
+
+            Transform shovelShaft = props.Find("Prop_Shovel_N00/Shaft");
+            Assert.IsNotNull(shovelShaft, "Prop_Shovel_N00/Shaft missing.");
+            StringAssert.Contains("Cylinder", shovelShaft.GetComponent<MeshFilter>()?.sharedMesh?.name ?? "",
+                "Shovel shaft must use a true Cylinder mesh (not a legacy Cube).");
+
+            // 2. El Paso Municipal Storm-Drain Junction (EPWater MH-604) architecture & recessed concrete manhole riser.
+            Transform shaft = geo.Find("Tunnel_ExitShaft");
+            Assert.IsNotNull(shaft, "Tunnel_ExitShaft missing.");
+            Assert.IsNull(shaft.Find("Shaft_ManholeThroat"),
+                "Obsolete protruding gray Shaft_ManholeThroat cylinder must be replaced by recessed Shaft_ManholeRiser.");
+            Assert.IsNull(shaft.Find("Shaft_LidUnderside"),
+                "Obsolete Shaft_LidUnderside disc must be removed.");
+
+            Transform riser = shaft.Find("Shaft_ManholeRiser");
+            Assert.IsNotNull(riser, "Recessed concrete Shaft_ManholeRiser missing.");
+            Assert.Greater(riser.GetComponent<MeshFilter>()?.sharedMesh?.vertexCount ?? 0, 100,
+                "Shaft_ManholeRiser must be a sculpted hollow circular concrete chimney mesh.");
+
+            Assert.IsNotNull(shaft.Find("ElPaso_WaterSurface"), "ElPaso_WaterSurface storm-drain channel missing.");
+            Assert.IsNotNull(shaft.Find("ElPaso_GrateBar_00"), "Galvanized walk grate bars missing.");
+            Assert.IsNotNull(shaft.Find("ElPaso_CageLamp"), "Independent municipal ElPaso_CageLamp missing.");
+
+            Transform jSign = shaft.Find("ElPaso_JunctionSign");
+            Assert.IsNotNull(jSign, "ElPaso_JunctionSign municipal plaque missing.");
+            Material jSignMat = jSign.GetComponent<MeshRenderer>()?.sharedMaterial;
+            Assert.IsNotNull(jSignMat);
+            Assert.IsTrue(jSignMat.HasProperty("_BaseMap") && jSignMat.GetTexture("_BaseMap") != null,
+                "ElPaso_JunctionSign must bind procedural municipal stencil texture (_BaseMap).");
+
+            // Future-expansion West & East sealed collector tunnels
+            Assert.IsNotNull(shaft.Find("ElPaso_WestCollector/Grate_Collider"), "West sealed collector grate collider missing.");
+            Assert.IsNotNull(shaft.Find("ElPaso_EastCollector/Grate_Collider"), "East sealed collector grate collider missing.");
+            Assert.IsNotNull(shaft.Find("ElPaso_WestCollector/Grate_WarningPlaque"), "West collector warning plaque missing.");
+            Assert.IsNotNull(shaft.Find("ElPaso_EastCollector/Grate_WarningPlaque"), "East collector warning plaque missing.");
+
+            // Independent municipal cage lamp wired into generator's 8-light pool without exceeding budget
+            SewerTunnelGeneratorController gen = geo.GetComponentInChildren<SewerTunnelGeneratorController>(true);
+            Assert.IsNotNull(gen);
+            Assert.AreEqual(1, gen.CountIndependentMunicipalSockets(),
+                "El Paso municipal cage lamp must be registered as an independent socket.");
+
+            // 3. Strict one-way camouflaged push-bar security exit door at Z = 565.00.
+            Transform doorTr = shaft.Find("ElPaso_OneWayExitDoor");
+            Assert.IsNotNull(doorTr, "ElPaso_OneWayExitDoor missing.");
+            SewerTunnelOneWayExitDoor door = doorTr.GetComponent<SewerTunnelOneWayExitDoor>();
+            Assert.IsNotNull(door, "SewerTunnelOneWayExitDoor component missing.");
+            Assert.IsNotNull(door.doorPivot, "doorPivot must be wired.");
+            Assert.IsNotNull(door.doorBlockingCollider, "doorBlockingCollider must be wired.");
+            Assert.IsNotNull(door.pushBarRail, "pushBarRail must be wired.");
+            Assert.IsNotNull(door.doorPivot.Find("Panel_CamoFace"), "Camouflaged flush utility face on El Paso side missing.");
+            Assert.IsNotNull(door.doorPivot.Find("Panel_CamoPlaque"), "Camouflaged utility plaque on El Paso side missing.");
+
+            Vector3 tunnelSidePos = new Vector3(SewerTunnelBuilder.ExitManholeX, SewerTunnelBuilder.ExitShaftFloorY, SewerTunnelBuilder.ElPasoDoorZ - 1.15f);
+            Vector3 elPasoSidePos = new Vector3(SewerTunnelBuilder.ExitManholeX, SewerTunnelBuilder.ExitShaftFloorY, SewerTunnelBuilder.ElPasoDoorZ + 1.25f);
+
+            // Starts closed & blocking
+            Assert.IsFalse(door.IsOpen, "One-way exit door must start closed.");
+            Assert.IsTrue(door.doorBlockingCollider.enabled, "Closed one-way exit door must block passage.");
+
+            // Cannot open from El Paso (+Z) side!
+            Assert.IsTrue(door.IsPlayerOnElPasoSide(elPasoSidePos));
+            Assert.IsFalse(door.TryInteractFromPosition(elPasoSidePos, playSound: false),
+                "Camouflaged one-way door must NEVER open from the El Paso (+Z) side.");
+            Assert.IsFalse(door.IsOpen);
+            StringAssert.Contains("sin picaporte", door.GetPromptText(elPasoSidePos, isSpanish: true));
+
+            // Push-bar opens cleanly from clandestine tunnel (-Z) side
+            Assert.IsTrue(door.IsPlayerOnTunnelSide(tunnelSidePos));
+            StringAssert.Contains("barra", door.GetPromptText(tunnelSidePos, isSpanish: true));
+            Assert.IsTrue(door.TryInteractFromPosition(tunnelSidePos, playSound: false),
+                "Pushing the mechanical bar from the tunnel side must unlatch and open the door.");
+            Assert.IsTrue(door.IsOpen);
+            for (int step = 0; step < 25; step++)
+            {
+                door.TickDoor(0.05f, tunnelSidePos);
+            }
+            Assert.AreEqual(door.openAngleY, door.CurrentAngleY, 1.5f, "Door must swing fully open into El Paso storm drain.");
+            Assert.IsFalse(door.doorBlockingCollider.enabled, "Open door must disable its blocking collider so player crosses smoothly.");
+            Physics.SyncTransforms();
+
+            // Open doorway is completely passable for a player capsule across Z = 565.00
+            const float r = 0.28f;
+            Vector3 doorwayWp = new Vector3(SewerTunnelBuilder.ExitManholeX, SewerTunnelBuilder.ExitShaftFloorY, SewerTunnelBuilder.ElPasoDoorZ);
+            Assert.IsFalse(Physics.CheckCapsule(
+                doorwayWp + Vector3.up * (r + 0.12f),
+                doorwayWp + Vector3.up * (1.72f - r),
+                r, ~0, QueryTriggerInteraction.Ignore),
+                "Open one-way doorway at Z = 565.00 must not block the player capsule.");
+
+            // Stepping clear into El Paso automatically swings door shut & deadbolts behind player
+            for (int step = 0; step < 25; step++)
+            {
+                door.TickDoor(0.05f, elPasoSidePos);
+            }
+            Assert.IsFalse(door.IsOpen, "Door must auto-close once player steps into El Paso storm drain.");
+            Assert.IsTrue(door.HasClosedBehindPlayer, "Door must record HasClosedBehindPlayer once latched.");
+            Assert.AreEqual(0f, door.CurrentAngleY, 1.0f, "Closed door must return flush to 0 degrees.");
+            Assert.IsTrue(door.doorBlockingCollider.enabled, "Auto-closed door must re-enable its blocking collider.");
+
+            // Permanently non-reopenable from El Paso side after exiting
+            Assert.IsFalse(door.TryInteractFromPosition(elPasoSidePos, playSound: false),
+                "Once exited into El Paso, player must NOT be able to reopen the door from the El Paso side.");
+            Assert.IsFalse(door.IsOpen);
         }
 
         // Free width from the wall children: (east wall X - west wall X) - wall thickness.

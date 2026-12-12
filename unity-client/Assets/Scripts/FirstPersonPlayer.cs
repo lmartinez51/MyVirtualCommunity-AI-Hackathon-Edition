@@ -120,6 +120,8 @@ namespace MyVirtualCommunity.Client.World
         private SewerTunnelGeneratorController currentNearbyTunnelGenerator = null;
         private SewerTunnelFuelCanInteractable[] cachedTunnelFuelCans = null;
         private SewerTunnelFuelCanInteractable currentNearbyTunnelFuelCan = null;
+        private SewerTunnelOneWayExitDoor cachedElPasoOneWayDoor = null;
+        private SewerTunnelOneWayExitDoor currentNearbyElPasoOneWayDoor = null;
         private SewerManholeInteractable cachedTunnelExitManhole = null;
 
         private bool IsInBackroomsMode()
@@ -626,11 +628,11 @@ namespace MyVirtualCommunity.Client.World
                     : "El Paso, TX • E 6th Ave (Segundo Barrio)";
             }
 
-            if (pos.z >= 565f)
+            if (pos.z >= 565.05f)
             {
                 return isEs
-                    ? "Túnel Clandestino • Pozo de Salida (E 6th Ave)"
-                    : "Clandestine Tunnel • Exit Shaft (E 6th Ave)";
+                    ? "Drenaje Pluvial El Paso • Pozo de Salida (E 6th Ave • MH-604)"
+                    : "El Paso Storm Drain • Exit Shaft (E 6th Ave • MH-604)";
             }
 
             if (pos.x < 39.8f && Mathf.Abs(pos.z - 300f) < 6f)
@@ -1278,6 +1280,10 @@ namespace MyVirtualCommunity.Client.World
                         else if (!inBackroomsNow && currentNearbyTunnelFuelCan != null)
                         {
                             currentNearbyTunnelFuelCan.Collect();
+                        }
+                        else if (!inBackroomsNow && currentNearbyElPasoOneWayDoor != null)
+                        {
+                            currentNearbyElPasoOneWayDoor.TryInteractFromPosition(transform.position, playSound: true);
                         }
                         else if (!inBackroomsNow && ShouldPreferKeypadDoorOverNpc())
                         {
@@ -3564,6 +3570,10 @@ namespace MyVirtualCommunity.Client.World
                         else if (!inBackroomsHud && currentNearbyTunnelFuelCan != null && isCursorLocked)
                         {
                             DrawSewerInteractPrompt(currentNearbyTunnelFuelCan.GetPromptText(currentLanguage == "es"));
+                        }
+                        else if (!inBackroomsHud && currentNearbyElPasoOneWayDoor != null && isCursorLocked)
+                        {
+                            DrawSewerInteractPrompt(currentNearbyElPasoOneWayDoor.GetPromptText(transform.position, currentLanguage == "es"));
                         }
                         else if (!inBackroomsHud && ShouldPreferKeypadDoorOverNpc() && isCursorLocked)
                         {
@@ -9465,6 +9475,7 @@ namespace MyVirtualCommunity.Client.World
             currentNearbyTunnelDoor = null;
             currentNearbyTunnelGenerator = null;
             currentNearbyTunnelFuelCan = null;
+            currentNearbyElPasoOneWayDoor = null;
             if (IsInBackroomsOrTransitioning()) return;
 
             if (cachedSewerManholes == null || cachedSewerManholes.Length == 0)
@@ -9561,6 +9572,16 @@ namespace MyVirtualCommunity.Client.World
                     currentNearbyTunnelFuelCan = closestCan;
                 }
 
+                // One-way camouflaged security exit door between clandestine tunnel (South) & El Paso storm drain (North).
+                if (cachedElPasoOneWayDoor == null)
+                {
+                    cachedElPasoOneWayDoor = FindFirstObjectByType<SewerTunnelOneWayExitDoor>();
+                }
+                if (cachedElPasoOneWayDoor != null && cachedElPasoOneWayDoor.IsPlayerInRange(pos))
+                {
+                    currentNearbyElPasoOneWayDoor = cachedElPasoOneWayDoor;
+                }
+
                 // Phase 4: Discover the El Paso E 6th Ave exit manhole loaded additively inside SewerTunnelScene.
                 if (cachedTunnelExitManhole == null)
                 {
@@ -9593,6 +9614,7 @@ namespace MyVirtualCommunity.Client.World
             {
                 cachedTunnelGenerator = null;
                 cachedTunnelFuelCans = null;
+                cachedElPasoOneWayDoor = null;
                 cachedTunnelExitManhole = null;
             }
         }

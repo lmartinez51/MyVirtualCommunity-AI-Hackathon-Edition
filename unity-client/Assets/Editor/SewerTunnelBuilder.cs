@@ -57,17 +57,18 @@ namespace MyVirtualCommunity.Editor
         public const float ExitManholeX = 41.00f;
         public const float ExitManholeZ = 571.85f;
         public const string ExitManholeId = "manhole_elpaso_e6th_ave";
+        public const float ElPasoDoorZ = 565.00f;      // one-way camouflaged security exit door separating dirt tunnel from El Paso storm drain
         private const float ExitFloorY = ExitShaftFloorY;
         private const float RampDownEndZ = 53.00f;     // end of entrance ramp
         private const float UnderpassEndZ = 66.00f;    // end of underpass section
         private const float DeepEndZ = 450.00f;        // end of deep flat section
-        private const float AscentEndZ = 571.00f;      // exit Z
+        public const float AscentEndZ = ElPasoDoorZ;   // dirt tunnel ends cleanly against El Paso storm-drain concrete wall (Z = 565)
         private const float UnderpassSlabY = -5.35f;   // Av. Abasolo slab (crown must stay below)
         private const float EastToCornerLength = TunnelAxisX - GardeniasEastX; // 17.00 m centerline to corner
         private const float EastLegLength = EastLegEndX - GardeniasEastX;      // 16.20 m (X 24.0 -> 40.2)
         private const float NorthRampLength = RampDownEndZ - NorthRampStartZ;  // 24.20 m (Z 28.8 -> 53.0)
         private const float NorthDeepLength = 397.00f; // Z 53 -> 450
-        private const float NorthAscentLength = 121.00f; // Z 450 -> 571
+        private const float NorthAscentLength = AscentEndZ - DeepEndZ;         // 115.00 m (Z 450 -> 565)
 
         // --- Section (rudimentary hand-dug dirt walls, clean without jagged protrusions) ---
         private const float NominalWidth = 1.60f;
@@ -170,6 +171,7 @@ namespace MyVirtualCommunity.Editor
             if (z <= RampDownEndZ)
                 return Mathf.Lerp(EntranceFloorY, DeepFloorY, (z - NorthRampStartZ) / (RampDownEndZ - NorthRampStartZ));
             if (z <= DeepEndZ) return DeepFloorY;
+            if (z >= AscentEndZ) return ExitFloorY;
             return Mathf.Lerp(DeepFloorY, ExitFloorY, (z - DeepEndZ) / (AscentEndZ - DeepEndZ));
         }
 
@@ -182,9 +184,23 @@ namespace MyVirtualCommunity.Editor
             return go;
         }
 
-        // State-preserving box: at creation it gets a collider (per addCollider), a
-        // material and TwoSided shadows; on update it only moves/resizes/re-materials
-        // and NEVER touches enabled state or the collider.
+        private static readonly Dictionary<PrimitiveType, Mesh> BuiltinPrimitiveMeshes =
+            new Dictionary<PrimitiveType, Mesh>();
+
+        private static Mesh GetBuiltinPrimitiveMesh(PrimitiveType type)
+        {
+            if (BuiltinPrimitiveMeshes.TryGetValue(type, out Mesh cached) && cached != null)
+            {
+                return cached;
+            }
+            GameObject tmp = GameObject.CreatePrimitive(type);
+            Mesh mesh = tmp.GetComponent<MeshFilter>().sharedMesh;
+            UnityEngine.Object.DestroyImmediate(tmp);
+            BuiltinPrimitiveMeshes[type] = mesh;
+            return mesh;
+        }
+
+        // State-preserving box: enforces Cube mesh on both create & update, sets material/shadows.
         private static GameObject EnsureBox(string name, Transform parent, Vector3 localPos,
             Vector3 localScale, Quaternion localRot, Material mat, bool addCollider)
         {
@@ -203,8 +219,12 @@ namespace MyVirtualCommunity.Editor
             else
             {
                 go = t.gameObject;
+                var mf = go.GetComponent<MeshFilter>();
+                if (mf == null) mf = go.AddComponent<MeshFilter>();
+                mf.sharedMesh = GetBuiltinPrimitiveMesh(PrimitiveType.Cube);
                 var mr = go.GetComponent<MeshRenderer>();
-                if (mr != null) mr.sharedMaterial = mat;
+                if (mr == null) mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
             }
             go.transform.localPosition = localPos;
             go.transform.localScale = localScale;
@@ -230,8 +250,12 @@ namespace MyVirtualCommunity.Editor
             else
             {
                 go = t.gameObject;
+                var mf = go.GetComponent<MeshFilter>();
+                if (mf == null) mf = go.AddComponent<MeshFilter>();
+                mf.sharedMesh = GetBuiltinPrimitiveMesh(PrimitiveType.Cylinder);
                 var mr = go.GetComponent<MeshRenderer>();
-                if (mr != null) mr.sharedMaterial = mat;
+                if (mr == null) mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
             }
             go.transform.localPosition = localPos;
             go.transform.localScale = localScale;
@@ -257,8 +281,12 @@ namespace MyVirtualCommunity.Editor
             else
             {
                 go = t.gameObject;
+                var mf = go.GetComponent<MeshFilter>();
+                if (mf == null) mf = go.AddComponent<MeshFilter>();
+                mf.sharedMesh = GetBuiltinPrimitiveMesh(PrimitiveType.Sphere);
                 var mr = go.GetComponent<MeshRenderer>();
-                if (mr != null) mr.sharedMaterial = mat;
+                if (mr == null) mr = go.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = mat;
             }
             go.transform.localPosition = localPos;
             go.transform.localScale = localScale;
@@ -788,7 +816,7 @@ namespace MyVirtualCommunity.Editor
             System.Random rng = new System.Random(BoulderSeed);
             int idx = 0;
 
-            for (float s = 3.5f; s <= 557.0f; s += 5.8f)
+            for (float s = 3.5f; s <= 551.5f; s += 5.8f)
             {
                 float sj = s + ((float)rng.NextDouble() * 2f - 1f) * 1.4f;
                 // Keep the immediate entrance trigger clear; corner has its own boulders below.
@@ -878,7 +906,7 @@ namespace MyVirtualCommunity.Editor
             var keep = new HashSet<string>(StringComparer.Ordinal);
             System.Random rng = new System.Random(ShoringSeed);
             int frameIndex = 0;
-            for (float s = 2.0f; s <= 559.0f; s += ShoringSpacing)
+            for (float s = 2.0f; s <= 552.0f; s += ShoringSpacing)
             {
                 // Irregular spacing: jitter the position and skip ~20% of frames.
                 float sj = s + ((float)rng.NextDouble() * 2f - 1f) * 0.3f;
@@ -1050,19 +1078,19 @@ namespace MyVirtualCommunity.Editor
             GameObject props = EnsureChild(geo, "Tunnel_Props");
             var keep = new HashSet<string>(StringComparer.Ordinal);
 
-            // Forged steel excavation shovels (dished blade planted on floor, D-grip leaning cleanly against walls).
-            BuildShovel(props.transform, "Prop_Shovel_E00", new Vector3(30.0f, EntranceFloorY, 28.60f), 90f, 15f, cavern);
+            // Forged steel excavation shovels (pulled clear of bumpy cavern rock walls with crisp lean).
+            BuildShovel(props.transform, "Prop_Shovel_E00", new Vector3(30.0f, EntranceFloorY, 28.50f), 90f, 11f, cavern);
             keep.Add("Prop_Shovel_E00");
-            BuildShovel(props.transform, "Prop_Shovel_N00", new Vector3(40.40f, DeepFloorY, 150.0f), 12f, 16f, cavern);
+            BuildShovel(props.transform, "Prop_Shovel_N00", new Vector3(40.50f, DeepFloorY, 150.0f), 10f, 11f, cavern);
             keep.Add("Prop_Shovel_N00");
-            BuildShovel(props.transform, "Prop_Shovel_N01", new Vector3(41.60f, FloorYAt(550.0f), 550.0f), 172f, 16f, cavern);
+            BuildShovel(props.transform, "Prop_Shovel_N01", new Vector3(41.50f, FloorYAt(550.0f), 550.0f), 172f, 11f, cavern);
             keep.Add("Prop_Shovel_N01");
 
-            // Forged steel pickaxes: INVERTED properly so the heavy iron head rests ON THE FLOOR
-            // and the ergonomic hickory handle leans upward against the cavern wall!
-            BuildPick(props.transform, "Prop_Pick_N00", new Vector3(40.44f, DeepFloorY, 152.0f), 8f, 17f, cavern);
+            // Forged steel pickaxes: heavy iron head rests firmly ON THE FLOOR while the true cylindrical
+            // hickory handle passes cleanly through the eye collar and leans against the cavern wall.
+            BuildPick(props.transform, "Prop_Pick_N00", new Vector3(40.52f, DeepFloorY, 152.0f), 8f, 12f, cavern);
             keep.Add("Prop_Pick_N00");
-            BuildPick(props.transform, "Prop_Pick_N01", new Vector3(41.56f, FloorYAt(500.0f), 500.0f), 176f, 17f, cavern);
+            BuildPick(props.transform, "Prop_Pick_N01", new Vector3(41.48f, FloorYAt(500.0f), 500.0f), 174f, 12f, cavern);
             keep.Add("Prop_Pick_N01");
 
             // Detailed metal wheelbarrow with excavated dirt load, tubular steel frame & pneumatic tire.
@@ -1219,22 +1247,22 @@ namespace MyVirtualCommunity.Editor
 
             // Forged eye-collar guard sleeve gripping the head-to-handle junction
             EnsureCylinder("EyeCollar", prop.transform,
-                new Vector3(0f, 0.108f, 0f),
-                new Vector3(0.050f, 0.042f, 0.064f),
+                new Vector3(0f, 0.095f, 0f),
+                new Vector3(0.050f, 0.038f, 0.064f),
                 Quaternion.identity, cavern.DarkMetalMat, false);
             keep.Add("EyeCollar");
 
-            // Ergonomic tapered oiled hickory handle rising upward (Y = 0.08 .. 0.96) and leaning into wall
+            // Ergonomic tapered oiled hickory handle rising upward (Y = 0.05 .. 0.93) seamlessly through eye socket
             EnsureCylinder("Handle", prop.transform,
-                new Vector3(0f, 0.52f, 0f),
-                new Vector3(0.034f, 0.44f, 0.044f),
+                new Vector3(0f, 0.49f, 0f),
+                new Vector3(0.036f, 0.44f, 0.044f),
                 Quaternion.identity, cavern.ToolWoodMat, false);
             keep.Add("Handle");
 
-            // Rounded butt cap at the upper grip end leaning against the cavern wall
+            // Rounded butt cap at the upper grip end leaning cleanly against the cavern wall
             EnsureSphere("HandleButt", prop.transform,
-                new Vector3(0f, 0.96f, 0f),
-                new Vector3(0.036f, 0.024f, 0.046f),
+                new Vector3(0f, 0.93f, 0f),
+                new Vector3(0.038f, 0.024f, 0.046f),
                 cavern.ToolWoodMat, false);
             keep.Add("HandleButt");
 
@@ -2022,13 +2050,22 @@ namespace MyVirtualCommunity.Editor
         // =========================================================================
         // Replaces the Phase 1 placeholder bulkhead at Z = 571 with:
         //   1. Tunnel_ExitShaft: vertical rocky/masonry shaft rising from Y = -2.50 to Y = 0.00
-        //      with an iron rung ladder on the North face.
-        //   2. Manhole_ElPaso_E6thAve: interactive cast-iron manhole (SewerManholeInteractable)
-        //      connecting the bottom of the shaft (Y = -2.50) to E 6th Ave (Y = 0.00).
-        //   3. ElPaso_E6thAve_Surface: minimal, solid, cleanly bounded E 6th Ave street in El Paso
-        //      (asphalt road, yellow/white markings, concrete sidewalks, Segundo Barrio brick &
-        //      stucco facades, southern border-levee wall, street sign, utility poles, barricades,
-        //      and perimeter colliders — zero void, zero extra PointLights).
+        // Phase 4 + El Paso Municipal Storm-Drain Junction Redesign:
+        //   1. Tunnel_ExitShaft (origin (41.00, -2.50, 571.85)):
+        //      Full concrete El Paso municipal storm-drain junction node ("EPWater MH-604 — E 6th Ave")
+        //      spanning Z = 565.00 .. 572.70 with:
+        //        - Strict one-way camouflaged security exit door (ElPaso_OneWayExitDoor) at Z = 565.00:
+        //          mechanical waist-height push-bar on the clandestine tunnel (-Z) side, flush handle-less
+        //          riveted steel utility panel on the El Paso storm-drain (+Z) side.
+        //        - Wet poured-concrete walls, ceiling ribs, galvanized conduit pipes, US municipal stencil
+        //          plaques, central East–West storm-drain water trough with raised galvanized walk grate,
+        //          and an independent caged municipal vapor lamp wired into the 8-light URP pool.
+        //        - Recessed hollow circular concrete manhole riser chimney (ElPasoManholeRiserMesh) flush
+        //          into the ceiling slab above the galvanized ladder — zero hanging gray drum!
+        //        - West & East 4.0 m deep stubbed collector tunnels sealed with locked heavy steel grates
+        //          and maintenance barricade plaques, ready for future El Paso sewer system expansion.
+        //   2. Manhole_ElPaso_E6thAve: interactive cast-iron street manhole on E 6th Ave (Y = 0.00).
+        //   3. ElPaso_E6thAve_Surface: minimal, solid, cleanly bounded E 6th Ave street in El Paso.
         private static void BuildElPasoExitAndStreet(Transform geo,
             SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern)
         {
@@ -2039,102 +2076,258 @@ namespace MyVirtualCommunity.Editor
                 UnityEngine.Object.DestroyImmediate(oldBulkhead.gameObject);
             }
 
-            // 1. Vertical Exit Shaft (origin at (41.00, -2.50, 571.85), interior 1.70 x 1.70 x 2.50 m).
+            // 1. El Paso Storm-Drain Junction Chamber (origin at manhole center (41.00, -2.50, 571.85)).
+            //    South partition / one-way door sits at local z = -6.85 (world Z = 565.00).
+            //    Main East–West storm-drain gallery spans local z = -6.72 .. -1.10, x = -2.60 .. +2.60.
+            //    North manhole riser alcove spans local z = -1.10 .. +0.85, x = -1.40 .. +1.40.
             GameObject shaft = EnsureChild(geo, "Tunnel_ExitShaft");
             shaft.transform.position = new Vector3(ExitManholeX, ExitShaftFloorY, ExitManholeZ);
             shaft.transform.rotation = Quaternion.identity;
 
             var shaftKeep = new HashSet<string>(StringComparer.Ordinal);
-            const float shHalf = 0.85f;
-            const float shaftH = 2.50f; // -2.50 -> 0.00
-            const float shWallTop = 2.44f; // world Y = -0.06, strictly tucked under E 6th Ave asphalt
-            float shWallH = shWallTop + FloorThickness;
-            float shWallCY = (shWallTop - FloorThickness) * 0.5f;
+            const float doorLocalZ = ElPasoDoorZ - ExitManholeZ; // -6.85
+            const float ceilUnderY = 2.18f;                      // world Y = -0.32
+            const float wallTopY = 2.44f;                        // world Y = -0.06 (strictly below street Y = 0)
+            float fullWallH = wallTopY + FloorThickness;
+            float fullWallCY = (wallTopY - FloorThickness) * 0.5f;
 
-            // Sealed floor, North/West/East walls, upper South lintel wall above tunnel opening, and iron manhole ceiling collar.
+            // --- A. Continuous Poured-Concrete Chamber Floor (walkable from Z = 564.8 .. 573.1) ---
             EnsureBox("Shaft_Floor", shaft.transform,
-                new Vector3(0f, -FloorThickness * 0.5f, -0.05f),
-                new Vector3(shHalf * 2f + 2f * WallThickness, FloorThickness, shHalf * 2f + 2f * WallThickness + 0.15f),
-                Quaternion.identity, cavern.FloorEarthMat, true);
+                new Vector3(0f, -FloorThickness * 0.5f, -2.95f),
+                new Vector3(5.70f, FloorThickness, 8.20f),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Floor");
 
+            // --- B. South Partition Wall (Z = 565.00) with 1.04 x 1.94 m doorway cutout ---
+            const float doorHalfW = 0.52f;
+            const float doorH = 1.94f;
+            EnsureBox("Shaft_Wall_SouthLeft", shaft.transform,
+                new Vector3(-1.685f, fullWallCY, doorLocalZ),
+                new Vector3(2.33f, fullWallH, WallThickness),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            shaftKeep.Add("Shaft_Wall_SouthLeft");
+
+            EnsureBox("Shaft_Wall_SouthRight", shaft.transform,
+                new Vector3(1.685f, fullWallCY, doorLocalZ),
+                new Vector3(2.33f, fullWallH, WallThickness),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            shaftKeep.Add("Shaft_Wall_SouthRight");
+
+            EnsureBox("Shaft_Wall_SouthUpper", shaft.transform,
+                new Vector3(0f, (doorH + wallTopY) * 0.5f, doorLocalZ),
+                new Vector3(doorHalfW * 2f + 0.08f, wallTopY - doorH, WallThickness),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            shaftKeep.Add("Shaft_Wall_SouthUpper");
+
+            // Heavy timber bracing frame on the clandestine tunnel (-Z) face bracing broken earth against concrete wall
+            EnsureTimberMesh("Shaft_PortalPost_W", shaft.transform, cavern.TimberPostMesh,
+                new Vector3(-0.68f, 0.94f, doorLocalZ - 0.22f), new Vector3(0.13f, 1.88f, 0.13f),
+                Quaternion.identity, cavern.TimberRoughMat, true);
+            shaftKeep.Add("Shaft_PortalPost_W");
+            EnsureTimberMesh("Shaft_PortalPost_E", shaft.transform, cavern.TimberPostMesh,
+                new Vector3(0.68f, 0.94f, doorLocalZ - 0.22f), new Vector3(0.13f, 1.88f, 0.13f),
+                Quaternion.identity, cavern.TimberRoughMat, true);
+            shaftKeep.Add("Shaft_PortalPost_E");
+            EnsureTimberMesh("Shaft_PortalBeam", shaft.transform, cavern.TimberCapXMesh,
+                new Vector3(0f, 1.945f, doorLocalZ - 0.22f), new Vector3(1.52f, 0.13f, 0.13f),
+                Quaternion.identity, cavern.TimberRoughMat, false);
+            shaftKeep.Add("Shaft_PortalBeam");
+
+            // --- C. Strict One-Way Camouflaged Push-Bar Security Exit Door at Z = 565.00 ---
+            BuildElPasoOneWayDoor(shaft.transform, doorLocalZ, cavern, shaftKeep);
+
+            // --- D. North Manhole Access Alcove (local z = -1.10 .. +0.85, x = -1.40 .. +1.40) ---
             EnsureBox("Shaft_Wall_North", shaft.transform,
-                new Vector3(0f, shWallCY, shHalf + WallThickness * 0.5f),
-                new Vector3(shHalf * 2f + 2f * WallThickness, shWallH, WallThickness),
-                Quaternion.identity, cavern.CalicheRockMatA, true);
+                new Vector3(0f, fullWallCY, 0.85f + WallThickness * 0.5f),
+                new Vector3(3.30f, fullWallH, WallThickness),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Wall_North");
 
             EnsureBox("Shaft_Wall_West", shaft.transform,
-                new Vector3(-(shHalf + WallThickness * 0.5f), shWallCY, 0f),
-                new Vector3(WallThickness, shWallH, shHalf * 2f + 2f * WallThickness),
-                Quaternion.identity, cavern.CalicheRockMatB, true);
+                new Vector3(-(1.40f + WallThickness * 0.5f), fullWallCY, -0.12f),
+                new Vector3(WallThickness, fullWallH, 2.20f),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Wall_West");
 
             EnsureBox("Shaft_Wall_East", shaft.transform,
-                new Vector3(shHalf + WallThickness * 0.5f, shWallCY, 0f),
-                new Vector3(WallThickness, shWallH, shHalf * 2f + 2f * WallThickness),
-                Quaternion.identity, cavern.CalicheRockMatB, true);
+                new Vector3(1.40f + WallThickness * 0.5f, fullWallCY, -0.12f),
+                new Vector3(WallThickness, fullWallH, 2.20f),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Wall_East");
 
-            // Upper South wall sealing Y in [1.94..2.44] above the 2.00 m North tunnel mouth (top world Y = -0.06).
-            EnsureBox("Shaft_Wall_SouthUpper", shaft.transform,
-                new Vector3(0f, 2.19f, -(shHalf + WallThickness * 0.5f)),
-                new Vector3(shHalf * 2f + 2f * WallThickness, 0.50f, WallThickness),
-                Quaternion.identity, cavern.CalicheRockMatA, true);
-            shaftKeep.Add("Shaft_Wall_SouthUpper");
+            // Shoulder walls connecting the 5.20 m gallery to the 2.80 m manhole alcove at local z = -1.10
+            EnsureBox("Shaft_AlcoveShoulder_W", shaft.transform,
+                new Vector3(-2.05f, fullWallCY, -1.10f),
+                new Vector3(1.36f, fullWallH, WallThickness),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            shaftKeep.Add("Shaft_AlcoveShoulder_W");
 
-            // Concrete ceiling slab & cylindrical manhole throat looking up toward the iron lid (top world Y = -0.06).
+            EnsureBox("Shaft_AlcoveShoulder_E", shaft.transform,
+                new Vector3(2.05f, fullWallCY, -1.10f),
+                new Vector3(1.36f, fullWallH, WallThickness),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            shaftKeep.Add("Shaft_AlcoveShoulder_E");
+
+            // Gallery West/East walls framing the 2.20 m wide future-expansion collector portals (z = -4.40..-2.20)
+            EnsureBox("ElPaso_GalleryWall_WS", shaft.transform,
+                new Vector3(-(2.60f + WallThickness * 0.5f), fullWallCY, -5.62f),
+                new Vector3(WallThickness, fullWallH, 2.50f),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            shaftKeep.Add("ElPaso_GalleryWall_WS");
+
+            EnsureBox("ElPaso_GalleryWall_WN", shaft.transform,
+                new Vector3(-(2.60f + WallThickness * 0.5f), fullWallCY, -1.65f),
+                new Vector3(WallThickness, fullWallH, 1.20f),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            shaftKeep.Add("ElPaso_GalleryWall_WN");
+
+            EnsureBox("ElPaso_GalleryWall_ES", shaft.transform,
+                new Vector3(2.60f + WallThickness * 0.5f, fullWallCY, -5.62f),
+                new Vector3(WallThickness, fullWallH, 2.50f),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            shaftKeep.Add("ElPaso_GalleryWall_ES");
+
+            EnsureBox("ElPaso_GalleryWall_EN", shaft.transform,
+                new Vector3(2.60f + WallThickness * 0.5f, fullWallCY, -1.65f),
+                new Vector3(WallThickness, fullWallH, 1.20f),
+                Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            shaftKeep.Add("ElPaso_GalleryWall_EN");
+
+            // --- E. Ceiling Slabs + Recessed Hollow Concrete Manhole Riser Chimney (ZERO hanging gray cylinder!) ---
+            // Main gallery ceiling slab (z = -6.95 .. -0.45)
+            EnsureBox("ElPaso_GalleryCeiling", shaft.transform,
+                new Vector3(0f, 2.31f, -3.70f),
+                new Vector3(5.70f, 0.26f, 6.50f),
+                Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            shaftKeep.Add("ElPaso_GalleryCeiling");
+
+            // Manhole alcove ceiling framed cleanly around the 0.90 x 0.90 m circular riser opening at (0, 2.18, 0)
+            EnsureBox("Shaft_Ceil_N", shaft.transform, new Vector3(0f, 2.31f, 0.72f), new Vector3(3.10f, 0.26f, 0.54f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            shaftKeep.Add("Shaft_Ceil_N");
+            EnsureBox("Shaft_Ceil_W", shaft.transform, new Vector3(-1.00f, 2.31f, 0f), new Vector3(1.10f, 0.26f, 0.96f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            shaftKeep.Add("Shaft_Ceil_W");
+            EnsureBox("Shaft_Ceil_E", shaft.transform, new Vector3(1.00f, 2.31f, 0f), new Vector3(1.10f, 0.26f, 0.96f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            shaftKeep.Add("Shaft_Ceil_E");
+
+            // Solid cap slab right beneath street lid (world Y = -0.06) so TryCeilingHit hits solidly without hanging down
             EnsureBox("Shaft_CeilingSlab", shaft.transform,
-                new Vector3(0f, 2.34f, 0f),
-                new Vector3(shHalf * 2f + 2f * WallThickness, 0.20f, shHalf * 2f + 2f * WallThickness),
-                Quaternion.identity, cavern.FacadeBlockGrayMat, true);
+                new Vector3(0f, 2.42f, 0f),
+                new Vector3(1.10f, 0.08f, 1.10f),
+                Quaternion.identity, cavern.CastIronMat, true);
             shaftKeep.Add("Shaft_CeilingSlab");
 
-            EnsureCylinder("Shaft_ManholeThroat", shaft.transform,
-                new Vector3(0f, shaftH - 0.26f, 0f),
-                new Vector3(0.96f, 0.24f, 0.96f),
-                Quaternion.identity, cavern.DarkMetalMat, false);
-            shaftKeep.Add("Shaft_ManholeThroat");
+            // Sculpted hollow recessed concrete manhole riser chimney flush into the ceiling opening
+            EnsureCustomMesh("Shaft_ManholeRiser", shaft.transform, cavern.ElPasoManholeRiserMesh,
+                new Vector3(0f, ceilUnderY - 0.01f, 0f), new Vector3(1.0f, 0.52f, 1.0f),
+                Quaternion.identity, cavern.ElPasoConcreteDarkMat);
+            shaftKeep.Add("Shaft_ManholeRiser");
 
-            EnsureCylinder("Shaft_LidUnderside", shaft.transform,
-                new Vector3(0f, shaftH - 0.28f, 0f),
-                new Vector3(0.84f, 0.04f, 0.84f),
-                Quaternion.identity, cavern.CastIronMat, false);
-            shaftKeep.Add("Shaft_LidUnderside");
+            // Structural concrete ceiling ribs across the gallery
+            float[] ribZ = { -5.70f, -4.35f, -2.25f, -1.15f };
+            for (int i = 0; i < ribZ.Length; i++)
+            {
+                string rName = $"ElPaso_CeilRib_{i:00}";
+                EnsureBox(rName, shaft.transform, new Vector3(0f, ceilUnderY - 0.06f, ribZ[i]),
+                    new Vector3(5.30f, 0.14f, 0.20f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, false);
+                shaftKeep.Add(rName);
+            }
 
-            // Half-embedded stones & grain-matched timber framing around the tunnel-to-shaft entrance.
-            EnsureTimberMesh("Shaft_PortalPost_W", shaft.transform, cavern.TimberPostMesh, new Vector3(-0.70f, 0.92f, -0.78f), new Vector3(0.13f, 1.84f, 0.13f), Quaternion.identity, cavern.TimberRoughMat, true);
-            shaftKeep.Add("Shaft_PortalPost_W");
-            EnsureTimberMesh("Shaft_PortalPost_E", shaft.transform, cavern.TimberPostMesh, new Vector3(0.70f, 0.92f, -0.78f), new Vector3(0.13f, 1.84f, 0.13f), Quaternion.identity, cavern.TimberRoughMat, true);
-            shaftKeep.Add("Shaft_PortalPost_E");
-            EnsureTimberMesh("Shaft_PortalBeam", shaft.transform, cavern.TimberCapXMesh, new Vector3(0f, 1.905f, -0.78f), new Vector3(1.54f, 0.13f, 0.13f), Quaternion.identity, cavern.TimberRoughMat, false);
-            shaftKeep.Add("Shaft_PortalBeam");
+            // --- F. Central East-West Storm-Drain Water Trough & Galvanized Steel Walk Grate ---
+            const float channelZ = -3.30f; // world Z = 568.55
+            EnsureBox("ElPaso_ChannelCurb_S", shaft.transform,
+                new Vector3(0f, 0.032f, channelZ - 0.64f), new Vector3(5.20f, 0.064f, 0.14f),
+                Quaternion.identity, cavern.ElPasoConcreteDarkMat, false);
+            shaftKeep.Add("ElPaso_ChannelCurb_S");
+            EnsureBox("ElPaso_ChannelCurb_N", shaft.transform,
+                new Vector3(0f, 0.032f, channelZ + 0.64f), new Vector3(5.20f, 0.064f, 0.14f),
+                Quaternion.identity, cavern.ElPasoConcreteDarkMat, false);
+            shaftKeep.Add("ElPaso_ChannelCurb_N");
 
-            EnsureCustomMesh("Shaft_Boulder_NW", shaft.transform, cavern.BoulderMeshes[0],
-                new Vector3(-0.76f, 0.16f, 0.68f), new Vector3(0.36f, 0.28f, 0.36f), Quaternion.Euler(12f, 40f, 0f), cavern.BoulderRockMat);
-            shaftKeep.Add("Shaft_Boulder_NW");
-            EnsureCustomMesh("Shaft_Boulder_NE", shaft.transform, cavern.BoulderMeshes[2],
-                new Vector3(0.76f, 0.14f, 0.66f), new Vector3(0.34f, 0.24f, 0.34f), Quaternion.Euler(-8f, -35f, 10f), cavern.BoulderRockMat);
-            shaftKeep.Add("Shaft_Boulder_NE");
+            EnsureBox("ElPaso_WaterSurface", shaft.transform,
+                new Vector3(0f, 0.014f, channelZ), new Vector3(13.0f, 0.012f, 1.14f),
+                Quaternion.identity, cavern.ElPasoWaterMat, false);
+            shaftKeep.Add("ElPaso_WaterSurface");
 
-            // Iron rung ladder bolted up the North shaft wall (Y = 0.05..2.38 local -> -2.45..-0.12 world).
+            // Raised galvanized industrial steel walk grate bridging the water channel along X = 41.0
+            EnsureBox("ElPaso_GrateRail_W", shaft.transform, new Vector3(-0.76f, 0.055f, channelZ), new Vector3(0.06f, 0.07f, 1.42f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+            shaftKeep.Add("ElPaso_GrateRail_W");
+            EnsureBox("ElPaso_GrateRail_E", shaft.transform, new Vector3(0.76f, 0.055f, channelZ), new Vector3(0.06f, 0.07f, 1.42f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+            shaftKeep.Add("ElPaso_GrateRail_E");
+            for (int g = 0; g < 11; g++)
+            {
+                float gz = channelZ - 0.60f + g * 0.12f;
+                string gName = $"ElPaso_GrateBar_{g:00}";
+                EnsureBox(gName, shaft.transform, new Vector3(0f, 0.065f, gz), new Vector3(1.48f, 0.022f, 0.045f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+                shaftKeep.Add(gName);
+            }
+
+            // --- G. Municipal Wall Stencil Plaque, Utility Pipes & Caged Vapor Lamp ---
+            EnsureBox("ElPaso_JunctionSign", shaft.transform,
+                new Vector3(-0.82f, 1.46f, 0.83f), new Vector3(0.84f, 0.34f, 0.024f),
+                Quaternion.identity, cavern.ElPasoStencilSignMat, false);
+            shaftKeep.Add("ElPaso_JunctionSign");
+
+            // Overhead galvanized drainage utility pipes running along the gallery walls
+            EnsureCylinder("ElPaso_UtilityPipe_S", shaft.transform,
+                new Vector3(0f, 1.94f, -6.58f), new Vector3(0.14f, 2.55f, 0.14f),
+                Quaternion.Euler(0f, 0f, 90f), cavern.ElPasoGalvanizedMat, false);
+            shaftKeep.Add("ElPaso_UtilityPipe_S");
+            EnsureCylinder("ElPaso_ConduitPipe_N", shaft.transform,
+                new Vector3(0f, 1.96f, -1.24f), new Vector3(0.06f, 2.55f, 0.06f),
+                Quaternion.Euler(0f, 0f, 90f), cavern.DarkMetalMat, false);
+            shaftKeep.Add("ElPaso_ConduitPipe_N");
+
+            // Caged municipal vapor lamp mounted on the ceiling (wired as independent light in the 8-light URP pool!)
+            GameObject cageLamp = EnsureChild(shaft.transform, "ElPaso_CageLamp");
+            cageLamp.transform.localPosition = new Vector3(0f, ceilUnderY - 0.04f, -2.05f);
+            cageLamp.transform.localRotation = Quaternion.identity;
+            shaftKeep.Add("ElPaso_CageLamp");
+            EnsureCylinder("LampBase", cageLamp.transform, new Vector3(0f, 0f, 0f), new Vector3(0.24f, 0.03f, 0.24f), Quaternion.identity, cavern.DarkMetalMat, false);
+            GameObject lampGlass = EnsureSphere("LampGlass", cageLamp.transform, new Vector3(0f, -0.09f, 0f), new Vector3(0.16f, 0.18f, 0.16f), cavern.ElPasoCageLampMat, false);
+            EnsureCylinder("CageRing", cageLamp.transform, new Vector3(0f, -0.10f, 0f), new Vector3(0.21f, 0.015f, 0.21f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+
+            // --- H. West & East Stubbed Future-Expansion Collector Tunnels with Locked Heavy Steel Grates ---
+            BuildElPasoCollectorStub(shaft.transform, "ElPaso_WestCollector", -1, channelZ, ceilUnderY, cavern, shaftKeep);
+            BuildElPasoCollectorStub(shaft.transform, "ElPaso_EastCollector", +1, channelZ, ceilUnderY, cavern, shaftKeep);
+
+            // --- I. Galvanized Steel Ladder bolted up the North wall directly into the concrete manhole riser ---
             GameObject ladder = EnsureChild(shaft.transform, "Shaft_Ladder");
-            ladder.transform.localPosition = new Vector3(0f, 0f, 0.74f);
+            ladder.transform.localPosition = new Vector3(0f, 0f, 0.42f);
             ladder.transform.localRotation = Quaternion.identity;
             shaftKeep.Add("Shaft_Ladder");
 
-            EnsureCylinder("Ladder_Rail_L", ladder.transform, new Vector3(-0.22f, 1.18f, 0f), new Vector3(0.036f, 1.16f, 0.036f), Quaternion.identity, cavern.DarkMetalMat, false);
-            EnsureCylinder("Ladder_Rail_R", ladder.transform, new Vector3(0.22f, 1.18f, 0f), new Vector3(0.036f, 1.16f, 0.036f), Quaternion.identity, cavern.DarkMetalMat, false);
-            for (int r = 0; r < 8; r++)
+            EnsureCylinder("Ladder_Rail_L", ladder.transform, new Vector3(-0.22f, 1.24f, 0f), new Vector3(0.036f, 1.22f, 0.036f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+            EnsureCylinder("Ladder_Rail_R", ladder.transform, new Vector3(0.22f, 1.24f, 0f), new Vector3(0.036f, 1.22f, 0.036f), Quaternion.identity, cavern.ElPasoGalvanizedMat, false);
+            for (int r = 0; r < 9; r++)
             {
-                float rungY = 0.24f + r * 0.28f;
+                float rungY = 0.24f + r * 0.27f;
                 EnsureCylinder($"Ladder_Rung_{r:00}", ladder.transform,
                     new Vector3(0f, rungY, 0f),
                     new Vector3(0.030f, 0.22f, 0.030f),
-                    Quaternion.Euler(0f, 0f, 90f), cavern.DarkMetalMat, false);
+                    Quaternion.Euler(0f, 0f, 90f), cavern.ElPasoGalvanizedMat, false);
             }
 
             PruneUnvisitedChildren(shaft.transform, shaftKeep);
+
+            // Wire El Paso's independent municipal cage lamp into SewerTunnelGeneratorController's proximity light pool
+            // so it illuminates the storm-drain vault in crisp cool municipal light while staying strictly <= 8 PointLights!
+            SewerTunnelGeneratorController genCtrl = geo.GetComponentInChildren<SewerTunnelGeneratorController>(true);
+            if (genCtrl != null && lampGlass != null)
+            {
+                genCtrl.bulbSockets.RemoveAll(s => s.isIndependentMunicipalLight);
+                genCtrl.bulbSockets.Add(new TunnelBulbSocket
+                {
+                    anchor = lampGlass.transform,
+                    glassRenderer = lampGlass.GetComponent<MeshRenderer>(),
+                    isBurnedOut = false,
+                    hasSubtleFlicker = false,
+                    baseIntensity = 9.2f,
+                    lightRange = 13.5f,
+                    lightColor = new Color(0.76f, 0.96f, 0.86f),
+                    isIndependentMunicipalLight = true
+                });
+                EditorUtility.SetDirty(genCtrl);
+            }
 
             // 2. Interactive Cast-Iron Exit Manhole flush with E 6th Ave (Y = 0.00).
             GameObject manholeGo = EnsureChild(geo, "Manhole_ElPaso_E6thAve");
@@ -2165,12 +2358,13 @@ namespace MyVirtualCommunity.Editor
             var manhole = manholeGo.GetComponent<SewerManholeInteractable>();
             if (manhole == null) manhole = manholeGo.AddComponent<SewerManholeInteractable>();
             manhole.manholeId = ExitManholeId;
-            manhole.labelEs = "Alcantarilla — E 6th Ave, El Paso";
-            manhole.labelEn = "Manhole — E 6th Ave, El Paso";
+            manhole.labelEs = "Alcantarilla — E 6th Ave, El Paso (MH-604)";
+            manhole.labelEn = "Manhole — E 6th Ave, El Paso (MH-604)";
             manhole.lidPivot = lidPivot.transform;
             manhole.surfaceExitPosition = new Vector3(ExitManholeX, ElPasoSurfaceY + 0.05f, ExitManholeZ + 1.45f);
             manhole.surfaceExitYaw = 0f;
-            manhole.undergroundLandingPosition = new Vector3(ExitManholeX, ExitShaftFloorY, AscentEndZ + 0.40f);
+            // Climbing back down from E 6th Ave lands cleanly at the base of the ladder inside the El Paso storm-drain bay
+            manhole.undergroundLandingPosition = new Vector3(ExitManholeX, ExitShaftFloorY, ExitManholeZ - 0.65f);
             manhole.undergroundLandingYaw = 180f;
             manhole.interactionRadius = 2.65f;
             manhole.triggerBackroomsNoClipTwist = false;
@@ -2180,6 +2374,166 @@ namespace MyVirtualCommunity.Editor
 
             // 3. Minimal Grounded E 6th Ave (El Paso, TX) Street Environment at Y = 0.00.
             BuildElPasoStreetEnvironment(geo, cavern);
+        }
+
+        private static void BuildElPasoOneWayDoor(Transform shaft, float doorLocalZ,
+            SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern, HashSet<string> shaftKeep)
+        {
+            GameObject doorRoot = EnsureChild(shaft, "ElPaso_OneWayExitDoor");
+            doorRoot.transform.localPosition = new Vector3(0f, 0f, doorLocalZ);
+            doorRoot.transform.localRotation = Quaternion.identity;
+            shaftKeep.Add("ElPaso_OneWayExitDoor");
+
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+
+            // Heavy recessed steel door frame around 1.04 x 1.94 m breach opening
+            EnsureBox("Frame_L", doorRoot.transform, new Vector3(-0.54f, 0.97f, 0f), new Vector3(0.08f, 1.96f, 0.30f), Quaternion.identity, cavern.DarkMetalMat, false);
+            keep.Add("Frame_L");
+            EnsureBox("Frame_R", doorRoot.transform, new Vector3(0.54f, 0.97f, 0f), new Vector3(0.08f, 1.96f, 0.30f), Quaternion.identity, cavern.DarkMetalMat, false);
+            keep.Add("Frame_R");
+            EnsureBox("Frame_Top", doorRoot.transform, new Vector3(0f, 1.95f, 0f), new Vector3(1.16f, 0.08f, 0.30f), Quaternion.identity, cavern.DarkMetalMat, false);
+            keep.Add("Frame_Top");
+            EnsureBox("Frame_Sill", doorRoot.transform, new Vector3(0f, 0.015f, 0f), new Vector3(1.06f, 0.03f, 0.30f), Quaternion.identity, cavern.DarkMetalMat, false);
+            keep.Add("Frame_Sill");
+
+            // Hinged door leaf swinging North (+Z) into El Paso storm drain by -98 deg
+            GameObject pivot = EnsureChild(doorRoot.transform, "DoorPivot");
+            pivot.transform.localPosition = new Vector3(-0.50f, 0f, 0.10f);
+            pivot.transform.localRotation = Quaternion.identity;
+            keep.Add("DoorPivot");
+
+            var leafKeep = new HashSet<string>(StringComparer.Ordinal);
+            GameObject leaf = EnsureBox("DoorLeaf", pivot.transform,
+                new Vector3(0.50f, 0.96f, 0f), new Vector3(1.00f, 1.90f, 0.07f),
+                Quaternion.identity, cavern.DarkMetalMat, true);
+            leafKeep.Add("DoorLeaf");
+            BoxCollider blockCol = leaf.GetComponent<BoxCollider>();
+            if (blockCol == null) blockCol = leaf.AddComponent<BoxCollider>();
+            blockCol.enabled = true;
+
+            // TUNNEL SIDE (-Z): Waist-height horizontal mechanical push-bar / crash-bar mechanism + warning stencil
+            EnsureBox("PushBar_MountL", pivot.transform, new Vector3(0.14f, 0.96f, -0.055f), new Vector3(0.08f, 0.13f, 0.06f), Quaternion.identity, cavern.ToolSteelMat, false);
+            leafKeep.Add("PushBar_MountL");
+            EnsureBox("PushBar_MountR", pivot.transform, new Vector3(0.86f, 0.96f, -0.055f), new Vector3(0.08f, 0.13f, 0.06f), Quaternion.identity, cavern.ToolSteelMat, false);
+            leafKeep.Add("PushBar_MountR");
+            EnsureBox("PushBar_LatchBox", pivot.transform, new Vector3(0.88f, 0.96f, -0.048f), new Vector3(0.11f, 0.16f, 0.05f), Quaternion.identity, cavern.GeneratorRedMat, false);
+            leafKeep.Add("PushBar_LatchBox");
+            GameObject pushRail = EnsureBox("PushBar_Rail", pivot.transform,
+                new Vector3(0.50f, 0.96f, -0.098f), new Vector3(0.76f, 0.068f, 0.042f),
+                Quaternion.identity, cavern.ElPasoPushBarMat, false);
+            leafKeep.Add("PushBar_Rail");
+            EnsureBox("TunnelExitSign", pivot.transform,
+                new Vector3(0.50f, 1.38f, -0.040f), new Vector3(0.64f, 0.24f, 0.012f),
+                Quaternion.identity, cavern.ElPasoOneWayDoorSignMat, false);
+            leafKeep.Add("TunnelExitSign");
+
+            // EL PASO SIDE (+Z): Seamless flush riveted utility maintenance panel — NO handle, NO hinges!
+            EnsureBox("Panel_CamoFace", pivot.transform,
+                new Vector3(0.50f, 0.96f, 0.038f), new Vector3(0.98f, 1.88f, 0.014f),
+                Quaternion.identity, cavern.ElPasoConcreteDarkMat, false);
+            leafKeep.Add("Panel_CamoFace");
+            EnsureBox("Panel_CamoPlaque", pivot.transform,
+                new Vector3(0.50f, 1.32f, 0.048f), new Vector3(0.66f, 0.24f, 0.012f),
+                Quaternion.Euler(0f, 180f, 0f), cavern.ElPasoCamoPanelMat, false);
+            leafKeep.Add("Panel_CamoPlaque");
+
+            // Flush perimeter hex bolts disguising the door as a bolted storm-drain service hatch
+            Vector2[] boltOffsets =
+            {
+                new Vector2(0.10f, 0.16f), new Vector2(0.90f, 0.16f),
+                new Vector2(0.10f, 0.96f), new Vector2(0.90f, 0.96f),
+                new Vector2(0.10f, 1.76f), new Vector2(0.90f, 1.76f),
+            };
+            for (int b = 0; b < boltOffsets.Length; b++)
+            {
+                string bName = $"CamoBolt_{b:00}";
+                EnsureCylinder(bName, pivot.transform,
+                    new Vector3(boltOffsets[b].x, boltOffsets[b].y, 0.048f),
+                    new Vector3(0.030f, 0.010f, 0.030f),
+                    Quaternion.Euler(90f, 0f, 0f), cavern.DarkMetalMat, false);
+                leafKeep.Add(bName);
+            }
+
+            PruneUnvisitedChildren(pivot.transform, leafKeep);
+            PruneUnvisitedChildren(doorRoot.transform, keep);
+
+            var doorCtrl = doorRoot.GetComponent<SewerTunnelOneWayExitDoor>();
+            if (doorCtrl == null) doorCtrl = doorRoot.AddComponent<SewerTunnelOneWayExitDoor>();
+            doorCtrl.doorPivot = pivot.transform;
+            doorCtrl.doorBlockingCollider = blockCol;
+            doorCtrl.pushBarRail = pushRail.transform;
+            doorCtrl.openAngleY = -98f;
+            doorCtrl.interactionRadius = 2.45f;
+            EditorUtility.SetDirty(doorCtrl);
+        }
+
+        // Future-expansion stubbed municipal storm-drain collector tunnel (West or East off El Paso junction)
+        // sealed with a locked vertical-bar steel security grate & maintenance barricade plaque.
+        private static void BuildElPasoCollectorStub(Transform shaft, string name, int dirSign,
+            float channelZ, float ceilUnderY, SewerTunnelCavernMeshGenerator.CavernAssetBundle cavern,
+            HashSet<string> shaftKeep)
+        {
+            GameObject stub = EnsureChild(shaft, name);
+            stub.transform.localPosition = new Vector3(dirSign * 2.60f, 0f, channelZ);
+            stub.transform.localRotation = Quaternion.identity;
+            shaftKeep.Add(name);
+
+            var keep = new HashSet<string>(StringComparer.Ordinal);
+            const float stubLen = 4.00f;
+            const float stubHalfW = 1.10f; // 2.20 m wide collector
+            float stubMidX = dirSign * (stubLen * 0.5f);
+            float stubH = ceilUnderY;
+
+            // Sealed concrete tunnel shell (floor, ceiling, north/south walls, dark far backstop wall)
+            EnsureBox("Stub_Floor", stub.transform, new Vector3(stubMidX, -FloorThickness * 0.5f, 0f), new Vector3(stubLen + 0.30f, FloorThickness, stubHalfW * 2f + 0.40f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            keep.Add("Stub_Floor");
+            EnsureBox("Stub_Ceiling", stub.transform, new Vector3(stubMidX, stubH + 0.13f, 0f), new Vector3(stubLen + 0.30f, 0.26f, stubHalfW * 2f + 0.40f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, true);
+            keep.Add("Stub_Ceiling");
+            EnsureBox("Stub_Wall_N", stub.transform, new Vector3(stubMidX, stubH * 0.5f, stubHalfW + 0.12f), new Vector3(stubLen + 0.30f, stubH + 0.30f, 0.24f), Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            keep.Add("Stub_Wall_N");
+            EnsureBox("Stub_Wall_S", stub.transform, new Vector3(stubMidX, stubH * 0.5f, -(stubHalfW + 0.12f)), new Vector3(stubLen + 0.30f, stubH + 0.30f, 0.24f), Quaternion.identity, cavern.ElPasoConcreteMat, true);
+            keep.Add("Stub_Wall_S");
+            EnsureBox("Stub_BackBulkhead", stub.transform, new Vector3(dirSign * (stubLen + 0.10f), stubH * 0.5f, 0f), new Vector3(0.24f, stubH + 0.30f, stubHalfW * 2f + 0.40f), Quaternion.identity, cavern.DarkEarthBackingMat, true);
+            keep.Add("Stub_BackBulkhead");
+
+            // Heavy locked vertical-bar steel security grate at 0.85 m into the collector stub
+            float grateX = dirSign * 0.85f;
+            EnsureBox("Grate_Collider", stub.transform, new Vector3(grateX, stubH * 0.5f, 0f), new Vector3(0.14f, stubH, stubHalfW * 2f), Quaternion.identity, cavern.DarkMetalMat, true);
+            GameObject colObj = stub.transform.Find("Grate_Collider")?.gameObject;
+            if (colObj != null)
+            {
+                var colMr = colObj.GetComponent<MeshRenderer>();
+                if (colMr != null) colMr.enabled = false; // invisible physics barrier; visible steel bars below
+            }
+            keep.Add("Grate_Collider");
+
+            // Horizontal steel crossbars
+            float[] crossY = { 0.12f, 1.05f, stubH - 0.12f };
+            for (int c = 0; c < crossY.Length; c++)
+            {
+                string cName = $"Grate_Cross_{c:00}";
+                EnsureBox(cName, stub.transform, new Vector3(grateX, crossY[c], 0f), new Vector3(0.07f, 0.07f, stubHalfW * 2f), Quaternion.identity, cavern.DarkMetalMat, false);
+                keep.Add(cName);
+            }
+            // Vertical steel prison-grade drainage bars
+            const int barCount = 11;
+            for (int b = 0; b < barCount; b++)
+            {
+                float bz = Mathf.Lerp(-stubHalfW + 0.10f, stubHalfW - 0.10f, b / (float)(barCount - 1));
+                string bName = $"Grate_Bar_{b:00}";
+                EnsureCylinder(bName, stub.transform, new Vector3(grateX, stubH * 0.5f, bz), new Vector3(0.036f, stubH * 0.5f, 0.036f), Quaternion.identity, cavern.RustIronMat, false);
+                keep.Add(bName);
+            }
+
+            // Heavy chain padlock + municipal red/yellow barricade warning plaque facing inward into the junction
+            EnsureBox("Grate_Padlock", stub.transform, new Vector3(grateX - dirSign * 0.04f, 1.02f, 0.08f), new Vector3(0.06f, 0.10f, 0.07f), Quaternion.identity, cavern.ToolSteelMat, false);
+            keep.Add("Grate_Padlock");
+            EnsureBox("Grate_WarningPlaque", stub.transform,
+                new Vector3(grateX - dirSign * 0.05f, 1.44f, 0f), new Vector3(0.76f, 0.30f, 0.02f),
+                Quaternion.Euler(0f, dirSign < 0 ? -90f : 90f, 0f), cavern.ElPasoBarricadeSignMat, false);
+            keep.Add("Grate_WarningPlaque");
+
+            PruneUnvisitedChildren(stub.transform, keep);
         }
 
         private static void BuildElPasoStreetEnvironment(Transform geo,

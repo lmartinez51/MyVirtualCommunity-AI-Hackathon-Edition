@@ -113,6 +113,19 @@ namespace MyVirtualCommunity.Editor
             public Material StreetSignE6thMat;
             public Material StreetLampGlowMat;
             public Material CastIronMat;
+
+            // El Paso municipal storm-drain junction (MH-604 beneath E 6th Ave)
+            public Mesh ElPasoManholeRiserMesh;
+            public Material ElPasoConcreteMat;
+            public Material ElPasoConcreteDarkMat;
+            public Material ElPasoWaterMat;
+            public Material ElPasoGalvanizedMat;
+            public Material ElPasoPushBarMat;
+            public Material ElPasoCageLampMat;
+            public Material ElPasoStencilSignMat;
+            public Material ElPasoCamoPanelMat;
+            public Material ElPasoBarricadeSignMat;
+            public Material ElPasoOneWayDoorSignMat;
         }
 
         public static string GetShellMeshPath(int variant) => $"{MeshDir}/M_SewerTunnel_CavernShell_V{variant}.asset";
@@ -132,6 +145,7 @@ namespace MyVirtualCommunity.Editor
         public static string WheelbarrowDirtMeshPath => $"{MeshDir}/M_SewerTunnel_WheelbarrowDirt.asset";
         public static string BucketMeshPath => $"{MeshDir}/M_SewerTunnel_Bucket.asset";
         public static string DirtSackMeshPath => $"{MeshDir}/M_SewerTunnel_DirtSack.asset";
+        public static string ElPasoManholeRiserMeshPath => $"{MeshDir}/M_SewerTunnel_ElPasoManholeRiser.asset";
 
         public static CavernAssetBundle EnsureAllAssets(bool forceRegenerate = false)
         {
@@ -177,6 +191,7 @@ namespace MyVirtualCommunity.Editor
             bundle.WheelbarrowDirtMesh = EnsureMeshAsset(WheelbarrowDirtMeshPath, BuildWheelbarrowDirtMesh, rebuild);
             bundle.BucketMesh = EnsureMeshAsset(BucketMeshPath, BuildBucketMesh, rebuild);
             bundle.DirtSackMesh = EnsureMeshAsset(DirtSackMeshPath, BuildDirtSackMesh, rebuild);
+            bundle.ElPasoManholeRiserMesh = EnsureMeshAsset(ElPasoManholeRiserMeshPath, BuildElPasoManholeRiserMesh, rebuild);
 
             // 2. Seamless 512x512 Albedo + Normal textures + Phase 3 hand-drawn map texture
             EnsureTexturePair("T_SewerTunnel_DryEarth", 1001, SurfaceKind.DryEarth, rebuild, out Texture2D dryAlb, out Texture2D dryNrm);
@@ -185,6 +200,7 @@ namespace MyVirtualCommunity.Editor
             EnsureTexturePair("T_SewerTunnel_FloorEarth", 4004, SurfaceKind.FloorEarth, rebuild, out Texture2D flrAlb, out Texture2D flrNrm);
             EnsureTexturePair("T_SewerTunnel_Timber", 5005, SurfaceKind.TimberRough, rebuild, out Texture2D timAlb, out Texture2D timNrm);
             EnsureTexturePair("T_SewerTunnel_Boulder", 6006, SurfaceKind.BoulderStone, rebuild, out Texture2D bldAlb, out Texture2D bldNrm);
+            EnsureTexturePair("T_SewerTunnel_ElPasoConcrete", 7007, SurfaceKind.ElPasoConcrete, rebuild, out Texture2D epConcAlb, out Texture2D epConcNrm);
             Texture2D handMapTex = EnsureHandDrawnMapTexture(rebuild);
 
             // 3. PBR Materials (URP/Lit with _BaseMap, _BumpMap, _BumpScale, _NORMALMAP)
@@ -289,6 +305,52 @@ namespace MyVirtualCommunity.Editor
                 new Color(1.00f, 0.84f, 0.52f), 0.35f, 0.0f, true, new Color(1.90f, 1.32f, 0.60f));
             bundle.CastIronMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_E6th_CastIron.mat",
                 new Color(0.20f, 0.21f, 0.22f), 0.30f, 0.62f, false, Color.black);
+
+            // 6. El Paso Municipal Storm-Drain Junction Materials (MH-604 beneath E 6th Ave)
+            bundle.ElPasoConcreteMat = EnsurePbrMaterial($"{MatDir}/ElPaso_Sewer_Concrete.mat",
+                new Color(0.92f, 0.93f, 0.91f), epConcAlb, epConcNrm, 1.25f, 0.14f, new Vector2(1.5f, 1.5f));
+            bundle.ElPasoConcreteDarkMat = EnsurePbrMaterial($"{MatDir}/ElPaso_Sewer_ConcreteDark.mat",
+                new Color(0.58f, 0.60f, 0.59f), epConcAlb, epConcNrm, 1.40f, 0.28f, new Vector2(1.5f, 1.5f));
+            bundle.ElPasoWaterMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_Sewer_Water.mat",
+                new Color(0.05f, 0.11f, 0.10f), 0.88f, 0.12f, false, Color.black);
+            bundle.ElPasoGalvanizedMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_Sewer_Galvanized.mat",
+                new Color(0.54f, 0.56f, 0.58f), 0.42f, 0.78f, false, Color.black);
+            bundle.ElPasoPushBarMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_Sewer_PushBar.mat",
+                new Color(0.76f, 0.78f, 0.80f), 0.58f, 0.85f, false, Color.black);
+            bundle.ElPasoCageLampMat = EnsureSolidOrEmissiveMaterial($"{MatDir}/ElPaso_Sewer_CageLamp.mat",
+                new Color(0.84f, 0.98f, 0.90f), 0.45f, 0.0f, true, new Color(1.55f, 2.25f, 1.85f));
+
+            Texture2D epStencilTex = EnsureMunicipalSignTexture(
+                "T_ElPaso_SewerJunctionSign.png",
+                new Color32(72, 76, 74, 255), new Color32(215, 222, 210, 255), new Color32(180, 148, 42, 255),
+                new[] { "CITY OF EL PASO - EPWATER", "STORM DRAIN JUNCTION MH-604", "E 6TH AVE - RESTRICTED" },
+                rebuild);
+            bundle.ElPasoStencilSignMat = EnsurePbrMaterial($"{MatDir}/ElPaso_Sewer_JunctionSign.mat",
+                Color.white, epStencilTex, null, 0.0f, 0.12f, Vector2.one);
+
+            Texture2D epCamoTex = EnsureMunicipalSignTexture(
+                "T_ElPaso_CamoPanelSign.png",
+                new Color32(58, 62, 61, 255), new Color32(182, 186, 178, 255), new Color32(118, 122, 118, 255),
+                new[] { "EPWATER STORM UTILITY", "FLUSH SERVICE PANEL 06-S", "SEALED - DO NOT OBSTRUCT" },
+                rebuild);
+            bundle.ElPasoCamoPanelMat = EnsurePbrMaterial($"{MatDir}/ElPaso_Sewer_CamoPanel.mat",
+                Color.white, epCamoTex, null, 0.0f, 0.24f, Vector2.one);
+
+            Texture2D epBarricadeTex = EnsureMunicipalSignTexture(
+                "T_ElPaso_CollectorBarricade.png",
+                new Color32(142, 42, 28, 255), new Color32(236, 236, 228, 255), new Color32(232, 194, 52, 255),
+                new[] { "RESTRICTED - EPWATER", "COLLECTOR LINE CLOSED", "MAINTENANCE BARRICADE" },
+                rebuild);
+            bundle.ElPasoBarricadeSignMat = EnsurePbrMaterial($"{MatDir}/ElPaso_Sewer_BarricadeSign.mat",
+                Color.white, epBarricadeTex, null, 0.0f, 0.22f, Vector2.one);
+
+            Texture2D epExitDoorTex = EnsureMunicipalSignTexture(
+                "T_ElPaso_OneWayExitSign.png",
+                new Color32(42, 46, 48, 255), new Color32(238, 206, 86, 255), new Color32(186, 62, 34, 255),
+                new[] { "PUSH BAR TO EXIT", "SOLO SALIDA - ONE WAY", "AUTO-LATCHING DOOR" },
+                rebuild);
+            bundle.ElPasoOneWayDoorSignMat = EnsurePbrMaterial($"{MatDir}/ElPaso_Sewer_OneWayExitSign.mat",
+                Color.white, epExitDoorTex, null, 0.0f, 0.24f, Vector2.one);
 
             _assetsVerifiedThisSession = true;
             return bundle;
@@ -1030,7 +1092,8 @@ namespace MyVirtualCommunity.Editor
             CalicheRock,
             FloorEarth,
             TimberRough,
-            BoulderStone
+            BoulderStone,
+            ElPasoConcrete
         }
 
         private static void EnsureTexturePair(string baseName, int seed, SurfaceKind kind, bool rebuild,
@@ -1273,6 +1336,29 @@ namespace MyVirtualCommunity.Editor
                     color = Color.Lerp(woodDark, woodLight, Mathf.Clamp01(ring * 0.55f + fiber * 0.45f));
                     color = Color.Lerp(color, woodGrime, Mathf.SmoothStep(0.55f, 0.90f, grime) * 0.45f);
                     height = ring * 0.35f + fiber * 0.50f + f4 * 0.15f;
+                    break;
+                }
+
+                case SurfaceKind.ElPasoConcrete:
+                {
+                    // Poured municipal storm-drain concrete: form-panel seams, aggregate speckles,
+                    // subtle vertical moisture streaks & damp darker lower staining.
+                    normalStrength = 1.65f;
+                    float seamU = Mathf.Min(Mathf.Abs(u - 0.5f), Mathf.Min(u, 1f - u));
+                    float seamV = Mathf.Min(Mathf.Abs(v - 0.5f), Mathf.Min(v, 1f - v));
+                    float formJoint = 1f - Mathf.SmoothStep(0.004f, 0.015f, Mathf.Min(seamU, seamV));
+                    float streak = PeriodicNoise(u, v, 18, 3, seed + 211);
+                    float fineAgg = PeriodicNoise(u, v, 48, 48, seed + 223);
+                    float dampStain = Mathf.SmoothStep(0.45f, 0.88f, f2 * 0.65f + streak * 0.35f);
+
+                    Color concLight = new Color(0.50f, 0.51f, 0.49f);
+                    Color concMid = new Color(0.38f, 0.39f, 0.38f);
+                    Color concDamp = new Color(0.23f, 0.25f, 0.24f);
+
+                    color = Color.Lerp(concMid, concLight, Mathf.Clamp01(fbm * 0.60f + fineAgg * 0.40f));
+                    color = Color.Lerp(color, concDamp, dampStain * 0.55f);
+                    color = Color.Lerp(color, new Color(0.16f, 0.17f, 0.16f), formJoint * 0.65f);
+                    height = fbm * 0.42f + fineAgg * 0.28f - formJoint * 0.45f - dampStain * 0.10f;
                     break;
                 }
 
@@ -2287,6 +2373,230 @@ namespace MyVirtualCommunity.Editor
             m.RecalculateTangents();
             m.RecalculateBounds();
             return m;
+        }
+
+        /// <summary>
+        /// Recessed hollow circular concrete manhole riser chimney (inner radius 0.44 m, outer flange
+        /// radius 0.56 m, height 0.56 m from Y = 0 at vault ceiling up to Y = 0.56 right beneath the
+        /// cast-iron E 6th Ave street lid). Open at the bottom so looking up from the ladder shows a
+        /// real ribbed concrete manhole shaft instead of a flat cylinder protruding below the ceiling.
+        /// </summary>
+        private static Mesh BuildElPasoManholeRiserMesh()
+        {
+            const int sides = 24;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            // Profile points (radius, y, vCoord) sweeping from outer underside ceiling lip ->
+            // inner vertical concrete throat with 2 subtle precast ring joints -> top rim beneath lid.
+            Vector3[] profile =
+            {
+                new Vector3(0.56f, 0.00f, 0.00f), // outer flush ceiling flange
+                new Vector3(0.47f, 0.00f, 0.12f), // inner chamfer start
+                new Vector3(0.44f, 0.05f, 0.22f), // lower precast riser inner wall
+                new Vector3(0.45f, 0.22f, 0.48f), // subtle precast ring joint groove
+                new Vector3(0.435f, 0.25f, 0.54f),
+                new Vector3(0.435f, 0.42f, 0.78f),
+                new Vector3(0.42f, 0.52f, 0.94f), // cast-iron frame neck right under lid
+                new Vector3(0.00f, 0.53f, 1.00f), // dark recessed underside cap (no sky bleed)
+            };
+
+            int pCount = profile.Length;
+            for (int p = 0; p < pCount; p++)
+            {
+                float r = profile[p].x;
+                float y = profile[p].y;
+                float v = profile[p].z;
+                for (int s = 0; s <= sides; s++)
+                {
+                    float u = s / (float)sides;
+                    float theta = u * Mathf.PI * 2f;
+                    verts.Add(new Vector3(Mathf.Cos(theta) * r, y, Mathf.Sin(theta) * r));
+                    uvs.Add(new Vector2(u * 2.0f, v));
+                }
+            }
+
+            int stride = sides + 1;
+            for (int p = 0; p < pCount - 1; p++)
+            {
+                for (int s = 0; s < sides; s++)
+                {
+                    int i00 = p * stride + s;
+                    int i10 = i00 + 1;
+                    int i01 = i00 + stride;
+                    int i11 = i01 + 1;
+                    // Inward-facing / downward-facing normals visible from inside the storm drain
+                    tris.Add(i00); tris.Add(i10); tris.Add(i11);
+                    tris.Add(i00); tris.Add(i11); tris.Add(i01);
+                }
+            }
+
+            Mesh m = new Mesh { name = "M_SewerTunnel_ElPasoManholeRiser" };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        // Crisp 512x192 stenciled municipal sign / utility plaque texture with full 5x7 uppercase bitmap font.
+        private static Texture2D EnsureMunicipalSignTexture(string fileName, Color32 bgColor, Color32 textColor,
+            Color32 borderColor, string[] lines, bool rebuild)
+        {
+            string assetPath = $"{TexDir}/{fileName}";
+            if (!rebuild)
+            {
+                Texture2D existing = AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+                if (existing != null) return existing;
+            }
+
+            const int w = 512;
+            const int h = 192;
+            Color32[] pixels = new Color32[w * h];
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    bool border = (x >= 8 && x < w - 8 && y >= 8 && y < h - 8) &&
+                                  (x < 14 || x >= w - 14 || y < 14 || y >= h - 14);
+                    // Subtle weathered grime variation
+                    int grime = ((x * 37 + y * 91) ^ (x * y)) & 15;
+                    byte r = (byte)Mathf.Clamp(bgColor.r + grime - 8, 0, 255);
+                    byte g = (byte)Mathf.Clamp(bgColor.g + grime - 8, 0, 255);
+                    byte b = (byte)Mathf.Clamp(bgColor.b + grime - 8, 0, 255);
+                    pixels[y * w + x] = border ? borderColor : new Color32(r, g, b, 255);
+                }
+            }
+
+            // Corner rivets
+            int[][] rivets = { new[] { 24, 24 }, new[] { w - 24, 24 }, new[] { 24, h - 24 }, new[] { w - 24, h - 24 } };
+            foreach (int[] rv in rivets)
+            {
+                for (int dy = -5; dy <= 5; dy++)
+                {
+                    for (int dx = -5; dx <= 5; dx++)
+                    {
+                        if (dx * dx + dy * dy > 25) continue;
+                        int px = rv[0] + dx, py = rv[1] + dy;
+                        if (px >= 0 && px < w && py >= 0 && py < h)
+                            pixels[py * w + px] = borderColor;
+                    }
+                }
+            }
+
+            var font = GetBitmapFont5x7();
+            int lineCount = lines.Length;
+            const int scale = 3;
+            int lineStep = 7 * scale + 18;
+            int totalH = lineCount * lineStep - 18;
+            int topY = (h + totalH) / 2 - 7 * scale;
+
+            for (int li = 0; li < lineCount; li++)
+            {
+                string txt = (lines[li] ?? "").ToUpperInvariant();
+                int charAdv = 6 * scale;
+                int lineW = txt.Length * charAdv - scale;
+                int startX = (w - lineW) / 2;
+                int baseY = topY - li * lineStep;
+                Color32 ink = (li == 0) ? borderColor : textColor;
+
+                for (int ci = 0; ci < txt.Length; ci++)
+                {
+                    if (!font.TryGetValue(txt[ci], out string[] rows)) continue;
+                    int ox = startX + ci * charAdv;
+                    for (int gy = 0; gy < 7; gy++)
+                    {
+                        string row = rows[6 - gy];
+                        for (int gx = 0; gx < 5; gx++)
+                        {
+                            if (row[gx] != '1') continue;
+                            for (int sy = 0; sy < scale; sy++)
+                            {
+                                for (int sx = 0; sx < scale; sx++)
+                                {
+                                    int px = ox + gx * scale + sx;
+                                    int py = baseY + gy * scale + sy;
+                                    if (px >= 0 && px < w && py >= 0 && py < h)
+                                        pixels[py * w + px] = ink;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false, false);
+            tex.SetPixels32(pixels);
+            tex.Apply(false, false);
+            byte[] png = tex.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(tex);
+
+            string projectRoot = Path.GetDirectoryName(Application.dataPath);
+            string fullPath = Path.Combine(projectRoot, assetPath);
+            EnsureAssetFolder(TexDir);
+            File.WriteAllBytes(fullPath, png);
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+
+            if (AssetImporter.GetAtPath(assetPath) is TextureImporter ti)
+            {
+                ti.textureType = TextureImporterType.Default;
+                ti.sRGBTexture = true;
+                ti.wrapMode = TextureWrapMode.Clamp;
+                ti.filterMode = FilterMode.Bilinear;
+                ti.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(assetPath);
+        }
+
+        private static Dictionary<char, string[]> GetBitmapFont5x7()
+        {
+            return new Dictionary<char, string[]>
+            {
+                ['A'] = new[] { "01110", "10001", "10001", "11111", "10001", "10001", "10001" },
+                ['B'] = new[] { "11110", "10001", "10001", "11110", "10001", "10001", "11110" },
+                ['C'] = new[] { "01110", "10001", "10000", "10000", "10000", "10001", "01110" },
+                ['D'] = new[] { "11110", "10001", "10001", "10001", "10001", "10001", "11110" },
+                ['E'] = new[] { "11111", "10000", "10000", "11110", "10000", "10000", "11111" },
+                ['F'] = new[] { "11111", "10000", "10000", "11110", "10000", "10000", "10000" },
+                ['G'] = new[] { "01110", "10001", "10000", "10111", "10001", "10001", "01110" },
+                ['H'] = new[] { "10001", "10001", "10001", "11111", "10001", "10001", "10001" },
+                ['I'] = new[] { "01110", "00100", "00100", "00100", "00100", "00100", "01110" },
+                ['J'] = new[] { "00111", "00010", "00010", "00010", "10010", "10010", "01100" },
+                ['K'] = new[] { "10001", "10010", "10100", "11000", "10100", "10010", "10001" },
+                ['L'] = new[] { "10000", "10000", "10000", "10000", "10000", "10000", "11111" },
+                ['M'] = new[] { "10001", "11011", "10101", "10101", "10001", "10001", "10001" },
+                ['N'] = new[] { "10001", "11001", "10101", "10011", "10001", "10001", "10001" },
+                ['O'] = new[] { "01110", "10001", "10001", "10001", "10001", "10001", "01110" },
+                ['P'] = new[] { "11110", "10001", "10001", "11110", "10000", "10000", "10000" },
+                ['Q'] = new[] { "01110", "10001", "10001", "10001", "10101", "10010", "01101" },
+                ['R'] = new[] { "11110", "10001", "10001", "11110", "10100", "10010", "10001" },
+                ['S'] = new[] { "01111", "10000", "10000", "01110", "00001", "00001", "11110" },
+                ['T'] = new[] { "11111", "00100", "00100", "00100", "00100", "00100", "00100" },
+                ['U'] = new[] { "10001", "10001", "10001", "10001", "10001", "10001", "01110" },
+                ['V'] = new[] { "10001", "10001", "10001", "10001", "10001", "01010", "00100" },
+                ['W'] = new[] { "10001", "10001", "10001", "10101", "10101", "11011", "10001" },
+                ['X'] = new[] { "10001", "10001", "01010", "00100", "01010", "10001", "10001" },
+                ['Y'] = new[] { "10001", "10001", "01010", "00100", "00100", "00100", "00100" },
+                ['Z'] = new[] { "11111", "00001", "00010", "00100", "01000", "10000", "11111" },
+                ['0'] = new[] { "01110", "10011", "10101", "10101", "11001", "10001", "01110" },
+                ['1'] = new[] { "00100", "01100", "00100", "00100", "00100", "00100", "01110" },
+                ['2'] = new[] { "01110", "10001", "00001", "00110", "01000", "10000", "11111" },
+                ['3'] = new[] { "11110", "00001", "00001", "01110", "00001", "00001", "11110" },
+                ['4'] = new[] { "00010", "00110", "01010", "10010", "11111", "00010", "00010" },
+                ['5'] = new[] { "11111", "10000", "11110", "00001", "00001", "10001", "01110" },
+                ['6'] = new[] { "01110", "10000", "10000", "11110", "10001", "10001", "01110" },
+                ['7'] = new[] { "11111", "00001", "00010", "00100", "01000", "01000", "01000" },
+                ['8'] = new[] { "01110", "10001", "10001", "01110", "10001", "10001", "01110" },
+                ['9'] = new[] { "01110", "10001", "10001", "01111", "00001", "00001", "01110" },
+                ['-'] = new[] { "00000", "00000", "00000", "11111", "00000", "00000", "00000" },
+                ['.'] = new[] { "00000", "00000", "00000", "00000", "00000", "01100", "01100" },
+                [' '] = new[] { "00000", "00000", "00000", "00000", "00000", "00000", "00000" },
+            };
         }
     }
 }

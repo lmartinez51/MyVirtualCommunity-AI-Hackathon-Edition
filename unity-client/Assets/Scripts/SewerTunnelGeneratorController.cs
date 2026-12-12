@@ -13,6 +13,7 @@ namespace MyVirtualCommunity.Client.World
         public float baseIntensity;
         public float lightRange;
         public Color lightColor;
+        public bool isIndependentMunicipalLight;
     }
 
     /// <summary>
@@ -160,6 +161,17 @@ namespace MyVirtualCommunity.Client.World
             for (int i = 0; i < bulbSockets.Count; i++)
             {
                 if (bulbSockets[i].isBurnedOut) count++;
+            }
+            return count;
+        }
+
+        public int CountIndependentMunicipalSockets()
+        {
+            int count = 0;
+            for (int i = 0; i < bulbSockets.Count; i++)
+            {
+                if (!bulbSockets[i].isBurnedOut && bulbSockets[i].isIndependentMunicipalLight && bulbSockets[i].anchor != null)
+                    count++;
             }
             return count;
         }
@@ -365,7 +377,7 @@ namespace MyVirtualCommunity.Client.World
                 }
             }
 
-            if (!IsPowerSupplied) return;
+            if (!IsPowerSupplied && !HasIndependentMunicipalSocket()) return;
 
             // Subtle tungsten hum / low-fuel sputter modulation on active lights.
             float flicker = 1f;
@@ -420,7 +432,9 @@ namespace MyVirtualCommunity.Client.World
                 if (powerOn) chamberLight.intensity = chamberLightBaseIntensity;
             }
 
-            if (!powerOn)
+            bool hasIndependentLight = HasIndependentMunicipalSocket();
+
+            if (!powerOn && !hasIndependentLight)
             {
                 for (int i = 0; i < poweredLights.Count; i++)
                 {
@@ -462,10 +476,11 @@ namespace MyVirtualCommunity.Client.World
                 }
 
                 // Apply per-socket state so burned-out bulbs ALWAYS remain visibly dark/dead
+                // and independent municipal storm-drain fixtures keep their own material.
                 for (int i = 0; i < bulbSockets.Count; i++)
                 {
                     TunnelBulbSocket sock = bulbSockets[i];
-                    if (sock.glassRenderer == null) continue;
+                    if (sock.glassRenderer == null || sock.isIndependentMunicipalLight) continue;
                     if (sock.isBurnedOut)
                     {
                         if (deadMat != null) sock.glassRenderer.sharedMaterial = deadMat;
@@ -484,20 +499,31 @@ namespace MyVirtualCommunity.Client.World
             }
         }
 
+        private bool HasIndependentMunicipalSocket()
+        {
+            for (int i = 0; i < bulbSockets.Count; i++)
+            {
+                if (!bulbSockets[i].isBurnedOut && bulbSockets[i].isIndependentMunicipalLight && bulbSockets[i].anchor != null)
+                    return true;
+            }
+            return false;
+        }
+
         /// <summary>
-        /// Dynamically places the 7 pooled URP PointLights onto the 7 nearest working (non-burned-out)
-        /// tunnel bulb sockets around focusPos so every working bulb casts a coherent localized pool
-        /// of warm tungsten light while staying strictly inside the 8-PointLight scene budget.
+        /// Dynamically places the 7 pooled URP PointLights onto the 7 nearest active bulb sockets
+        /// around focusPos so every working bulb (plus El Paso's independent municipal cage lamp)
+        /// casts a coherent localized light pool while staying strictly inside the 8-PointLight budget.
         /// </summary>
         public void UpdatePooledLightsForFocus(Vector3 focusPos, float globalFlicker = 1f)
         {
+            bool genPower = IsPowerSupplied;
             if (chamberLight != null)
             {
-                chamberLight.enabled = IsPowerSupplied;
-                if (IsPowerSupplied) chamberLight.intensity = chamberLightBaseIntensity * globalFlicker;
+                chamberLight.enabled = genPower;
+                if (genPower) chamberLight.intensity = chamberLightBaseIntensity * globalFlicker;
             }
 
-            if (!IsPowerSupplied || pooledTunnelLights.Count == 0 || bulbSockets.Count == 0)
+            if (pooledTunnelLights.Count == 0 || bulbSockets.Count == 0)
             {
                 for (int i = 0; i < pooledTunnelLights.Count; i++)
                 {
@@ -509,10 +535,10 @@ namespace MyVirtualCommunity.Client.World
             workingSocketScratch.Clear();
             for (int i = 0; i < bulbSockets.Count; i++)
             {
-                if (!bulbSockets[i].isBurnedOut && bulbSockets[i].anchor != null)
-                {
-                    workingSocketScratch.Add(i);
-                }
+                TunnelBulbSocket s = bulbSockets[i];
+                if (s.isBurnedOut || s.anchor == null) continue;
+                if (!genPower && !s.isIndependentMunicipalLight) continue;
+                workingSocketScratch.Add(i);
             }
 
             // Sort working sockets by squared distance to focusPos (tiny N ~ 30 -> negligible cost).
