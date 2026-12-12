@@ -52,7 +52,7 @@ namespace MyVirtualCommunity.Client.World
 
         [Header("Powered Tunnel Lighting (Strict 8-Light URP Pool)")]
         public Light chamberLight;
-        public float chamberLightBaseIntensity = 1.05f;
+        public float chamberLightBaseIntensity = 10.5f;
         public List<Light> pooledTunnelLights = new List<Light>();
         public List<Light> poweredLights = new List<Light>();
         public List<float> poweredLightBaseIntensities = new List<float>();
@@ -545,10 +545,10 @@ namespace MyVirtualCommunity.Client.World
                         bulbMod *= (n < 0.16f) ? 0.42f : (0.86f + 0.14f * n);
                     }
 
-                    // Gentle edge fade beyond 55 m so pooled light reassignment is completely seamless
+                    // Gentle edge fade beyond 58 m so pooled light reassignment is completely seamless
                     float dist = Vector3.Distance(sock.anchor.position, focusPos);
-                    float distFade = Mathf.Clamp01(1f - Mathf.InverseLerp(52f, 72f, dist));
-                    l.intensity = sock.baseIntensity * bulbMod * Mathf.Max(0.15f, distFade);
+                    float distFade = Mathf.Clamp01(1f - Mathf.InverseLerp(58f, 82f, dist));
+                    l.intensity = sock.baseIntensity * bulbMod * Mathf.Max(0.25f, distFade);
                     l.enabled = true;
                 }
                 else

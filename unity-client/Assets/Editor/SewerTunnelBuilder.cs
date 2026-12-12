@@ -125,6 +125,7 @@ namespace MyVirtualCommunity.Editor
 
             MigrateInOpenScene(scene);
 
+            AssetDatabase.SaveAssets();
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
             {
@@ -1822,7 +1823,7 @@ namespace MyVirtualCommunity.Editor
             BuildHangingBulb(lighting.transform, "Bulb_Chamber_Main",
                 chamberMidCeil, 0.24f, cavern, keep,
                 poweredBulbRenderers, addPointLight: true,
-                lightColor: new Color(1.00f, 0.78f, 0.46f), lightIntensity: 1.08f, lightRange: 8.5f,
+                lightColor: new Color(1.00f, 0.78f, 0.46f), lightIntensity: 10.5f, lightRange: 12.5f,
                 poweredLights: poweredLights, poweredIntensities: poweredIntensities,
                 isBurnedOut: false, out Light chamberPt, out _, out _);
 
@@ -1872,16 +1873,18 @@ namespace MyVirtualCommunity.Editor
                 bool isBurnedOut = !nearChamber && burnedOutIndices.Contains(i);
                 bool hasFlicker = !isBurnedOut && flickerIndices.Contains(i);
 
-                // Keep subtle warm dim tungsten variation so the tunnel feels handcrafted, never daylight-bright.
-                float intensity = (i % 3 == 0) ? 0.72f : ((i % 3 == 1) ? 0.84f : 0.78f);
+                // URP Linear inverse-square falloff calibration: ~5.6–6.8 intensity (vs 68.0 flashlight)
+                // casts a visible, moody warm tungsten halo ~5–6 m around each working bulb while leaving
+                // dark shadow gaps between the 18 m spaced bulbs and pitch-dark stretches at burned-out sockets.
+                float intensity = (i % 3 == 0) ? 5.6f : ((i % 3 == 1) ? 6.8f : 6.1f);
                 Color bulbColor = (i % 2 == 0)
                     ? new Color(1.00f, 0.72f, 0.36f)
-                    : new Color(0.98f, 0.68f, 0.34f);
+                    : new Color(0.98f, 0.66f, 0.32f);
 
                 BuildHangingBulb(lighting.transform, $"Bulb_Tunnel_{i:00}",
                     anchor, 0.14f, cavern, keep,
                     poweredBulbRenderers, addPointLight: false,
-                    lightColor: bulbColor, lightIntensity: intensity, lightRange: 8.2f,
+                    lightColor: bulbColor, lightIntensity: intensity, lightRange: 11.5f,
                     poweredLights: poweredLights, poweredIntensities: poweredIntensities,
                     isBurnedOut: isBurnedOut, out _, out MeshRenderer glassMr, out Transform lightAnchor);
 
@@ -1892,7 +1895,7 @@ namespace MyVirtualCommunity.Editor
                     isBurnedOut = isBurnedOut,
                     hasSubtleFlicker = hasFlicker,
                     baseIntensity = intensity,
-                    lightRange = 8.2f,
+                    lightRange = 11.5f,
                     lightColor = bulbColor
                 });
             }
@@ -1911,21 +1914,21 @@ namespace MyVirtualCommunity.Editor
                 if (pt == null) pt = poolGo.AddComponent<Light>();
                 pt.type = LightType.Point;
                 pt.color = new Color(1.00f, 0.72f, 0.36f);
-                pt.intensity = 0.78f;
-                pt.range = 8.2f;
+                pt.intensity = 6.1f;
+                pt.range = 11.5f;
                 pt.shadows = LightShadows.None;
                 pt.enabled = true;
 
                 pooledTunnelLights.Add(pt);
                 poweredLights.Add(pt);
-                poweredIntensities.Add(0.78f);
+                poweredIntensities.Add(6.1f);
             }
 
             PruneUnvisitedChildren(lighting.transform, keep);
 
             // Finalize generator wiring (starts running continuously with coherent per-bulb lighting).
             genCtrl.chamberLight = chamberPt;
-            genCtrl.chamberLightBaseIntensity = 1.08f;
+            genCtrl.chamberLightBaseIntensity = 10.5f;
             genCtrl.pooledTunnelLights = pooledTunnelLights;
             genCtrl.poweredLights = poweredLights;
             genCtrl.poweredLightBaseIntensities = poweredIntensities;

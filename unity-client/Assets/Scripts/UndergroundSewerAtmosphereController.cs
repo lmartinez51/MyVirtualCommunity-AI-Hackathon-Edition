@@ -34,6 +34,8 @@ namespace MyVirtualCommunity.Client.World
         private bool savedOriginalClearFlags = false;
         private CameraClearFlags originalClearFlags = CameraClearFlags.Skybox;
         private Color originalCameraBgColor = Color.black;
+        private bool savedOriginalSkybox = false;
+        private Material originalSkyboxMaterial = null;
         private Light sunLight;
         private SecretBackroomsTransitionController backroomsTransition;
         private readonly List<Light> undergroundLights = new List<Light>();
@@ -82,11 +84,11 @@ namespace MyVirtualCommunity.Client.World
             if (fp != null)
             {
                 playerTransform = fp.transform;
-                playerCamera = fp.GetComponentInChildren<Camera>(true);
             }
-            if (playerCamera == null)
+            playerCamera = Camera.main;
+            if (playerCamera == null && fp != null)
             {
-                playerCamera = Camera.main;
+                playerCamera = fp.GetComponentInChildren<Camera>(false) ?? fp.GetComponentInChildren<Camera>(true);
             }
             CacheOriginalCameraClearFlagsIfNeeded();
 
@@ -115,19 +117,32 @@ namespace MyVirtualCommunity.Client.World
 
         private void CacheOriginalCameraClearFlagsIfNeeded()
         {
-            if (playerCamera == null || savedOriginalClearFlags) return;
-            originalClearFlags = playerCamera.clearFlags;
-            originalCameraBgColor = playerCamera.backgroundColor;
-            savedOriginalClearFlags = true;
+            if (playerCamera != null && !savedOriginalClearFlags)
+            {
+                originalClearFlags = playerCamera.clearFlags;
+                originalCameraBgColor = playerCamera.backgroundColor;
+                savedOriginalClearFlags = true;
+            }
+            if (!savedOriginalSkybox && RenderSettings.skybox != null)
+            {
+                originalSkyboxMaterial = RenderSettings.skybox;
+                savedOriginalSkybox = true;
+            }
         }
 
         private void RestoreCameraClearFlagsIfNeeded()
         {
-            if (playerCamera == null || !savedOriginalClearFlags) return;
-            if (playerCamera.clearFlags != originalClearFlags)
+            if (playerCamera != null && savedOriginalClearFlags)
             {
-                playerCamera.clearFlags = originalClearFlags;
-                playerCamera.backgroundColor = originalCameraBgColor;
+                if (playerCamera.clearFlags != originalClearFlags)
+                {
+                    playerCamera.clearFlags = originalClearFlags;
+                    playerCamera.backgroundColor = originalCameraBgColor;
+                }
+            }
+            if (savedOriginalSkybox && originalSkyboxMaterial != null && RenderSettings.skybox == null)
+            {
+                RenderSettings.skybox = originalSkyboxMaterial;
             }
         }
 
@@ -201,14 +216,14 @@ namespace MyVirtualCommunity.Client.World
                 if (fp != null)
                 {
                     playerTransform = fp.transform;
-                    playerCamera = fp.GetComponentInChildren<Camera>(true);
-                    CacheOriginalCameraClearFlagsIfNeeded();
                 }
                 else return;
             }
-            if (playerCamera == null)
+            if (playerCamera == null || !playerCamera.isActiveAndEnabled)
             {
-                playerCamera = Camera.main;
+                Camera mainCam = Camera.main;
+                if (mainCam != null) playerCamera = mainCam;
+                else if (playerTransform != null) playerCamera = playerTransform.GetComponentInChildren<Camera>(false);
                 CacheOriginalCameraClearFlagsIfNeeded();
             }
 
@@ -247,10 +262,18 @@ namespace MyVirtualCommunity.Client.World
             wasUndergroundApplied = true;
 
             // Replace Skybox clear with pitch-dark fog color while underground so camera farClipPlane
-            // (200 m) never shows a bright daylight pinhole rectangle down the 397 m straight tunnel.
+            // never shows a bright daylight pinhole rectangle down the 397 m straight tunnel.
             CacheOriginalCameraClearFlagsIfNeeded();
             ApplyCameraClearFlagsForBlend(playerCamera, currentUndergroundBlend, undergroundFogColor,
                 originalClearFlags, originalCameraBgColor);
+            if (currentUndergroundBlend > 0.35f)
+            {
+                if (RenderSettings.skybox != null) RenderSettings.skybox = null;
+            }
+            else if (savedOriginalSkybox && originalSkyboxMaterial != null && RenderSettings.skybox == null)
+            {
+                RenderSettings.skybox = originalSkyboxMaterial;
+            }
 
             if (sunLight != null)
             {
