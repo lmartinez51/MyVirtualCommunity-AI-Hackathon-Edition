@@ -2430,6 +2430,47 @@ namespace MyVirtualCommunity.Editor
             return BuildLatheMesh("M_SewerTunnel_DeskLampShade", prof, 24, 1.0f);
         }
 
+        private static Mesh BuildLatheMesh(string meshName, Vector2[] prof, int segs, float uvTileV)
+        {
+            var verts = new List<Vector3>(prof.Length * segs);
+            var uvs = new List<Vector2>(prof.Length * segs);
+            var tris = new List<int>((prof.Length - 1) * segs * 6);
+
+            for (int p = 0; p < prof.Length; p++)
+            {
+                float r = prof[p].x;
+                float y = prof[p].y;
+                float v = (p / (float)(prof.Length - 1)) * uvTileV;
+                for (int s = 0; s < segs; s++)
+                {
+                    float ang = (s / (float)segs) * Mathf.PI * 2f;
+                    verts.Add(new Vector3(Mathf.Cos(ang) * r, y, Mathf.Sin(ang) * r));
+                    uvs.Add(new Vector2(s / (float)segs, v));
+                }
+            }
+
+            for (int p = 0; p < prof.Length - 1; p++)
+            {
+                int a0 = p * segs;
+                int b0 = (p + 1) * segs;
+                for (int s = 0; s < segs; s++)
+                {
+                    int sn = (s + 1) % segs;
+                    tris.Add(a0 + s); tris.Add(b0 + sn); tris.Add(b0 + s);
+                    tris.Add(a0 + s); tris.Add(a0 + sn); tris.Add(b0 + sn);
+                }
+            }
+
+            Mesh m = new Mesh { name = meshName };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateTangents();
+            m.RecalculateBounds();
+            return m;
+        }
+
         /// <summary>
         /// Softly plump, beveled field-cot pillow with pinched stitched corners and gentle center dimple.
         /// Spans roughly X [-0.18..+0.18], Y [0..0.11], Z [-0.26..+0.26].

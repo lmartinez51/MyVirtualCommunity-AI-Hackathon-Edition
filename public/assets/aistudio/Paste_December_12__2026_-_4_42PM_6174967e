@@ -1,0 +1,299 @@
+PS C:\Users\leolm\Desktop\Proyectos_AI\MyVirtualCommunity-AI-Hackathon-Edition> Write-Host "tests exit=$($p2.ExitCode)"
+tests exit=1
+PS C:\Users\leolm\Desktop\Proyectos_AI\MyVirtualCommunity-AI-Hackathon-Edition> Select-String -Path (Join-Path $root "build-logs\tests-editmode.xml") -Pattern "test-run|Failed"
+
+build-logs\tests-editmode.xml:2:<test-run id="2" testcasecount="274" result="Passed" total="274" passed="274" 
+failed="0" inconclusive="0" skipped="0" asserts="0" engine-version="3.5.0.0" clr-version="4.0.30319.42000"     
+start-time="2026-12-12 22:22:43Z" end-time="2026-12-12 22:25:09Z" duration="145.8048306">
+build-logs\tests-editmode.xml:3:  <test-suite type="TestSuite" id="1000" name="unity-client"
+fullname="unity-client" runstate="Runnable" testcasecount="274" result="Passed" start-time="2026-12-12
+22:22:43Z" end-time="2026-12-12 22:25:09Z" duration="145.804831" total="274" passed="274" failed="0"
+inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:7:    <test-suite type="Assembly" id="1320" name="Assembly-CSharp-Editor.dll" fu
+llname="C:/Users/leolm/Desktop/Proyectos_AI/MyVirtualCommunity-AI-Hackathon-Edition/unity-client/Library/Scrip 
+tAssemblies/Assembly-CSharp-Editor.dll" runstate="Runnable" testcasecount="274" result="Passed"
+start-time="2026-12-12 22:22:43Z" end-time="2026-12-12 22:25:09Z" duration="145.710766" total="274"
+passed="274" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:14:      <test-suite type="TestSuite" id="1321" name="MyVirtualCommunity"        
+fullname="MyVirtualCommunity" runstate="Runnable" testcasecount="274" result="Passed" start-time="2026-12-12   
+22:22:43Z" end-time="2026-12-12 22:25:09Z" duration="145.708470" total="274" passed="274" failed="0"
+inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:16:        <test-suite type="TestSuite" id="1322" name="Editor"
+fullname="MyVirtualCommunity.Editor" runstate="Runnable" testcasecount="274" result="Passed"
+start-time="2026-12-12 22:22:43Z" end-time="2026-12-12 22:25:09Z" duration="145.703810" total="274"
+passed="274" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:18:          <test-suite type="TestFixture" id="1001"
+name="DiscoveryJournalTests" fullname="MyVirtualCommunity.Editor.DiscoveryJournalTests"
+classname="MyVirtualCommunity.Editor.DiscoveryJournalTests" runstate="Runnable" testcasecount="9"
+result="Passed" start-time="2026-12-12 22:19:36Z" end-time="2026-12-12 22:19:37Z" duration="1.235604" 
+total="9" passed="9" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:46:              <output><![CDATA[[Progression] Local save load failed
+(UnsupportedVersion): Unsupported save schemaVersion 99 (supported: 1..1).. Existing save file has been        
+preserved untouched; automatic writes are paused until a New Game is explicitly started.
+build-logs\tests-editmode.xml:50:          <test-suite type="TestFixture" id="1011"
+name="EnvironmentalClueChainTests" fullname="MyVirtualCommunity.Editor.EnvironmentalClueChainTests"
+classname="MyVirtualCommunity.Editor.EnvironmentalClueChainTests" runstate="Runnable" testcasecount="6"        
+result="Passed" start-time="2026-12-12 22:19:37Z" end-time="2026-12-12 22:19:41Z" duration="3.849959"
+total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:71:          <test-suite type="TestFixture" id="1018"
+name="Ip01BackroomsArtifactsTests" fullname="MyVirtualCommunity.Editor.Ip01BackroomsArtifactsTests"
+classname="MyVirtualCommunity.Editor.Ip01BackroomsArtifactsTests" runstate="Runnable" testcasecount="5"        
+result="Passed" start-time="2026-12-12 22:19:41Z" end-time="2026-12-12 22:19:44Z" duration="2.992500"
+total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:89:          <test-suite type="TestFixture" id="1024"
+name="Ip02DrainIntakePropTests" fullname="MyVirtualCommunity.Editor.Ip02DrainIntakePropTests"
+classname="MyVirtualCommunity.Editor.Ip02DrainIntakePropTests" runstate="Runnable" testcasecount="5" 
+result="Passed" start-time="2026-12-12 22:19:44Z" end-time="2026-12-12 22:19:54Z" duration="10.017503"
+total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:129:          <test-suite type="TestFixture" id="1030"
+name="OfflineProgressionTests" fullname="MyVirtualCommunity.Editor.OfflineProgressionTests"
+classname="MyVirtualCommunity.Editor.OfflineProgressionTests" runstate="Runnable" testcasecount="15"
+result="Passed" start-time="2026-12-12 22:19:54Z" end-time="2026-12-12 22:19:55Z" duration="1.325772"
+total="15" passed="15" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:141:              <output><![CDATA[[Progression] Local save load failed
+(Corrupted): Save file JSON is truncated or malformed.. Existing save file has been preserved untouched;       
+automatic writes are paused until a New Game is explicitly started.
+build-logs\tests-editmode.xml:170:              <output><![CDATA[[Progression] Local save load failed
+(Corrupted): Save file JSON is truncated or malformed.. Existing save file has been preserved untouched;       
+automatic writes are paused until a New Game is explicitly started.
+build-logs\tests-editmode.xml:178:              <output><![CDATA[[Progression] Local save load failed
+(UnsupportedVersion): Unsupported save schemaVersion 99 (supported: 1..1).. Existing save file has been        
+preserved untouched; automatic writes are paused until a New Game is explicitly started.
+build-logs\tests-editmode.xml:185:          <test-suite type="TestFixture" id="1046"
+name="RemanenciaCourtyardLightwellOverlookTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaCourtyardLightwellOverlookTests"
+classname="MyVirtualCommunity.Editor.RemanenciaCourtyardLightwellOverlookTests" runstate="Runnable"
+testcasecount="4" result="Passed" start-time="2026-12-12 22:19:55Z" end-time="2026-12-12 22:20:00Z"
+duration="5.159183" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:202:          <test-suite type="TestFixture" id="1051"
+name="RemanenciaEastOverhangTests" fullname="MyVirtualCommunity.Editor.RemanenciaEastOverhangTests"
+classname="MyVirtualCommunity.Editor.RemanenciaEastOverhangTests" runstate="Runnable" testcasecount="4"        
+result="Passed" start-time="2026-12-12 22:20:00Z" end-time="2026-12-12 22:20:04Z" duration="4.174855"
+total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:219:          <test-suite type="TestFixture" id="1056"
+name="RemanenciaElevatorDoorDwellAndIdleEditModeTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaElevatorDoorDwellAndIdleEditModeTests"
+classname="MyVirtualCommunity.Editor.RemanenciaElevatorDoorDwellAndIdleEditModeTests" runstate="Runnable"      
+testcasecount="2" result="Passed" start-time="2026-12-12 22:20:04Z" end-time="2026-12-12 22:20:06Z"
+duration="1.382947" total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:228:          <test-suite type="TestFixture" id="1059"
+name="RemanenciaElevatorDoorsAndBay2EditModeTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaElevatorDoorsAndBay2EditModeTests"
+classname="MyVirtualCommunity.Editor.RemanenciaElevatorDoorsAndBay2EditModeTests" runstate="Runnable"
+testcasecount="4" result="Passed" start-time="2026-12-12 22:20:06Z" end-time="2026-12-12 22:20:09Z"
+duration="3.250512" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:247:          <test-suite type="TestFixture" id="1064" 
+name="RemanenciaElevatorLifecycleRecoveryAudioEditModeTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaElevatorLifecycleRecoveryAudioEditModeTests"
+classname="MyVirtualCommunity.Editor.RemanenciaElevatorLifecycleRecoveryAudioEditModeTests"
+runstate="Runnable" testcasecount="3" result="Passed" start-time="2026-12-12 22:20:09Z" end-time="2026-12-12   
+22:20:11Z" duration="1.965918" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">       
+build-logs\tests-editmode.xml:263:          <test-suite type="TestFixture" id="1068"
+name="RemanenciaEntryOnlyEntranceTests" fullname="MyVirtualCommunity.Editor.RemanenciaEntryOnlyEntranceTests"  
+classname="MyVirtualCommunity.Editor.RemanenciaEntryOnlyEntranceTests" runstate="Runnable" testcasecount="3"   
+result="Passed" start-time="2026-12-12 22:20:11Z" end-time="2026-12-12 22:20:17Z" duration="5.715025"
+total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:279:          <test-suite type="TestFixture" id="1072"
+name="RemanenciaHotelArchitectureTests" fullname="MyVirtualCommunity.Editor.RemanenciaHotelArchitectureTests"  
+classname="MyVirtualCommunity.Editor.RemanenciaHotelArchitectureTests" runstate="Runnable" testcasecount="6"   
+result="Passed" start-time="2026-12-12 22:20:17Z" end-time="2026-12-12 22:20:35Z" duration="18.504985"
+total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:300:          <test-suite type="TestFixture" id="1079"
+name="RemanenciaHotelEnvironmentalIdentityTests" 
+fullname="MyVirtualCommunity.Editor.RemanenciaHotelEnvironmentalIdentityTests"
+classname="MyVirtualCommunity.Editor.RemanenciaHotelEnvironmentalIdentityTests" runstate="Runnable"
+testcasecount="5" result="Passed" start-time="2026-12-12 22:20:35Z" end-time="2026-12-12 22:20:47Z"
+duration="12.130361" total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:333:          <test-suite type="TestFixture" id="1085"
+name="RemanenciaHotelNarrativeTests" fullname="MyVirtualCommunity.Editor.RemanenciaHotelNarrativeTests"        
+classname="MyVirtualCommunity.Editor.RemanenciaHotelNarrativeTests" runstate="Runnable" testcasecount="5"      
+result="Passed" start-time="2026-12-12 22:20:47Z" end-time="2026-12-12 22:21:02Z" duration="14.491056"
+total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:353:          <test-suite type="TestFixture" id="1091"
+name="RemanenciaLevel0EarlyEcologyTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaLevel0EarlyEcologyTests"
+classname="MyVirtualCommunity.Editor.RemanenciaLevel0EarlyEcologyTests" runstate="Runnable" testcasecount="4"  
+result="Passed" start-time="2026-12-12 22:21:02Z" end-time="2026-12-12 22:21:09Z" duration="7.682701"
+total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:370:          <test-suite type="TestFixture" id="1096" 
+name="RemanenciaLevel0FirstFaunalTracesTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaLevel0FirstFaunalTracesTests"
+classname="MyVirtualCommunity.Editor.RemanenciaLevel0FirstFaunalTracesTests" runstate="Runnable"
+testcasecount="4" result="Passed" start-time="2026-12-12 22:21:09Z" end-time="2026-12-12 22:21:14Z"
+duration="4.300261" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:387:          <test-suite type="TestFixture" id="1101"
+name="RemanenciaLevel0FirstLivingMicrofaunaTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaLevel0FirstLivingMicrofaunaTests"
+classname="MyVirtualCommunity.Editor.RemanenciaLevel0FirstLivingMicrofaunaTests" runstate="Runnable"
+testcasecount="4" result="Passed" start-time="2026-12-12 22:21:14Z" end-time="2026-12-12 22:21:19Z"
+duration="5.410038" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:404:          <test-suite type="TestFixture" id="1106"
+name="RemanenciaLevel0ThresholdOfTrustTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaLevel0ThresholdOfTrustTests"
+classname="MyVirtualCommunity.Editor.RemanenciaLevel0ThresholdOfTrustTests" runstate="Runnable"
+testcasecount="4" result="Passed" start-time="2026-12-12 22:21:19Z" end-time="2026-12-12 22:21:26Z"
+duration="6.639974" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:423:          <test-suite type="TestFixture" id="1111" 
+name="RemanenciaLevel0VisualTests" fullname="MyVirtualCommunity.Editor.RemanenciaLevel0VisualTests"
+classname="MyVirtualCommunity.Editor.RemanenciaLevel0VisualTests" runstate="Runnable" testcasecount="6"        
+result="Passed" start-time="2026-12-12 22:21:26Z" end-time="2026-12-12 22:22:32Z" duration="65.936453"
+total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:448:          <test-suite type="TestFixture" id="1118"
+name="RemanenciaManholeDropZonesTests" fullname="MyVirtualCommunity.Editor.RemanenciaManholeDropZonesTests"    
+classname="MyVirtualCommunity.Editor.RemanenciaManholeDropZonesTests" runstate="Runnable" testcasecount="2"    
+result="Passed" start-time="2026-12-12 22:22:43Z" end-time="2026-12-12 22:22:47Z" duration="4.060790"
+total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:461:RenderTexture.Create failed
+build-logs\tests-editmode.xml:462:RenderTexture.Create failed
+build-logs\tests-editmode.xml:463:Failed to set the active render target, ensure that it is a valid render     
+target.
+build-logs\tests-editmode.xml:466:[ApiClient] Connection failed to 
+http://127.0.0.1:3000/api/world/environment: Cannot connect to destination host. Ensure the Node.js server is  
+running on http://127.0.0.1:3000.
+build-logs\tests-editmode.xml:469:[ApiClient] Connection failed to 
+http://127.0.0.1:3000/api/border/lane-barriers: Cannot connect to destination host. Ensure the Node.js server  
+is running on http://127.0.0.1:3000.
+build-logs\tests-editmode.xml:477:          <test-suite type="TestFixture" id="1121"
+name="RemanenciaNorthUpperGalleryTests" fullname="MyVirtualCommunity.Editor.RemanenciaNorthUpperGalleryTests"  
+classname="MyVirtualCommunity.Editor.RemanenciaNorthUpperGalleryTests" runstate="Runnable" testcasecount="3"   
+result="Passed" start-time="2026-12-12 22:22:47Z" end-time="2026-12-12 22:22:50Z" duration="3.094861"
+total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:500:          <test-suite type="TestFixture" id="1131"
+name="RemanenciaNorthwestStaircaseTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaNorthwestStaircaseTests"
+classname="MyVirtualCommunity.Editor.RemanenciaNorthwestStaircaseTests" runstate="Runnable" testcasecount="3"  
+result="Passed" start-time="2026-12-12 22:22:50Z" end-time="2026-12-12 22:22:53Z" duration="3.120113"
+total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:523:          <test-suite type="TestFixture" id="1125"
+name="RemanenciaNorthWingExpansionTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaNorthWingExpansionTests"
+classname="MyVirtualCommunity.Editor.RemanenciaNorthWingExpansionTests" runstate="Runnable" testcasecount="5"  
+result="Passed" start-time="2026-12-12 22:22:53Z" end-time="2026-12-12 22:23:02Z" duration="9.092149"
+total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:556:          <test-suite type="TestFixture" id="1135" 
+name="RemanenciaPassengerElevatorMovementEditModeTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaPassengerElevatorMovementEditModeTests"
+classname="MyVirtualCommunity.Editor.RemanenciaPassengerElevatorMovementEditModeTests" runstate="Runnable"     
+testcasecount="3" result="Passed" start-time="2026-12-12 22:23:02Z" end-time="2026-12-12 22:23:04Z"
+duration="1.990784" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:579:          <test-suite type="TestFixture" id="1139"
+name="RemanenciaPublicIdentityTests" fullname="MyVirtualCommunity.Editor.RemanenciaPublicIdentityTests"        
+classname="MyVirtualCommunity.Editor.RemanenciaPublicIdentityTests" runstate="Runnable" testcasecount="4"      
+result="Passed" start-time="2026-12-12 22:23:04Z" end-time="2026-12-12 22:23:05Z" duration="0.699828"
+total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:606:          <test-suite type="TestFixture" id="1144"
+name="RemanenciaRoom111BArchitectureTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaRoom111BArchitectureTests"
+classname="MyVirtualCommunity.Editor.RemanenciaRoom111BArchitectureTests" runstate="Runnable"
+testcasecount="4" result="Passed" start-time="2026-12-12 22:23:05Z" end-time="2026-12-12 22:23:10Z"
+duration="4.459694" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:635:          <test-suite type="TestFixture" id="1149"
+name="RemanenciaStepLadderTests" fullname="MyVirtualCommunity.Editor.RemanenciaStepLadderTests"
+classname="MyVirtualCommunity.Editor.RemanenciaStepLadderTests" runstate="Runnable" testcasecount="2"
+result="Passed" start-time="2026-12-12 22:23:10Z" end-time="2026-12-12 22:23:11Z" duration="1.348015"
+total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:670:          <test-suite type="TestFixture" id="1152" 
+name="RemanenciaUpperElevatorApproachTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaUpperElevatorApproachTests"
+classname="MyVirtualCommunity.Editor.RemanenciaUpperElevatorApproachTests" runstate="Runnable"
+testcasecount="3" result="Passed" start-time="2026-12-12 22:23:11Z" end-time="2026-12-12 22:23:14Z"
+duration="2.870025" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:693:          <test-suite type="TestFixture" id="1156"
+name="RemanenciaUpperElevatorBayArchitectureTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaUpperElevatorBayArchitectureTests"
+classname="MyVirtualCommunity.Editor.RemanenciaUpperElevatorBayArchitectureTests" runstate="Runnable"
+testcasecount="3" result="Passed" start-time="2026-12-12 22:23:14Z" end-time="2026-12-12 22:23:17Z"
+duration="3.326061" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:716:          <test-suite type="TestFixture" id="1160"
+name="RemanenciaUpperPassengerElevatorCabinTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaUpperPassengerElevatorCabinTests"
+classname="MyVirtualCommunity.Editor.RemanenciaUpperPassengerElevatorCabinTests" runstate="Runnable"
+testcasecount="3" result="Passed" start-time="2026-12-12 22:23:17Z" end-time="2026-12-12 22:23:20Z"
+duration="3.215167" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:739:          <test-suite type="TestFixture" id="1164"
+name="RemanenciaUpperPassengerElevatorShaftTests"
+fullname="MyVirtualCommunity.Editor.RemanenciaUpperPassengerElevatorShaftTests"
+classname="MyVirtualCommunity.Editor.RemanenciaUpperPassengerElevatorShaftTests" runstate="Runnable"
+testcasecount="3" result="Passed" start-time="2026-12-12 22:23:20Z" end-time="2026-12-12 22:23:24Z"
+duration="3.380793" total="3" passed="3" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:762:          <test-suite type="TestFixture" id="1168" 
+name="RemanenciaWorldContextTests" fullname="MyVirtualCommunity.Editor.RemanenciaWorldContextTests"
+classname="MyVirtualCommunity.Editor.RemanenciaWorldContextTests" runstate="Runnable" testcasecount="2"        
+result="Passed" start-time="2026-12-12 22:23:24Z" end-time="2026-12-12 22:23:24Z" duration="0.140391"
+total="2" passed="2" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:777:          <test-suite type="TestSuite" id="1323" name="Tests"
+fullname="MyVirtualCommunity.Editor.Tests" runstate="Runnable" testcasecount="136" result="Passed"
+start-time="2026-12-12 22:23:24Z" end-time="2026-12-12 22:25:09Z" duration="104.863400" total="136"
+passed="136" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:779:            <test-suite type="TestFixture" id="1171"
+name="ElRimanVerificationTests" fullname="MyVirtualCommunity.Editor.Tests.ElRimanVerificationTests"
+classname="MyVirtualCommunity.Editor.Tests.ElRimanVerificationTests" runstate="Runnable" testcasecount="8"     
+result="Passed" start-time="2026-12-12 22:23:24Z" end-time="2026-12-12 22:23:29Z" duration="5.351995"
+total="8" passed="8" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:830:            <test-suite type="TestFixture" id="1180" name="ElSenorTests"     
+fullname="MyVirtualCommunity.Editor.Tests.ElSenorTests"
+classname="MyVirtualCommunity.Editor.Tests.ElSenorTests" runstate="Runnable" testcasecount="27"
+result="Passed" start-time="2026-12-12 22:23:29Z" end-time="2026-12-12 22:23:29Z" duration="0.074604"
+total="27" passed="27" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:995:            <test-suite type="TestFixture" id="1208"
+name="HousekeepingSurveillanceStationTests"
+fullname="MyVirtualCommunity.Editor.Tests.HousekeepingSurveillanceStationTests"
+classname="MyVirtualCommunity.Editor.Tests.HousekeepingSurveillanceStationTests" runstate="Runnable"
+testcasecount="6" result="Passed" start-time="2026-12-12 22:23:29Z" end-time="2026-12-12 22:23:33Z"
+duration="3.623582" total="6" passed="6" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:1057:            <test-suite type="TestFixture" id="1215"
+name="NewspaperLaptopDiscoveryLoopTests"
+fullname="MyVirtualCommunity.Editor.Tests.NewspaperLaptopDiscoveryLoopTests"
+classname="MyVirtualCommunity.Editor.Tests.NewspaperLaptopDiscoveryLoopTests" runstate="Runnable"
+testcasecount="7" result="Passed" start-time="2026-12-12 22:23:33Z" end-time="2026-12-12 22:23:34Z"
+duration="0.636096" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:1102:            <test-suite type="TestFixture" id="1223"
+name="PrimaryHotelEvidenceTests" fullname="MyVirtualCommunity.Editor.Tests.PrimaryHotelEvidenceTests"
+classname="MyVirtualCommunity.Editor.Tests.PrimaryHotelEvidenceTests" runstate="Runnable" testcasecount="5"    
+result="Passed" start-time="2026-12-12 22:23:34Z" end-time="2026-12-12 22:23:34Z" duration="0.746966"
+total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:1135:            <test-suite type="TestFixture" id="1229"
+name="RemanenciaFaunaHabitatTests" fullname="MyVirtualCommunity.Editor.Tests.RemanenciaFaunaHabitatTests"      
+classname="MyVirtualCommunity.Editor.Tests.RemanenciaFaunaHabitatTests" runstate="Runnable" testcasecount="4"  
+result="Passed" start-time="2026-12-12 22:23:34Z" end-time="2026-12-12 22:23:37Z" duration="2.524621"
+total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:1162:            <test-suite type="TestFixture" id="1234"
+name="RemanenciaLaptopConversationTests"
+fullname="MyVirtualCommunity.Editor.Tests.RemanenciaLaptopConversationTests"
+classname="MyVirtualCommunity.Editor.Tests.RemanenciaLaptopConversationTests" runstate="Runnable"
+testcasecount="27" result="Passed" start-time="2026-12-12 22:23:37Z" end-time="2026-12-12 22:23:39Z"
+duration="2.149743" total="27" passed="27" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:1362:            <test-suite type="TestFixture" id="1262"
+name="RemanenciaLaptopPowerAndUiTests"
+fullname="MyVirtualCommunity.Editor.Tests.RemanenciaLaptopPowerAndUiTests"
+classname="MyVirtualCommunity.Editor.Tests.RemanenciaLaptopPowerAndUiTests" runstate="Runnable"
+testcasecount="7" result="Passed" start-time="2026-12-12 22:23:39Z" end-time="2026-12-12 22:23:40Z"
+duration="1.284666" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:1418:            <test-suite type="TestFixture" id="1270"
+name="RemanenciaOpticalRevealTests" fullname="MyVirtualCommunity.Editor.Tests.RemanenciaOpticalRevealTests"    
+classname="MyVirtualCommunity.Editor.Tests.RemanenciaOpticalRevealTests" runstate="Runnable"
+testcasecount="7" result="Passed" start-time="2026-12-12 22:23:40Z" end-time="2026-12-12 22:23:41Z"
+duration="0.850749" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:1480:            <test-suite type="TestFixture" id="1278"
+name="RemanenciaRetireLegacyRealityBridgeTests"
+fullname="MyVirtualCommunity.Editor.Tests.RemanenciaRetireLegacyRealityBridgeTests"
+classname="MyVirtualCommunity.Editor.Tests.RemanenciaRetireLegacyRealityBridgeTests" runstate="Runnable"       
+testcasecount="4" result="Passed" start-time="2026-12-12 22:23:41Z" end-time="2026-12-12 22:23:44Z"
+duration="2.400379" total="4" passed="4" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:1509:            <test-suite type="TestFixture" id="1283"
+name="RemanenciaWesternHotelExpansionTests"
+fullname="MyVirtualCommunity.Editor.Tests.RemanenciaWesternHotelExpansionTests"
+classname="MyVirtualCommunity.Editor.Tests.RemanenciaWesternHotelExpansionTests" runstate="Runnable"
+testcasecount="7" result="Passed" start-time="2026-12-12 22:23:44Z" end-time="2026-12-12 22:23:50Z"
+duration="6.438322" total="7" passed="7" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:1554:            <test-suite type="TestFixture" id="1291"
+name="SewerTunnelDoorTests" fullname="MyVirtualCommunity.Editor.Tests.SewerTunnelDoorTests"
+classname="MyVirtualCommunity.Editor.Tests.SewerTunnelDoorTests" runstate="Runnable" testcasecount="5"
+result="Passed" start-time="2026-12-12 22:23:50Z" end-time="2026-12-12 22:23:50Z" duration="0.063099"
+total="5" passed="5" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:1587:            <test-suite type="TestFixture" id="1297"
+name="SewerTunnelTests" fullname="MyVirtualCommunity.Editor.Tests.SewerTunnelTests"
+classname="MyVirtualCommunity.Editor.Tests.SewerTunnelTests" runstate="Runnable" testcasecount="22"
+result="Passed" start-time="2026-12-12 22:23:50Z" end-time="2026-12-12 22:25:09Z" duration="78.710629"
+total="22" passed="22" failed="0" inconclusive="0" skipped="0" asserts="0">
+build-logs\tests-editmode.xml:1927:</test-run>

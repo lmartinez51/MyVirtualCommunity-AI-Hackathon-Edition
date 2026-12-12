@@ -1564,12 +1564,12 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsFalse(candleFlame.gameObject.activeSelf,
                 "Table_Candle flame must be extinguished (inactive) until future generator-failure backup feature.");
 
-            Transform radioFace = chamber.Find("Chamber_Table/Table_Radio/Radio_Faceplate");
-            Assert.IsNotNull(radioFace, "Table_Radio/Radio_Faceplate missing.");
+            Transform radioFace = chamber.Find("Chamber_Table/Table_Radio/Radio_Dial");
+            Assert.IsNotNull(radioFace, "Table_Radio/Radio_Dial missing.");
             Material radioMat = radioFace.GetComponent<MeshRenderer>()?.sharedMaterial;
             Assert.IsNotNull(radioMat);
             Assert.IsTrue(radioMat.HasProperty("_BaseMap") && radioMat.GetTexture("_BaseMap") != null,
-                "Table_Radio faceplate must bind procedural speaker-grille & AM/FM dial texture.");
+                "Table_Radio dial faceplate must bind procedural speaker-grille & AM/FM dial texture.");
 
             Transform pillow = chamber.Find("Chamber_Cot/Cot_Pillow");
             Assert.IsNotNull(pillow, "Chamber_Cot/Cot_Pillow missing.");
