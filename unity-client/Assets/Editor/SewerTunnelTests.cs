@@ -1373,6 +1373,110 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.Greater(utilPipe.localPosition.z, doorTr.localPosition.z + 2.0f,
                 "Overhead drainage pipe must be located well clear of the outward-swinging one-way exit door.");
             Assert.IsNotNull(shaft.Find("ElPaso_PipeHanger_00"), "Overhead pipe ceiling hanger missing.");
+
+            // 8. Zero coplanar corner overlap in El Paso storm-drain walls, ribs, and channel curbs (eliminates corner flickering).
+            Bounds southUpperB = shaft.Find("Shaft_Wall_SouthUpper").GetComponent<MeshRenderer>().bounds;
+            Bounds southLeftB = shaft.Find("Shaft_Wall_SouthLeft").GetComponent<MeshRenderer>().bounds;
+            Bounds southRightB = shaft.Find("Shaft_Wall_SouthRight").GetComponent<MeshRenderer>().bounds;
+            Assert.GreaterOrEqual(southUpperB.min.x, southLeftB.max.x - 0.005f,
+                "Shaft_Wall_SouthUpper must butt flush against Shaft_Wall_SouthLeft with zero coplanar overlap.");
+            Assert.LessOrEqual(southUpperB.max.x, southRightB.min.x + 0.005f,
+                "Shaft_Wall_SouthUpper must butt flush against Shaft_Wall_SouthRight with zero coplanar overlap.");
+
+            Bounds shaftWestB = shaft.Find("Shaft_Wall_West").GetComponent<MeshRenderer>().bounds;
+            Bounds shoulderWestB = shaft.Find("Shaft_AlcoveShoulder_W").GetComponent<MeshRenderer>().bounds;
+            Assert.GreaterOrEqual(shaftWestB.min.z, shoulderWestB.max.z - 0.005f,
+                "Shaft_Wall_West must butt flush against Shaft_AlcoveShoulder_W with zero 11 cm coplanar corner overlap.");
+
+            Bounds galleryWS = shaft.Find("ElPaso_GalleryWall_WS").GetComponent<MeshRenderer>().bounds;
+            Assert.GreaterOrEqual(galleryWS.min.z, southLeftB.max.z - 0.005f,
+                "ElPaso_GalleryWall_WS must terminate cleanly at Shaft_Wall_SouthLeft inner face with zero corner overlap.");
+
+            Assert.Less(shaft.Find("ElPaso_CeilRib_00").localScale.x, 5.20f,
+                "Ceiling beam ribs must be inset slightly inside +/-2.60 m gallery walls to prevent coplanar end-cap Z-fighting.");
+            Assert.Less(shaft.Find("ElPaso_ChannelCurb_S").localScale.x, 5.20f,
+                "Channel curbs must be inset slightly inside +/-2.60 m gallery walls to prevent coplanar end-cap Z-fighting.");
+        }
+
+        [Test]
+        public void SewerTunnel_Polish5_OpenSteelDoorShows3DTunnelPreviewAlcove()
+        {
+            GameObject mockBranch = new GameObject("Mock_Tunnel_Gardenias_East");
+            try
+            {
+                // Mirror exact Gardenias East north wall geometry from UndergroundSewerBuilder at X = 21.0, Y = -3.20, Z = 29.70
+                GameObject wallN = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                wallN.name = "Wall_North";
+                wallN.transform.SetParent(mockBranch.transform, false);
+                wallN.transform.position = new Vector3(17.175f, -2.475f, 29.84f);
+                wallN.transform.localScale = new Vector3(13.65f, 1.60f, 0.28f);
+
+                GameObject skirtN = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                skirtN.name = "SludgeSkirt_N";
+                skirtN.transform.SetParent(mockBranch.transform, false);
+                skirtN.transform.position = new Vector3(17.175f, -3.00f, 29.685f);
+                skirtN.transform.localScale = new Vector3(13.57f, 0.38f, 0.03f);
+
+                GameObject upperN = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                upperN.name = "ShaftBay_UpperWall_N";
+                upperN.transform.SetParent(mockBranch.transform, false);
+                upperN.transform.position = new Vector3(21.15f, -1.175f, 29.84f);
+                upperN.transform.localScale = new Vector3(1.40f, 1.15f, 0.28f);
+
+                GameObject pipeN = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                pipeN.name = "UtilityPipe_North";
+                pipeN.transform.SetParent(mockBranch.transform, false);
+                pipeN.transform.position = new Vector3(17.175f, -1.70f, 29.56f);
+                pipeN.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+                pipeN.transform.localScale = new Vector3(0.14f, 6.825f, 0.14f);
+
+                GameObject doorRoot = new GameObject("SewerTunnel_Door");
+                doorRoot.transform.SetParent(mockBranch.transform, false);
+                doorRoot.transform.position = new Vector3(21.0f, -3.20f, 29.70f);
+
+                GameObject recess = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                recess.name = "DoorRecess";
+                recess.transform.SetParent(doorRoot.transform, false);
+                recess.transform.localPosition = new Vector3(0f, 1.0f, -0.015f);
+                recess.transform.localScale = new Vector3(1.0f, 2.0f, 0.01f);
+
+                SewerTunnelDoorController ctrl = doorRoot.AddComponent<SewerTunnelDoorController>();
+                ctrl.EnsureTunnelPreviewAlcoveForRuntime();
+
+                // 1. Legacy flat dark DoorRecess must be hidden and north sewer wall carved cleanly around the 1x2 m doorway.
+                Assert.IsFalse(recess.activeSelf, "Legacy flat DoorRecess panel must be hidden once 3D tunnel preview is initialized.");
+                Assert.IsFalse(wallN.activeSelf, "Solid Wall_North must be replaced by carved split walls around doorway.");
+                Assert.IsNotNull(mockBranch.transform.Find("Wall_North_SplitW"), "Wall_North_SplitW missing.");
+                Assert.IsNotNull(mockBranch.transform.Find("Wall_North_SplitE"), "Wall_North_SplitE missing.");
+                Assert.IsNotNull(mockBranch.transform.Find("ShaftBay_UpperWall_N_SplitTop"), "Upper doorway lintel wall split missing.");
+                Assert.IsNotNull(mockBranch.transform.Find("UtilityPipe_North_SplitW"), "UtilityPipe_North_SplitW missing.");
+                Assert.IsNotNull(mockBranch.transform.Find("UtilityPipe_North_SplitE"), "UtilityPipe_North_SplitE missing.");
+
+                // 2. 3D earthen timber-shored preview alcove with warm work bulb light exists and tracks open/close state.
+                Transform alcove = doorRoot.transform.Find("TunnelPreview_Alcove");
+                Assert.IsNotNull(alcove, "TunnelPreview_Alcove missing.");
+                Assert.IsNotNull(alcove.Find("Preview_PostW_0"), "3D tunnel preview must include timber shoring posts.");
+                Assert.IsNotNull(alcove.Find("Preview_Beam_0"), "3D tunnel preview must include timber shoring cap beams.");
+                Light warmLight = alcove.Find("Preview_WarmBulbLight")?.GetComponent<Light>();
+                Assert.IsNotNull(warmLight, "3D tunnel preview must include warm tungsten PointLight.");
+                Assert.AreEqual(LightType.Point, warmLight.type);
+
+                Assert.IsFalse(alcove.gameObject.activeSelf, "3D tunnel preview alcove must stay hidden while steel door is closed.");
+                Assert.IsFalse(warmLight.enabled, "Preview PointLight must stay disabled while steel door is closed.");
+
+                // 3. When El Señor opens the door, the lit 3D earthen tunnel becomes immediately visible behind the steel door.
+                ctrl.OpenByKeyholder();
+                Assert.IsTrue(alcove.gameObject.activeSelf, "3D tunnel preview alcove must activate when El Señor opens the door.");
+                Assert.IsTrue(warmLight.enabled, "Preview PointLight must illuminate the 3D tunnel when the door is open.");
+
+                ctrl.CloseByKeyholder();
+                Assert.IsFalse(alcove.gameObject.activeSelf, "3D tunnel preview alcove must deactivate again once door closes.");
+                Assert.IsFalse(warmLight.enabled, "Preview PointLight must turn off once door closes.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(mockBranch);
+            }
         }
 
         // Free width from the wall children: (east wall X - west wall X) - wall thickness.

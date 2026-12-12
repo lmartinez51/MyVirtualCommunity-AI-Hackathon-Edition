@@ -2134,24 +2134,24 @@ namespace MyVirtualCommunity.Editor
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Floor");
 
-            // --- B. South Partition Wall (Z = 565.00) with 1.04 x 1.94 m doorway cutout ---
+            // --- B. South Partition Wall (Z = 565.00) with exact 1.04 x 1.94 m doorway cutout (zero coplanar overlap) ---
             const float doorHalfW = 0.52f;
             const float doorH = 1.94f;
             EnsureBox("Shaft_Wall_SouthLeft", shaft.transform,
-                new Vector3(-1.685f, fullWallCY, doorLocalZ),
-                new Vector3(2.33f, fullWallH, WallThickness),
+                new Vector3(-1.68f, fullWallCY, doorLocalZ),
+                new Vector3(2.32f, fullWallH, WallThickness),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Wall_SouthLeft");
 
             EnsureBox("Shaft_Wall_SouthRight", shaft.transform,
-                new Vector3(1.685f, fullWallCY, doorLocalZ),
-                new Vector3(2.33f, fullWallH, WallThickness),
+                new Vector3(1.68f, fullWallCY, doorLocalZ),
+                new Vector3(2.32f, fullWallH, WallThickness),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Wall_SouthRight");
 
             EnsureBox("Shaft_Wall_SouthUpper", shaft.transform,
                 new Vector3(0f, (doorH + wallTopY) * 0.5f, doorLocalZ),
-                new Vector3(doorHalfW * 2f + 0.08f, wallTopY - doorH, WallThickness),
+                new Vector3(doorHalfW * 2f, wallTopY - doorH, WallThickness),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Wall_SouthUpper");
 
@@ -2172,60 +2172,60 @@ namespace MyVirtualCommunity.Editor
             // --- C. Strict One-Way Camouflaged Push-Bar Security Exit Door at Z = 565.00 ---
             BuildElPasoOneWayDoor(shaft.transform, doorLocalZ, cavern, shaftKeep);
 
-            // --- D. North Manhole Access Alcove (local z = -1.10 .. +0.85, x = -1.40 .. +1.40) ---
+            // --- D. North Manhole Access Alcove (exact butt joints, zero coplanar corner Z-fighting) ---
             EnsureBox("Shaft_Wall_North", shaft.transform,
                 new Vector3(0f, fullWallCY, 0.85f + WallThickness * 0.5f),
-                new Vector3(3.30f, fullWallH, WallThickness),
+                new Vector3(3.28f, fullWallH, WallThickness),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Wall_North");
 
             EnsureBox("Shaft_Wall_West", shaft.transform,
-                new Vector3(-(1.40f + WallThickness * 0.5f), fullWallCY, -0.11f),
-                new Vector3(WallThickness, fullWallH, 1.96f),
+                new Vector3(-(1.40f + WallThickness * 0.5f), fullWallCY, -0.065f),
+                new Vector3(WallThickness, fullWallH, 1.83f),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Wall_West");
 
             EnsureBox("Shaft_Wall_East", shaft.transform,
-                new Vector3(1.40f + WallThickness * 0.5f, fullWallCY, -0.11f),
-                new Vector3(WallThickness, fullWallH, 1.96f),
+                new Vector3(1.40f + WallThickness * 0.5f, fullWallCY, -0.065f),
+                new Vector3(WallThickness, fullWallH, 1.83f),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_Wall_East");
 
-            // Shoulder walls connecting the 5.20 m gallery to the 2.80 m manhole alcove at local z = -1.10 (zero coplanar overlap)
+            // Shoulder walls connecting the 5.20 m gallery to the 2.80 m manhole alcove at local z = -1.10 (exact x = +/-1.40..+/-2.60)
             EnsureBox("Shaft_AlcoveShoulder_W", shaft.transform,
-                new Vector3(-2.02f, fullWallCY, -1.10f),
-                new Vector3(1.24f, fullWallH, WallThickness),
+                new Vector3(-2.00f, fullWallCY, -1.10f),
+                new Vector3(1.20f, fullWallH, WallThickness),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_AlcoveShoulder_W");
 
             EnsureBox("Shaft_AlcoveShoulder_E", shaft.transform,
-                new Vector3(2.02f, fullWallCY, -1.10f),
-                new Vector3(1.24f, fullWallH, WallThickness),
+                new Vector3(2.00f, fullWallCY, -1.10f),
+                new Vector3(1.20f, fullWallH, WallThickness),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("Shaft_AlcoveShoulder_E");
 
-            // Gallery West/East walls framing the 2.20 m wide future-expansion collector portals (z = -4.40..-2.20)
+            // Gallery West/East walls framing the 2.20 m wide future-expansion collector portals (exact butt joints at z = -6.73 and -0.98)
             EnsureBox("ElPaso_GalleryWall_WS", shaft.transform,
-                new Vector3(-(2.60f + WallThickness * 0.5f), fullWallCY, -5.65f),
-                new Vector3(WallThickness, fullWallH, 2.50f),
+                new Vector3(-(2.60f + WallThickness * 0.5f), fullWallCY, -5.565f),
+                new Vector3(WallThickness, fullWallH, 2.33f),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("ElPaso_GalleryWall_WS");
 
             EnsureBox("ElPaso_GalleryWall_WN", shaft.transform,
-                new Vector3(-(2.60f + WallThickness * 0.5f), fullWallCY, -1.65f),
-                new Vector3(WallThickness, fullWallH, 1.10f),
+                new Vector3(-(2.60f + WallThickness * 0.5f), fullWallCY, -1.59f),
+                new Vector3(WallThickness, fullWallH, 1.22f),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("ElPaso_GalleryWall_WN");
 
             EnsureBox("ElPaso_GalleryWall_ES", shaft.transform,
-                new Vector3(2.60f + WallThickness * 0.5f, fullWallCY, -5.65f),
-                new Vector3(WallThickness, fullWallH, 2.50f),
+                new Vector3(2.60f + WallThickness * 0.5f, fullWallCY, -5.565f),
+                new Vector3(WallThickness, fullWallH, 2.33f),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("ElPaso_GalleryWall_ES");
 
             EnsureBox("ElPaso_GalleryWall_EN", shaft.transform,
-                new Vector3(2.60f + WallThickness * 0.5f, fullWallCY, -1.65f),
-                new Vector3(WallThickness, fullWallH, 1.10f),
+                new Vector3(2.60f + WallThickness * 0.5f, fullWallCY, -1.59f),
+                new Vector3(WallThickness, fullWallH, 1.22f),
                 Quaternion.identity, cavern.ElPasoConcreteMat, true);
             shaftKeep.Add("ElPaso_GalleryWall_EN");
 
@@ -2268,24 +2268,24 @@ namespace MyVirtualCommunity.Editor
                 Quaternion.identity, cavern.ElPasoConcreteDarkMat);
             shaftKeep.Add("Shaft_ManholeRiser");
 
-            // Structural concrete ceiling ribs across the gallery
-            float[] ribZ = { -5.70f, -4.35f, -2.25f, -1.15f };
+            // Structural concrete ceiling ribs across the gallery (flush below ceiling, inset 2 mm from side walls)
+            float[] ribZ = { -5.70f, -4.35f, -2.25f, -1.32f };
             for (int i = 0; i < ribZ.Length; i++)
             {
                 string rName = $"ElPaso_CeilRib_{i:00}";
-                EnsureBox(rName, shaft.transform, new Vector3(0f, ceilUnderY - 0.06f, ribZ[i]),
-                    new Vector3(5.30f, 0.14f, 0.20f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, false);
+                EnsureBox(rName, shaft.transform, new Vector3(0f, ceilUnderY - 0.07f, ribZ[i]),
+                    new Vector3(5.196f, 0.14f, 0.20f), Quaternion.identity, cavern.ElPasoConcreteDarkMat, false);
                 shaftKeep.Add(rName);
             }
 
             // --- F. Central East-West Storm-Drain Water Trough & Galvanized Steel Walk Grate ---
             const float channelZ = -3.30f; // world Z = 568.55
             EnsureBox("ElPaso_ChannelCurb_S", shaft.transform,
-                new Vector3(0f, 0.032f, channelZ - 0.64f), new Vector3(5.20f, 0.064f, 0.14f),
+                new Vector3(0f, 0.032f, channelZ - 0.64f), new Vector3(5.196f, 0.064f, 0.14f),
                 Quaternion.identity, cavern.ElPasoConcreteDarkMat, false);
             shaftKeep.Add("ElPaso_ChannelCurb_S");
             EnsureBox("ElPaso_ChannelCurb_N", shaft.transform,
-                new Vector3(0f, 0.032f, channelZ + 0.64f), new Vector3(5.20f, 0.064f, 0.14f),
+                new Vector3(0f, 0.032f, channelZ + 0.64f), new Vector3(5.196f, 0.064f, 0.14f),
                 Quaternion.identity, cavern.ElPasoConcreteDarkMat, false);
             shaftKeep.Add("ElPaso_ChannelCurb_N");
 
