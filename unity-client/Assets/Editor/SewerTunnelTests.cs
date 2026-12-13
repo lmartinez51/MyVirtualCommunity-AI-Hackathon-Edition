@@ -1452,10 +1452,29 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.IsNotNull(mockBranch.transform.Find("UtilityPipe_North_SplitW"), "UtilityPipe_North_SplitW missing.");
                 Assert.IsNotNull(mockBranch.transform.Find("UtilityPipe_North_SplitE"), "UtilityPipe_North_SplitE missing.");
 
-                // 2. 3D earthen timber-shored preview alcove with warm work bulb light exists and tracks open/close state.
+                // 2. 3D earthen timber-shored preview alcove matches real East entry: sculpted arched cavern shell,
+                //    normal-mapped earth material, leaning shovel, 4 m recessed shoring frames & warm tungsten light.
                 Transform alcove = doorRoot.transform.Find("TunnelPreview_Alcove");
                 Assert.IsNotNull(alcove, "TunnelPreview_Alcove missing.");
-                Assert.IsNotNull(alcove.Find("Preview_PostW_0"), "3D tunnel preview must include timber shoring posts.");
+                Transform shell = alcove.Find("Preview_CavernShell");
+                Assert.IsNotNull(shell, "Preview_CavernShell sculpted earthen arch missing.");
+                Assert.Greater(shell.GetComponent<MeshFilter>()?.sharedMesh?.vertexCount ?? 0, 300,
+                    "Preview_CavernShell must be a sculpted organic arched cavern mesh.");
+                Material shellMat = shell.GetComponent<MeshRenderer>()?.sharedMaterial;
+                Assert.IsNotNull(shellMat);
+                Assert.IsTrue(shellMat.HasProperty("_BaseMap") && shellMat.GetTexture("_BaseMap") != null,
+                    "Preview_CavernShell must bind procedural DryEarth Albedo texture.");
+                Assert.IsTrue(shellMat.HasProperty("_BumpMap") && shellMat.GetTexture("_BumpMap") != null,
+                    "Preview_CavernShell must bind procedural DryEarth Normal map.");
+                Assert.IsNotNull(alcove.Find("Preview_Floor"), "Preview_Floor bumpy dirt mesh missing.");
+                Assert.IsNotNull(alcove.Find("Preview_FarCavernWall"), "Preview_FarCavernWall earthen back wall missing.");
+                Assert.IsNotNull(alcove.Find("Preview_Shovel"), "Preview_Shovel matching real left-wall entry shovel missing.");
+                Assert.IsNull(alcove.Find("Preview_RailL"), "Preview alcove must not have wooden floor rails absent from real entry.");
+                Assert.IsNull(alcove.Find("Preview_Sack_0"), "Preview alcove must not have smooth egg-sphere sacks.");
+                Transform firstPost = alcove.Find("Preview_PostW_0");
+                Assert.IsNotNull(firstPost, "3D tunnel preview must include timber shoring posts.");
+                Assert.GreaterOrEqual(firstPost.localPosition.z, 3.5f,
+                    "First shoring frame must sit ~4 m deep behind raw earthen entry throat to match real East entry.");
                 Assert.IsNotNull(alcove.Find("Preview_Beam_0"), "3D tunnel preview must include timber shoring cap beams.");
                 Light warmLight = alcove.Find("Preview_WarmBulbLight")?.GetComponent<Light>();
                 Assert.IsNotNull(warmLight, "3D tunnel preview must include warm tungsten PointLight.");
@@ -1587,6 +1606,15 @@ namespace MyVirtualCommunity.Editor.Tests
                 "Fuel cans must use sculpted chamfered military JerrycanBody mesh.");
             Assert.IsNotNull(canBody.GetComponent<BoxCollider>(),
                 "Fuel can Can_Body must retain BoxCollider for player raycast pickup.");
+
+            // 5. Shovel near tunnel exit (and all shovels): wooden shaft must seat deeply inside the forged blade socket
+            //    with zero gap between handle and steel spade.
+            Transform exitShovel = geo.Find("Tunnel_Props/Prop_Shovel_N01");
+            Assert.IsNotNull(exitShovel, "Prop_Shovel_N01 near tunnel exit missing.");
+            Bounds exitBladeB = exitShovel.Find("Blade").GetComponent<MeshRenderer>().bounds;
+            Bounds exitShaftB = exitShovel.Find("Shaft").GetComponent<MeshRenderer>().bounds;
+            Assert.LessOrEqual(exitShaftB.min.y, exitBladeB.max.y - 0.08f,
+                "Shovel wooden shaft must seat solidly inside the forged steel ferrule socket with zero gap.");
         }
 
         // Free width from the wall children: (east wall X - west wall X) - wall thickness.

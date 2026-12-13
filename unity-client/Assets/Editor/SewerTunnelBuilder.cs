@@ -1185,17 +1185,17 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(0f, 0.005f, 0f), Vector3.one, Quaternion.Euler(0f, 90f, 0f), cavern.ToolSteelMat);
             keep.Add("Blade");
 
-            // Turned cylindrical oiled hickory wood shaft (Y = 0.34 .. 1.06)
+            // Turned cylindrical oiled hickory wood shaft seated deeply inside the forged ferrule (Y = 0.27 .. 1.06)
             EnsureCylinder("Shaft", prop.transform,
-                new Vector3(-0.010f, 0.70f, 0f),
-                new Vector3(0.033f, 0.36f, 0.033f),
+                new Vector3(-0.010f, 0.665f, 0f),
+                new Vector3(0.033f, 0.395f, 0.033f),
                 Quaternion.identity, cavern.ToolWoodMat, false);
             keep.Add("Shaft");
 
-            // Steel socket rivet band & D-grip yoke collar
+            // Steel socket rivet band seated snugly around the upper ferrule lip
             EnsureCylinder("SocketBand", prop.transform,
-                new Vector3(-0.010f, 0.39f, 0f),
-                new Vector3(0.044f, 0.025f, 0.044f),
+                new Vector3(-0.010f, 0.410f, 0f),
+                new Vector3(0.047f, 0.022f, 0.047f),
                 Quaternion.identity, cavern.DarkMetalMat, false);
             keep.Add("SocketBand");
 

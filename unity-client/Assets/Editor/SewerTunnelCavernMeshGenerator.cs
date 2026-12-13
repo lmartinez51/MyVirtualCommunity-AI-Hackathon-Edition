@@ -2166,9 +2166,10 @@ namespace MyVirtualCommunity.Editor
                         float x = sx * halfW;
                         // Concave scoop + subtle central stiffening spine near the socket
                         float dishZ = (sx * sx - 1f) * 0.022f * Mathf.Sin(v * Mathf.PI);
-                        float spine = Mathf.Exp(-sx * sx * 14f) * v * v * 0.012f;
-                        // Rolled foot-tread flange at the top shoulder (v == 1)
-                        float treadZ = (v > 0.92f) ? (v - 0.92f) * 0.22f : 0f;
+                        float spine = Mathf.Exp(-sx * sx * 14f) * v * v * 0.014f;
+                        // Rolled foot-tread flanges strictly on left/right shoulders (blended flat across center frog)
+                        float treadMask = Mathf.SmoothStep(0.18f, 0.42f, Mathf.Abs(sx));
+                        float treadZ = (v > 0.90f) ? (v - 0.90f) * 0.16f * treadMask : 0f;
                         verts.Add(new Vector3(x, y, dishZ + spine + treadZ + zOff));
                         uvs.Add(new Vector2(u, v));
                     }
@@ -2197,16 +2198,19 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            // Conical steel socket ferrule sleeving around the handle base (Y = 0.23 .. 0.41)
-            const int sockRings = 6;
-            const int sockSides = 10;
+            // Solid forged conical steel socket ferrule + frog weld sleeving seamlessly from blade spine (Y = 0.18)
+            // up around the wooden handle base (Y = 0.42) with outward-facing normals (zero back-face gap!).
+            const int sockRings = 8;
+            const int sockSides = 12;
             int sockBase = verts.Count;
             for (int r = 0; r <= sockRings; r++)
             {
                 float t = r / (float)sockRings;
-                float y = Mathf.Lerp(0.23f, 0.41f, t);
-                float rad = Mathf.Lerp(0.025f, 0.021f, t);
-                float zCenter = Mathf.Lerp(-0.004f, -0.012f, t);
+                float y = Mathf.Lerp(0.185f, 0.420f, t);
+                // Flared welded frog base smoothly tapering into tight cylindrical socket around shaft
+                float rad = Mathf.Lerp(0.027f, 0.0215f, Mathf.SmoothStep(0f, 1f, t));
+                // Smoothly bridges from blade center spine (+0.002) back to handle axis (-0.010)
+                float zCenter = Mathf.Lerp(0.002f, -0.010f, Mathf.SmoothStep(0f, 1f, t));
                 for (int s = 0; s < sockSides; s++)
                 {
                     float ang = (s / (float)sockSides) * Mathf.PI * 2f;
@@ -2221,9 +2225,28 @@ namespace MyVirtualCommunity.Editor
                 for (int s = 0; s < sockSides; s++)
                 {
                     int sn = (s + 1) % sockSides;
-                    tris.Add(a0 + s); tris.Add(b0 + sn); tris.Add(b0 + s);
-                    tris.Add(a0 + s); tris.Add(a0 + sn); tris.Add(b0 + sn);
+                    // Outward normals in Unity LH coordinates (y increases from a0 to b0, ang increases CCW)
+                    tris.Add(a0 + s); tris.Add(b0 + s); tris.Add(b0 + sn);
+                    tris.Add(a0 + s); tris.Add(b0 + sn); tris.Add(a0 + sn);
                 }
+            }
+            // Cap lower ferrule weld and upper lip so socket is completely watertight from every angle
+            int botCap = verts.Count;
+            verts.Add(new Vector3(0f, 0.185f, 0.002f));
+            uvs.Add(new Vector2(0.5f, 0f));
+            for (int s = 0; s < sockSides; s++)
+            {
+                int sn = (s + 1) % sockSides;
+                tris.Add(botCap); tris.Add(sockBase + s); tris.Add(sockBase + sn);
+            }
+            int topRing = sockBase + sockRings * sockSides;
+            int topCap = verts.Count;
+            verts.Add(new Vector3(0f, 0.420f, -0.010f));
+            uvs.Add(new Vector2(0.5f, 1f));
+            for (int s = 0; s < sockSides; s++)
+            {
+                int sn = (s + 1) % sockSides;
+                tris.Add(topCap); tris.Add(topRing + sn); tris.Add(topRing + s);
             }
 
             Mesh m = new Mesh { name = "M_SewerTunnel_ShovelBlade" };
