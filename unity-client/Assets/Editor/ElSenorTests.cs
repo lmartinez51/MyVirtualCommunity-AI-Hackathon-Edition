@@ -34,7 +34,8 @@ namespace MyVirtualCommunity.Editor.Tests
     ///   6. Payment buys ONE crossing, never the key; per-night flag clears.
     ///   7. Config values (navy polo, gold chain, "BLC", 1.78 m) + Clone.
     ///   8. Pendant TextMesh reads "BLC" and the plate material has _EMISSION.
-    ///   9. Test mode: EL_SENOR_TEST_MODE forces the first-night surface walk.
+    ///   9. Test mode: EL_SENOR_TEST_MODE defaults to false for production;
+    ///      explicit testAnchorLocal forces the first-night surface walk.
     ///
     /// NOT covered here (verified by running the migrate on Lorenzo's
     /// machine): the runtime spawn in BorderCorridorScene, the 23:50 live
@@ -678,8 +679,8 @@ namespace MyVirtualCommunity.Editor.Tests
         [Test]
         public void ElSenorTestMode_ForcesFirstNightSurfaceWalk()
         {
-            Assert.IsTrue(ElSenorPeripheralController.EL_SENOR_TEST_MODE,
-                "TEMPORAL test mode must be on (remove before merge).");
+            Assert.IsFalse(ElSenorPeripheralController.EL_SENOR_TEST_MODE,
+                "Production default: EL_SENOR_TEST_MODE must be off so live arrival uses 23:50:00 local time.");
 
             // Test anchor + 5 s with isFirstNight=false passed in: test mode
             // still forces the first-night surface walk.

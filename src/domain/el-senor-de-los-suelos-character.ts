@@ -54,9 +54,8 @@
  *   `RecordTunnelKeyAcquired` is never called from here — that is Unity-side.
  *   El Señor never pauses for conversation: his schedule is absolute
  *   (no NpcInteractionPauseInterval support, unlike El Riman).
- * - TEST MODE (TEMPORAL): EL_SENOR_TEST_MODE = true makes arrival
- *   "now + 30 s" so Lorenzo can watch the surface entry without waiting
- *   until 23:50. Remove before merge.
+ * - TEST MODE: EL_SENOR_TEST_MODE = false in production (arrival uses
+ *   23:50:00 local). When enabled, it makes arrival "now + 30 s".
  */
 
 import { deriveCivilTime, CivilTime, parseLocalCivilTimeToUtc } from './civil-time.js';
@@ -76,13 +75,12 @@ export const EL_SENOR_TIME_ZONE = 'America/Ciudad_Juarez' as const;
 export const EL_SENOR_PLACE_ID = 'sewer:el-nudo-cisterna' as const;
 
 /**
- * TEMPORAL — quitar antes del merge.
+ * Production default: disabled (false), so arrival uses 23:50:00 local time.
  * While true, arrival is "now + 30 s" (anchor fixed by the adapter on the
  * first evaluation) instead of 23:50:00 local, and every night counts as the
- * first night so Lorenzo can watch the Av. Juárez surface entry. The 300 s
- * wait and the 60 s door window stay intact.
+ * first night. Wait and door window stay intact.
  */
-export const EL_SENOR_TEST_MODE = true as const;
+export const EL_SENOR_TEST_MODE: boolean = false;
 
 export const EL_SENOR_WALK_SPEED_MPS = 1.2;
 export const EL_SENOR_MANHOLE_DESCEND_SECONDS = 12;

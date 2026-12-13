@@ -172,14 +172,13 @@ namespace MyVirtualCommunity.Client.World
     /// </summary>
     public class ElSenorPeripheralController : MonoBehaviour
     {
-        // TEMPORAL — quitar antes del merge. Test mode: arrival is now + 30 s
-        // instead of 23:50:00, so Lorenzo can see the whole night in ~10 min
-        // without waiting for midnight. Wait (300 s) and door window (60 s)
-        // stay intact, and isFirstNight is forced true (visible surface walk).
-        // The server carries the same flag; when it answers, the client uses
-        // the server state, so a server anchor and the local anchor may differ
-        // by a few seconds — the &gt;10 m snap absorbs the difference.
-        public const bool EL_SENOR_TEST_MODE = true;
+        // Production default: false (arrival uses 23:50:00 local time).
+        // When enabled for debugging, arrival is now + 30 s and isFirstNight
+        // is forced true (visible surface walk). Wait and door window stay
+        // intact. The server carries the same flag; when it answers, the client
+        // uses the server state, so a server anchor and the local anchor may
+        // differ by a few seconds — the >10 m snap absorbs the difference.
+        public const bool EL_SENOR_TEST_MODE = false;
 
         public const float WalkSpeedMps = 1.2f;
         public const float DescendAscendSeconds = 12f;
