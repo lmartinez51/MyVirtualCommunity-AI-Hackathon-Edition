@@ -234,6 +234,7 @@ namespace MyVirtualCommunity.Editor
             if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f); // Transparent
             if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);     // Alpha
             if (mat.HasProperty("_AlphaClip")) mat.SetFloat("_AlphaClip", 0f);
+            if (mat.HasProperty("_BlendModePreserveSpecular")) mat.SetFloat("_BlendModePreserveSpecular", 0f);
             if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
             if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
             if (mat.HasProperty("_SrcBlendAlpha")) mat.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);

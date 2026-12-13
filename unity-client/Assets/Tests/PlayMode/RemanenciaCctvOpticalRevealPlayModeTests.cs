@@ -36,7 +36,9 @@ namespace MyVirtualCommunity.PlayModeTests
 
             // Confirm laptop & aux phone did NOT activate
             GameObject workstation = GameObject.Find("BackroomsLevel1_Root/Backrooms_RealityBridgeObjects/RealityBridge_LaptopWorkstation");
-            var auxPhone = workstation.transform.Find("Hotel_AuxDeskPhone").GetComponent<RemanenciaAuxDeskPhone>();
+            // Hotel_AuxDeskPhone moved from RealityBridge_LaptopWorkstation to Housekeeping_SurveillanceConsole in 0a67866
+            var auxPhone = GameObject.Find("BackroomsLevel1_Root/Backrooms_Architecture/Hotel_NorthWing_M1/NorthWing_HousekeepingCore/Housekeeping_SurveillanceConsole/Hotel_AuxDeskPhone")?.GetComponent<RemanenciaAuxDeskPhone>();
+            Assert.IsNotNull(auxPhone, "Hotel_AuxDeskPhone must exist on Housekeeping_SurveillanceConsole.");
             Assert.AreEqual(0, auxPhone.RingTriggerCount, "Aux desk phone must not ring in 07.39A.");
             var laptopReveal = workstation.transform.Find("RealityBridge_Laptop").GetComponent<RemanenciaTemporalOpticalReveal>();
             Assert.IsFalse(laptopReveal.IsRevealActive, "Laptop reveal must remain inactive in 07.39A.");

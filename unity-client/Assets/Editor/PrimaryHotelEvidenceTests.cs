@@ -107,10 +107,12 @@ namespace MyVirtualCommunity.Editor.Tests
 
             var afterEs = DiscoveryJournalPresenter.BuildSnapshot(testService, isEs: true);
             var afterEn = DiscoveryJournalPresenter.BuildSnapshot(testService, isEs: false);
-            Assert.IsTrue(ContainsEvidenceTitle(afterEs, "El Umbral Fronterizo"));
             Assert.IsTrue(ContainsEvidenceTitle(afterEs, "Restos Humanos"));
-            Assert.IsTrue(ContainsEvidenceTitle(afterEn, "El Umbral Fronterizo"));
             Assert.IsTrue(ContainsEvidenceTitle(afterEn, "Human Remains"));
+            Assert.IsFalse(ContainsEvidenceText(afterEs, "Credencial"));
+            Assert.IsFalse(ContainsEvidenceText(afterEn, "Badge"));
+            Assert.IsTrue(ContainsEvidenceText(afterEs, "pierna"));
+            Assert.IsTrue(ContainsEvidenceText(afterEn, "leg"));
         }
 
         [Test]
@@ -138,8 +140,10 @@ namespace MyVirtualCommunity.Editor.Tests
                     Assert.IsFalse(rem.HasCompletedExamination);
 
                     rem.OpenInspection();
-                    Assert.IsTrue(rem.CompleteBadgeExamination(recordToProgression: false));
+                    Assert.IsTrue(rem.CompleteLegExamination(recordToProgression: false));
                     Assert.IsTrue(rem.HasCompletedExamination);
+                    StringAssert.Contains("pierna", rem.GetPromptText(true).ToLowerInvariant());
+                    StringAssert.Contains("leg", rem.GetPromptText(false).ToLowerInvariant());
                 }
                 finally
                 {
@@ -177,9 +181,28 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.AreEqual(PrimaryClueKind.RiemannRemains, rem.ClueKind);
             Assert.IsTrue(rem.IsActiveGameplayInteractable);
             Assert.IsNotNull(remains.GetComponent<MeshFilter>()?.sharedMesh, "Hotel_Evidence_RiemannRemains must have procedural skeletal leg mesh.");
+            var remainsCollider = remains.GetComponent<BoxCollider>();
+            Assert.IsNotNull(remainsCollider);
+            Assert.Less(remainsCollider.size.z, 0.60f, "Collider must be fitted to shortened distal leg remnant, not full leg.");
             Assert.IsNull(remains.transform.Find("Riemann_DamagedBadge"), "Legacy Riemann_DamagedBadge must be removed.");
 
             Assert.IsNotNull(GameObject.Find("ElRiman_AbandonedLeftShoe"), "Existing ElRiman_AbandonedLeftShoe must be preserved.");
+        }
+
+        private static bool ContainsEvidenceText(DiscoveryJournalSnapshot snapshot, string textSubstring)
+        {
+            if (snapshot?.EvidenceEntries == null) return false;
+            for (int i = 0; i < snapshot.EvidenceEntries.Count; i++)
+            {
+                var e = snapshot.EvidenceEntries[i];
+                if (e == null) continue;
+                if ((!string.IsNullOrEmpty(e.Title) && e.Title.IndexOf(textSubstring, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                    (!string.IsNullOrEmpty(e.Description) && e.Description.IndexOf(textSubstring, StringComparison.OrdinalIgnoreCase) >= 0))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static bool ContainsEvidenceTitle(DiscoveryJournalSnapshot snapshot, string titleSubstring)

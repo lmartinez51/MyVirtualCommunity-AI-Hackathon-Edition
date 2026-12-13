@@ -1219,7 +1219,7 @@ namespace MyVirtualCommunity.Client.World
                         }
                         else if (activePrimaryClueModal.ClueKind == PrimaryClueKind.RiemannRemains && WasInteractPressed())
                         {
-                            activePrimaryClueModal.CompleteBadgeExamination();
+                            activePrimaryClueModal.CompleteLegExamination();
                         }
                         break;
                     }
@@ -9347,20 +9347,20 @@ namespace MyVirtualCommunity.Client.World
                 normal = { textColor = new Color(0.84f, 0.88f, 0.92f) }
             };
 
-            GUILayout.Label(isEs ? "Restos Humanos — Ala de Servicio" : "Human Remains — Service Wing", titleStyle);
+            GUILayout.Label(isEs ? "Restos Esqueléticos — Pierna Izquierda Parcial" : "Skeletal Remnant — Partial Left Leg", titleStyle);
             GUILayout.Space(6);
             if (clue.State == PrimaryClueScanState.Inspecting)
             {
                 GUILayout.Label(
                     isEs
-                        ? "Restos óseos humanos parcialmente desplazados junto a rastros orgánicos. Entre los fragmentos asoma una credencial plastificada desgastada."
-                        : "Human skeletal remains partially displaced beside organic traces. A worn laminated identification badge protrudes among the fragments.",
+                        ? "Porción distal desprendida de una pierna izquierda humana: tibia y peroné fracturados en su extremo superior con marcas irregulares de roedura, tobillo y pie esquelético completo."
+                        : "Detached distal portion of a human left leg: lower tibia and fibula with irregular proximal fractures and gnaw marks, articulated ankle, and a complete skeletal foot.",
                     bodyStyle);
                 GUILayout.FlexibleSpace();
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button(isEs ? "Examinar credencial [E]" : "Examine Badge [E]", GUILayout.Height(30)))
+                if (GUILayout.Button(isEs ? "Examinar pierna esquelética [E]" : "Examine Skeletal Leg [E]", GUILayout.Height(30)))
                 {
-                    clue.CompleteBadgeExamination();
+                    clue.CompleteLegExamination();
                 }
                 if (GUILayout.Button(isEs ? "Cerrar [Esc]" : "Close [Esc]", GUILayout.Width(110), GUILayout.Height(30)))
                 {
@@ -9374,8 +9374,8 @@ namespace MyVirtualCommunity.Client.World
             {
                 GUILayout.Label(
                     isEs
-                        ? "Credencial dañada por humedad y desgaste. El nombre aparece incompleto donde falta una vocal:\n\n    Jorg_ Bernardo Riemann"
-                        : "Identification badge damaged by moisture and wear. The first name is incomplete where a vowel is missing:\n\n    Jorg_ Bernardo Riemann",
+                        ? "El pie esquelético izquierdo coincide en proporción con el calzado izquierdo abandonado en el corredor del ala norte. Los extremos superiores de la tibia y el peroné muestran fracturas recientes y desgaste por mordedura."
+                        : "The left skeletal foot matches the proportions of the abandoned left shoe found in the north wing corridor. The proximal ends of the tibia and fibula show fresh irregular fractures and gnaw wear.",
                     bodyStyle);
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button(isEs ? "Cerrar [Esc]" : "Close [Esc]", GUILayout.Width(120), GUILayout.Height(30)))

@@ -211,8 +211,9 @@ namespace MyVirtualCommunity.Editor
 
             BoxCollider remCol = remainsRoot.AddComponent<BoxCollider>();
             remCol.isTrigger = true;
-            remCol.center = new Vector3(0f, 0.12f, 0.06f);
-            remCol.size = new Vector3(0.45f, 0.35f, 1.15f);
+            Bounds legBounds = legMesh.bounds;
+            remCol.center = legBounds.center;
+            remCol.size = legBounds.size + new Vector3(0.08f, 0.08f, 0.08f);
 
             var remInteractable = remainsRoot.AddComponent<RemanenciaPrimaryClueInteractable>();
             remInteractable.Configure(PrimaryClueKind.RiemannRemains);

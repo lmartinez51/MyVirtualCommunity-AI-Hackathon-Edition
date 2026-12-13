@@ -116,10 +116,10 @@ namespace MyVirtualCommunity.Client.Progression
                     new Color(0.76f, 0.86f, 0.94f)),
 
                 [ProgressionIds.ClueRemanenciaHotelRiemannRemains06] = new LocalizedEntryMetadata(
-                    "Restos Humanos y Credencial Dañada",
-                    "Human Remains and Damaged Badge",
-                    "Restos óseos humanos parcialmente desplazados entre rastros orgánicos en el ala de servicio. Junto a ellos yace una credencial plastificada desgastada; aún se distingue 'Jorg_ Bernardo Riemann' con la vocal dañada e ilegible.",
-                    "Human skeletal remains partially displaced among organic traces in the service wing. Beside them lies a worn laminated badge; 'Jorg_ Bernardo Riemann' remains partially legible where the damaged vowel is missing.",
+                    "Restos Humanos — Pierna Izquierda Parcial",
+                    "Human Remains — Partial Left Leg",
+                    "Porción distal desprendida de una pierna izquierda humana (tibia, peroné, tobillo y pie esquelético) hallada en el corredor de mantenimiento con marcas irregulares de roedura en las fracturas superiores.",
+                    "Detached distal portion of a human left leg (tibia, fibula, ankle, and skeletal foot) found in the maintenance corridor with irregular gnaw marks along the proximal bone fractures.",
                     new Color(0.88f, 0.72f, 0.66f)),
 
                 [ProgressionIds.ArtifactEvidenceBoardPdn00] = new LocalizedEntryMetadata(
