@@ -35,6 +35,10 @@ namespace MyVirtualCommunity.Editor.Tests
             var dict = new Dictionary<string, Transform>(StringComparer.Ordinal);
             foreach (Transform t in rigRoot.GetComponentsInChildren<Transform>(true))
             {
+                if (string.Equals(t.name, MyVirtualCommunity.Client.Remanencia.RemanenciaFemaleRemnantCarryBehavior.MouthSocketName, StringComparison.Ordinal))
+                {
+                    continue;
+                }
                 Assert.IsFalse(dict.ContainsKey(t.name), $"Duplicate bone name '{t.name}'.");
                 Assert.IsFalse(t.name.StartsWith("CTRL_", StringComparison.OrdinalIgnoreCase), $"Control '{t.name}' leaked.");
                 Assert.IsFalse(t.name.StartsWith("MCH_", StringComparison.OrdinalIgnoreCase), $"Helper '{t.name}' leaked.");

@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using MyVirtualCommunity.Client.Remanencia;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace MyVirtualCommunity.Editor.Tests
+{
+    public class RemanenciaCreatureCarryEditModeTests
+    {
+        private static Transform FindChildRecursive(Transform root, string targetName)
+        {
+            if (root == null) return null;
+            if (string.Equals(root.name, targetName, StringComparison.Ordinal)) return root;
+            foreach (Transform ch in root)
+            {
+                Transform hit = FindChildRecursive(ch, targetName);
+                if (hit != null) return hit;
+            }
+            return null;
+        }
+
+        [Test]
+        public void FemalePrefab_HasCalibratedMouthSocketUnderHead_AndCarryBehavior_MaleAndBaseUntouched()
+        {
+            // Female prefab
+            GameObject femalePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RemanenciaCreatureModelLabBuilder.FemalePrefabAssetPath);
+            Assert.IsNotNull(femalePrefab);
+
+            Transform headBone = FindChildRecursive(femalePrefab.transform, "Head");
+            Assert.IsNotNull(headBone, "Head bone missing on Female prefab.");
+
+            Transform socket = headBone.Find(RemanenciaFemaleRemnantCarryBehavior.MouthSocketName);
+            Assert.IsNotNull(socket, $"'{RemanenciaFemaleRemnantCarryBehavior.MouthSocketName}' must be parented directly under Head bone.");
+
+            var carry = femalePrefab.GetComponent<RemanenciaFemaleRemnantCarryBehavior>();
+            Assert.IsNotNull(carry, "Female prefab missing RemanenciaFemaleRemnantCarryBehavior.");
+            Assert.AreEqual(socket, carry.MouthCarrySocket);
+            Assert.IsFalse(carry.IsInitialized, "Carry behavior must start inactive until initialized.");
+            Assert.IsFalse(carry.IsCarrying);
+
+            var femaleMotor = femalePrefab.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            Assert.IsNotNull(femaleMotor);
+            Assert.Greater(femaleMotor.Profile.carrySpeed, 0.05f);
+            Assert.Less(femaleMotor.Profile.carrySpeed, femaleMotor.Profile.runSpeed,
+                "Carrying speed must be slower than full running speed.");
+
+            // Male prefab must NOT have MouthCarrySocket or Female carry behavior
+            GameObject malePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RemanenciaCreatureModelLabBuilder.MalePrefabAssetPath);
+            Assert.IsNotNull(malePrefab);
+            Assert.IsNull(FindChildRecursive(malePrefab.transform, RemanenciaFemaleRemnantCarryBehavior.MouthSocketName),
+                "Male prefab must NOT have Female MouthCarrySocket.");
+            Assert.IsNull(malePrefab.GetComponent<RemanenciaFemaleRemnantCarryBehavior>(),
+                "Male prefab must NOT carry RemanenciaFemaleRemnantCarryBehavior.");
+
+            // Canonical Base prototype must remain 100% pure
+            GameObject basePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RemanenciaCreatureModelLabBuilder.PrefabAssetPath);
+            Assert.IsNotNull(basePrefab);
+            Assert.AreEqual(0, basePrefab.GetComponentsInChildren<MonoBehaviour>(true).Length);
+            Assert.AreEqual(0, basePrefab.GetComponentsInChildren<Animator>(true).Length);
+            Assert.IsNull(FindChildRecursive(basePrefab.transform, RemanenciaFemaleRemnantCarryBehavior.MouthSocketName));
+        }
+
+        [Test]
+        public void CarryAnimationFbx_AndSharedAnimatorController_IncludeThreeNewClips_AndKeepAllNineOriginals()
+        {
+            Avatar baseAvatar = RemanenciaCreatureModelLabBuilder.LoadBaseCreatureAvatar();
+            Assert.IsNotNull(baseAvatar);
+
+            GameObject carryFbx = AssetDatabase.LoadAssetAtPath<GameObject>(RemanenciaCreatureCarryBuilder.CarryAnimationsFbxAssetPath);
+            Assert.IsNotNull(carryFbx, $"Missing carry animations FBX at '{RemanenciaCreatureCarryBuilder.CarryAnimationsFbxAssetPath}'.");
+            Assert.AreEqual(0, carryFbx.GetComponentsInChildren<MeshFilter>(true).Length, "Carry FBX must have 0 meshes.");
+            Assert.AreEqual(0, carryFbx.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length);
+
+            var importer = AssetImporter.GetAtPath(RemanenciaCreatureCarryBuilder.CarryAnimationsFbxAssetPath) as ModelImporter;
+            Assert.IsNotNull(importer);
+            Assert.IsTrue(importer.importAnimation);
+            Assert.AreEqual(ModelImporterAnimationType.Generic, importer.animationType);
+            Assert.AreEqual(ModelImporterAvatarSetup.CopyFromOther, importer.avatarSetup);
+            Assert.AreEqual(baseAvatar, importer.sourceAvatar);
+
+            Transform rigRoot = FindChildRecursive(carryFbx.transform, "Root");
+            Assert.IsNotNull(rigRoot);
+            Assert.AreEqual(104, rigRoot.GetComponentsInChildren<Transform>(true).Length,
+                "Carry animations FBX must match exact 104 deform bones.");
+
+            var loadedCarryClips = new Dictionary<string, AnimationClip>(StringComparer.Ordinal);
+            foreach (UnityEngine.Object sub in AssetDatabase.LoadAllAssetsAtPath(RemanenciaCreatureCarryBuilder.CarryAnimationsFbxAssetPath))
+            {
+                if (sub is AnimationClip c && !c.name.StartsWith("__preview__", StringComparison.Ordinal))
+                {
+                    loadedCarryClips[c.name] = c;
+                }
+            }
+            Assert.AreEqual(3, loadedCarryClips.Count);
+
+            foreach (var (name, expectedLoop, expectedSec) in RemanenciaCreatureCarryBuilder.ExpectedCarryAnimationClips)
+            {
+                Assert.IsTrue(loadedCarryClips.TryGetValue(name, out AnimationClip clip), $"Missing carry clip '{name}'.");
+                Assert.AreEqual(expectedLoop, clip.isLooping, $"Clip '{name}' loop mismatch.");
+                Assert.AreEqual(expectedSec, clip.length, 0.08f, $"Clip '{name}' length mismatch.");
+                Assert.AreEqual(30f, clip.frameRate, 0.01f);
+            }
+
+            // Verify shared AnimatorController has ALL 9 originals + ALL 3 new states
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(RemanenciaCreatureRuntimeBuilder.AnimatorControllerPath);
+            Assert.IsNotNull(controller);
+            var controllerClips = new Dictionary<string, AnimationClip>(StringComparer.Ordinal);
+            foreach (ChildAnimatorState cs in controller.layers[0].stateMachine.states)
+            {
+                controllerClips[cs.state.name] = cs.state.motion as AnimationClip;
+            }
+            Assert.AreEqual(12, controllerClips.Count, "Shared AnimatorController must expose 9 baseline + 3 carry states (12 total).");
+
+            foreach (var (name, _, _) in RemanenciaCreatureModelLabBuilder.ExpectedAnimationClips)
+            {
+                Assert.IsTrue(controllerClips.ContainsKey(name), $"Baseline state '{name}' missing.");
+            }
+            foreach (var (name, _, _) in RemanenciaCreatureCarryBuilder.ExpectedCarryAnimationClips)
+            {
+                Assert.IsTrue(controllerClips.ContainsKey(name), $"Carry state '{name}' missing.");
+                Assert.IsNotNull(controllerClips[name]);
+            }
+        }
+
+        [Test]
+        public void BehaviorLab_ContainsLabOnlyRiemannRemnant_AndRemainsExcludedFromBuildSettings()
+        {
+            foreach (EditorBuildSettingsScene s in EditorBuildSettings.scenes)
+            {
+                Assert.IsFalse(string.Equals(s.path, RemanenciaCreatureBehaviorBuilder.BehaviorLabScenePath, StringComparison.OrdinalIgnoreCase),
+                    "BehaviorLab must stay excluded from EditorBuildSettings.");
+            }
+
+            Scene lab = EditorSceneManager.OpenScene(RemanenciaCreatureBehaviorBuilder.BehaviorLabScenePath, OpenSceneMode.Single);
+            try
+            {
+                Assert.IsTrue(lab.IsValid());
+                GameObject remnant = GameObject.Find(RemanenciaCreatureCarryBuilder.LabRemnantName);
+                Assert.IsNotNull(remnant, $"Missing '{RemanenciaCreatureCarryBuilder.LabRemnantName}' in BehaviorLab.");
+                Assert.IsNull(GameObject.Find("Hotel_Evidence_RiemannRemains"),
+                    "Production Hotel_Evidence_RiemannRemains must NOT be placed inside BehaviorLab.");
+
+                var mf = remnant.GetComponent<MeshFilter>();
+                Assert.IsNotNull(mf);
+                Mesh expectedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(ElRimanSkeletalLegMeshGenerator.MeshAssetPath);
+                Assert.AreEqual(expectedMesh, mf.sharedMesh, "Lab remnant must reuse M_Remanencia_ElRimanSkeletalLeftLeg.");
+
+                var mr = remnant.GetComponent<MeshRenderer>();
+                Assert.IsNotNull(mr);
+                Material expectedMat = AssetDatabase.LoadAssetAtPath<Material>(PrimaryHotelEvidenceMigration.BoneMatPath);
+                Assert.AreEqual(expectedMat, mr.sharedMaterial, "Lab remnant must reuse Remanencia_RiemannBone material.");
+
+                Assert.IsNotNull(remnant.GetComponent<Collider>());
+                Assert.IsNotNull(remnant.GetComponent<Rigidbody>());
+
+                var harness = UnityEngine.Object.FindFirstObjectByType<RemanenciaCreatureBehaviorLabHarness>();
+                Assert.IsNotNull(harness);
+                Assert.AreEqual(remnant, harness.LabRemnant);
+                Assert.IsNotNull(harness.FemaleCarryBehavior);
+            }
+            finally
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
+        }
+    }
+}

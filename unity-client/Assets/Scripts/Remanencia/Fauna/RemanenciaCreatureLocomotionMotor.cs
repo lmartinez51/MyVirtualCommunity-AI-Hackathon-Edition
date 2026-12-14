@@ -9,6 +9,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         Walk = 0,
         Creep = 1,
         Run = 2,
+        Carry = 3,
     }
 
     [Serializable]
@@ -70,9 +71,10 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
         }
 
+        public bool IsCarryGaitEnforced { get; set; }
         public bool IsMoving => _hasActiveDestination;
         public bool IsClimbing => _hasActiveDestination && _activeWaypoint.isClimb;
-        public RemanenciaCreatureGait CurrentGait => _activeWaypoint.gait;
+        public RemanenciaCreatureGait CurrentGait => IsCarryGaitEnforced ? RemanenciaCreatureGait.Carry : _activeWaypoint.gait;
         public Vector3 CurrentDestination => _hasActiveDestination ? _activeWaypoint.position : transform.position;
         public int RemainingWaypoints => _waypoints.Count + (_hasActiveDestination ? 1 : 0);
 
@@ -94,7 +96,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         public void MoveTo(Vector3 destination, RemanenciaCreatureGait gait = RemanenciaCreatureGait.Walk)
         {
             _waypoints.Clear();
-            _activeWaypoint = RemanenciaCreatureWaypoint.Ground(destination, gait);
+            RemanenciaCreatureGait effectiveGait = IsCarryGaitEnforced ? RemanenciaCreatureGait.Carry : gait;
+            _activeWaypoint = RemanenciaCreatureWaypoint.Ground(destination, effectiveGait);
             _hasActiveDestination = true;
             _stopIdleState = RemanenciaCreatureLocomotionState.IdleRest;
             ApplyActiveAnimationState();
@@ -279,10 +282,14 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return;
             }
 
-            RemanenciaCreatureLocomotionState loc = _activeWaypoint.gait switch
+            RemanenciaCreatureGait activeGait = IsCarryGaitEnforced
+                ? RemanenciaCreatureGait.Carry
+                : _activeWaypoint.gait;
+            RemanenciaCreatureLocomotionState loc = activeGait switch
             {
                 RemanenciaCreatureGait.Creep => RemanenciaCreatureLocomotionState.Creep,
                 RemanenciaCreatureGait.Run => RemanenciaCreatureLocomotionState.Run,
+                RemanenciaCreatureGait.Carry => RemanenciaCreatureLocomotionState.CarryMove,
                 _ => RemanenciaCreatureLocomotionState.Walk,
             };
             AnimationDriver.SetLocomotionState(loc);
@@ -290,10 +297,12 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private float GetGroundSpeed(RemanenciaCreatureGait gait)
         {
-            return gait switch
+            RemanenciaCreatureGait effective = IsCarryGaitEnforced ? RemanenciaCreatureGait.Carry : gait;
+            return effective switch
             {
                 RemanenciaCreatureGait.Creep => Mathf.Max(0.01f, profile.creepSpeed),
                 RemanenciaCreatureGait.Run => Mathf.Max(0.01f, profile.runSpeed),
+                RemanenciaCreatureGait.Carry => Mathf.Max(0.01f, profile.carrySpeed),
                 _ => Mathf.Max(0.01f, profile.walkSpeed),
             };
         }

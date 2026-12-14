@@ -29,8 +29,8 @@ namespace MyVirtualCommunity.Editor.Tests
                 stateClips[cs.state.name] = cs.state.motion as AnimationClip;
             }
 
-            Assert.AreEqual(RemanenciaCreatureModelLabBuilder.ExpectedAnimationClips.Length, stateClips.Count,
-                "AnimatorController must expose all 9 RC_* states.");
+            Assert.GreaterOrEqual(stateClips.Count, RemanenciaCreatureModelLabBuilder.ExpectedAnimationClips.Length,
+                "AnimatorController must expose all 9 baseline RC_* states.");
 
             foreach (var (name, isLoop, expectedSec) in RemanenciaCreatureModelLabBuilder.ExpectedAnimationClips)
             {

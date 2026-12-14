@@ -13,6 +13,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         [Header("Scene References")]
         [SerializeField] private RemanenciaMaleTerritorialBehavior maleBehavior;
         [SerializeField] private RemanenciaFemaleEvasiveBehavior femaleBehavior;
+        [SerializeField] private RemanenciaFemaleRemnantCarryBehavior femaleCarryBehavior;
+        [SerializeField] private GameObject labRemnant;
         [SerializeField] private Transform anchorsRoot;
         [SerializeField] private Transform dummyObserver;
         [SerializeField] private Transform observerEye;
@@ -22,9 +24,15 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private readonly RemanenciaCreatureHabitatAnchors _anchors = new RemanenciaCreatureHabitatAnchors();
         private bool _illuminationOn;
+        private Vector3 _initialRemnantPosition;
+        private Quaternion _initialRemnantRotation;
+        private Transform _initialRemnantParent;
+        private bool _initialRemnantPoseCaptured;
 
         public RemanenciaMaleTerritorialBehavior MaleBehavior => maleBehavior;
         public RemanenciaFemaleEvasiveBehavior FemaleBehavior => femaleBehavior;
+        public RemanenciaFemaleRemnantCarryBehavior FemaleCarryBehavior => femaleCarryBehavior;
+        public GameObject LabRemnant => labRemnant;
         public RemanenciaCreatureHabitatAnchors Anchors => _anchors;
         public Transform DummyObserver => dummyObserver;
         public Transform ObserverEye => observerEye;
@@ -58,8 +66,18 @@ namespace MyVirtualCommunity.Client.Remanencia
             labCamera = mainCam;
         }
 
+        public void ConfigureCarryReferences(
+            RemanenciaFemaleRemnantCarryBehavior carryBehavior,
+            GameObject remnantObject)
+        {
+            femaleCarryBehavior = carryBehavior;
+            labRemnant = remnantObject;
+            CaptureInitialRemnantPose();
+        }
+
         public bool InitializeLab()
         {
+            CaptureInitialRemnantPose();
             if (anchorsRoot == null)
             {
                 GameObject rootObj = GameObject.Find(RemanenciaCreatureHabitatAnchors.DefaultAnchorsRootName);
@@ -115,6 +133,12 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             if (femaleBehavior != null)
             {
+                if (femaleCarryBehavior == null)
+                {
+                    femaleCarryBehavior = femaleBehavior.GetComponent<RemanenciaFemaleRemnantCarryBehavior>();
+                }
+                femaleCarryBehavior?.ResetCarryState();
+
                 femaleBehavior.Deactivate();
                 if (_anchors.FemaleDenSupplyStorage != null)
                 {
@@ -131,6 +155,60 @@ namespace MyVirtualCommunity.Client.Remanencia
                 }
 
                 femaleBehavior.Initialize(_anchors, femaleSensor);
+                femaleCarryBehavior?.Initialize();
+            }
+
+            RestoreInitialRemnantPose();
+        }
+
+        public bool TryPickupLabRemnant(out string rejectReason)
+        {
+            if (femaleCarryBehavior == null)
+            {
+                rejectReason = "FemaleCarryBehavior missing from BehaviorLab harness.";
+                return false;
+            }
+            return femaleCarryBehavior.TryBeginPickup(labRemnant, out rejectReason);
+        }
+
+        public bool TryReleaseLabRemnant(out string rejectReason)
+        {
+            if (femaleCarryBehavior == null)
+            {
+                rejectReason = "FemaleCarryBehavior missing from BehaviorLab harness.";
+                return false;
+            }
+            return femaleCarryBehavior.ReleaseRemnant(out rejectReason);
+        }
+
+        private void CaptureInitialRemnantPose()
+        {
+            if (_initialRemnantPoseCaptured || labRemnant == null) return;
+            _initialRemnantParent = labRemnant.transform.parent;
+            _initialRemnantPosition = labRemnant.transform.position;
+            _initialRemnantRotation = labRemnant.transform.rotation;
+            _initialRemnantPoseCaptured = true;
+        }
+
+        private void RestoreInitialRemnantPose()
+        {
+            if (labRemnant == null || !_initialRemnantPoseCaptured) return;
+            labRemnant.transform.SetParent(_initialRemnantParent, worldPositionStays: false);
+            labRemnant.transform.SetPositionAndRotation(_initialRemnantPosition, _initialRemnantRotation);
+            foreach (Collider c in labRemnant.GetComponentsInChildren<Collider>(true))
+            {
+                if (c != null) c.enabled = true;
+            }
+            var rb = labRemnant.GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                if (!rb.isKinematic)
+                {
+                    rb.linearVelocity = Vector3.zero;
+                    rb.angularVelocity = Vector3.zero;
+                }
+                rb.isKinematic = false;
+                rb.useGravity = true;
             }
         }
 
@@ -187,6 +265,20 @@ namespace MyVirtualCommunity.Client.Remanencia
             else if (kb.fKey.wasPressedThisFrame)
             {
                 SetSimulatedIllumination(!_illuminationOn);
+            }
+            else if (kb.pKey.wasPressedThisFrame)
+            {
+                if (!TryPickupLabRemnant(out string reason))
+                {
+                    Debug.Log($"[BehaviorLab_Harness] Pickup rejected: {reason}");
+                }
+            }
+            else if (kb.oKey.wasPressedThisFrame)
+            {
+                if (!TryReleaseLabRemnant(out string reason))
+                {
+                    Debug.Log($"[BehaviorLab_Harness] Release rejected: {reason}");
+                }
             }
             else if (kb.rKey.wasPressedThisFrame)
             {

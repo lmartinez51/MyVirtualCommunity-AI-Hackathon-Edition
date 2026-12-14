@@ -11,6 +11,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         Creep = 3,
         Run = 4,
         ClimbUp = 5,
+        CarryMove = 6,
     }
 
     public enum RemanenciaCreatureOneShotAction
@@ -19,6 +20,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         TurnLeft90 = 1,
         TurnRight90 = 2,
         StartleRecoil = 3,
+        PickupRemnant = 4,
+        DropRemnant = 5,
     }
 
     /// <summary>
@@ -39,6 +42,9 @@ namespace MyVirtualCommunity.Client.Remanencia
         public static readonly int TurnLeft90Hash = Animator.StringToHash("RC_Turn_Left_90");
         public static readonly int TurnRight90Hash = Animator.StringToHash("RC_Turn_Right_90");
         public static readonly int StartleRecoilHash = Animator.StringToHash("RC_Startle_Recoil");
+        public static readonly int PickupRemnantHash = Animator.StringToHash("RC_Pickup_Remnant");
+        public static readonly int CarryLoopHash = Animator.StringToHash("RC_Carry_Loop");
+        public static readonly int DropRemnantHash = Animator.StringToHash("RC_Drop_Remnant");
 
         [SerializeField] private Animator targetAnimator;
         [SerializeField, Min(0.05f)] private float playbackSpeed = 1.0f;
@@ -57,6 +63,9 @@ namespace MyVirtualCommunity.Client.Remanencia
         private float _oneShotClipDuration = 1f;
         private float _oneShotEffectivePlayTime;
         private float _oneShotElapsed;
+        private Action _oneShotContactCallback;
+        private float _oneShotContactNormalizedTime = -1f;
+        private bool _oneShotContactFired;
         private bool _missingAnimatorWarned;
 
         public event Action<RemanenciaCreatureOneShotAction> OnOneShotCompleted;
@@ -108,6 +117,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 RemanenciaCreatureLocomotionState.Creep => CreepHash,
                 RemanenciaCreatureLocomotionState.Run => RunHash,
                 RemanenciaCreatureLocomotionState.ClimbUp => ClimbUpHash,
+                RemanenciaCreatureLocomotionState.CarryMove => CarryLoopHash,
                 _ => IdleRestHash,
             };
         }
@@ -119,6 +129,8 @@ namespace MyVirtualCommunity.Client.Remanencia
                 RemanenciaCreatureOneShotAction.TurnLeft90 => TurnLeft90Hash,
                 RemanenciaCreatureOneShotAction.TurnRight90 => TurnRight90Hash,
                 RemanenciaCreatureOneShotAction.StartleRecoil => StartleRecoilHash,
+                RemanenciaCreatureOneShotAction.PickupRemnant => PickupRemnantHash,
+                RemanenciaCreatureOneShotAction.DropRemnant => DropRemnantHash,
                 _ => 0,
             };
         }
@@ -163,7 +175,17 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool PlayTurnRight90(float speedMultiplier = 1f) => PlayOneShot(RemanenciaCreatureOneShotAction.TurnRight90, speedMultiplier);
         public bool PlayStartle(float speedMultiplier = 1f) => PlayOneShot(RemanenciaCreatureOneShotAction.StartleRecoil, speedMultiplier);
 
-        public bool PlayOneShot(RemanenciaCreatureOneShotAction action, float speedMultiplier = 1f)
+        public bool PlayPickupRemnant(float speedMultiplier = 1f, Action onContact = null, float contactNormalizedTime = 0.48f) =>
+            PlayOneShot(RemanenciaCreatureOneShotAction.PickupRemnant, speedMultiplier, onContact, contactNormalizedTime);
+
+        public bool PlayDropRemnant(float speedMultiplier = 1f, Action onContact = null, float contactNormalizedTime = 0.50f) =>
+            PlayOneShot(RemanenciaCreatureOneShotAction.DropRemnant, speedMultiplier, onContact, contactNormalizedTime);
+
+        public bool PlayOneShot(
+            RemanenciaCreatureOneShotAction action,
+            float speedMultiplier = 1f,
+            Action onContact = null,
+            float contactNormalizedTime = -1f)
         {
             if (action == RemanenciaCreatureOneShotAction.None) return false;
             EnsureAnimatorReference();
@@ -187,6 +209,9 @@ namespace MyVirtualCommunity.Client.Remanencia
             _oneShotClipDuration = ResolveOneShotClipDuration(action);
             _oneShotEffectivePlayTime = 0f;
             _oneShotElapsed = 0f;
+            _oneShotContactCallback = onContact;
+            _oneShotContactNormalizedTime = contactNormalizedTime;
+            _oneShotContactFired = false;
 
             targetAnimator.speed = EffectivePlaybackSpeed;
             targetAnimator.Play(_activeOneShotHash, 0, 0f);
@@ -210,6 +235,9 @@ namespace MyVirtualCommunity.Client.Remanencia
             _oneShotSpeedMultiplier = 1f;
             _oneShotClipDuration = 1f;
             _oneShotEffectivePlayTime = 0f;
+            _oneShotContactCallback = null;
+            _oneShotContactNormalizedTime = -1f;
+            _oneShotContactFired = false;
             _currentLocomotion = targetReturn;
 
             if (CheckUsableAnimator())
@@ -226,6 +254,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (!CheckUsableAnimator())
             {
                 _activeOneShot = RemanenciaCreatureOneShotAction.None;
+                _oneShotContactCallback = null;
                 return;
             }
 
@@ -242,6 +271,18 @@ namespace MyVirtualCommunity.Client.Remanencia
                 if (info.length > 0.05f && !float.IsInfinity(info.length))
                 {
                     _oneShotClipDuration = info.length;
+                }
+
+                // Fire exact contact callback once at calibrated normalized animation time
+                if (!_oneShotContactFired &&
+                    _oneShotContactCallback != null &&
+                    _oneShotContactNormalizedTime >= 0f &&
+                    info.normalizedTime >= _oneShotContactNormalizedTime)
+                {
+                    _oneShotContactFired = true;
+                    Action cb = _oneShotContactCallback;
+                    _oneShotContactCallback = null;
+                    cb.Invoke();
                 }
             }
 
@@ -268,6 +309,9 @@ namespace MyVirtualCommunity.Client.Remanencia
                 _oneShotSpeedMultiplier = 1f;
                 _oneShotClipDuration = 1f;
                 _oneShotEffectivePlayTime = 0f;
+                _oneShotContactCallback = null;
+                _oneShotContactNormalizedTime = -1f;
+                _oneShotContactFired = false;
                 _currentLocomotion = _returnLocomotion;
 
                 targetAnimator.speed = playbackSpeed;
@@ -285,6 +329,8 @@ namespace MyVirtualCommunity.Client.Remanencia
                 RemanenciaCreatureOneShotAction.TurnLeft90 => "RC_Turn_Left_90",
                 RemanenciaCreatureOneShotAction.TurnRight90 => "RC_Turn_Right_90",
                 RemanenciaCreatureOneShotAction.StartleRecoil => "RC_Startle_Recoil",
+                RemanenciaCreatureOneShotAction.PickupRemnant => "RC_Pickup_Remnant",
+                RemanenciaCreatureOneShotAction.DropRemnant => "RC_Drop_Remnant",
                 _ => null,
             };
 
