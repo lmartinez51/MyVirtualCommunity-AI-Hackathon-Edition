@@ -12,6 +12,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         Run = 4,
         ClimbUp = 5,
         CarryMove = 6,
+        CarryClimb = 7,
     }
 
     public enum RemanenciaCreatureOneShotAction
@@ -45,6 +46,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public static readonly int PickupRemnantHash = Animator.StringToHash("RC_Pickup_Remnant");
         public static readonly int CarryLoopHash = Animator.StringToHash("RC_Carry_Loop");
         public static readonly int DropRemnantHash = Animator.StringToHash("RC_Drop_Remnant");
+        public static readonly int CarryClimbLoopHash = Animator.StringToHash("RC_Carry_Climb_Loop");
 
         [SerializeField] private Animator targetAnimator;
         [SerializeField, Min(0.05f)] private float playbackSpeed = 1.0f;
@@ -69,10 +71,16 @@ namespace MyVirtualCommunity.Client.Remanencia
         private bool _missingAnimatorWarned;
 
         public event Action<RemanenciaCreatureOneShotAction> OnOneShotCompleted;
+        public event Action<RemanenciaCreatureOneShotAction, bool> OnOneShotCancelled;
+
+        public static bool IsProtectedTransaction(RemanenciaCreatureOneShotAction action) =>
+            action == RemanenciaCreatureOneShotAction.PickupRemnant ||
+            action == RemanenciaCreatureOneShotAction.DropRemnant;
 
         public RemanenciaCreatureLocomotionState CurrentLocomotionState => _currentLocomotion;
         public RemanenciaCreatureOneShotAction ActiveOneShot => _activeOneShot;
         public bool IsPlayingOneShot => _activeOneShot != RemanenciaCreatureOneShotAction.None;
+        public bool IsInProtectedTransaction => IsProtectedTransaction(_activeOneShot);
         public bool IsTurning => _activeOneShot == RemanenciaCreatureOneShotAction.TurnLeft90 ||
                                  _activeOneShot == RemanenciaCreatureOneShotAction.TurnRight90;
         public float PlaybackSpeed => playbackSpeed;
@@ -118,6 +126,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 RemanenciaCreatureLocomotionState.Run => RunHash,
                 RemanenciaCreatureLocomotionState.ClimbUp => ClimbUpHash,
                 RemanenciaCreatureLocomotionState.CarryMove => CarryLoopHash,
+                RemanenciaCreatureLocomotionState.CarryClimb => CarryClimbLoopHash,
                 _ => IdleRestHash,
             };
         }
@@ -193,6 +202,11 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             if (_activeOneShot != RemanenciaCreatureOneShotAction.None)
             {
+                if (IsProtectedTransaction(_activeOneShot))
+                {
+                    // Protected pickup/drop transactions cannot be silently replaced by competing one-shots
+                    return false;
+                }
                 // Commit any in-progress turn yaw before starting a new one-shot
                 CommitTurnYawIfNeeded(snapToQuarterTurn: false);
             }
@@ -228,6 +242,8 @@ namespace MyVirtualCommunity.Client.Remanencia
                 CommitTurnYawIfNeeded(snapToQuarterTurn: false);
             }
 
+            RemanenciaCreatureOneShotAction cancelled = _activeOneShot;
+            bool contactCommitted = _oneShotContactFired;
             RemanenciaCreatureLocomotionState targetReturn = _returnLocomotion;
             _activeOneShot = RemanenciaCreatureOneShotAction.None;
             _activeOneShotHash = 0;
@@ -246,6 +262,8 @@ namespace MyVirtualCommunity.Client.Remanencia
                 targetAnimator.Play(GetStateHash(targetReturn), 0, 0f);
                 targetAnimator.Update(0f);
             }
+
+            OnOneShotCancelled?.Invoke(cancelled, contactCommitted);
         }
 
         private void Update()
@@ -253,8 +271,15 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (_activeOneShot == RemanenciaCreatureOneShotAction.None) return;
             if (!CheckUsableAnimator())
             {
+                RemanenciaCreatureOneShotAction cancelled = _activeOneShot;
+                bool contactCommitted = _oneShotContactFired;
                 _activeOneShot = RemanenciaCreatureOneShotAction.None;
+                _activeOneShotHash = 0;
+                _oneShotStateEntered = false;
                 _oneShotContactCallback = null;
+                _oneShotContactNormalizedTime = -1f;
+                _oneShotContactFired = false;
+                OnOneShotCancelled?.Invoke(cancelled, contactCommitted);
                 return;
             }
 

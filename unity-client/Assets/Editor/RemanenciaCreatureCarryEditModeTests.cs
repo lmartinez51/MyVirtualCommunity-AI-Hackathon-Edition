@@ -97,7 +97,7 @@ namespace MyVirtualCommunity.Editor.Tests
                     loadedCarryClips[c.name] = c;
                 }
             }
-            Assert.AreEqual(3, loadedCarryClips.Count);
+            Assert.AreEqual(4, loadedCarryClips.Count);
 
             foreach (var (name, expectedLoop, expectedSec) in RemanenciaCreatureCarryBuilder.ExpectedCarryAnimationClips)
             {
@@ -115,7 +115,7 @@ namespace MyVirtualCommunity.Editor.Tests
             {
                 controllerClips[cs.state.name] = cs.state.motion as AnimationClip;
             }
-            Assert.AreEqual(12, controllerClips.Count, "Shared AnimatorController must expose 9 baseline + 3 carry states (12 total).");
+            Assert.AreEqual(13, controllerClips.Count, "Shared AnimatorController must expose 9 baseline + 4 carry states (13 total).");
 
             foreach (var (name, _, _) in RemanenciaCreatureModelLabBuilder.ExpectedAnimationClips)
             {

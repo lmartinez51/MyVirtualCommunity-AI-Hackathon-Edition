@@ -45,6 +45,9 @@ namespace MyVirtualCommunity.Client.Remanencia
         private Rigidbody _remnantRigidbody;
         private bool _savedRbKinematic;
         private bool _savedRbUseGravity;
+        private bool _savedRbDetectCollisions;
+        private CollisionDetectionMode _savedRbCollisionMode;
+        private RigidbodyConstraints _savedRbConstraints;
 
         public bool IsInitialized => _initialized;
         public bool IsCarrying => _isCarrying;
@@ -169,6 +172,8 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             _driver.OnOneShotCompleted -= HandleOneShotFinished;
             _driver.OnOneShotCompleted += HandleOneShotFinished;
+            _driver.OnOneShotCancelled -= HandleOneShotCancelled;
+            _driver.OnOneShotCancelled += HandleOneShotCancelled;
 
             if (!_driver.PlayPickupRemnant(actionSpeedMultiplier, HandlePickupContact, pickupContactNormalizedTime))
             {
@@ -216,6 +221,8 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             _driver.OnOneShotCompleted -= HandleOneShotFinished;
             _driver.OnOneShotCompleted += HandleOneShotFinished;
+            _driver.OnOneShotCancelled -= HandleOneShotCancelled;
+            _driver.OnOneShotCancelled += HandleOneShotCancelled;
 
             if (!_driver.PlayDropRemnant(actionSpeedMultiplier, HandleDropContact, dropContactNormalizedTime))
             {
@@ -229,11 +236,28 @@ namespace MyVirtualCommunity.Client.Remanencia
             return true;
         }
 
+        public bool CancelActiveTransaction()
+        {
+            if (!_isPickingUp && !_isDropping) return false;
+            if (_driver != null &&
+                (_driver.ActiveOneShot == RemanenciaCreatureOneShotAction.PickupRemnant ||
+                 _driver.ActiveOneShot == RemanenciaCreatureOneShotAction.DropRemnant))
+            {
+                _driver.CancelOneShotAndReturn(commitPartialTurnYaw: false);
+                return true;
+            }
+            _isPickingUp = false;
+            _isDropping = false;
+            _pendingRemnant = null;
+            return true;
+        }
+
         public void ResetCarryState()
         {
             if (_driver != null)
             {
                 _driver.OnOneShotCompleted -= HandleOneShotFinished;
+                _driver.OnOneShotCancelled -= HandleOneShotCancelled;
                 if (_driver.ActiveOneShot == RemanenciaCreatureOneShotAction.PickupRemnant ||
                     _driver.ActiveOneShot == RemanenciaCreatureOneShotAction.DropRemnant)
                 {
@@ -286,6 +310,9 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 _savedRbKinematic = _remnantRigidbody.isKinematic;
                 _savedRbUseGravity = _remnantRigidbody.useGravity;
+                _savedRbDetectCollisions = _remnantRigidbody.detectCollisions;
+                _savedRbCollisionMode = _remnantRigidbody.collisionDetectionMode;
+                _savedRbConstraints = _remnantRigidbody.constraints;
                 if (!_remnantRigidbody.isKinematic)
                 {
                     _remnantRigidbody.linearVelocity = Vector3.zero;
@@ -293,6 +320,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 }
                 _remnantRigidbody.isKinematic = true;
                 _remnantRigidbody.useGravity = false;
+                _remnantRigidbody.detectCollisions = false;
             }
 
             target.transform.SetParent(MouthCarrySocket, worldPositionStays: false);
@@ -325,14 +353,6 @@ namespace MyVirtualCommunity.Client.Remanencia
             Transform remnantTr = _carriedRemnant.transform;
             remnantTr.SetParent(_originalParent, worldPositionStays: true);
 
-            // Prevent sinking slightly below floor if jaw pitched slightly low on contact release
-            if (remnantTr.position.y < transform.position.y)
-            {
-                Vector3 p = remnantTr.position;
-                p.y = transform.position.y;
-                remnantTr.position = p;
-            }
-
             if (_remnantColliders != null && _savedColliderStates != null)
             {
                 int count = Mathf.Min(_remnantColliders.Length, _savedColliderStates.Length);
@@ -347,6 +367,9 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             if (_remnantRigidbody != null)
             {
+                _remnantRigidbody.detectCollisions = _savedRbDetectCollisions;
+                _remnantRigidbody.collisionDetectionMode = _savedRbCollisionMode;
+                _remnantRigidbody.constraints = _savedRbConstraints;
                 _remnantRigidbody.isKinematic = _savedRbKinematic;
                 _remnantRigidbody.useGravity = _savedRbUseGravity;
                 if (!_remnantRigidbody.isKinematic)
@@ -367,17 +390,32 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (action == RemanenciaCreatureOneShotAction.PickupRemnant)
             {
                 _driver.OnOneShotCompleted -= HandleOneShotFinished;
+                _driver.OnOneShotCancelled -= HandleOneShotCancelled;
                 _isPickingUp = false;
                 _pendingRemnant = null;
             }
             else if (action == RemanenciaCreatureOneShotAction.DropRemnant)
             {
                 _driver.OnOneShotCompleted -= HandleOneShotFinished;
-                // Safety guard in case an emergency watchdog ended Drop before normalized contact
-                if (_isCarrying && _carriedRemnant != null)
-                {
-                    HandleDropContact();
-                }
+                _driver.OnOneShotCancelled -= HandleOneShotCancelled;
+                // Never force-drop if Drop animation ended before contact callback fired
+                _isDropping = false;
+            }
+        }
+
+        private void HandleOneShotCancelled(RemanenciaCreatureOneShotAction action, bool contactCommitted)
+        {
+            if (action == RemanenciaCreatureOneShotAction.PickupRemnant)
+            {
+                _driver.OnOneShotCompleted -= HandleOneShotFinished;
+                _driver.OnOneShotCancelled -= HandleOneShotCancelled;
+                _isPickingUp = false;
+                _pendingRemnant = null;
+            }
+            else if (action == RemanenciaCreatureOneShotAction.DropRemnant)
+            {
+                _driver.OnOneShotCompleted -= HandleOneShotFinished;
+                _driver.OnOneShotCancelled -= HandleOneShotCancelled;
                 _isDropping = false;
             }
         }

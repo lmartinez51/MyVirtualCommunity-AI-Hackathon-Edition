@@ -43,6 +43,7 @@ CARRY_ACTION_SPECS = [
     ("RC_Pickup_Remnant", 0, 48, False, "Lower head/neck, open jaw, clamp proximal shaft at t=0.48, lift to carry pose."),
     ("RC_Carry_Loop", 0, 42, True, "Deliberate quadrupedal transport gait with elevated, stabilized head & steady jaw grip."),
     ("RC_Drop_Remnant", 0, 36, False, "Lower head while holding remnant, open jaw at t=0.50 to release, recover alert pose."),
+    ("RC_Carry_Climb_Loop", 0, 45, True, "Vertical wall climb while stabilizing carried skeletal remnant between jaws."),
 ]
 
 
@@ -253,6 +254,108 @@ def author_drop_remnant(arm_obj):
     return act, slot, N
 
 
+def author_carry_climb_loop(arm_obj):
+    # 0..45 (1.50 s, looping). Matches RC_Climb_Up_Loop wall-climb limb cycle while
+    # holding jaw clamped at 12 deg and stabilizing head/neck away from wall.
+    act, slot, cb = base_anim.create_slotted_action(arm_obj, "RC_Carry_Climb_Loop")
+    pb = arm_obj.pose.bones
+    N = 45
+    phases = {"HL": 0.00, "FL": 0.25, "HR": 0.50, "FR": 0.75}
+    duty = 0.74
+    climb_center = {
+        "FL": Vector((0.088, -0.042, 0.56)),
+        "FR": Vector((-0.088, -0.042, 0.56)),
+        "HL": Vector((0.092, -0.045, 0.14)),
+        "HR": Vector((-0.092, -0.045, 0.14)),
+    }
+    rest_paw = {
+        "FL": Vector((0.090, -0.078, 0.0267)),
+        "FR": Vector((-0.090, -0.078, 0.0267)),
+        "HL": Vector((0.094, 0.284, 0.0367)),
+        "HR": Vector((-0.094, 0.284, 0.0367)),
+    }
+
+    for f in range(0, N + 1, 3):
+        base_anim.reset_controls_neutral(arm_obj)
+        t = (f % N) / N
+        ph = 2.0 * math.pi * t
+
+        # Slightly pulled back (+0.015 Y) from wall vs unencumbered climb for bone clearance
+        pelvis_delta = Vector((
+            0.006 * math.sin(ph),
+            -0.160 + 0.006 * math.cos(2.0 * ph),
+            0.165 + 0.012 * math.sin(2.0 * ph - 0.5),
+        ))
+        base_anim.set_pb_offset_arm(pb["CTRL_Pelvis"], pelvis_delta)
+        pb["CTRL_Pelvis"].rotation_euler = (
+            math.radians(2.5 * math.cos(ph)),
+            math.radians(-3.0 * math.sin(ph)),
+            math.radians(-56.0 + 2.2 * math.sin(2.0 * ph)),
+        )
+
+        # Stabilized head & neck with slight counter-pitch so carried bone clears wall cleanly
+        base_anim.apply_spine_head(
+            pb,
+            spine_yaw_deg=-4.0 * math.cos(ph),
+            spine_pitch_deg=-4.5 + 2.2 * math.sin(2.0 * ph),
+            neck_yaw_deg=2.0 * math.sin(ph),
+            neck_pitch_deg=-4.0,
+            head_yaw_deg=1.8 * math.sin(ph),
+            head_roll_deg=1.0 * math.cos(ph),
+            head_pitch_deg=4.0 + 1.2 * math.sin(2.0 * ph),
+            eye_pitch_deg=1.5,
+        )
+        pb["CTRL_FK_Jaw"].rotation_euler = (0.0, 0.0, math.radians(12.0))
+
+        base_anim.apply_tail_wave(
+            pb,
+            master_yaw_deg=4.0 * math.cos(ph),
+            master_pitch_deg=66.0 + 2.5 * math.sin(2.0 * ph),
+            amp_yaw_deg=4.8,
+            amp_pitch_deg=2.2,
+            phase_rad=ph,
+        )
+
+        for lk, ph0 in phases.items():
+            kind, side = lk[0], lk[1]
+            u = (t + ph0) % 1.0
+            stroke = 0.072 if kind == "F" else 0.064
+            out_wall = 0.030
+
+            if u <= duty:
+                s = u / duty
+                dz_pull = (0.5 - s) * stroke
+                dy_wall = 0.0
+                paw_pitch = -54.0 if kind == "F" else -46.0
+                d_prox, d_mid, d_dist = 24.0, 34.0, 22.0
+            else:
+                sw = (u - duty) / (1.0 - duty)
+                dz_pull = (-0.5 + base_anim.smoothstep(0.0, 1.0, sw)) * stroke
+                dy_wall = out_wall * base_anim.bell(sw)
+                paw_pitch = -40.0 - 14.0 * sw if kind == "F" else -36.0 - 10.0 * sw
+                d_prox = 8.0 + 16.0 * sw
+                d_mid = 12.0 + 22.0 * sw
+                d_dist = 8.0 + 14.0 * sw
+
+            target_world = climb_center[lk] + Vector((0.0, dy_wall, dz_pull))
+            delta_arm = target_world - rest_paw[lk]
+            paw = pb[f"CTRL_IK_Paw_{lk}"]
+            base_anim.set_pb_offset_arm(paw, delta_arm)
+            paw.rotation_euler = (0.0, 0.0, math.radians(paw_pitch))
+            base_anim.set_digit_curl_paw(pb, kind, side, d_prox, d_mid, d_dist, spread_deg=1.4)
+
+            pole = pb[f"CTRL_Pole_{'Elbow' if kind == 'F' else 'Knee'}_{side}"]
+            if kind == "F":
+                base_anim.set_pb_offset_arm(pole, Vector((0.025 if side == "L" else -0.025, -0.04, 0.36 + dz_pull * 0.4)))
+            else:
+                base_anim.set_pb_offset_arm(pole, Vector((0.030 if side == "L" else -0.030, -0.08, 0.21 + dz_pull * 0.4)))
+
+        base_anim.key_bones(arm_obj, base_anim.ALL_KEYED_BONES, frame=f)
+
+    base_anim.finalize_action_handles(cb, N)
+    return act, slot, N
+
+
 def print_muzzle_calibration(arm_obj):
     # Print Head and Jaw rest locations in Unity coordinates (X_u = X_b, Y_u = Z_b, Z_u = -Y_b)
     # after armature RotX(-90) so socket local coordinates are exact!
@@ -299,6 +402,7 @@ def main():
         author_pickup_remnant(arm_obj),
         author_carry_loop(arm_obj),
         author_drop_remnant(arm_obj),
+        author_carry_climb_loop(arm_obj),
     ]
 
     pb = arm_obj.pose.bones

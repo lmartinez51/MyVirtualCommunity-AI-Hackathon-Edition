@@ -242,7 +242,10 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return;
             }
 
-            float step = Mathf.Min(dist, Mathf.Max(0.01f, profile.climbSpeed) * dt);
+            float climbVel = IsCarryGaitEnforced
+                ? Mathf.Max(0.01f, profile.carryClimbSpeed)
+                : Mathf.Max(0.01f, profile.climbSpeed);
+            float step = Mathf.Min(dist, climbVel * dt);
             transform.position = pos + (delta / dist) * step;
 
             if (dist - step <= tol * 0.5f)
@@ -278,7 +281,9 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             if (_activeWaypoint.isClimb)
             {
-                AnimationDriver.SetLocomotionState(RemanenciaCreatureLocomotionState.ClimbUp);
+                AnimationDriver.SetLocomotionState(IsCarryGaitEnforced
+                    ? RemanenciaCreatureLocomotionState.CarryClimb
+                    : RemanenciaCreatureLocomotionState.ClimbUp);
                 return;
             }
 

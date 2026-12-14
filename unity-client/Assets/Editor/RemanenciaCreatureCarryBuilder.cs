@@ -30,6 +30,7 @@ namespace MyVirtualCommunity.Editor
             ("RC_Pickup_Remnant", false, 1.60f),
             ("RC_Carry_Loop", true, 1.40f),
             ("RC_Drop_Remnant", false, 1.20f),
+            ("RC_Carry_Climb_Loop", true, 1.50f),
         };
 
         [MenuItem("My Virtual Community/Remanencia/07.46D Build Carry Animations, Socket & BehaviorLab Remnant")]
@@ -256,6 +257,8 @@ namespace MyVirtualCommunity.Editor
                     {
                         SerializedProperty carrySpeedProp = profProp.FindPropertyRelative("carrySpeed");
                         if (carrySpeedProp != null) carrySpeedProp.floatValue = 0.36f;
+                        SerializedProperty carryClimbSpeedProp = profProp.FindPropertyRelative("carryClimbSpeed");
+                        if (carryClimbSpeedProp != null) carryClimbSpeedProp.floatValue = 0.28f;
                     }
                     soMotor.ApplyModifiedPropertiesWithoutUndo();
                 }

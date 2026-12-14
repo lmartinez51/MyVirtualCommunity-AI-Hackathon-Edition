@@ -20,7 +20,7 @@ namespace MyVirtualCommunity.PlayModeTests
 
         private static string GetCaptureDir()
         {
-            return Path.GetFullPath(Path.Combine(Application.dataPath, "..", "scratch", "creature_0746d_verify", "playmode_captures"));
+            return Path.GetFullPath(Path.Combine(Application.dataPath, "..", "scratch", "creature_0746d1_verify", "playmode_captures"));
         }
 
         private IEnumerator LoadLab(Action<RemanenciaCreatureBehaviorLabHarness> onReady)
@@ -451,13 +451,257 @@ namespace MyVirtualCommunity.PlayModeTests
                     remnant.transform.position + new Vector3(-0.95f, 0.72f, -1.10f),
                     (remnant.transform.position + carry.transform.position) * 0.5f + Vector3.up * 0.14f);
 
-                Assert.AreEqual(8, capturePaths.Count);
-                Assemble4x2ContactSheet(capturePaths.ToArray(), Path.Combine(captureDir, "contact_sheet_0746d_carry.png"));
+            Assert.AreEqual(8, capturePaths.Count);
+            Assemble4x2ContactSheet(capturePaths.ToArray(), Path.Combine(captureDir, "contact_sheet_0746d_carry.png"));
+
+            // Capture 7 additional 07.46D.1 carry-climb & transaction-safe release moments
+            harness.ResetScenario();
+            yield return null;
+            var climbPaths = new List<string>();
+            void CaptureClimbShot(string fileName, Vector3 camPos, Vector3 lookAt)
+            {
+                CaptureShot(fileName, camPos, lookAt);
+                climbPaths.Add(Path.Combine(captureDir, fileName));
+            }
+
+            var fFast = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fFast.carrySpeed = 1.15f;
+            fFast.carryClimbSpeed = 1.05f;
+            fFast.walkSpeed = 1.35f;
+            motor.ConfigureProfile(fFast);
+
+            carry.transform.position = remnant.transform.position + new Vector3(0f, 0f, 0.38f);
+            carry.transform.rotation = Quaternion.identity;
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+            while (carry.IsPickingUp || driver.IsPlayingOneShot) yield return null;
+
+            // 9. Holding before climbing
+            CaptureClimbShot("09_female_holding_before_climb.png",
+                carry.transform.position + new Vector3(-0.90f, 0.55f, -0.95f),
+                carry.transform.position + Vector3.up * 0.20f);
+
+            motor.FollowWaypoints(new List<RemanenciaCreatureWaypoint>
+            {
+                RemanenciaCreatureWaypoint.Ground(harness.Anchors.FemaleChaseBottomPosition, RemanenciaCreatureGait.Walk),
+                RemanenciaCreatureWaypoint.Climb(harness.Anchors.FemaleChaseTopPosition, harness.Anchors.FemaleChaseWallFacingDirection),
+                RemanenciaCreatureWaypoint.Ground(harness.Anchors.FemaleHideoutRoom201.position, RemanenciaCreatureGait.Walk),
+            }, RemanenciaCreatureLocomotionState.IdleAlert);
+
+            // 10. Transition into RC_Carry_Climb_Loop
+            float wEnterClimb = 6.0f;
+            while (!motor.IsClimbing && wEnterClimb > 0f)
+            {
+                wEnterClimb -= Time.deltaTime;
+                yield return null;
+            }
+            yield return new WaitForSeconds(0.15f);
+            CaptureClimbShot("10_transition_carry_climb_loop.png",
+                new Vector3(6.25f, 0.95f, 4.15f),
+                carry.transform.position + Vector3.up * 0.20f);
+
+            // 11. Midway through F-R1 while holding remnant
+            float wMidClimb = 5.0f;
+            while (carry.transform.position.y < 1.75f && wMidClimb > 0f)
+            {
+                wMidClimb -= Time.deltaTime;
+                yield return null;
+            }
+            CaptureClimbShot("11_mid_fr1_carry_climb.png",
+                new Vector3(6.45f, 2.05f, 4.05f),
+                carry.transform.position + Vector3.up * 0.15f);
+
+            // 12. Upper floor arrival with remnant still attached
+            float wTop = 8.0f;
+            while (motor.IsMoving && wTop > 0f)
+            {
+                wTop -= Time.deltaTime;
+                yield return null;
+            }
+            CaptureClimbShot("12_upper_floor_carry_arrival.png",
+                carry.transform.position + new Vector3(1.10f, 0.75f, -1.20f),
+                carry.transform.position + Vector3.up * 0.22f);
+
+            // 13. Protected drop transaction beginning (competing Startle rejected)
+            Assert.IsTrue(carry.ReleaseRemnant());
+            Assert.IsFalse(driver.PlayStartle(1.0f));
+            yield return new WaitForSeconds(0.20f);
+            CaptureClimbShot("13_protected_drop_transaction.png",
+                carry.MouthCarrySocket.position + new Vector3(0.55f, 0.25f, -0.55f),
+                carry.MouthCarrySocket.position);
+
+            // 14. Detaching at contact without vertical snapping
+            while (carry.IsCarrying && carry.IsDropping) yield return null;
+            CaptureClimbShot("14_remnant_detach_no_snap.png",
+                remnant.transform.position + new Vector3(0.55f, 0.25f, -0.55f),
+                remnant.transform.position + Vector3.up * 0.05f);
+
+            // 15. Resting naturally on upper floor
+            while (carry.IsDropping || driver.IsPlayingOneShot) yield return null;
+            yield return new WaitForSeconds(0.50f);
+            CaptureClimbShot("15_remnant_resting_on_floor.png",
+                remnant.transform.position + new Vector3(0.85f, 0.65f, -0.95f),
+                (remnant.transform.position + carry.transform.position) * 0.5f + Vector3.up * 0.10f);
+
+            Assemble4x2ContactSheet(climbPaths.ToArray(), Path.Combine(captureDir, "contact_sheet_0746d1_carry_climb.png"));
             }
             finally
             {
                 Object.DestroyImmediate(fillLightGo);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Carry_TransactionSafety_PickupAndDropInterruptions_BeforeAndAfterContact()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
+            Animator anim = carry.GetComponent<Animator>();
+            GameObject remnant = harness.LabRemnant;
+
+            carry.transform.position = remnant.transform.position + new Vector3(0f, 0f, 0.40f);
+            carry.transform.rotation = Quaternion.identity;
+
+            // A1. Pickup interruption BEFORE contact: competing one-shots rejected, contact still fires
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+            Assert.IsTrue(driver.IsInProtectedTransaction);
+            Assert.IsFalse(driver.PlayStartle(1.0f), "Startle must not replace active pickup.");
+            Assert.IsFalse(driver.PlayTurnLeft90(1.0f), "TurnLeft90 must not replace active pickup.");
+            Assert.IsFalse(driver.PlayTurnRight90(1.0f), "TurnRight90 must not replace active pickup.");
+            while (carry.IsPickingUp || driver.IsPlayingOneShot) yield return null;
+            Assert.IsTrue(carry.IsCarrying);
+            Assert.AreEqual(1, carry.PickupAttachCount);
+
+            // B. Drop interruption BEFORE contact: competing one-shot rejected, explicit cancel keeps remnant attached
+            Assert.IsTrue(carry.ReleaseRemnant());
+            Assert.IsTrue(driver.IsInProtectedTransaction);
+            Assert.IsFalse(driver.PlayStartle(1.0f), "Startle must not replace active drop.");
+            Assert.IsTrue(carry.CancelActiveTransaction());
+            Assert.IsFalse(carry.IsDropping);
+            Assert.IsTrue(carry.IsCarrying, "Cancelling drop before contact must retain remnant.");
+            Assert.AreEqual(carry.MouthCarrySocket, remnant.transform.parent);
+            Assert.AreEqual(0, carry.DropDetachCount);
+
+            // Now complete drop & verify post-contact interruption does NOT reattach or duplicate
+            Assert.IsTrue(carry.ReleaseRemnant());
+            while (carry.IsCarrying && carry.IsDropping) yield return null;
+            Assert.IsFalse(carry.IsCarrying);
+            Assert.AreEqual(1, carry.DropDetachCount);
+            carry.CancelActiveTransaction();
+            Assert.IsFalse(carry.IsDropping);
+            Assert.IsFalse(carry.IsCarrying);
+            Assert.AreNotEqual(carry.MouthCarrySocket, remnant.transform.parent);
+            Assert.AreEqual(1, carry.DropDetachCount);
+
+            // A2. Explicit pickup cancellation BEFORE contact leaves remnant free and allows re-pickup
+            carry.transform.position = remnant.transform.position + new Vector3(0f, 0f, 0.40f);
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+            Assert.IsFalse(carry.IsCarrying);
+            Assert.IsTrue(carry.CancelActiveTransaction());
+            Assert.IsFalse(carry.IsPickingUp);
+            Assert.IsFalse(carry.IsCarrying);
+            Assert.AreNotEqual(carry.MouthCarrySocket, remnant.transform.parent);
+
+            // Re-acquire after cancellation -> wait until AFTER contact -> cancel -> stays carrying
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+            while (!carry.IsCarrying && carry.IsPickingUp) yield return null;
+            Assert.IsTrue(carry.IsCarrying);
+            carry.CancelActiveTransaction();
+            Assert.IsFalse(carry.IsPickingUp);
+            Assert.IsTrue(carry.IsCarrying);
+            Assert.IsTrue(carry.GetComponent<RemanenciaCreatureLocomotionMotor>().IsCarryGaitEnforced);
+            Assert.AreEqual(2, carry.PickupAttachCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Carry_ClimbFR1_UsesCarryClimbLoop_PreservesGrip_AndReleasePreservesWorldPose()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
+            Animator anim = carry.GetComponent<Animator>();
+            GameObject remnant = harness.LabRemnant;
+
+            var fFast = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fFast.carrySpeed = 1.25f;
+            fFast.carryClimbSpeed = 1.15f;
+            fFast.walkSpeed = 1.45f;
+            motor.ConfigureProfile(fFast);
+
+            carry.transform.position = remnant.transform.position + new Vector3(0f, 0f, 0.38f);
+            carry.transform.rotation = Quaternion.identity;
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+            while (carry.IsPickingUp || driver.IsPlayingOneShot) yield return null;
+            Assert.IsTrue(carry.IsCarrying);
+
+            motor.FollowWaypoints(new List<RemanenciaCreatureWaypoint>
+            {
+                RemanenciaCreatureWaypoint.Ground(harness.Anchors.FemaleChaseBottomPosition, RemanenciaCreatureGait.Walk),
+                RemanenciaCreatureWaypoint.Climb(harness.Anchors.FemaleChaseTopPosition, harness.Anchors.FemaleChaseWallFacingDirection),
+                RemanenciaCreatureWaypoint.Ground(harness.Anchors.FemaleHideoutRoom201.position, RemanenciaCreatureGait.Walk),
+            }, RemanenciaCreatureLocomotionState.IdleAlert);
+
+            bool observedCarryClimb = false;
+            bool everSelectedPlainClimb = false;
+            float prevY = carry.transform.position.y;
+            Vector3 prevPos = carry.transform.position;
+            float timeout = 12.0f;
+
+            while (motor.IsMoving && timeout > 0f)
+            {
+                float step = Vector3.Distance(prevPos, carry.transform.position);
+                prevPos = carry.transform.position;
+                Assert.Less(step, 0.45f, "Carry-climb movement must be continuous without teleportation.");
+
+                if (motor.IsClimbing)
+                {
+                    Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryClimb, driver.CurrentLocomotionState);
+                    if (anim.GetCurrentAnimatorStateInfo(0).shortNameHash == RemanenciaCreatureAnimationDriver.CarryClimbLoopHash)
+                        observedCarryClimb = true;
+                    if (anim.GetCurrentAnimatorStateInfo(0).shortNameHash == RemanenciaCreatureAnimationDriver.ClimbUpHash)
+                        everSelectedPlainClimb = true;
+                    Assert.GreaterOrEqual(carry.transform.position.y, prevY - 0.02f, "Y must not decrease during upward climb.");
+                    prevY = Mathf.Max(prevY, carry.transform.position.y);
+                }
+
+                Assert.AreEqual(carry.MouthCarrySocket, remnant.transform.parent);
+                Assert.Less(Vector3.Distance(remnant.transform.localPosition, carry.CalibratedLocalPosition), 0.002f);
+
+                timeout -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.IsTrue(observedCarryClimb, "Animator must play RC_Carry_Climb_Loop during F-R1 carry ascent.");
+            Assert.IsFalse(everSelectedPlainClimb, "Ordinary RC_Climb_Up_Loop must NOT be selected while carrying.");
+            Assert.GreaterOrEqual(carry.transform.position.y, 3.45f);
+            Assert.IsTrue(carry.IsCarrying);
+
+            // Release on upper floor -> preserves exact world pose at contact (no root-Y snap) & settles physically
+            Assert.IsTrue(carry.ReleaseRemnant());
+            while (carry.IsCarrying && carry.IsDropping) yield return null;
+            Assert.IsFalse(carry.IsCarrying);
+            Assert.AreNotEqual(carry.MouthCarrySocket, remnant.transform.parent);
+
+            var rb = remnant.GetComponent<Rigidbody>();
+            Assert.IsNotNull(rb);
+            Assert.IsFalse(rb.isKinematic);
+            Assert.IsTrue(rb.detectCollisions);
+            Assert.Less(rb.linearVelocity.magnitude, 0.25f, "Release must not impart artificial velocity.");
+
+            while (carry.IsDropping || driver.IsPlayingOneShot) yield return null;
+            yield return new WaitForSeconds(0.45f);
+            Assert.GreaterOrEqual(remnant.transform.position.y, 3.55f);
+            Assert.LessOrEqual(remnant.transform.position.y, 3.95f);
+
+            // Re-acquisition still works on upper floor
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+            while (carry.IsPickingUp || driver.IsPlayingOneShot) yield return null;
+            Assert.IsTrue(carry.IsCarrying);
         }
 
         private static void Assemble4x2ContactSheet(string[] pngPaths, string outPath)

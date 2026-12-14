@@ -15,6 +15,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         [Min(0.01f)] public float runSpeed = 1.25f;
         [Min(0.01f)] public float carrySpeed = 0.34f;
         [Min(0.01f)] public float climbSpeed = 0.34f;
+        [Min(0.01f)] public float carryClimbSpeed = 0.28f;
         [Min(10f)] public float rotationSpeedDeg = 220f;
         [Min(0.01f)] public float arrivalTolerance = 0.06f;
 
@@ -25,6 +26,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             runSpeed = 1.25f,
             carrySpeed = 0.30f,
             climbSpeed = 0.34f,
+            carryClimbSpeed = 0.24f,
             rotationSpeedDeg = 220f,
             arrivalTolerance = 0.06f,
         };
@@ -36,6 +38,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             runSpeed = 1.42f,
             carrySpeed = 0.36f,
             climbSpeed = 0.40f,
+            carryClimbSpeed = 0.28f,
             rotationSpeedDeg = 270f,
             arrivalTolerance = 0.06f,
         };
@@ -47,6 +50,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             runSpeed = runSpeed,
             carrySpeed = carrySpeed,
             climbSpeed = climbSpeed,
+            carryClimbSpeed = carryClimbSpeed,
             rotationSpeedDeg = rotationSpeedDeg,
             arrivalTolerance = arrivalTolerance,
         };

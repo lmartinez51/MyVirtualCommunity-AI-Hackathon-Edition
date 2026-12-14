@@ -540,6 +540,7 @@ MonoBehaviour:
     runSpeed: 1.42
     carrySpeed: 0.36
     climbSpeed: 0.4
+    carryClimbSpeed: 0.28
     rotationSpeedDeg: 270
     arrivalTolerance: 0.06
   animationDriver: {fileID: 2379766534785534274}
