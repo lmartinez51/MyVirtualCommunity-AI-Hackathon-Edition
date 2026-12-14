@@ -205,8 +205,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                     {
                         bool shouldWithdraw = _sensor.IsIlluminated ||
                                               _sensor.IsPlayerNear ||
-                                              _sensor.DistanceToPlayer <= cautiousStartleDistance ||
-                                              (_stateTimer >= alertHoldDuration && hasActiveThreat);
+                                              (_sensor.CanSeePlayer && _sensor.DistanceToPlayer <= cautiousStartleDistance);
                         if (shouldWithdraw)
                         {
                             TriggerStartleOnce();
@@ -368,9 +367,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                     break;
 
                 case RemanenciaMaleBehaviorState.ReturnToDen:
-                    Vector3 homeTarget = ClampToTerritory(territorialModeEnabled
-                        ? _anchors.MaleTerritoryUnfinishedBay.position
-                        : _anchors.MaleDenUnfinishedBay.position);
+                    Vector3 homeTarget = ClampToTerritory(_anchors.MaleDenUnfinishedBay.position);
                     _motor.MoveTo(homeTarget, RemanenciaCreatureGait.Walk);
                     break;
             }
@@ -417,19 +414,13 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void AdvancePatrolWaypoint()
         {
-            Transform[] route = territorialModeEnabled
-                ? new[]
-                {
-                    _anchors.MaleTerritoryUnfinishedBay,
-                    _anchors.MalePatrolServiceSpine,
-                    _anchors.MalePatrolMaintenanceWorkshop,
-                    _anchors.MaleDenUnfinishedBay,
-                }
-                : new[]
-                {
-                    _anchors.MaleTerritoryUnfinishedBay,
-                    _anchors.MaleDenUnfinishedBay,
-                };
+            Transform[] route =
+            {
+                _anchors.MaleTerritoryUnfinishedBay,
+                _anchors.MalePatrolServiceSpine,
+                _anchors.MalePatrolMaintenanceWorkshop,
+                _anchors.MaleDenUnfinishedBay,
+            };
 
             Transform targetAnchor = route[_patrolIndex % route.Length];
             _patrolIndex = (_patrolIndex + 1) % route.Length;

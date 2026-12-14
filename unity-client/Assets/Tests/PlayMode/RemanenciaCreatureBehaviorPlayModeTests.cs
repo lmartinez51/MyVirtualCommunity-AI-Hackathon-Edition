@@ -250,16 +250,30 @@ namespace MyVirtualCommunity.PlayModeTests
             // Intruder flees OUTSIDE territory behind the NorthDivider wall (+Z > 2.0)
             harness.SetSimulatedIllumination(false);
             harness.SetObserverPose(new Vector3(-1.50f, 0f, +3.60f), male.transform.position);
-            bool sawDisengageOrReturn = false;
+            bool sawDisengage = false;
+            bool sawReturnToDen = false;
+            bool reachedDenBeforePatrol = false;
+            float minDenDistanceDuringReturn = float.MaxValue;
             float disWait = 12.0f;
             while (disWait > 0f)
             {
-                if (male.CurrentState == RemanenciaMaleBehaviorState.Disengage ||
-                    male.CurrentState == RemanenciaMaleBehaviorState.ReturnToDen ||
-                    male.CurrentState == RemanenciaMaleBehaviorState.Patrol)
+                if (male.CurrentState == RemanenciaMaleBehaviorState.Disengage)
                 {
-                    sawDisengageOrReturn = true;
-                    if (male.CurrentState == RemanenciaMaleBehaviorState.Patrol) break;
+                    sawDisengage = true;
+                }
+                if (male.CurrentState == RemanenciaMaleBehaviorState.ReturnToDen)
+                {
+                    sawReturnToDen = true;
+                    float denDist = Vector3.Distance(male.transform.position, harness.Anchors.MaleDenUnfinishedBay.position);
+                    minDenDistanceDuringReturn = Mathf.Min(minDenDistanceDuringReturn, denDist);
+                    if (denDist <= 0.35f)
+                    {
+                        reachedDenBeforePatrol = true;
+                    }
+                }
+                if (sawReturnToDen && male.CurrentState == RemanenciaMaleBehaviorState.Patrol)
+                {
+                    break;
                 }
                 Assert.IsTrue(male.IsPositionInsideTerritory(male.transform.position),
                     "Male must NEVER chase outside its strict territory bounds.");
@@ -267,8 +281,102 @@ namespace MyVirtualCommunity.PlayModeTests
                 yield return null;
             }
 
-            Assert.IsTrue(sawDisengageOrReturn, "Male must Disengage/ReturnToDen when intruder leaves territory.");
-            Assert.AreEqual(RemanenciaMaleBehaviorState.Patrol, male.CurrentState, "Male must resume Patrol after returning to territory.");
+            Assert.IsTrue(sawDisengage, "Male must enter Disengage when intruder leaves territory.");
+            Assert.IsTrue(sawReturnToDen, "Male must enter ReturnToDen after Disengage.");
+            Assert.IsTrue(reachedDenBeforePatrol,
+                $"Male must physically reach MaleDenUnfinishedBay (minDist={minDenDistanceDuringReturn:F2}m) before resuming Patrol.");
+            Assert.AreEqual(RemanenciaMaleBehaviorState.Patrol, male.CurrentState, "Male must resume Patrol after returning to den.");
+        }
+
+        [UnityTest]
+        public IEnumerator Male_CautiousObservationAtDistance_DoesNotRetreatUntilApproachedOrIlluminated()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadBehaviorLabHarness(h => harness = h);
+
+            RemanenciaMaleTerritorialBehavior male = harness.MaleBehavior;
+            Assert.IsFalse(male.IsTerritorialModeEnabled, "Male must default to cautious mode.");
+
+            // Place observer 8.0m straight ahead (-Z) of male at (-5.20, 0, -4.80):
+            // inside visualDetectionRadius (11m) and FOV, but > cautiousStartleDistance (4.5m) & > closeProximityRadius (2.6m).
+            Vector3 distantObsPos = new Vector3(-5.20f, 0f, -12.80f);
+            harness.SetSimulatedIllumination(false);
+            harness.SetObserverPose(distantObsPos, male.transform.position + Vector3.up * 0.25f);
+
+            float alertWait = 2.0f;
+            while (male.CurrentState != RemanenciaMaleBehaviorState.Alert && alertWait > 0f)
+            {
+                alertWait -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaMaleBehaviorState.Alert, male.CurrentState, "Male should enter Alert on distant visual detection.");
+
+            // Remain visible for > alertHoldDuration (0.45s): must stay Alert, never retreat or startle
+            float observeDuration = 1.15f;
+            while (observeDuration > 0f)
+            {
+                Assert.AreEqual(RemanenciaMaleBehaviorState.Alert, male.CurrentState,
+                    "Cautious male must remain in Alert when observer stays at a distance without illuminating.");
+                Assert.AreEqual(0, male.StartleCount, "Startle must not fire during distant observation.");
+                Assert.AreNotEqual(RemanenciaMaleBehaviorState.TerritorialConfront, male.CurrentState);
+                observeDuration -= Time.deltaTime;
+                yield return null;
+            }
+
+            // Now illuminate the male -> must trigger Startle and CautiousRetreat
+            harness.SetSimulatedIllumination(true);
+            float retreatWait = 3.0f;
+            while (male.CurrentState != RemanenciaMaleBehaviorState.CautiousRetreat && retreatWait > 0f)
+            {
+                Assert.AreNotEqual(RemanenciaMaleBehaviorState.TerritorialConfront, male.CurrentState);
+                retreatWait -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaMaleBehaviorState.CautiousRetreat, male.CurrentState,
+                "Cautious male must enter CautiousRetreat when illuminated.");
+            Assert.GreaterOrEqual(male.StartleCount, 1, "Cautious male must trigger Startle on retreat.");
+        }
+
+        [UnityTest]
+        public IEnumerator Male_CautiousPatrol_VisitsApprovedHabitatRoute()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadBehaviorLabHarness(h => harness = h);
+
+            RemanenciaMaleTerritorialBehavior male = harness.MaleBehavior;
+            Assert.IsFalse(male.IsTerritorialModeEnabled, "Male must default to cautious mode.");
+
+            var motor = male.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            var fastCautious = RemanenciaCreatureMovementProfile.CreateMaleDefault();
+            fastCautious.creepSpeed = 2.8f;
+            fastCautious.walkSpeed = 2.8f;
+            fastCautious.runSpeed = 3.2f;
+            motor.ConfigureProfile(fastCautious);
+
+            bool visitedTerritory = false;
+            bool visitedServiceSpine = false;
+            bool visitedWorkshop = false;
+
+            float patrolWait = 12.0f;
+            while (patrolWait > 0f)
+            {
+                if (Vector3.Distance(male.transform.position, harness.Anchors.MaleTerritoryUnfinishedBay.position) <= 0.35f)
+                    visitedTerritory = true;
+                if (Vector3.Distance(male.transform.position, harness.Anchors.MalePatrolServiceSpine.position) <= 0.35f)
+                    visitedServiceSpine = true;
+                if (Vector3.Distance(male.transform.position, harness.Anchors.MalePatrolMaintenanceWorkshop.position) <= 0.35f)
+                    visitedWorkshop = true;
+
+                if (visitedTerritory && visitedServiceSpine && visitedWorkshop)
+                    break;
+
+                patrolWait -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.IsTrue(visitedTerritory, "Cautious patrol must visit MaleTerritoryUnfinishedBay.");
+            Assert.IsTrue(visitedServiceSpine, "Cautious patrol must visit MalePatrolServiceSpine.");
+            Assert.IsTrue(visitedWorkshop, "Cautious patrol must visit MalePatrolMaintenanceWorkshop.");
         }
 
         [UnityTest]
