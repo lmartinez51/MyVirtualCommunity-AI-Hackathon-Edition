@@ -20,9 +20,13 @@ namespace MyVirtualCommunity.Editor
     public static class RemanenciaCreatureModelLabBuilder
     {
         public const string FbxAssetPath = "Assets/Models/Remanencia/Fauna/Remanencia_BaseCreature_Prototype.fbx";
+        public const string MaleFbxAssetPath = "Assets/Models/Remanencia/Fauna/Remanencia_MaleCreature.fbx";
+        public const string FemaleFbxAssetPath = "Assets/Models/Remanencia/Fauna/Remanencia_FemaleCreature.fbx";
         public const string AnimationsFbxAssetPath = "Assets/Models/Remanencia/Fauna/Remanencia_BaseCreature_Animations.fbx";
         public const string AnimationMaskAssetPath = "Assets/Models/Remanencia/Fauna/Remanencia_BaseCreature_DeformMask.mask";
         public const string PrefabAssetPath = "Assets/Prefabs/Remanencia/Fauna/Remanencia_BaseCreature_Prototype.prefab";
+        public const string MalePrefabAssetPath = "Assets/Prefabs/Remanencia/Fauna/Remanencia_MaleCreature.prefab";
+        public const string FemalePrefabAssetPath = "Assets/Prefabs/Remanencia/Fauna/Remanencia_FemaleCreature.prefab";
         public const string LabScenePath = "Assets/Scenes/Dev/RemanenciaCreatureModelLab.unity";
 
         public static readonly (string name, bool isLoop, float expectedSec)[] ExpectedAnimationClips =
@@ -98,6 +102,74 @@ namespace MyVirtualCommunity.Editor
 
             Scene labScene = EditorSceneManager.OpenScene(LabScenePath, OpenSceneMode.Single);
             Capture0745BAnimationValidationVisualsInOpenScene(labScene);
+        }
+
+        [MenuItem("My Virtual Community/Remanencia/07.46A Build Variants & Capture Comparison Lab")]
+        public static void Build0746AVariantComparisonLabAndCapture()
+        {
+            ConfigureVariantImporters();
+            EnsureAllMaterials(
+                out Material skinMat,
+                out Material jawSkinMat,
+                out Material clawsMat,
+                out Material eyesMat,
+                out Material oralMat,
+                out Material tongueMat,
+                out Material teethMat,
+                out Material floorMat,
+                out Material backdropMat,
+                out Material scaleRefMat);
+
+            GameObject basePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabAssetPath);
+            if (basePrefab == null) throw new InvalidOperationException($"Base creature prefab missing at '{PrefabAssetPath}'.");
+
+            GameObject malePrefab = BuildOrUpdatePrefabFromFbx(
+                MaleFbxAssetPath, MalePrefabAssetPath, "Remanencia_MaleCreature",
+                skinMat, jawSkinMat, clawsMat, eyesMat, oralMat, tongueMat, teethMat);
+            GameObject femalePrefab = BuildOrUpdatePrefabFromFbx(
+                FemaleFbxAssetPath, FemalePrefabAssetPath, "Remanencia_FemaleCreature",
+                skinMat, jawSkinMat, clawsMat, eyesMat, oralMat, tongueMat, teethMat);
+
+            BuildLabScene(basePrefab, floorMat, backdropMat, scaleRefMat, malePrefab, femalePrefab);
+
+            Scene labScene = EditorSceneManager.OpenScene(LabScenePath, OpenSceneMode.Single);
+            Capture0746AVariantComparisonVisualsInOpenScene(labScene, basePrefab, malePrefab, femalePrefab);
+        }
+
+        public static void ConfigureVariantImporters()
+        {
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            Avatar baseAvatar = LoadBaseCreatureAvatar();
+            if (baseAvatar == null)
+            {
+                throw new InvalidOperationException($"Base creature Avatar missing on '{FbxAssetPath}'.");
+            }
+
+            foreach (string fbxPath in new[] { MaleFbxAssetPath, FemaleFbxAssetPath })
+            {
+                if (AssetImporter.GetAtPath(fbxPath) is not ModelImporter mi)
+                {
+                    throw new FileNotFoundException($"Missing exported variant FBX at '{fbxPath}'.");
+                }
+                bool dirty = false;
+                if (Mathf.Abs(mi.globalScale - 1.0f) > 1e-4f) { mi.globalScale = 1.0f; dirty = true; }
+                if (!mi.useFileScale) { mi.useFileScale = true; dirty = true; }
+                if (mi.bakeAxisConversion) { mi.bakeAxisConversion = false; dirty = true; }
+                if (mi.importAnimation) { mi.importAnimation = false; dirty = true; }
+                if (mi.animationType != ModelImporterAnimationType.Generic) { mi.animationType = ModelImporterAnimationType.Generic; dirty = true; }
+                if (mi.avatarSetup != ModelImporterAvatarSetup.CopyFromOther) { mi.avatarSetup = ModelImporterAvatarSetup.CopyFromOther; dirty = true; }
+                if (mi.sourceAvatar != baseAvatar) { mi.sourceAvatar = baseAvatar; dirty = true; }
+                if (mi.skinWeights != ModelImporterSkinWeights.Standard) { mi.skinWeights = ModelImporterSkinWeights.Standard; dirty = true; }
+                if (mi.optimizeGameObjects) { mi.optimizeGameObjects = false; dirty = true; }
+                if (mi.importBlendShapes) { mi.importBlendShapes = false; dirty = true; }
+                if (mi.importCameras) { mi.importCameras = false; dirty = true; }
+                if (mi.importLights) { mi.importLights = false; dirty = true; }
+                if (mi.importNormals != ModelImporterNormals.Import) { mi.importNormals = ModelImporterNormals.Import; dirty = true; }
+                if (mi.importTangents != ModelImporterTangents.CalculateMikk) { mi.importTangents = ModelImporterTangents.CalculateMikk; dirty = true; }
+                if (mi.materialImportMode != ModelImporterMaterialImportMode.None) { mi.materialImportMode = ModelImporterMaterialImportMode.None; dirty = true; }
+                if (dirty) mi.SaveAndReimport();
+            }
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
         }
 
         public static Avatar LoadBaseCreatureAvatar()
@@ -445,14 +517,31 @@ namespace MyVirtualCommunity.Editor
             Material tongueMat,
             Material teethMat)
         {
-            EnsureDir(PrefabAssetPath);
-            GameObject fbxAsset = AssetDatabase.LoadAssetAtPath<GameObject>(FbxAssetPath);
-            if (fbxAsset == null) throw new InvalidOperationException($"Failed to load FBX at '{FbxAssetPath}'.");
+            return BuildOrUpdatePrefabFromFbx(
+                FbxAssetPath, PrefabAssetPath, "Remanencia_BaseCreature_Prototype",
+                skinMat, jawSkinMat, clawsMat, eyesMat, oralMat, tongueMat, teethMat);
+        }
+
+        public static GameObject BuildOrUpdatePrefabFromFbx(
+            string fbxPath,
+            string prefabPath,
+            string rootName,
+            Material skinMat,
+            Material jawSkinMat,
+            Material clawsMat,
+            Material eyesMat,
+            Material oralMat,
+            Material tongueMat,
+            Material teethMat)
+        {
+            EnsureDir(prefabPath);
+            GameObject fbxAsset = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+            if (fbxAsset == null) throw new InvalidOperationException($"Failed to load FBX at '{fbxPath}'.");
 
             GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(fbxAsset);
             try
             {
-                instance.name = "Remanencia_BaseCreature_Prototype";
+                instance.name = rootName;
                 instance.transform.position = Vector3.zero;
                 instance.transform.rotation = Quaternion.identity;
                 instance.transform.localScale = Vector3.one;
@@ -550,10 +639,10 @@ namespace MyVirtualCommunity.Editor
                     Debug.Log($"[RemanenciaCreatureModelLabBuilder] Jaw deform bone worldPos={jawBone.position:F4}, localPos={jawBone.localPosition:F4}, pelvisPos={(pelvisBone != null ? pelvisBone.position : Vector3.zero):F4}");
                 }
 
-                Debug.Log($"[RemanenciaCreatureModelLabBuilder] Prefab combined neutral mesh bounds: min={b.min:F4}, max={b.max:F4}, size={b.size:F4}");
+                Debug.Log($"[RemanenciaCreatureModelLabBuilder] Prefab '{rootName}' combined neutral mesh bounds: min={b.min:F4}, max={b.max:F4}, size={b.size:F4}");
 
-                GameObject saved = PrefabUtility.SaveAsPrefabAsset(instance, PrefabAssetPath);
-                if (saved == null) throw new InvalidOperationException($"Failed to save prefab at '{PrefabAssetPath}'.");
+                GameObject saved = PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);
+                if (saved == null) throw new InvalidOperationException($"Failed to save prefab at '{prefabPath}'.");
                 return saved;
             }
             finally
@@ -562,7 +651,13 @@ namespace MyVirtualCommunity.Editor
             }
         }
 
-        public static Scene BuildLabScene(GameObject prefab, Material floorMat, Material backdropMat, Material scaleRefMat)
+        public static Scene BuildLabScene(
+            GameObject prefab,
+            Material floorMat,
+            Material backdropMat,
+            Material scaleRefMat,
+            GameObject malePrefab = null,
+            GameObject femalePrefab = null)
         {
             EnsureDir(LabScenePath);
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -615,11 +710,26 @@ namespace MyVirtualCommunity.Editor
             rimLight.intensity = 0.55f;
             rimLight.shadows = LightShadows.None;
 
-            // 3. Instantiate Creature Prototype Prefab at Origin
+            // 3. Instantiate Creature Prototype Prefab at Origin (plus optional Male/Female variants side by side)
             GameObject creature = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
             creature.name = "Remanencia_BaseCreature_Prototype";
             creature.transform.position = Vector3.zero;
             creature.transform.rotation = Quaternion.identity;
+
+            if (malePrefab != null)
+            {
+                GameObject maleGo = (GameObject)PrefabUtility.InstantiatePrefab(malePrefab, scene);
+                maleGo.name = "Remanencia_MaleCreature";
+                maleGo.transform.position = new Vector3(-0.56f, 0f, 0f);
+                maleGo.transform.rotation = Quaternion.identity;
+            }
+            if (femalePrefab != null)
+            {
+                GameObject femaleGo = (GameObject)PrefabUtility.InstantiatePrefab(femalePrefab, scene);
+                femaleGo.name = "Remanencia_FemaleCreature";
+                femaleGo.transform.position = new Vector3(0.56f, 0f, 0f);
+                femaleGo.transform.rotation = Quaternion.identity;
+            }
 
             // 4. Metric Scale Reference Group (1.70m human reference + metric height gauge + male/female passage gauges)
             BuildScaleReferenceGroup(scaleRefMat);
@@ -1423,6 +1533,181 @@ namespace MyVirtualCommunity.Editor
                 UnityEngine.Object.DestroyImmediate(climbWall);
                 if (sceneExisting != null) sceneExisting.SetActive(sceneWasActive);
                 if (scaleRef != null) scaleRef.SetActive(scaleWasActive);
+                AssetDatabase.Refresh();
+            }
+        }
+
+        private static void Capture0746AVariantComparisonVisualsInOpenScene(
+            Scene labScene,
+            GameObject basePrefab,
+            GameObject malePrefab,
+            GameObject femalePrefab)
+        {
+            string projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
+            string outDir = Path.Combine(projectRoot, "unity-client", "scratch", "creature_0746a_verify", "unity_variants");
+            Directory.CreateDirectory(outDir);
+
+            GameObject baseGo = FindSceneObjectIncludingInactive("Remanencia_BaseCreature_Prototype");
+            GameObject maleGo = FindSceneObjectIncludingInactive("Remanencia_MaleCreature");
+            GameObject femaleGo = FindSceneObjectIncludingInactive("Remanencia_FemaleCreature");
+            GameObject scaleRef = FindSceneObjectIncludingInactive("ScaleReference_Group");
+
+            foreach (GameObject go in new[] { baseGo, maleGo, femaleGo })
+            {
+                if (go == null) continue;
+                foreach (SkinnedMeshRenderer smr in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                {
+                    smr.forceMatrixRecalculationPerRender = true;
+                }
+            }
+
+            var camGo = new GameObject("Temp0746AVerifyCam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 33f;
+            cam.nearClipPlane = 0.02f;
+            cam.farClipPlane = 50f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.09f, 0.095f, 0.105f, 1f);
+
+            Transform headRest = baseGo != null ? FindChildRecursive(baseGo.transform, "Head") : null;
+            float fwdZ = (headRest != null && headRest.position.z < 0f) ? -1f : 1f;
+            Vector3 trioCenter = new Vector3(0f, 0.16f, fwdZ * -0.18f);
+            Vector3 frontMid = new Vector3(0f, 0.16f, fwdZ * 0.10f);
+
+            var sheet1 = new List<string>();
+            GameObject pairMale = null;
+            GameObject pairFemale = null;
+            GameObject climbWall = null;
+
+            try
+            {
+                // 1-5: Trio comparison shots (with ScaleReference_Group hidden for clean silhouettes)
+                if (scaleRef != null) scaleRef.SetActive(false);
+
+                cam.fieldOfView = 32f;
+                sheet1.Add(RenderLook(cam, outDir, new Vector3(0f, 0.28f, fwdZ * 1.48f), frontMid, "01_trio_front.png"));
+
+                // Stagger Z slightly on side shot so Male, Base, and Female silhouettes can be compared side-by-side
+                if (maleGo != null) maleGo.transform.position = new Vector3(-0.56f, 0f, fwdZ * 0.18f);
+                if (femaleGo != null) femaleGo.transform.position = new Vector3(0.56f, 0f, fwdZ * -0.18f);
+                sheet1.Add(RenderLook(cam, outDir, new Vector3(1.85f, 0.34f, fwdZ * -0.15f), trioCenter, "02_trio_side.png"));
+                if (maleGo != null) maleGo.transform.position = new Vector3(-0.56f, 0f, 0f);
+                if (femaleGo != null) femaleGo.transform.position = new Vector3(0.56f, 0f, 0f);
+
+                sheet1.Add(RenderLook(cam, outDir, new Vector3(1.38f, 0.56f, fwdZ * 1.45f), trioCenter, "03_trio_3q_front.png"));
+                sheet1.Add(RenderLook(cam, outDir, new Vector3(-1.38f, 0.58f, fwdZ * -1.45f), trioCenter, "04_trio_3q_rear.png"));
+                sheet1.Add(RenderLook(cam, outDir, new Vector3(0f, 2.05f, fwdZ * -0.32f), trioCenter + new Vector3(0f, 0f, fwdZ * -0.04f), "05_trio_top_silhouette.png"));
+
+                // 6: Trio + Human 1.70m ScaleReference_Group
+                if (scaleRef != null) scaleRef.SetActive(true);
+                cam.fieldOfView = 36f;
+                sheet1.Add(RenderLook(cam, outDir, new Vector3(2.35f, 1.05f, fwdZ * 1.95f), new Vector3(0.15f, 0.65f, fwdZ * -0.15f), "06_trio_human_scale.png"));
+                if (scaleRef != null) scaleRef.SetActive(false);
+
+                // 7-8: Male solo & Female solo three-quarter closeups from identical framing
+                cam.fieldOfView = 30f;
+                if (baseGo != null) baseGo.SetActive(false);
+                if (femaleGo != null) femaleGo.SetActive(false);
+                if (maleGo != null)
+                {
+                    sheet1.Add(RenderLook(cam, outDir, new Vector3(-0.56f + 0.92f, 0.42f, fwdZ * 0.72f), new Vector3(-0.56f, 0.16f, fwdZ * 0.04f), "07_male_solo_3q.png"));
+                    maleGo.SetActive(false);
+                }
+                if (femaleGo != null)
+                {
+                    femaleGo.SetActive(true);
+                    sheet1.Add(RenderLook(cam, outDir, new Vector3(0.56f + 0.92f, 0.42f, fwdZ * 0.72f), new Vector3(0.56f, 0.16f, fwdZ * 0.04f), "08_female_solo_3q.png"));
+                }
+
+                // 9: Head + Thorax Male vs Female direct side-by-side pair
+                if (maleGo != null) maleGo.SetActive(true);
+                if (maleGo != null) maleGo.transform.position = new Vector3(-0.24f, 0f, 0f);
+                if (femaleGo != null) femaleGo.transform.position = new Vector3(0.24f, 0f, 0f);
+                cam.fieldOfView = 26f;
+                sheet1.Add(RenderLook(cam, outDir, new Vector3(0.55f, 0.44f, fwdZ * 0.88f), new Vector3(0f, 0.18f, fwdZ * 0.14f), "09_male_female_closeup.png"));
+
+                Assemble3x3ContactSheet(sheet1.ToArray(), Path.Combine(outDir, "contact_sheet_0746a_trio_comparison.png"));
+
+                // Restore scene instance states before Sheet 2 shared-animation captures
+                if (maleGo != null) { maleGo.SetActive(false); maleGo.transform.position = new Vector3(-0.56f, 0f, 0f); }
+                if (femaleGo != null) { femaleGo.SetActive(false); femaleGo.transform.position = new Vector3(0.56f, 0f, 0f); }
+
+                // Sheet 2: Sample shared RC_* animations on BOTH Male (left) & Female (right) simultaneously
+                var clips = new Dictionary<string, AnimationClip>(StringComparer.Ordinal);
+                foreach (UnityEngine.Object sub in AssetDatabase.LoadAllAssetsAtPath(AnimationsFbxAssetPath))
+                {
+                    if (sub is AnimationClip c && !c.name.StartsWith("__preview__", StringComparison.Ordinal))
+                    {
+                        clips[c.name] = c;
+                    }
+                }
+
+                pairMale = UnityEngine.Object.Instantiate(malePrefab);
+                pairFemale = UnityEngine.Object.Instantiate(femalePrefab);
+                foreach (GameObject g in new[] { pairMale, pairFemale })
+                {
+                    foreach (SkinnedMeshRenderer smr in g.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                    {
+                        smr.forceMatrixRecalculationPerRender = true;
+                    }
+                }
+
+                climbWall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                climbWall.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(LabBackdropMatPath);
+                climbWall.SetActive(false);
+
+                string RenderPairAnim(string clipName, float normT, Vector3 camPos, Vector3 camTarget, string fileName, bool wall = false)
+                {
+                    AnimationClip clip = clips[clipName];
+                    pairMale.transform.SetPositionAndRotation(new Vector3(-0.34f, 0f, 0f), Quaternion.identity);
+                    pairFemale.transform.SetPositionAndRotation(new Vector3(0.34f, 0f, 0f), Quaternion.identity);
+                    float st = Mathf.Clamp01(normT) * clip.length;
+                    clip.SampleAnimation(pairMale, st);
+                    clip.SampleAnimation(pairFemale, st);
+
+                    if (wall)
+                    {
+                        Transform flW = FindChildRecursive(pairMale.transform, "Wrist_L");
+                        float sz = (flW != null && flW.position.z < 0f) ? -1f : 1f;
+                        float faceZ = (flW != null ? flW.position.z : sz * 0.15f) + sz * 0.028f;
+                        climbWall.transform.localScale = new Vector3(1.6f, 1.1f, 0.05f);
+                        climbWall.transform.position = new Vector3(0f, 0.55f, faceZ + sz * 0.025f);
+                        climbWall.SetActive(true);
+                    }
+                    else
+                    {
+                        climbWall.SetActive(false);
+                    }
+                    return RenderLook(cam, outDir, camPos, camTarget, fileName);
+                }
+
+                cam.fieldOfView = 33f;
+                var sheet2 = new List<string>
+                {
+                    RenderPairAnim("RC_Idle_Rest_Loop", 0.25f, new Vector3(0.95f, 0.45f, fwdZ * 1.12f), new Vector3(0f, 0.16f, 0f), "10_pair_idle_rest.png"),
+                    RenderPairAnim("RC_Idle_Alert_Loop", 0.25f, new Vector3(0.75f, 0.40f, fwdZ * 1.15f), new Vector3(0f, 0.18f, fwdZ * 0.15f), "11_pair_idle_alert.png"),
+                    RenderPairAnim("RC_Walk_Loop", 0.35f, new Vector3(1.18f, 0.32f, fwdZ * 0.90f), new Vector3(0f, 0.16f, 0f), "12_pair_walk.png"),
+                    RenderPairAnim("RC_Creep_Loop", 0.50f, new Vector3(1.12f, 0.26f, fwdZ * 0.92f), new Vector3(0f, 0.12f, 0f), "13_pair_creep.png"),
+                    RenderPairAnim("RC_Run_Loop", 0.50f, new Vector3(1.22f, 0.34f, fwdZ * 0.95f), new Vector3(0f, 0.16f, 0f), "14_pair_run_extend.png"),
+                    RenderPairAnim("RC_Climb_Up_Loop", 0.25f, new Vector3(1.25f, 0.50f, fwdZ * -0.82f), new Vector3(0f, 0.36f, 0f), "15_pair_climb.png", wall: true),
+                    RenderPairAnim("RC_Turn_Left_90", 0.60f, new Vector3(1.15f, 0.65f, fwdZ * 1.05f), new Vector3(0f, 0.16f, 0f), "16_pair_turn_left.png"),
+                    RenderPairAnim("RC_Turn_Right_90", 0.60f, new Vector3(-1.15f, 0.65f, fwdZ * 1.05f), new Vector3(0f, 0.16f, 0f), "17_pair_turn_right.png"),
+                    RenderPairAnim("RC_Startle_Recoil", 0.20f, new Vector3(0.95f, 0.42f, fwdZ * 1.08f), new Vector3(0f, 0.18f, fwdZ * 0.10f), "18_pair_startle.png"),
+                };
+                Assemble3x3ContactSheet(sheet2.ToArray(), Path.Combine(outDir, "contact_sheet_0746a_shared_anims.png"));
+
+                Debug.Log($"[RemanenciaCreatureModelLabBuilder] 07.46A captures complete in '{outDir}'.");
+            }
+            finally
+            {
+                if (pairMale != null) UnityEngine.Object.DestroyImmediate(pairMale);
+                if (pairFemale != null) UnityEngine.Object.DestroyImmediate(pairFemale);
+                if (climbWall != null) UnityEngine.Object.DestroyImmediate(climbWall);
+                UnityEngine.Object.DestroyImmediate(camGo);
+                if (baseGo != null) baseGo.SetActive(true);
+                if (maleGo != null) { maleGo.SetActive(true); maleGo.transform.position = new Vector3(-0.56f, 0f, 0f); }
+                if (femaleGo != null) { femaleGo.SetActive(true); femaleGo.transform.position = new Vector3(0.56f, 0f, 0f); }
+                if (scaleRef != null) scaleRef.SetActive(true);
                 AssetDatabase.Refresh();
             }
         }
