@@ -54,6 +54,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         private int _activeOneShotHash;
         private bool _oneShotStateEntered;
         private float _oneShotSpeedMultiplier = 1f;
+        private float _oneShotClipDuration = 1f;
+        private float _oneShotEffectivePlayTime;
         private float _oneShotElapsed;
         private bool _missingAnimatorWarned;
 
@@ -65,6 +67,9 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool IsTurning => _activeOneShot == RemanenciaCreatureOneShotAction.TurnLeft90 ||
                                  _activeOneShot == RemanenciaCreatureOneShotAction.TurnRight90;
         public float PlaybackSpeed => playbackSpeed;
+        public float EffectivePlaybackSpeed => _activeOneShot != RemanenciaCreatureOneShotAction.None
+            ? playbackSpeed * _oneShotSpeedMultiplier
+            : playbackSpeed;
 
         public bool HasValidAnimator
         {
@@ -121,9 +126,9 @@ namespace MyVirtualCommunity.Client.Remanencia
         public void SetPlaybackSpeed(float speed)
         {
             playbackSpeed = Mathf.Clamp(speed, 0.05f, 4.0f);
-            if (targetAnimator != null && _activeOneShot == RemanenciaCreatureOneShotAction.None)
+            if (targetAnimator != null)
             {
-                targetAnimator.speed = playbackSpeed;
+                targetAnimator.speed = EffectivePlaybackSpeed;
             }
         }
 
@@ -179,9 +184,11 @@ namespace MyVirtualCommunity.Client.Remanencia
             _activeOneShotHash = GetOneShotHash(action);
             _oneShotStateEntered = false;
             _oneShotSpeedMultiplier = Mathf.Clamp(speedMultiplier, 0.1f, 4.0f);
+            _oneShotClipDuration = ResolveOneShotClipDuration(action);
+            _oneShotEffectivePlayTime = 0f;
             _oneShotElapsed = 0f;
 
-            targetAnimator.speed = playbackSpeed * _oneShotSpeedMultiplier;
+            targetAnimator.speed = EffectivePlaybackSpeed;
             targetAnimator.Play(_activeOneShotHash, 0, 0f);
             targetAnimator.Update(0f);
             return true;
@@ -201,6 +208,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             _activeOneShotHash = 0;
             _oneShotStateEntered = false;
             _oneShotSpeedMultiplier = 1f;
+            _oneShotClipDuration = 1f;
+            _oneShotEffectivePlayTime = 0f;
             _currentLocomotion = targetReturn;
 
             if (CheckUsableAnimator())
@@ -221,26 +230,44 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
 
             targetAnimator.applyRootMotion = false;
+            float effectiveSpeed = Mathf.Max(0.005f, EffectivePlaybackSpeed);
+            targetAnimator.speed = EffectivePlaybackSpeed;
             _oneShotElapsed += Time.deltaTime;
+            _oneShotEffectivePlayTime += Time.deltaTime * effectiveSpeed;
+
             AnimatorStateInfo info = targetAnimator.GetCurrentAnimatorStateInfo(0);
             if (info.shortNameHash == _activeOneShotHash)
             {
                 _oneShotStateEntered = true;
+                if (info.length > 0.05f && !float.IsInfinity(info.length))
+                {
+                    _oneShotClipDuration = info.length;
+                }
             }
 
+            // Duration-aware watchdog measured in clip-playback time so slow multipliers never abort valid clips
+            float watchdogClipSeconds = Mathf.Max(_oneShotClipDuration * 2.5f + 0.5f, 1.5f);
             bool finishedByClip = _oneShotStateEntered && info.shortNameHash == _activeOneShotHash && info.normalizedTime >= 0.99f;
             bool finishedByExit = _oneShotStateEntered && info.shortNameHash != _activeOneShotHash && !targetAnimator.IsInTransition(0);
-            bool finishedByTimeout = _oneShotElapsed > 5.0f;
+            bool finishedByTimeout = !finishedByClip && !finishedByExit && _oneShotEffectivePlayTime > watchdogClipSeconds;
 
             if (finishedByClip || finishedByExit || finishedByTimeout)
             {
                 RemanenciaCreatureOneShotAction completed = _activeOneShot;
+                if (finishedByTimeout)
+                {
+                    Debug.LogWarning($"[{nameof(RemanenciaCreatureAnimationDriver)}] Emergency watchdog ended stuck one-shot '{completed}' after {_oneShotElapsed:F2}s (effective={_oneShotEffectivePlayTime:F2}s / clip={_oneShotClipDuration:F2}s).", this);
+                }
+
+                // Only snap to full 90 deg on normal clip completion, never on emergency timeout
                 CommitTurnYawIfNeeded(snapToQuarterTurn: finishedByClip);
 
                 _activeOneShot = RemanenciaCreatureOneShotAction.None;
                 _activeOneShotHash = 0;
                 _oneShotStateEntered = false;
                 _oneShotSpeedMultiplier = 1f;
+                _oneShotClipDuration = 1f;
+                _oneShotEffectivePlayTime = 0f;
                 _currentLocomotion = _returnLocomotion;
 
                 targetAnimator.speed = playbackSpeed;
@@ -249,6 +276,29 @@ namespace MyVirtualCommunity.Client.Remanencia
 
                 OnOneShotCompleted?.Invoke(completed);
             }
+        }
+
+        private float ResolveOneShotClipDuration(RemanenciaCreatureOneShotAction action)
+        {
+            string clipName = action switch
+            {
+                RemanenciaCreatureOneShotAction.TurnLeft90 => "RC_Turn_Left_90",
+                RemanenciaCreatureOneShotAction.TurnRight90 => "RC_Turn_Right_90",
+                RemanenciaCreatureOneShotAction.StartleRecoil => "RC_Startle_Recoil",
+                _ => null,
+            };
+
+            if (!string.IsNullOrEmpty(clipName) && targetAnimator != null && targetAnimator.runtimeAnimatorController != null)
+            {
+                foreach (AnimationClip clip in targetAnimator.runtimeAnimatorController.animationClips)
+                {
+                    if (clip != null && string.Equals(clip.name, clipName, StringComparison.Ordinal))
+                    {
+                        return Mathf.Max(0.1f, clip.length);
+                    }
+                }
+            }
+            return 1.0f;
         }
 
         private void CommitTurnYawIfNeeded(bool snapToQuarterTurn)

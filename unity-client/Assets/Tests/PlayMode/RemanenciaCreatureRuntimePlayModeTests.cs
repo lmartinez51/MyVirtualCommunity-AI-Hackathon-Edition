@@ -336,6 +336,173 @@ namespace MyVirtualCommunity.PlayModeTests
             Assemble3x3Sheet(shots.ToArray(), Path.Combine(outDir, "contact_sheet_0746b_playmode.png"));
         }
 
+        [UnityTest]
+        public IEnumerator SlowStartle_ExceedingFiveSeconds_IsNotInterrupted_AndSetPlaybackSpeedPreservesMultiplier()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(MalePrefabPath);
+            Assert.IsNotNull(prefab);
+            GameObject inst = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            try
+            {
+                var anim = inst.GetComponent<Animator>();
+                var driver = inst.GetComponent<RemanenciaCreatureAnimationDriver>();
+                Assert.IsNotNull(anim);
+                Assert.IsNotNull(driver);
+
+                float startleClipLen = 0.70f;
+                foreach (AnimationClip c in anim.runtimeAnimatorController.animationClips)
+                {
+                    if (c != null && string.Equals(c.name, "RC_Startle_Recoil", StringComparison.Ordinal))
+                    {
+                        startleClipLen = c.length;
+                        break;
+                    }
+                }
+
+                int completedCount = 0;
+                RemanenciaCreatureOneShotAction completedAction = RemanenciaCreatureOneShotAction.None;
+                driver.OnOneShotCompleted += act =>
+                {
+                    completedCount++;
+                    completedAction = act;
+                };
+
+                yield return null;
+                driver.SetLocomotionState(RemanenciaCreatureLocomotionState.Walk, 0f);
+                yield return null;
+
+                // Multiplier 0.12x makes a 0.70s Startle take ~5.83s (> old 5.0s fixed timeout)
+                const float mult = 0.12f;
+                Assert.IsTrue(driver.PlayStartle(mult));
+                Assert.AreEqual(1.0f * mult, anim.speed, 0.001f);
+
+                // Must still be playing past 5.1s (never aborted by old 5s timeout)
+                yield return new WaitForSeconds(5.10f);
+                Assert.IsTrue(driver.IsPlayingOneShot, "Slow Startle exceeding 5s was interrupted prematurely.");
+                Assert.AreEqual(0, completedCount, "OnOneShotCompleted must not fire before clip finishes.");
+                Assert.AreEqual(RemanenciaCreatureAnimationDriver.StartleRecoilHash,
+                    anim.GetCurrentAnimatorStateInfo(0).shortNameHash);
+
+                // Updating base PlaybackSpeed mid-one-shot must preserve the active multiplier
+                driver.SetPlaybackSpeed(2.0f);
+                Assert.AreEqual(2.0f, driver.PlaybackSpeed, 0.001f);
+                Assert.AreEqual(2.0f * mult, driver.EffectivePlaybackSpeed, 0.001f);
+                Assert.AreEqual(2.0f * mult, anim.speed, 0.001f,
+                    "Animator.speed must equal base PlaybackSpeed * active one-shot multiplier.");
+
+                float maxWait = (startleClipLen / (2.0f * mult)) + 1.5f;
+                while (driver.IsPlayingOneShot && maxWait > 0f)
+                {
+                    maxWait -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.IsFalse(driver.IsPlayingOneShot, "Slow Startle did not finish cleanly after speed update.");
+                Assert.AreEqual(1, completedCount, "OnOneShotCompleted must fire exactly once.");
+                Assert.AreEqual(RemanenciaCreatureOneShotAction.StartleRecoil, completedAction);
+                Assert.AreEqual(RemanenciaCreatureLocomotionState.Walk, driver.CurrentLocomotionState);
+                yield return null;
+                Assert.AreEqual(RemanenciaCreatureAnimationDriver.WalkHash,
+                    anim.GetCurrentAnimatorStateInfo(0).shortNameHash);
+            }
+            finally
+            {
+                Object.DestroyImmediate(inst);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator BothVariants_SlowTurns_CompleteFull90Degrees_InSemanticLeftRightDirections()
+        {
+            foreach (string path in new[] { MalePrefabPath, FemalePrefabPath })
+            {
+                GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.IsNotNull(prefab);
+                GameObject inst = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+                try
+                {
+                    var anim = inst.GetComponent<Animator>();
+                    var driver = inst.GetComponent<RemanenciaCreatureAnimationDriver>();
+                    Assert.IsNotNull(anim);
+                    Assert.IsNotNull(driver);
+
+                    float leftClipLen = 1.0f;
+                    float rightClipLen = 1.0f;
+                    foreach (AnimationClip c in anim.runtimeAnimatorController.animationClips)
+                    {
+                        if (c == null) continue;
+                        if (string.Equals(c.name, "RC_Turn_Left_90", StringComparison.Ordinal)) leftClipLen = c.length;
+                        if (string.Equals(c.name, "RC_Turn_Right_90", StringComparison.Ordinal)) rightClipLen = c.length;
+                    }
+
+                    int completedCount = 0;
+                    RemanenciaCreatureOneShotAction lastCompleted = RemanenciaCreatureOneShotAction.None;
+                    driver.OnOneShotCompleted += act =>
+                    {
+                        completedCount++;
+                        lastCompleted = act;
+                    };
+
+                    yield return null;
+                    driver.SetLocomotionState(RemanenciaCreatureLocomotionState.IdleAlert, 0f);
+                    yield return null;
+
+                    // Creature snout faces -transform.forward, so creature's world Left is +transform.right
+                    Vector3 startFwd = Vector3.ProjectOnPlane(-inst.transform.forward, Vector3.up).normalized;
+                    Vector3 startLeft = Vector3.ProjectOnPlane(inst.transform.right, Vector3.up).normalized;
+
+                    // 1. Slow Left turn: 0.45 * 0.40 = 0.18x -> ~5.56s (> 5s)
+                    driver.SetPlaybackSpeed(0.45f);
+                    Assert.IsTrue(driver.PlayTurnLeft90(0.40f));
+                    float waitLeft = (leftClipLen / (0.45f * 0.40f)) + 1.5f;
+                    while (driver.IsPlayingOneShot && waitLeft > 0f)
+                    {
+                        waitLeft -= Time.deltaTime;
+                        yield return null;
+                    }
+
+                    Assert.IsFalse(driver.IsPlayingOneShot, $"{path} slow TurnLeft90 timed out.");
+                    Assert.AreEqual(1, completedCount);
+                    Assert.AreEqual(RemanenciaCreatureOneShotAction.TurnLeft90, lastCompleted);
+                    Assert.AreEqual(RemanenciaCreatureLocomotionState.IdleAlert, driver.CurrentLocomotionState);
+                    yield return null;
+
+                    Vector3 fwdAfterLeft = Vector3.ProjectOnPlane(-inst.transform.forward, Vector3.up).normalized;
+                    float leftYaw = Vector3.SignedAngle(startFwd, fwdAfterLeft, Vector3.up);
+                    Assert.AreEqual(90f, Mathf.Abs(leftYaw), 5.0f, $"{path} slow TurnLeft90 angle={leftYaw:F2}");
+                    Assert.Greater(Vector3.Dot(fwdAfterLeft, startLeft), 0.98f,
+                        $"{path} TurnLeft90 must face creature's semantic left (+X at identity).");
+
+                    // 2. Slow Right turn: 0.45 * 0.40 = 0.18x -> rotates back opposite toward startFwd
+                    Vector3 rightTurnWorldDir = Vector3.ProjectOnPlane(-inst.transform.right, Vector3.up).normalized;
+                    Assert.IsTrue(driver.PlayTurnRight90(0.40f));
+                    float waitRight = (rightClipLen / (0.45f * 0.40f)) + 1.5f;
+                    while (driver.IsPlayingOneShot && waitRight > 0f)
+                    {
+                        waitRight -= Time.deltaTime;
+                        yield return null;
+                    }
+
+                    Assert.IsFalse(driver.IsPlayingOneShot, $"{path} slow TurnRight90 timed out.");
+                    Assert.AreEqual(2, completedCount);
+                    Assert.AreEqual(RemanenciaCreatureOneShotAction.TurnRight90, lastCompleted);
+                    Assert.AreEqual(RemanenciaCreatureLocomotionState.IdleAlert, driver.CurrentLocomotionState);
+                    yield return null;
+
+                    Vector3 fwdAfterRight = Vector3.ProjectOnPlane(-inst.transform.forward, Vector3.up).normalized;
+                    float rightYaw = Vector3.SignedAngle(fwdAfterLeft, fwdAfterRight, Vector3.up);
+                    Assert.AreEqual(90f, Mathf.Abs(rightYaw), 5.0f, $"{path} slow TurnRight90 angle={rightYaw:F2}");
+                    Assert.Less(leftYaw * rightYaw, 0f, $"{path} left/right turns must rotate in opposite directions.");
+                    Assert.Greater(Vector3.Dot(fwdAfterRight, rightTurnWorldDir), 0.98f,
+                        $"{path} TurnRight90 must face creature's semantic right.");
+                }
+                finally
+                {
+                    Object.DestroyImmediate(inst);
+                }
+            }
+        }
+
         private static void Assemble3x3Sheet(string[] pngPaths, string outPath)
         {
             const int tileW = 640, tileH = 400, cols = 3, rows = 3;
