@@ -44,3 +44,8 @@ data/evidence/
 # Root-level and client-level local scratch and diagnostics
 /scratch/
 unity-client/scratch/
+
+# Python & Blender generated artifacts
+__pycache__/
+*.py[cod]
+*.blend1

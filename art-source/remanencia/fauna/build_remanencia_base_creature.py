@@ -24,6 +24,7 @@ Coordinate convention in Blender (before FBX export):
 import math
 import os
 import sys
+sys.dont_write_bytecode = True
 import numpy as np
 import bpy
 import bmesh
