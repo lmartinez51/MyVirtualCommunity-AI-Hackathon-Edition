@@ -85,11 +85,14 @@ namespace MyVirtualCommunity.Editor.Tests
 
                 GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
                 Assert.IsNotNull(prefab, $"Missing {label} prefab at '{prefabPath}'.");
-                Assert.AreEqual(0, prefab.GetComponentsInChildren<Animator>(true).Length, $"{label} prefab must NOT have Animator.");
+                Animator[] anims = prefab.GetComponentsInChildren<Animator>(true);
+                Assert.AreEqual(1, anims.Length, $"{label} prefab must have exactly 1 Animator (07.46B runtime foundation).");
+                Assert.IsFalse(anims[0].applyRootMotion, $"{label} Animator must enforce single-authority applyRootMotion=false.");
                 Assert.AreEqual(0, prefab.GetComponentsInChildren<Animation>(true).Length);
                 Assert.AreEqual(0, prefab.GetComponentsInChildren<Rigidbody>(true).Length);
                 Assert.AreEqual(0, prefab.GetComponentsInChildren<NavMeshAgent>(true).Length);
-                Assert.AreEqual(0, prefab.GetComponentsInChildren<MonoBehaviour>(true).Length);
+                Assert.IsNotNull(prefab.GetComponent<MyVirtualCommunity.Client.Remanencia.RemanenciaCreatureAnimationDriver>());
+                Assert.IsNotNull(prefab.GetComponent<MyVirtualCommunity.Client.Remanencia.RemanenciaCreatureLocomotionMotor>());
 
                 // Skeleton & exact rest transform match
                 Transform varRoot = FindChildRecursive(prefab.transform, "Root");

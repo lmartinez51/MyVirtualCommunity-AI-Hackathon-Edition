@@ -1,0 +1,334 @@
+using System;
+using UnityEngine;
+
+namespace MyVirtualCommunity.Client.Remanencia
+{
+    public enum RemanenciaCreatureLocomotionState
+    {
+        IdleRest = 0,
+        IdleAlert = 1,
+        Walk = 2,
+        Creep = 3,
+        Run = 4,
+        ClimbUp = 5,
+    }
+
+    public enum RemanenciaCreatureOneShotAction
+    {
+        None = 0,
+        TurnLeft90 = 1,
+        TurnRight90 = 2,
+        StartleRecoil = 3,
+    }
+
+    /// <summary>
+    /// Controls the 9 authored Remanencia creature clips through a shared AnimatorController
+    /// without embedding creature AI, perception, or path-decision logic.
+    /// Enforces single-authority rotation: animator.applyRootMotion stays false, while turn clips'
+    /// baked Root yaw is extracted at completion and committed cleanly to transform.rotation once.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class RemanenciaCreatureAnimationDriver : MonoBehaviour
+    {
+        public static readonly int IdleRestHash = Animator.StringToHash("RC_Idle_Rest_Loop");
+        public static readonly int IdleAlertHash = Animator.StringToHash("RC_Idle_Alert_Loop");
+        public static readonly int WalkHash = Animator.StringToHash("RC_Walk_Loop");
+        public static readonly int CreepHash = Animator.StringToHash("RC_Creep_Loop");
+        public static readonly int RunHash = Animator.StringToHash("RC_Run_Loop");
+        public static readonly int ClimbUpHash = Animator.StringToHash("RC_Climb_Up_Loop");
+        public static readonly int TurnLeft90Hash = Animator.StringToHash("RC_Turn_Left_90");
+        public static readonly int TurnRight90Hash = Animator.StringToHash("RC_Turn_Right_90");
+        public static readonly int StartleRecoilHash = Animator.StringToHash("RC_Startle_Recoil");
+
+        [SerializeField] private Animator targetAnimator;
+        [SerializeField, Min(0.05f)] private float playbackSpeed = 1.0f;
+        [SerializeField, Range(0f, 0.25f)] private float defaultCrossFadeSeconds = 0.08f;
+
+        private Transform _rootBone;
+        private Vector3 _rootLocalSnoutAxis = Vector3.forward;
+        private bool _rootAxisInitialized;
+
+        private RemanenciaCreatureLocomotionState _currentLocomotion = RemanenciaCreatureLocomotionState.IdleRest;
+        private RemanenciaCreatureLocomotionState _returnLocomotion = RemanenciaCreatureLocomotionState.IdleRest;
+        private RemanenciaCreatureOneShotAction _activeOneShot = RemanenciaCreatureOneShotAction.None;
+        private int _activeOneShotHash;
+        private bool _oneShotStateEntered;
+        private float _oneShotSpeedMultiplier = 1f;
+        private float _oneShotElapsed;
+        private bool _missingAnimatorWarned;
+
+        public event Action<RemanenciaCreatureOneShotAction> OnOneShotCompleted;
+
+        public RemanenciaCreatureLocomotionState CurrentLocomotionState => _currentLocomotion;
+        public RemanenciaCreatureOneShotAction ActiveOneShot => _activeOneShot;
+        public bool IsPlayingOneShot => _activeOneShot != RemanenciaCreatureOneShotAction.None;
+        public bool IsTurning => _activeOneShot == RemanenciaCreatureOneShotAction.TurnLeft90 ||
+                                 _activeOneShot == RemanenciaCreatureOneShotAction.TurnRight90;
+        public float PlaybackSpeed => playbackSpeed;
+
+        public bool HasValidAnimator
+        {
+            get
+            {
+                EnsureAnimatorReference();
+                return targetAnimator != null && targetAnimator.runtimeAnimatorController != null;
+            }
+        }
+
+        private void Awake()
+        {
+            Initialize();
+        }
+
+        public void Initialize()
+        {
+            EnsureAnimatorReference();
+            if (targetAnimator != null)
+            {
+                // Single-authority root policy: locomotion & root rotation are committed explicitly
+                targetAnimator.applyRootMotion = false;
+                targetAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                targetAnimator.speed = playbackSpeed;
+            }
+            CacheRootBoneAxis();
+        }
+
+        public static int GetStateHash(RemanenciaCreatureLocomotionState state)
+        {
+            return state switch
+            {
+                RemanenciaCreatureLocomotionState.IdleRest => IdleRestHash,
+                RemanenciaCreatureLocomotionState.IdleAlert => IdleAlertHash,
+                RemanenciaCreatureLocomotionState.Walk => WalkHash,
+                RemanenciaCreatureLocomotionState.Creep => CreepHash,
+                RemanenciaCreatureLocomotionState.Run => RunHash,
+                RemanenciaCreatureLocomotionState.ClimbUp => ClimbUpHash,
+                _ => IdleRestHash,
+            };
+        }
+
+        public static int GetOneShotHash(RemanenciaCreatureOneShotAction action)
+        {
+            return action switch
+            {
+                RemanenciaCreatureOneShotAction.TurnLeft90 => TurnLeft90Hash,
+                RemanenciaCreatureOneShotAction.TurnRight90 => TurnRight90Hash,
+                RemanenciaCreatureOneShotAction.StartleRecoil => StartleRecoilHash,
+                _ => 0,
+            };
+        }
+
+        public void SetPlaybackSpeed(float speed)
+        {
+            playbackSpeed = Mathf.Clamp(speed, 0.05f, 4.0f);
+            if (targetAnimator != null && _activeOneShot == RemanenciaCreatureOneShotAction.None)
+            {
+                targetAnimator.speed = playbackSpeed;
+            }
+        }
+
+        public void SetLocomotionState(RemanenciaCreatureLocomotionState state, float crossFadeSeconds = -1f)
+        {
+            EnsureAnimatorReference();
+            _returnLocomotion = state;
+
+            if (_activeOneShot != RemanenciaCreatureOneShotAction.None)
+            {
+                _currentLocomotion = state;
+                return;
+            }
+
+            if (!CheckUsableAnimator()) return;
+
+            int desiredHash = GetStateHash(state);
+            AnimatorStateInfo info = targetAnimator.GetCurrentAnimatorStateInfo(0);
+            bool alreadyPlaying = _currentLocomotion == state &&
+                                  (info.shortNameHash == desiredHash ||
+                                   (targetAnimator.IsInTransition(0) && targetAnimator.GetNextAnimatorStateInfo(0).shortNameHash == desiredHash));
+
+            _currentLocomotion = state;
+            if (alreadyPlaying) return;
+
+            float fade = crossFadeSeconds >= 0f ? crossFadeSeconds : defaultCrossFadeSeconds;
+            targetAnimator.speed = playbackSpeed;
+            targetAnimator.CrossFadeInFixedTime(desiredHash, fade, 0);
+        }
+
+        public bool PlayTurnLeft90(float speedMultiplier = 1f) => PlayOneShot(RemanenciaCreatureOneShotAction.TurnLeft90, speedMultiplier);
+        public bool PlayTurnRight90(float speedMultiplier = 1f) => PlayOneShot(RemanenciaCreatureOneShotAction.TurnRight90, speedMultiplier);
+        public bool PlayStartle(float speedMultiplier = 1f) => PlayOneShot(RemanenciaCreatureOneShotAction.StartleRecoil, speedMultiplier);
+
+        public bool PlayOneShot(RemanenciaCreatureOneShotAction action, float speedMultiplier = 1f)
+        {
+            if (action == RemanenciaCreatureOneShotAction.None) return false;
+            EnsureAnimatorReference();
+            if (!CheckUsableAnimator()) return false;
+
+            if (_activeOneShot != RemanenciaCreatureOneShotAction.None)
+            {
+                // Commit any in-progress turn yaw before starting a new one-shot
+                CommitTurnYawIfNeeded(snapToQuarterTurn: false);
+            }
+            else
+            {
+                _returnLocomotion = _currentLocomotion;
+            }
+
+            CacheRootBoneAxis();
+            _activeOneShot = action;
+            _activeOneShotHash = GetOneShotHash(action);
+            _oneShotStateEntered = false;
+            _oneShotSpeedMultiplier = Mathf.Clamp(speedMultiplier, 0.1f, 4.0f);
+            _oneShotElapsed = 0f;
+
+            targetAnimator.speed = playbackSpeed * _oneShotSpeedMultiplier;
+            targetAnimator.Play(_activeOneShotHash, 0, 0f);
+            targetAnimator.Update(0f);
+            return true;
+        }
+
+        public void CancelOneShotAndReturn(bool commitPartialTurnYaw = true)
+        {
+            if (_activeOneShot == RemanenciaCreatureOneShotAction.None) return;
+
+            if (commitPartialTurnYaw)
+            {
+                CommitTurnYawIfNeeded(snapToQuarterTurn: false);
+            }
+
+            RemanenciaCreatureLocomotionState targetReturn = _returnLocomotion;
+            _activeOneShot = RemanenciaCreatureOneShotAction.None;
+            _activeOneShotHash = 0;
+            _oneShotStateEntered = false;
+            _oneShotSpeedMultiplier = 1f;
+            _currentLocomotion = targetReturn;
+
+            if (CheckUsableAnimator())
+            {
+                targetAnimator.speed = playbackSpeed;
+                targetAnimator.Play(GetStateHash(targetReturn), 0, 0f);
+                targetAnimator.Update(0f);
+            }
+        }
+
+        private void Update()
+        {
+            if (_activeOneShot == RemanenciaCreatureOneShotAction.None) return;
+            if (!CheckUsableAnimator())
+            {
+                _activeOneShot = RemanenciaCreatureOneShotAction.None;
+                return;
+            }
+
+            targetAnimator.applyRootMotion = false;
+            _oneShotElapsed += Time.deltaTime;
+            AnimatorStateInfo info = targetAnimator.GetCurrentAnimatorStateInfo(0);
+            if (info.shortNameHash == _activeOneShotHash)
+            {
+                _oneShotStateEntered = true;
+            }
+
+            bool finishedByClip = _oneShotStateEntered && info.shortNameHash == _activeOneShotHash && info.normalizedTime >= 0.99f;
+            bool finishedByExit = _oneShotStateEntered && info.shortNameHash != _activeOneShotHash && !targetAnimator.IsInTransition(0);
+            bool finishedByTimeout = _oneShotElapsed > 5.0f;
+
+            if (finishedByClip || finishedByExit || finishedByTimeout)
+            {
+                RemanenciaCreatureOneShotAction completed = _activeOneShot;
+                CommitTurnYawIfNeeded(snapToQuarterTurn: finishedByClip);
+
+                _activeOneShot = RemanenciaCreatureOneShotAction.None;
+                _activeOneShotHash = 0;
+                _oneShotStateEntered = false;
+                _oneShotSpeedMultiplier = 1f;
+                _currentLocomotion = _returnLocomotion;
+
+                targetAnimator.speed = playbackSpeed;
+                targetAnimator.Play(GetStateHash(_returnLocomotion), 0, 0f);
+                targetAnimator.Update(0f);
+
+                OnOneShotCompleted?.Invoke(completed);
+            }
+        }
+
+        private void CommitTurnYawIfNeeded(bool snapToQuarterTurn)
+        {
+            if (!IsTurning || !_rootAxisInitialized || _rootBone == null) return;
+
+            Vector3 curSnout = Vector3.ProjectOnPlane(-transform.forward, Vector3.up);
+            Vector3 visualSnout = Vector3.ProjectOnPlane(_rootBone.TransformDirection(_rootLocalSnoutAxis), Vector3.up);
+            if (curSnout.sqrMagnitude < 1e-6f || visualSnout.sqrMagnitude < 1e-6f) return;
+
+            float deltaYaw = Vector3.SignedAngle(curSnout.normalized, visualSnout.normalized, Vector3.up);
+            if (snapToQuarterTurn && Mathf.Abs(deltaYaw) > 45f)
+            {
+                deltaYaw = Mathf.Sign(deltaYaw) * 90f;
+            }
+
+            if (Mathf.Abs(deltaYaw) > 0.01f)
+            {
+                transform.rotation = Quaternion.AngleAxis(deltaYaw, Vector3.up) * transform.rotation;
+            }
+        }
+
+        private void CacheRootBoneAxis()
+        {
+            if (_rootAxisInitialized && _rootBone != null) return;
+
+            _rootBone = FindChildRecursive(transform, "Root");
+            if (_rootBone == null) return;
+
+            // Evaluate resting snout direction (-transform.forward) inside Root bone's local frame
+            Quaternion savedRot = _rootBone.localRotation;
+            if (targetAnimator != null && targetAnimator.isInitialized)
+            {
+                // When already in neutral IdleRest t=0 this matches rest; store relative to creature transform
+                _rootLocalSnoutAxis = _rootBone.InverseTransformDirection(-transform.forward).normalized;
+            }
+            else
+            {
+                _rootLocalSnoutAxis = _rootBone.InverseTransformDirection(-transform.forward).normalized;
+            }
+            _rootBone.localRotation = savedRot;
+            _rootAxisInitialized = _rootLocalSnoutAxis.sqrMagnitude > 0.5f;
+        }
+
+        private void EnsureAnimatorReference()
+        {
+            if (targetAnimator == null)
+            {
+                targetAnimator = GetComponent<Animator>();
+                if (targetAnimator == null)
+                {
+                    targetAnimator = GetComponentInChildren<Animator>(true);
+                }
+            }
+        }
+
+        private bool CheckUsableAnimator()
+        {
+            if (targetAnimator != null && targetAnimator.runtimeAnimatorController != null)
+            {
+                return true;
+            }
+            if (!_missingAnimatorWarned)
+            {
+                _missingAnimatorWarned = true;
+                Debug.LogWarning($"[{nameof(RemanenciaCreatureAnimationDriver)}] Animator or RuntimeAnimatorController missing on '{name}'.", this);
+            }
+            return false;
+        }
+
+        private static Transform FindChildRecursive(Transform root, string targetName)
+        {
+            if (root == null) return null;
+            if (string.Equals(root.name, targetName, StringComparison.Ordinal)) return root;
+            foreach (Transform ch in root)
+            {
+                Transform hit = FindChildRecursive(ch, targetName);
+                if (hit != null) return hit;
+            }
+            return null;
+        }
+    }
+}
