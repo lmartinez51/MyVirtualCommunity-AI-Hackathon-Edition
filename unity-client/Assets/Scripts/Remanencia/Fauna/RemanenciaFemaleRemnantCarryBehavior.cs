@@ -39,6 +39,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private RemanenciaCreatureLocomotionMotor _motor;
         private RemanenciaCreatureAnimationDriver _driver;
+        private RemanenciaFemaleEvasiveBehavior _evasiveBehavior;
 
         private bool _initialized;
         private bool _isCarrying;
@@ -83,6 +84,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             _motor = GetComponent<RemanenciaCreatureLocomotionMotor>();
             _driver = GetComponent<RemanenciaCreatureAnimationDriver>();
+            _evasiveBehavior = GetComponent<RemanenciaFemaleEvasiveBehavior>();
             ResolveSocketIfNeeded();
         }
 
@@ -109,6 +111,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             if (_motor == null) _motor = GetComponent<RemanenciaCreatureLocomotionMotor>();
             if (_driver == null) _driver = GetComponent<RemanenciaCreatureAnimationDriver>();
+            if (_evasiveBehavior == null) _evasiveBehavior = GetComponent<RemanenciaFemaleEvasiveBehavior>();
             if (socketOverride != null) mouthCarrySocket = socketOverride;
             ResolveSocketIfNeeded();
 
@@ -181,6 +184,16 @@ namespace MyVirtualCommunity.Client.Remanencia
                 rejectReason = "Female AnimatorDriver is missing a valid Animator.";
                 return false;
             }
+            if (_evasiveBehavior != null && !_evasiveBehavior.CanStartCarryTransaction)
+            {
+                rejectReason = "Cannot start pickup while Female is actively traversing an evasive or patrol route.";
+                return false;
+            }
+            if (_motor != null && _motor.IsMoving)
+            {
+                rejectReason = "Cannot start pickup while locomotion motor is moving.";
+                return false;
+            }
 
             _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
             if (deltaXZ.sqrMagnitude > 1e-4f)
@@ -236,6 +249,16 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (_driver == null || !_driver.HasValidAnimator)
             {
                 rejectReason = "Female AnimatorDriver is missing a valid Animator.";
+                return false;
+            }
+            if (_evasiveBehavior != null && !_evasiveBehavior.CanStartCarryTransaction)
+            {
+                rejectReason = "Cannot start release while Female is actively traversing an evasive or patrol route.";
+                return false;
+            }
+            if (_motor != null && _motor.IsMoving)
+            {
+                rejectReason = "Cannot start release while locomotion motor is moving.";
                 return false;
             }
 

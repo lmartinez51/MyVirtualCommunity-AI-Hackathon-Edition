@@ -636,7 +636,14 @@ namespace MyVirtualCommunity.PlayModeTests
             carry.transform.position = remnant.transform.position + new Vector3(0f, 0f, 0.38f);
             carry.transform.rotation = Quaternion.identity;
             Assert.IsTrue(carry.TryBeginPickup(remnant));
-            while (carry.IsPickingUp || driver.IsPlayingOneShot) yield return null;
+            float wPickB = 4.0f;
+            while ((carry.IsPickingUp || driver.IsPlayingOneShot) && wPickB > 0f)
+            {
+                wPickB -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsFalse(carry.IsPickingUp, "Pickup completion timed out before scenario B evasion.");
+            Assert.IsFalse(driver.IsPlayingOneShot, "Pickup one-shot timed out before scenario B evasion.");
             Assert.IsTrue(carry.IsCarrying);
 
             motor.FollowWaypoints(new List<RemanenciaCreatureWaypoint>
@@ -700,7 +707,14 @@ namespace MyVirtualCommunity.PlayModeTests
 
             // Re-acquisition still works on upper floor
             Assert.IsTrue(carry.TryBeginPickup(remnant));
-            while (carry.IsPickingUp || driver.IsPlayingOneShot) yield return null;
+            float wPickUpper = 4.0f;
+            while ((carry.IsPickingUp || driver.IsPlayingOneShot) && wPickUpper > 0f)
+            {
+                wPickUpper -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsFalse(carry.IsPickingUp);
+            Assert.IsFalse(driver.IsPlayingOneShot);
             Assert.IsTrue(carry.IsCarrying);
         }
 
@@ -1137,6 +1151,428 @@ namespace MyVirtualCommunity.PlayModeTests
                 driver.SetPlaybackSpeed(1.0f);
                 driver.Initialize();
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Arbitration_ThreatDuringPickup_BeforeAndAfterContact_PreemptsAndPreservesOutcome()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleEvasiveBehavior evasive = harness.FemaleBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
+            GameObject remnant = harness.LabRemnant;
+
+            // A. Threat during pickup BEFORE contact -> cancels pickup, remnant stays free, carry gait off, Female flees
+            carry.transform.SetPositionAndRotation(remnant.transform.position + new Vector3(0f, 0f, 0.38f), Quaternion.identity);
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+            Assert.IsTrue(carry.IsPickingUp);
+            Assert.IsFalse(carry.IsCarrying);
+
+            // Trigger qualifying threat in Supply Storage before normalized contact time (t < 0.48)
+            harness.SetObserverPose(new Vector3(0.80f, 0f, 6.20f), carry.transform.position + Vector3.up * 0.25f);
+            harness.SetSimulatedIllumination(true);
+
+            float tA = 2.0f;
+            while (carry.IsPickingUp && tA > 0f)
+            {
+                tA -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.IsFalse(carry.IsPickingUp, "Qualifying threat must preempt pickup transaction before contact.");
+            Assert.IsFalse(carry.IsCarrying, "Interrupted pre-contact pickup must leave remnant free.");
+            Assert.AreEqual(0, carry.PickupAttachCount);
+            Assert.AreNotEqual(carry.MouthCarrySocket, remnant.transform.parent);
+            Assert.IsFalse(motor.IsCarryGaitEnforced);
+            Assert.AreEqual(RemanenciaFemaleBehaviorState.FleeingToRefuge, evasive.CurrentState,
+                "Female must transition into evasive FleeingToRefuge after preempting pickup.");
+
+            // B. Threat during pickup AFTER contact -> interrupts pickup clip safely, keeps remnant attached & CarryMove
+            harness.ResetScenario();
+            yield return null;
+            carry.transform.SetPositionAndRotation(remnant.transform.position + new Vector3(0f, 0f, 0.38f), Quaternion.identity);
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+
+            float waitContact = 3.0f;
+            while (!carry.IsCarrying && carry.IsPickingUp && waitContact > 0f)
+            {
+                waitContact -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsTrue(carry.IsCarrying, "Expected contact attachment while pickup animation is finishing.");
+            Assert.IsTrue(carry.IsPickingUp, "Pickup clip should still be completing immediately after contact.");
+
+            harness.SetObserverPose(new Vector3(0.80f, 0f, 6.20f), carry.transform.position + Vector3.up * 0.25f);
+            harness.SetSimulatedIllumination(true);
+
+            float tB = 2.0f;
+            while ((carry.IsPickingUp || evasive.CurrentState != RemanenciaFemaleBehaviorState.FleeingToRefuge) && tB > 0f)
+            {
+                tB -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.IsFalse(carry.IsPickingUp, "Pickup animation should cleanly conclude when preempted after contact.");
+            Assert.IsTrue(carry.IsCarrying, "Post-contact preemption must keep remnant attached.");
+            Assert.AreEqual(1, carry.PickupAttachCount, "PickupAttachCount must remain exactly 1.");
+            Assert.AreEqual(carry.MouthCarrySocket, remnant.transform.parent);
+            Assert.IsTrue(motor.IsCarryGaitEnforced);
+            Assert.AreEqual(RemanenciaFemaleBehaviorState.FleeingToRefuge, evasive.CurrentState);
+            Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState,
+                "Female escaping with attached remnant must use CarryMove.");
+        }
+
+        [UnityTest]
+        public IEnumerator Arbitration_ThreatDuringDrop_BeforeAndAfterContact_PreemptsAndPreservesOutcome()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleEvasiveBehavior evasive = harness.FemaleBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
+            GameObject remnant = harness.LabRemnant;
+
+            // C. Threat during drop BEFORE contact -> cancels drop, keeps remnant attached, escapes with CarryMove
+            carry.transform.SetPositionAndRotation(remnant.transform.position + new Vector3(0f, 0f, 0.38f), Quaternion.identity);
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+            float wP1 = 4.0f;
+            while ((carry.IsPickingUp || driver.IsPlayingOneShot) && wP1 > 0f)
+            {
+                wP1 -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsTrue(carry.IsCarrying);
+
+            int dropsBeforeC = carry.DropDetachCount;
+            Assert.IsTrue(carry.ReleaseRemnant());
+            Assert.IsTrue(carry.IsDropping);
+
+            harness.SetObserverPose(new Vector3(0.80f, 0f, 6.20f), carry.transform.position + Vector3.up * 0.25f);
+            harness.SetSimulatedIllumination(true);
+
+            float tC = 2.0f;
+            while (carry.IsDropping && tC > 0f)
+            {
+                tC -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.IsFalse(carry.IsDropping, "Qualifying threat must preempt drop transaction before contact.");
+            Assert.IsTrue(carry.IsCarrying, "Pre-contact drop cancellation must preserve attached remnant.");
+            Assert.AreEqual(dropsBeforeC, carry.DropDetachCount, "DropDetachCount must NOT increase on pre-contact preemption.");
+            Assert.AreEqual(carry.MouthCarrySocket, remnant.transform.parent);
+            Assert.IsTrue(motor.IsCarryGaitEnforced);
+            Assert.AreEqual(RemanenciaFemaleBehaviorState.FleeingToRefuge, evasive.CurrentState);
+            Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState);
+
+            // D. Threat during drop AFTER contact -> safely completes/preempts, remnant stays detached, escapes without CarryMove
+            harness.ResetScenario();
+            yield return null;
+            carry.transform.SetPositionAndRotation(remnant.transform.position + new Vector3(0f, 0f, 0.38f), Quaternion.identity);
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+            float wP2 = 4.0f;
+            while ((carry.IsPickingUp || driver.IsPlayingOneShot) && wP2 > 0f)
+            {
+                wP2 -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsTrue(carry.IsCarrying);
+
+            int dropsBeforeD = carry.DropDetachCount;
+            Assert.IsTrue(carry.ReleaseRemnant());
+            float wContactD = 3.0f;
+            while (carry.IsCarrying && carry.IsDropping && wContactD > 0f)
+            {
+                wContactD -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsFalse(carry.IsCarrying, "Expected release contact detachment while drop animation still finishing.");
+            Assert.IsTrue(carry.IsDropping);
+            Assert.AreEqual(dropsBeforeD + 1, carry.DropDetachCount);
+
+            harness.SetObserverPose(new Vector3(0.80f, 0f, 6.20f), carry.transform.position + Vector3.up * 0.25f);
+            harness.SetSimulatedIllumination(true);
+
+            float tD = 2.0f;
+            while ((carry.IsDropping || evasive.CurrentState != RemanenciaFemaleBehaviorState.FleeingToRefuge) && tD > 0f)
+            {
+                tD -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.IsFalse(carry.IsDropping);
+            Assert.IsFalse(carry.IsCarrying, "Post-contact drop interruption must keep remnant detached.");
+            Assert.AreEqual(dropsBeforeD + 1, carry.DropDetachCount, "DropDetachCount must remain incremented exactly once.");
+            Assert.AreNotEqual(carry.MouthCarrySocket, remnant.transform.parent);
+            Assert.IsFalse(motor.IsCarryGaitEnforced);
+            Assert.AreEqual(RemanenciaFemaleBehaviorState.FleeingToRefuge, evasive.CurrentState);
+            Assert.AreNotEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState);
+        }
+
+        [UnityTest]
+        public IEnumerator Arbitration_NoThreatControl_CarriedRefugeClimb_AndResetRecovery()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleEvasiveBehavior evasive = harness.FemaleBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
+            Animator anim = carry.GetComponent<Animator>();
+            GameObject remnant = harness.LabRemnant;
+            Vector3 initialRemnantPos = remnant.transform.position;
+
+            // E. No-threat control (observer visible at safe distance > denFleeDistance 7.5m, not illuminated)
+            carry.transform.SetPositionAndRotation(remnant.transform.position + new Vector3(0f, 0f, 0.38f), Quaternion.identity);
+            harness.SetObserverPose(new Vector3(2.50f, 0f, -2.50f), carry.transform.position + Vector3.up * 0.25f);
+            harness.SetSimulatedIllumination(false);
+
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+            float wPick = 4.0f;
+            while ((carry.IsPickingUp || driver.IsPlayingOneShot) && wPick > 0f)
+            {
+                Assert.AreEqual(RemanenciaFemaleBehaviorState.DenObserving, evasive.CurrentState,
+                    "Distant visible observer must not preempt or start evasion during pickup.");
+                Assert.IsFalse(motor.IsMoving, "Evasive behavior must not issue movement commands during pickup.");
+                wPick -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsTrue(carry.IsCarrying);
+
+            Assert.IsTrue(carry.ReleaseRemnant());
+            float wDrop = 4.0f;
+            while ((carry.IsDropping || driver.IsPlayingOneShot) && wDrop > 0f)
+            {
+                Assert.AreEqual(RemanenciaFemaleBehaviorState.DenObserving, evasive.CurrentState,
+                    "Distant visible observer must not preempt or start evasion during drop.");
+                Assert.IsFalse(motor.IsMoving, "Evasive behavior must not issue movement commands during drop.");
+                wDrop -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsFalse(carry.IsCarrying);
+
+            // Re-pickup and confirm normal evasion resumes seamlessly afterward WITHOUT calling Initialize()
+            yield return new WaitForSeconds(0.25f);
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+            float wRe = 4.0f;
+            while ((carry.IsPickingUp || driver.IsPlayingOneShot) && wRe > 0f)
+            {
+                wRe -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsTrue(carry.IsCarrying);
+
+            // F. Carried-remnant evasive progression: F-P1 CarryMove -> Linen -> F-R1 upward CarryClimb -> Room 201
+            var fastCarryProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastCarryProfile.carrySpeed = 2.0f;
+            fastCarryProfile.carryClimbSpeed = 1.8f;
+            fastCarryProfile.walkSpeed = 2.0f;
+            fastCarryProfile.runSpeed = 2.4f;
+            motor.ConfigureProfile(fastCarryProfile);
+
+            harness.SetObserverPose(new Vector3(0.40f, 0f, 6.80f), carry.transform.position + Vector3.up * 0.25f);
+            harness.SetSimulatedIllumination(true);
+
+            bool observedCarryGround = false;
+            float tLinen = 8.0f;
+            while ((evasive.CurrentRefugeStage < RemanenciaFemaleRefugeStage.LinenHideout ||
+                    evasive.CurrentState != RemanenciaFemaleBehaviorState.Concealed) && tLinen > 0f)
+            {
+                if (motor.IsMoving && !motor.IsClimbing)
+                {
+                    Assert.IsTrue(motor.IsCarryGaitEnforced);
+                    Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState);
+                    observedCarryGround = true;
+                }
+                Assert.AreEqual(carry.MouthCarrySocket, remnant.transform.parent);
+                tLinen -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsTrue(observedCarryGround, "Carried escape via F-P1 must use CarryMove.");
+            Assert.AreEqual(RemanenciaFemaleRefugeStage.LinenHideout, evasive.CurrentRefugeStage);
+            Assert.IsTrue(carry.IsCarrying);
+
+            // Breach Linen -> F-R1 upward climb while carrying
+            harness.SetObserverPose(new Vector3(4.90f, 0f, 6.10f), carry.transform.position + Vector3.up * 0.25f);
+            bool observedCarryClimb = false;
+            bool everSelectedPlainClimb = false;
+            float prevY = carry.transform.position.y;
+            float tClimb = 10.0f;
+            while ((evasive.CurrentRefugeStage < RemanenciaFemaleRefugeStage.Room201Upper ||
+                    evasive.CurrentState != RemanenciaFemaleBehaviorState.Concealed) && tClimb > 0f)
+            {
+                if (motor.IsClimbing)
+                {
+                    Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryClimb, driver.CurrentLocomotionState);
+                    if (anim.GetCurrentAnimatorStateInfo(0).shortNameHash == RemanenciaCreatureAnimationDriver.CarryClimbLoopHash)
+                        observedCarryClimb = true;
+                    if (anim.GetCurrentAnimatorStateInfo(0).shortNameHash == RemanenciaCreatureAnimationDriver.ClimbUpHash)
+                        everSelectedPlainClimb = true;
+                }
+                Assert.GreaterOrEqual(carry.transform.position.y, prevY - 0.05f, "Female must never climb downward during F-R1 ascent.");
+                prevY = Mathf.Max(prevY, carry.transform.position.y);
+                Assert.AreEqual(carry.MouthCarrySocket, remnant.transform.parent);
+                tClimb -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsTrue(observedCarryClimb, "Carried F-R1 upward climb must play RC_Carry_Climb_Loop.");
+            Assert.IsFalse(everSelectedPlainClimb, "Ordinary RC_Climb_Up_Loop must not be used while carrying.");
+            Assert.AreEqual(RemanenciaFemaleRefugeStage.Room201Upper, evasive.CurrentRefugeStage);
+            Assert.GreaterOrEqual(carry.transform.position.y, 3.45f);
+            Assert.IsTrue(carry.IsCarrying);
+
+            // G. Reset and recovery after carried/interrupted scenario
+            harness.ResetScenario();
+            yield return null;
+            Assert.IsFalse(carry.IsCarrying);
+            Assert.IsFalse(carry.IsPickingUp);
+            Assert.IsFalse(carry.IsDropping);
+            Assert.IsFalse(motor.IsCarryGaitEnforced);
+            Assert.IsFalse(driver.IsInProtectedTransaction);
+            Assert.AreEqual(RemanenciaFemaleRefugeStage.SupplyStorageDen, evasive.CurrentRefugeStage);
+            Assert.Less(Vector3.Distance(remnant.transform.position, initialRemnantPos), 0.05f);
+            foreach (Collider c in remnant.GetComponentsInChildren<Collider>(true)) Assert.IsTrue(c.enabled);
+            if (remnant.GetComponent<Rigidbody>() != null) Assert.IsFalse(remnant.GetComponent<Rigidbody>().isKinematic);
+        }
+
+        [UnityTest]
+        public IEnumerator Arbitration_RejectsNewCarryTransactions_DuringActiveEvasiveTraversal_AndClimb()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleEvasiveBehavior evasive = harness.FemaleBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
+            GameObject remnant = harness.LabRemnant;
+
+            var fastProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastProfile.walkSpeed = 1.8f;
+            fastProfile.runSpeed = 2.2f;
+            fastProfile.carrySpeed = 1.8f;
+            fastProfile.climbSpeed = 1.6f;
+            fastProfile.carryClimbSpeed = 1.5f;
+            motor.ConfigureProfile(fastProfile);
+
+            // A. Pickup request during FleeingToRefuge -> rejected, route & stage intact until arrival at Linen
+            harness.SetObserverPose(new Vector3(0.40f, 0f, 6.80f), carry.transform.position + Vector3.up * 0.25f);
+            harness.SetSimulatedIllumination(true);
+
+            float wFlee = 3.0f;
+            while ((evasive.CurrentState != RemanenciaFemaleBehaviorState.FleeingToRefuge || !motor.IsMoving) && wFlee > 0f)
+            {
+                wFlee -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleBehaviorState.FleeingToRefuge, evasive.CurrentState);
+            Assert.IsTrue(motor.IsMoving);
+            Assert.IsFalse(evasive.CanStartCarryTransaction);
+
+            Vector3 destBeforeA = motor.CurrentDestination;
+            int wpBeforeA = motor.RemainingWaypoints;
+            Assert.IsFalse(carry.TryBeginPickup(remnant, out string rejectPickA));
+            Assert.IsNotEmpty(rejectPickA);
+            Assert.IsFalse(carry.IsPickingUp);
+            Assert.IsFalse(carry.IsCarrying);
+            Assert.AreEqual(0, carry.PickupAttachCount);
+            Assert.IsTrue(motor.IsMoving, "Rejected pickup must not stop active evasive route.");
+            Assert.AreEqual(destBeforeA, motor.CurrentDestination);
+            Assert.AreEqual(wpBeforeA, motor.RemainingWaypoints);
+            Assert.AreEqual(RemanenciaFemaleRefugeStage.SupplyStorageDen, evasive.CurrentRefugeStage);
+
+            // Wait until physical arrival at LinenHideout advances stage
+            float wLinen = 8.0f;
+            while ((evasive.CurrentRefugeStage < RemanenciaFemaleRefugeStage.LinenHideout ||
+                    evasive.CurrentState != RemanenciaFemaleBehaviorState.Concealed) && wLinen > 0f)
+            {
+                wLinen -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleRefugeStage.LinenHideout, evasive.CurrentRefugeStage);
+
+            // B. Drop request during FleeingToRefuge -> rejected, remnant stays attached & CarryMove continues
+            harness.ResetScenario();
+            yield return null;
+            motor.ConfigureProfile(fastProfile);
+            carry.transform.SetPositionAndRotation(remnant.transform.position + new Vector3(0f, 0f, 0.38f), Quaternion.identity);
+            Assert.IsTrue(carry.TryBeginPickup(remnant));
+            float wPickB = 4.0f;
+            while ((carry.IsPickingUp || driver.IsPlayingOneShot) && wPickB > 0f)
+            {
+                wPickB -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.IsFalse(carry.IsPickingUp, "Pickup completion timed out before scenario B evasion.");
+            Assert.IsFalse(driver.IsPlayingOneShot, "Pickup one-shot timed out before scenario B evasion.");
+            Assert.IsTrue(carry.IsCarrying);
+
+            harness.SetObserverPose(new Vector3(0.40f, 0f, 6.80f), carry.transform.position + Vector3.up * 0.25f);
+            harness.SetSimulatedIllumination(true);
+            float wFleeB = 3.0f;
+            while ((evasive.CurrentState != RemanenciaFemaleBehaviorState.FleeingToRefuge || !motor.IsMoving) && wFleeB > 0f)
+            {
+                wFleeB -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleBehaviorState.FleeingToRefuge, evasive.CurrentState);
+            Assert.IsTrue(motor.IsMoving);
+
+            Vector3 destBeforeB = motor.CurrentDestination;
+            int wpBeforeB = motor.RemainingWaypoints;
+            Assert.IsFalse(carry.ReleaseRemnant(out string rejectDropB));
+            Assert.IsNotEmpty(rejectDropB);
+            Assert.IsFalse(carry.IsDropping);
+            Assert.IsTrue(carry.IsCarrying);
+            Assert.AreEqual(0, carry.DropDetachCount);
+            Assert.IsTrue(motor.IsCarryGaitEnforced);
+            Assert.IsTrue(motor.IsMoving);
+            Assert.AreEqual(destBeforeB, motor.CurrentDestination);
+            Assert.AreEqual(wpBeforeB, motor.RemainingWaypoints);
+
+            float wLinenB = 8.0f;
+            while ((evasive.CurrentRefugeStage < RemanenciaFemaleRefugeStage.LinenHideout ||
+                    evasive.CurrentState != RemanenciaFemaleBehaviorState.Concealed) && wLinenB > 0f)
+            {
+                wLinenB -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleRefugeStage.LinenHideout, evasive.CurrentRefugeStage);
+            Assert.IsTrue(carry.IsCarrying);
+
+            // C. Interaction request during AscendingChase (F-R1 upward climb) -> rejected, climb continues to Room 201
+            harness.SetObserverPose(new Vector3(4.90f, 0f, 6.10f), carry.transform.position + Vector3.up * 0.25f);
+            float wClimbStart = 6.0f;
+            while ((evasive.CurrentState != RemanenciaFemaleBehaviorState.AscendingChase || !motor.IsClimbing) && wClimbStart > 0f)
+            {
+                wClimbStart -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleBehaviorState.AscendingChase, evasive.CurrentState);
+            Assert.IsTrue(motor.IsClimbing);
+            Assert.IsFalse(evasive.CanStartCarryTransaction);
+
+            Assert.IsFalse(carry.ReleaseRemnant(out string rejectDropClimb));
+            Assert.IsNotEmpty(rejectDropClimb);
+            Assert.IsTrue(motor.IsClimbing);
+            Assert.IsTrue(carry.IsCarrying);
+
+            float wTop = 10.0f;
+            while ((evasive.CurrentRefugeStage < RemanenciaFemaleRefugeStage.Room201Upper ||
+                    evasive.CurrentState != RemanenciaFemaleBehaviorState.Concealed) && wTop > 0f)
+            {
+                wTop -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleRefugeStage.Room201Upper, evasive.CurrentRefugeStage);
+            Assert.GreaterOrEqual(carry.transform.position.y, 3.45f);
+            Assert.IsTrue(carry.IsCarrying);
         }
 
         private static void Assemble4x2ContactSheet(string[] pngPaths, string outPath)

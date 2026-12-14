@@ -46,7 +46,11 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private RemanenciaCreatureLocomotionMotor _motor;
         private RemanenciaCreaturePerceptionSensor _sensor;
+        private RemanenciaFemaleRemnantCarryBehavior _carryBehavior;
         private RemanenciaCreatureHabitatAnchors _anchors;
+
+        private bool IsCarryTransactionActive =>
+            _carryBehavior != null && (_carryBehavior.IsPickingUp || _carryBehavior.IsDropping);
 
         private RemanenciaFemaleBehaviorState _currentState = RemanenciaFemaleBehaviorState.Inactive;
         private RemanenciaFemaleRefugeStage _currentStage = RemanenciaFemaleRefugeStage.SupplyStorageDen;
@@ -64,10 +68,23 @@ namespace MyVirtualCommunity.Client.Remanencia
         public float ConcealedDuration => _concealedDuration;
         public int EvasionTransitionsCount { get; private set; }
 
+        public bool CanStartCarryTransaction
+        {
+            get
+            {
+                if (_motor != null && _motor.IsMoving) return false;
+                if (!_initialized || _currentState == RemanenciaFemaleBehaviorState.Inactive) return true;
+                return _currentState != RemanenciaFemaleBehaviorState.FleeingToRefuge &&
+                       _currentState != RemanenciaFemaleBehaviorState.AscendingChase &&
+                       _currentState != RemanenciaFemaleBehaviorState.CautiousMove;
+            }
+        }
+
         private void Awake()
         {
             _motor = GetComponent<RemanenciaCreatureLocomotionMotor>();
             _sensor = GetComponent<RemanenciaCreaturePerceptionSensor>();
+            _carryBehavior = GetComponent<RemanenciaFemaleRemnantCarryBehavior>();
         }
 
         private void Update()
@@ -81,6 +98,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             RemanenciaCreaturePerceptionSensor sensorOverride = null)
         {
             if (_motor == null) _motor = GetComponent<RemanenciaCreatureLocomotionMotor>();
+            if (_carryBehavior == null) _carryBehavior = GetComponent<RemanenciaFemaleRemnantCarryBehavior>();
             if (_sensor == null) _sensor = sensorOverride != null
                 ? sensorOverride
                 : GetComponent<RemanenciaCreaturePerceptionSensor>();
@@ -130,7 +148,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 case RemanenciaFemaleBehaviorState.DenObserving:
                 {
-                    if (_sensor.CanSeePlayer && _sensor.ResolvedObserverTarget != null)
+                    if (!IsCarryTransactionActive && _sensor.CanSeePlayer && _sensor.ResolvedObserverTarget != null)
                     {
                         RotateSnoutTowardPoint(_sensor.ResolvedObserverTarget.position, dt);
                     }
@@ -146,6 +164,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 }
 
                 case RemanenciaFemaleBehaviorState.FleeingToRefuge:
+                    if (IsCarryTransactionActive) return;
                     if (!_motor.IsMoving)
                     {
                         _currentStage = _pendingStage;
@@ -154,6 +173,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                     break;
 
                 case RemanenciaFemaleBehaviorState.AscendingChase:
+                    if (IsCarryTransactionActive) return;
                     if (_motor.IsClimbing || transform.position.y >= _anchors.FemaleChaseTopPosition.y - 0.3f)
                     {
                         HasAscendedVerticalChase = transform.position.y >= _anchors.FemaleChaseTopPosition.y - 0.3f;
@@ -168,7 +188,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
                 case RemanenciaFemaleBehaviorState.Concealed:
                     _concealedDuration += dt;
-                    if (_sensor.CanSeePlayer && _sensor.ResolvedObserverTarget != null)
+                    if (!IsCarryTransactionActive && _sensor.CanSeePlayer && _sensor.ResolvedObserverTarget != null)
                     {
                         RotateSnoutTowardPoint(_sensor.ResolvedObserverTarget.position, dt);
                     }
@@ -182,8 +202,9 @@ namespace MyVirtualCommunity.Client.Remanencia
                         return;
                     }
 
-                    // Remain concealed while any threat persists or recently observed
-                    if (!hasThreat &&
+                    // Remain concealed while any threat persists or carry transaction is active
+                    if (!IsCarryTransactionActive &&
+                        !hasThreat &&
                         _sensor.TimeSinceLastSeen >= safeRecoverySeconds &&
                         _stateTimer >= minConcealHoldSeconds)
                     {
@@ -199,16 +220,17 @@ namespace MyVirtualCommunity.Client.Remanencia
                         {
                             BeginEvasionFromCurrentStage();
                         }
-                        else
+                        else if (!IsCarryTransactionActive || IsCurrentHideoutThreatened())
                         {
-                            // Threat while in deepest Room203 upper refuge -> re-conceal cleanly
+                            // Threat while in deepest Room203 upper refuge -> preempt transaction & re-conceal cleanly
+                            PreemptCarryTransactionIfActive();
                             MoveWithinCurrentUpperSanctuary(_anchors.FemaleHideoutRoom203.position);
                             EnterState(RemanenciaFemaleBehaviorState.Concealed);
                         }
                         return;
                     }
 
-                    if (!_motor.IsMoving && _stateTimer >= 1.5f)
+                    if (!IsCarryTransactionActive && !_motor.IsMoving && _stateTimer >= 1.5f)
                     {
                         // Upper-floor only cautious observation (never climbs downward to Linen)
                         _recoveryToggle = !_recoveryToggle;
@@ -233,8 +255,18 @@ namespace MyVirtualCommunity.Client.Remanencia
             return false;
         }
 
+        private void PreemptCarryTransactionIfActive()
+        {
+            if (IsCarryTransactionActive)
+            {
+                _carryBehavior.CancelActiveTransaction();
+            }
+        }
+
         private void BeginEvasionFromCurrentStage()
         {
+            PreemptCarryTransactionIfActive();
+
             if (_sensor.IsPlayerNear || _sensor.IsIlluminated)
             {
                 _motor.TriggerStartle(1.15f);
