@@ -421,6 +421,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d6a103c06051419469ddb27534105420, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5113766691275540730}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d6a103c06051419469ddb27534105420, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4475995268617728522}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d6a103c06051419469ddb27534105420, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6289782071073021051}
   m_SourcePrefab: {fileID: 100100000, guid: d6a103c06051419469ddb27534105420, type: 3}
 --- !u!4 &958118294217382329 stripped
 Transform:
@@ -494,6 +500,51 @@ MonoBehaviour:
     rotationSpeedDeg: 220
     arrivalTolerance: 0.06
   animationDriver: {fileID: 5432889895482539936}
+--- !u!114 &4475995268617728522
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4707953261667452016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: caf04957263aa3043b80658227931a6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MyVirtualCommunity.Client.Remanencia.RemanenciaCreaturePerceptionSensor
+  visualDetectionRadius: 11
+  horizontalFovDegrees: 110
+  closeProximityRadius: 2.6
+  perceptionUpdateInterval: 0.08
+  occlusionMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  headBoneName: Head
+  targetLookupRetryInterval: 1
+  flashlightDetectionRange: 16
+  flashlightHalfAngleDegrees: 26
+--- !u!114 &6289782071073021051
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4707953261667452016}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3439891692c009468063ef49b3dd453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MyVirtualCommunity.Client.Remanencia.RemanenciaMaleTerritorialBehavior
+  territorialModeEnabled: 0
+  denRestDuration: 0.8
+  cautiousStartleDistance: 4.5
+  alertHoldDuration: 0.45
+  investigateDuration: 2.4
+  confrontMinStopDistance: 1.85
+  confrontMaxDuration: 4
+  disengageHoldDuration: 0.6
+  safeRecoverySeconds: 1.6
+  territoryPaddingMeters: 1.25
 --- !u!4 &5303102782169484646 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8930905517509790649, guid: d6a103c06051419469ddb27534105420, type: 3}

@@ -421,6 +421,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 429f6d85cc7ee6747b8b94d123fa73c8, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5322685897959789671}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 429f6d85cc7ee6747b8b94d123fa73c8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2541403715967183361}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 429f6d85cc7ee6747b8b94d123fa73c8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8127248521239587150}
   m_SourcePrefab: {fileID: 100100000, guid: 429f6d85cc7ee6747b8b94d123fa73c8, type: 3}
 --- !u!4 &2015822959733586894 stripped
 Transform:
@@ -499,3 +505,43 @@ MonoBehaviour:
     rotationSpeedDeg: 270
     arrivalTolerance: 0.06
   animationDriver: {fileID: 2379766534785534274}
+--- !u!114 &2541403715967183361
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8910952133645566104}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: caf04957263aa3043b80658227931a6c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MyVirtualCommunity.Client.Remanencia.RemanenciaCreaturePerceptionSensor
+  visualDetectionRadius: 11
+  horizontalFovDegrees: 110
+  closeProximityRadius: 2.6
+  perceptionUpdateInterval: 0.08
+  occlusionMask:
+    serializedVersion: 2
+    m_Bits: 4294967291
+  headBoneName: Head
+  targetLookupRetryInterval: 1
+  flashlightDetectionRange: 16
+  flashlightHalfAngleDegrees: 26
+--- !u!114 &8127248521239587150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8910952133645566104}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 772155eb3fedb424c8915dcfce5c2cff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MyVirtualCommunity.Client.Remanencia.RemanenciaFemaleEvasiveBehavior
+  denFleeDistance: 7.5
+  hideoutProximityBreachDistance: 3.8
+  hideoutSightBreachDistance: 5.2
+  safeRecoverySeconds: 2.5
+  minConcealHoldSeconds: 1.6

@@ -1,0 +1,475 @@
+using System;
+using UnityEngine;
+
+namespace MyVirtualCommunity.Client.Remanencia
+{
+    public enum RemanenciaMaleBehaviorState
+    {
+        Inactive = 0,
+        DenResting = 1,
+        Patrol = 2,
+        Alert = 3,
+        CautiousRetreat = 4,
+        Investigate = 5,
+        TerritorialConfront = 6,
+        Disengage = 7,
+        ReturnToDen = 8,
+    }
+
+    /// <summary>
+    /// Deterministic state-machine behavior for the Male Remanencia creature:
+    ///   - Safe inactive state until Initialize() is called.
+    ///   - Initial narrative phase (IsTerritorialModeEnabled == false by default):
+    ///     cautious near its den, alerts when noticing player, startles and withdraws on close approach
+    ///     or illumination, never attacks or confronts.
+    ///   - Territorial mode (SetTerritorialMode(true)):
+    ///     patrols territory (Unfinished Bay / Service Spine / Maintenance Workshop), investigates
+    ///     last-known position, confronts intruder within strict territory bounds while stopping at a
+    ///     safe standoff distance (never overlapping/damaging), and disengages when intruder leaves.
+    /// </summary>
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(RemanenciaCreatureLocomotionMotor))]
+    [RequireComponent(typeof(RemanenciaCreaturePerceptionSensor))]
+    public sealed class RemanenciaMaleTerritorialBehavior : MonoBehaviour
+    {
+        [Header("Mode & State")]
+        [SerializeField] private bool territorialModeEnabled = false;
+
+        [Header("Cautious Phase Tuning")]
+        [SerializeField, Min(0.2f)] private float denRestDuration = 0.8f;
+        [SerializeField, Min(1.0f)] private float cautiousStartleDistance = 4.5f;
+
+        [Header("Territorial & Confrontation Tuning")]
+        [SerializeField, Min(0.1f)] private float alertHoldDuration = 0.45f;
+        [SerializeField, Min(0.3f)] private float investigateDuration = 1.1f;
+        [SerializeField, Min(1.2f)] private float confrontMinStopDistance = 1.85f;
+        [SerializeField, Min(0.5f)] private float confrontMaxDuration = 3.5f;
+        [SerializeField, Min(0.1f)] private float disengageHoldDuration = 0.35f;
+        [SerializeField, Min(0.3f)] private float safeRecoverySeconds = 1.1f;
+        [SerializeField, Min(0.25f)] private float territoryPaddingMeters = 1.25f;
+
+        private RemanenciaCreatureLocomotionMotor _motor;
+        private RemanenciaCreaturePerceptionSensor _sensor;
+        private RemanenciaCreatureHabitatAnchors _anchors;
+
+        private RemanenciaMaleBehaviorState _currentState = RemanenciaMaleBehaviorState.Inactive;
+        private Bounds _territoryBounds;
+        private int _patrolIndex;
+        private float _stateTimer;
+        private float _calmTimer;
+        private bool _retreatStartleFired;
+        private bool _initialized;
+
+        public RemanenciaMaleBehaviorState CurrentState => _currentState;
+        public bool IsInitialized => _initialized;
+        public bool IsTerritorialModeEnabled => territorialModeEnabled;
+        public Bounds TerritoryBounds => _territoryBounds;
+        public float ConfrontMinStopDistance => confrontMinStopDistance;
+        public int StartleCount { get; private set; }
+        public int ConfrontCount { get; private set; }
+
+        private void Awake()
+        {
+            _motor = GetComponent<RemanenciaCreatureLocomotionMotor>();
+            _sensor = GetComponent<RemanenciaCreaturePerceptionSensor>();
+        }
+
+        private void Update()
+        {
+            if (!_initialized || _currentState == RemanenciaMaleBehaviorState.Inactive) return;
+            StepBehavior(Time.deltaTime);
+        }
+
+        /// <summary>
+        /// Explicitly activates the male state machine using resolved habitat anchors.
+        /// Leaves the creature inactive if anchors are invalid.
+        /// </summary>
+        public bool Initialize(
+            RemanenciaCreatureHabitatAnchors anchors,
+            RemanenciaCreaturePerceptionSensor sensorOverride = null)
+        {
+            if (_motor == null) _motor = GetComponent<RemanenciaCreatureLocomotionMotor>();
+            if (_sensor == null) _sensor = sensorOverride != null
+                ? sensorOverride
+                : GetComponent<RemanenciaCreaturePerceptionSensor>();
+            else if (sensorOverride != null) _sensor = sensorOverride;
+
+            if (anchors == null || !anchors.IsMaleComplete)
+            {
+                Debug.LogWarning($"[{nameof(RemanenciaMaleTerritorialBehavior)}] Cannot initialize without complete Male habitat anchors.", this);
+                Deactivate();
+                return false;
+            }
+
+            _anchors = anchors;
+            _territoryBounds = anchors.ComputeMaleTerritoryBounds(territoryPaddingMeters, 2.5f);
+            _initialized = true;
+            _patrolIndex = 0;
+            _calmTimer = 0f;
+            _retreatStartleFired = false;
+            StartleCount = 0;
+            ConfrontCount = 0;
+
+            EnterState(RemanenciaMaleBehaviorState.DenResting);
+            return true;
+        }
+
+        public void Deactivate()
+        {
+            _initialized = false;
+            _currentState = RemanenciaMaleBehaviorState.Inactive;
+            _motor?.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+        }
+
+        /// <summary>
+        /// Toggles between cautious initial narrative phase (false, default) and territorial phase (true).
+        /// </summary>
+        public void SetTerritorialMode(bool enabled)
+        {
+            territorialModeEnabled = enabled;
+            if (!enabled && _initialized &&
+                (_currentState == RemanenciaMaleBehaviorState.TerritorialConfront ||
+                 _currentState == RemanenciaMaleBehaviorState.Investigate))
+            {
+                EnterState(RemanenciaMaleBehaviorState.Disengage);
+            }
+        }
+
+        public bool IsPositionInsideTerritory(Vector3 worldPos)
+        {
+            if (!_initialized) return false;
+            return worldPos.x >= _territoryBounds.min.x && worldPos.x <= _territoryBounds.max.x &&
+                   worldPos.z >= _territoryBounds.min.z && worldPos.z <= _territoryBounds.max.z &&
+                   worldPos.y >= _territoryBounds.min.y && worldPos.y <= _territoryBounds.max.y;
+        }
+
+        public Vector3 ClampToTerritory(Vector3 worldPos)
+        {
+            if (!_initialized) return worldPos;
+            float baseY = _anchors != null && _anchors.MaleDenUnfinishedBay != null
+                ? _anchors.MaleDenUnfinishedBay.position.y
+                : transform.position.y;
+            return new Vector3(
+                Mathf.Clamp(worldPos.x, _territoryBounds.min.x, _territoryBounds.max.x),
+                baseY,
+                Mathf.Clamp(worldPos.z, _territoryBounds.min.z, _territoryBounds.max.z));
+        }
+
+        public void StepBehavior(float dt)
+        {
+            if (!_initialized || _sensor == null || _motor == null || _anchors == null) return;
+            if (dt < 0f) dt = 0f;
+
+            _stateTimer += dt;
+
+            bool hasActiveThreat = _sensor.CanSeePlayer || _sensor.IsPlayerNear || _sensor.IsIlluminated;
+            if (hasActiveThreat) _calmTimer = 0f;
+            else _calmTimer += dt;
+
+            Vector3? threatPos = ResolveThreatPosition();
+            bool threatInTerritory = threatPos.HasValue && IsPositionInsideTerritory(threatPos.Value);
+
+            switch (_currentState)
+            {
+                case RemanenciaMaleBehaviorState.DenResting:
+                    if (hasActiveThreat)
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.Alert);
+                        return;
+                    }
+                    if (_stateTimer >= denRestDuration)
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.Patrol);
+                    }
+                    break;
+
+                case RemanenciaMaleBehaviorState.Patrol:
+                    if (hasActiveThreat)
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.Alert);
+                        return;
+                    }
+                    if (!_motor.IsMoving)
+                    {
+                        AdvancePatrolWaypoint();
+                    }
+                    break;
+
+                case RemanenciaMaleBehaviorState.Alert:
+                    if (threatPos.HasValue)
+                    {
+                        RotateSnoutTowardPoint(threatPos.Value, dt);
+                    }
+
+                    if (!territorialModeEnabled)
+                    {
+                        bool shouldWithdraw = _sensor.IsIlluminated ||
+                                              _sensor.IsPlayerNear ||
+                                              _sensor.DistanceToPlayer <= cautiousStartleDistance ||
+                                              (_stateTimer >= alertHoldDuration && hasActiveThreat);
+                        if (shouldWithdraw)
+                        {
+                            TriggerStartleOnce();
+                            EnterState(RemanenciaMaleBehaviorState.CautiousRetreat);
+                            return;
+                        }
+                        if (!hasActiveThreat && _calmTimer >= safeRecoverySeconds)
+                        {
+                            EnterState(RemanenciaMaleBehaviorState.Patrol);
+                        }
+                        return;
+                    }
+
+                    // Territorial phase reactions
+                    if (hasActiveThreat && threatInTerritory)
+                    {
+                        if (_stateTimer >= alertHoldDuration)
+                        {
+                            EnterState(RemanenciaMaleBehaviorState.TerritorialConfront);
+                        }
+                    }
+                    else if (!hasActiveThreat && _sensor.HasLastKnownPlayerPosition && IsPositionInsideTerritory(_sensor.LastKnownPlayerPosition))
+                    {
+                        if (_stateTimer >= alertHoldDuration)
+                        {
+                            EnterState(RemanenciaMaleBehaviorState.Investigate);
+                        }
+                    }
+                    else if (!threatInTerritory || (!hasActiveThreat && _calmTimer >= safeRecoverySeconds))
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.Disengage);
+                    }
+                    break;
+
+                case RemanenciaMaleBehaviorState.CautiousRetreat:
+                    // Hard safety: never confront while in cautious mode; finish withdrawal back to den
+                    if (territorialModeEnabled && hasActiveThreat && threatInTerritory && !_motor.IsMoving)
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.Alert);
+                        return;
+                    }
+                    if (!_motor.IsMoving && !hasActiveThreat && _calmTimer >= safeRecoverySeconds)
+                    {
+                        _retreatStartleFired = false;
+                        EnterState(RemanenciaMaleBehaviorState.DenResting);
+                    }
+                    break;
+
+                case RemanenciaMaleBehaviorState.Investigate:
+                    if (!territorialModeEnabled)
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.Disengage);
+                        return;
+                    }
+                    if (hasActiveThreat && threatInTerritory)
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.TerritorialConfront);
+                        return;
+                    }
+                    if (!threatInTerritory && threatPos.HasValue)
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.Disengage);
+                        return;
+                    }
+                    if (!_motor.IsMoving && _stateTimer >= investigateDuration)
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.Disengage);
+                    }
+                    break;
+
+                case RemanenciaMaleBehaviorState.TerritorialConfront:
+                    if (!territorialModeEnabled || !threatPos.HasValue || !IsPositionInsideTerritory(threatPos.Value))
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.Disengage);
+                        return;
+                    }
+
+                    if (!hasActiveThreat)
+                    {
+                        if (_calmTimer >= safeRecoverySeconds || _stateTimer >= confrontMaxDuration)
+                        {
+                            EnterState(RemanenciaMaleBehaviorState.Disengage);
+                        }
+                        else if (_sensor.HasLastKnownPlayerPosition && IsPositionInsideTerritory(_sensor.LastKnownPlayerPosition))
+                        {
+                            EnterState(RemanenciaMaleBehaviorState.Investigate);
+                        }
+                        return;
+                    }
+
+                    StepConfrontation(threatPos.Value, dt);
+                    break;
+
+                case RemanenciaMaleBehaviorState.Disengage:
+                    if (territorialModeEnabled && hasActiveThreat && threatInTerritory && _stateTimer >= disengageHoldDuration)
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.TerritorialConfront);
+                        return;
+                    }
+                    if (_stateTimer >= disengageHoldDuration)
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.ReturnToDen);
+                    }
+                    break;
+
+                case RemanenciaMaleBehaviorState.ReturnToDen:
+                    if (hasActiveThreat && (!territorialModeEnabled || threatInTerritory))
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.Alert);
+                        return;
+                    }
+                    if (!_motor.IsMoving)
+                    {
+                        EnterState(RemanenciaMaleBehaviorState.Patrol);
+                    }
+                    break;
+            }
+        }
+
+        private void EnterState(RemanenciaMaleBehaviorState nextState)
+        {
+            _currentState = nextState;
+            _stateTimer = 0f;
+
+            switch (nextState)
+            {
+                case RemanenciaMaleBehaviorState.DenResting:
+                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                    break;
+
+                case RemanenciaMaleBehaviorState.Patrol:
+                    _retreatStartleFired = false;
+                    AdvancePatrolWaypoint();
+                    break;
+
+                case RemanenciaMaleBehaviorState.Alert:
+                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    break;
+
+                case RemanenciaMaleBehaviorState.CautiousRetreat:
+                    Vector3 denPos = ClampToTerritory(_anchors.MaleDenUnfinishedBay.position);
+                    _motor.MoveTo(denPos, RemanenciaCreatureGait.Run);
+                    break;
+
+                case RemanenciaMaleBehaviorState.Investigate:
+                    Vector3 invTarget = ClampToTerritory(_sensor.HasLastKnownPlayerPosition
+                        ? _sensor.LastKnownPlayerPosition
+                        : _anchors.MaleTerritoryUnfinishedBay.position);
+                    _motor.MoveTo(invTarget, RemanenciaCreatureGait.Creep);
+                    break;
+
+                case RemanenciaMaleBehaviorState.TerritorialConfront:
+                    ConfrontCount++;
+                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    break;
+
+                case RemanenciaMaleBehaviorState.Disengage:
+                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    break;
+
+                case RemanenciaMaleBehaviorState.ReturnToDen:
+                    Vector3 homeTarget = ClampToTerritory(territorialModeEnabled
+                        ? _anchors.MaleTerritoryUnfinishedBay.position
+                        : _anchors.MaleDenUnfinishedBay.position);
+                    _motor.MoveTo(homeTarget, RemanenciaCreatureGait.Walk);
+                    break;
+            }
+        }
+
+        private void StepConfrontation(Vector3 playerPos, float dt)
+        {
+            Vector3 creatureXZ = new Vector3(transform.position.x, 0f, transform.position.z);
+            Vector3 playerXZ = new Vector3(playerPos.x, 0f, playerPos.z);
+            Vector3 toPlayerXZ = playerXZ - creatureXZ;
+            float distXZ = toPlayerXZ.magnitude;
+
+            if (distXZ <= confrontMinStopDistance + 0.12f)
+            {
+                if (_motor.IsMoving)
+                {
+                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                }
+                RotateSnoutTowardPoint(playerPos, dt);
+                return;
+            }
+
+            Vector3 dirXZ = toPlayerXZ / distXZ;
+            Vector3 rawStandoffTarget = playerXZ - dirXZ * confrontMinStopDistance;
+            rawStandoffTarget.y = transform.position.y;
+            Vector3 clampedTarget = ClampToTerritory(rawStandoffTarget);
+
+            if ((new Vector3(clampedTarget.x - creatureXZ.x, 0f, clampedTarget.z - creatureXZ.z)).magnitude > 0.25f)
+            {
+                if (!_motor.IsMoving || Vector3.Distance(_motor.CurrentDestination, clampedTarget) > 0.30f)
+                {
+                    _motor.MoveTo(clampedTarget, RemanenciaCreatureGait.Run);
+                }
+            }
+            else
+            {
+                if (_motor.IsMoving)
+                {
+                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                }
+                RotateSnoutTowardPoint(playerPos, dt);
+            }
+        }
+
+        private void AdvancePatrolWaypoint()
+        {
+            Transform[] route = territorialModeEnabled
+                ? new[]
+                {
+                    _anchors.MaleTerritoryUnfinishedBay,
+                    _anchors.MalePatrolServiceSpine,
+                    _anchors.MalePatrolMaintenanceWorkshop,
+                    _anchors.MaleDenUnfinishedBay,
+                }
+                : new[]
+                {
+                    _anchors.MaleTerritoryUnfinishedBay,
+                    _anchors.MaleDenUnfinishedBay,
+                };
+
+            Transform targetAnchor = route[_patrolIndex % route.Length];
+            _patrolIndex = (_patrolIndex + 1) % route.Length;
+            RemanenciaCreatureGait gait = territorialModeEnabled
+                ? RemanenciaCreatureGait.Walk
+                : RemanenciaCreatureGait.Creep;
+
+            _motor.MoveTo(ClampToTerritory(targetAnchor.position), gait);
+        }
+
+        private Vector3? ResolveThreatPosition()
+        {
+            if ((_sensor.CanSeePlayer || _sensor.IsPlayerNear) && _sensor.ResolvedObserverTarget != null)
+            {
+                return _sensor.ResolvedObserverTarget.position;
+            }
+            if (_sensor.HasLastKnownPlayerPosition)
+            {
+                return _sensor.LastKnownPlayerPosition;
+            }
+            return null;
+        }
+
+        private void TriggerStartleOnce()
+        {
+            if (_retreatStartleFired) return;
+            _retreatStartleFired = true;
+            if (_motor.TriggerStartle(1.1f))
+            {
+                StartleCount++;
+            }
+        }
+
+        private void RotateSnoutTowardPoint(Vector3 worldPoint, float dt)
+        {
+            Vector3 dirXZ = new Vector3(worldPoint.x - transform.position.x, 0f, worldPoint.z - transform.position.z);
+            if (dirXZ.sqrMagnitude < 1e-5f) return;
+            Quaternion targetRot = Quaternion.LookRotation(-dirXZ.normalized, Vector3.up);
+            float turnSpeed = _motor != null && _motor.Profile != null ? _motor.Profile.rotationSpeedDeg : 360f;
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, Mathf.Max(60f, turnSpeed) * dt);
+        }
+    }
+}
