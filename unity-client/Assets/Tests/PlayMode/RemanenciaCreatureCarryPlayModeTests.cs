@@ -704,6 +704,441 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.IsTrue(carry.IsCarrying);
         }
 
+        private static GameObject CreateRuntimeRemnantClone(GameObject template, Vector3 worldPos)
+        {
+            GameObject clone = Object.Instantiate(template, worldPos, template.transform.rotation);
+            clone.name = "TempRuntimeRemnantClone";
+            foreach (Collider c in clone.GetComponentsInChildren<Collider>(true))
+            {
+                if (c != null) c.enabled = true;
+            }
+            var rb = clone.GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                rb.isKinematic = false;
+                rb.useGravity = true;
+                rb.detectCollisions = true;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+            return clone;
+        }
+
+        [UnityTest]
+        public IEnumerator Carry_Lifecycle_DestroyedTarget_PickupBeforeAfterContact_Carried_AndDropBeforeAfterContact()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
+            Animator anim = carry.GetComponent<Animator>();
+
+            var runtimeClones = new List<GameObject>();
+            try
+            {
+                // TEST A: Pickup target destroyed BEFORE contact -> cancels cleanly, next valid pickup succeeds
+                GameObject cloneA = CreateRuntimeRemnantClone(harness.LabRemnant, new Vector3(2.50f, 0f, 5.55f));
+                runtimeClones.Add(cloneA);
+                carry.transform.SetPositionAndRotation(new Vector3(2.50f, 0f, 5.95f), Quaternion.identity);
+
+                Assert.IsTrue(carry.TryBeginPickup(cloneA));
+                Assert.IsTrue(carry.IsPickingUp);
+                Assert.IsTrue(driver.IsInProtectedTransaction);
+                yield return new WaitForSeconds(0.15f);
+                Object.Destroy(cloneA);
+                yield return null;
+                yield return null;
+
+                Assert.IsFalse(carry.IsPickingUp, "IsPickingUp must clear when target is destroyed before contact.");
+                Assert.IsFalse(carry.IsCarrying);
+                Assert.IsNull(carry.CarriedRemnant);
+                Assert.IsFalse(motor.IsCarryGaitEnforced);
+                Assert.IsFalse(driver.IsInProtectedTransaction, "Protected transaction lock must release when pickup target is destroyed.");
+                Assert.AreEqual(0, carry.PickupAttachCount);
+
+                // Verify a new valid remnant can be acquired immediately
+                GameObject cloneB = CreateRuntimeRemnantClone(harness.LabRemnant, new Vector3(2.50f, 0f, 5.55f));
+                runtimeClones.Add(cloneB);
+                Assert.IsTrue(carry.TryBeginPickup(cloneB));
+
+                // TEST B: Pickup target destroyed AFTER contact, BEFORE pickup clip completes -> recovers without crash
+                float wContact = 3.0f;
+                while (!carry.IsCarrying && carry.IsPickingUp && wContact > 0f)
+                {
+                    wContact -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.IsTrue(carry.IsCarrying, "Expected cloneB contact attachment.");
+                Assert.IsTrue(carry.IsPickingUp, "Expected pickup animation still completing immediately after contact.");
+                Object.Destroy(cloneB);
+                yield return null;
+                yield return null;
+
+                Assert.IsFalse(carry.IsPickingUp);
+                Assert.IsFalse(carry.IsCarrying, "Carry state must clear if attached object is destroyed mid-pickup.");
+                Assert.IsNull(carry.CarriedRemnant);
+                Assert.IsFalse(motor.IsCarryGaitEnforced);
+                Assert.IsFalse(driver.IsInProtectedTransaction);
+
+                // TEST C: Carried target destroyed while actively transporting with CarryMove -> stops & exits carry mode
+                GameObject cloneC = CreateRuntimeRemnantClone(harness.LabRemnant, new Vector3(2.50f, 0f, 5.55f));
+                runtimeClones.Add(cloneC);
+                Assert.IsTrue(carry.TryBeginPickup(cloneC));
+                while (carry.IsPickingUp || driver.IsPlayingOneShot) yield return null;
+                Assert.IsTrue(carry.IsCarrying);
+
+                motor.MoveTo(new Vector3(0.50f, 0f, 4.30f), RemanenciaCreatureGait.Walk);
+                yield return new WaitForSeconds(0.20f);
+                Assert.IsTrue(motor.IsMoving);
+                Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState);
+
+                Object.Destroy(cloneC);
+                yield return null;
+                yield return null;
+
+                Assert.IsFalse(carry.IsCarrying);
+                Assert.IsNull(carry.CarriedRemnant);
+                Assert.IsFalse(motor.IsCarryGaitEnforced);
+                Assert.IsFalse(motor.IsMoving, "Motor must stop carry locomotion immediately when carried object disappears.");
+                Assert.AreNotEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState);
+
+                // TEST D: Drop target destroyed BEFORE release contact -> cancels cleanly without incrementing DropDetachCount
+                GameObject cloneD = CreateRuntimeRemnantClone(harness.LabRemnant, carry.transform.position + new Vector3(0f, 0f, -0.40f));
+                runtimeClones.Add(cloneD);
+                Assert.IsTrue(carry.TryBeginPickup(cloneD));
+                while (carry.IsPickingUp || driver.IsPlayingOneShot) yield return null;
+                Assert.IsTrue(carry.IsCarrying);
+
+                int detachBeforeD = carry.DropDetachCount;
+                Assert.IsTrue(carry.ReleaseRemnant());
+                Assert.IsTrue(carry.IsDropping);
+                Assert.IsTrue(driver.IsInProtectedTransaction);
+                yield return new WaitForSeconds(0.12f);
+                Object.Destroy(cloneD);
+                yield return null;
+                yield return null;
+
+                Assert.IsFalse(carry.IsDropping);
+                Assert.IsFalse(carry.IsCarrying);
+                Assert.IsNull(carry.CarriedRemnant);
+                Assert.IsFalse(motor.IsCarryGaitEnforced);
+                Assert.IsFalse(driver.IsInProtectedTransaction);
+                Assert.AreEqual(detachBeforeD, carry.DropDetachCount, "Destroyed target before drop contact must NOT increment DropDetachCount.");
+
+                // TEST E: Already-detached target destroyed AFTER release contact while drop clip is finishing
+                GameObject cloneE = CreateRuntimeRemnantClone(harness.LabRemnant, carry.transform.position + new Vector3(0f, 0f, -0.40f));
+                runtimeClones.Add(cloneE);
+                Assert.IsTrue(carry.TryBeginPickup(cloneE));
+                while (carry.IsPickingUp || driver.IsPlayingOneShot) yield return null;
+                Assert.IsTrue(carry.IsCarrying);
+
+                int detachBeforeE = carry.DropDetachCount;
+                Assert.IsTrue(carry.ReleaseRemnant());
+                float wDropContact = 3.0f;
+                while (carry.IsCarrying && carry.IsDropping && wDropContact > 0f)
+                {
+                    wDropContact -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.IsFalse(carry.IsCarrying, "Expected cloneE detachment at contact.");
+                Assert.IsTrue(carry.IsDropping, "Drop animation should still be finishing after contact.");
+                Assert.AreEqual(detachBeforeE + 1, carry.DropDetachCount);
+
+                Object.Destroy(cloneE);
+                float wDropEnd = 3.0f;
+                while ((carry.IsDropping || driver.IsPlayingOneShot) && wDropEnd > 0f)
+                {
+                    wDropEnd -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.IsFalse(carry.IsDropping);
+                Assert.IsFalse(carry.IsCarrying);
+                Assert.IsFalse(driver.IsInProtectedTransaction);
+                Assert.AreEqual(detachBeforeE + 1, carry.DropDetachCount, "Destroying already-detached object must not duplicate DropDetachCount.");
+                Assert.AreNotEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState);
+                Assert.GreaterOrEqual(anim.GetCurrentAnimatorStateInfo(0).shortNameHash != 0 ? 1 : 0, 1);
+            }
+            finally
+            {
+                foreach (GameObject c in runtimeClones)
+                {
+                    if (c != null) Object.DestroyImmediate(c);
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Carry_Lifecycle_AnimatorControllerRemoved_WatchdogRecovery_ResetDisable_AndCaptures()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
+            Animator anim = carry.GetComponent<Animator>();
+            RuntimeAnimatorController originalController = anim.runtimeAnimatorController;
+            GameObject remnant = harness.LabRemnant;
+
+            string vDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "scratch", "creature_0746d2_verify"));
+            Directory.CreateDirectory(vDir);
+            Camera cam = harness.LabCamera;
+
+            void CaptureVerifyShot(string fileName, Vector3 camPos, Vector3 lookAt)
+            {
+                if (cam == null) return;
+                cam.transform.position = camPos;
+                cam.transform.rotation = Quaternion.LookRotation((lookAt - camPos).normalized, Vector3.up);
+                var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
+                RenderTexture prev = RenderTexture.active;
+                cam.targetTexture = rt;
+                RenderTexture.active = rt;
+                cam.Render();
+                var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+                tex.Apply();
+                cam.targetTexture = null;
+                RenderTexture.active = prev;
+                rt.Release();
+                Object.DestroyImmediate(rt);
+                File.WriteAllBytes(Path.Combine(vDir, fileName), tex.EncodeToPNG());
+                Object.DestroyImmediate(tex);
+            }
+
+            try
+            {
+                carry.transform.SetPositionAndRotation(remnant.transform.position + new Vector3(0f, 0f, 0.38f), Quaternion.identity);
+
+                // TEST F1: Controller removed BEFORE pickup contact -> object free; restore controller -> retry succeeds
+                Assert.IsTrue(carry.TryBeginPickup(remnant));
+                yield return new WaitForSeconds(0.10f);
+                anim.runtimeAnimatorController = null;
+                yield return null;
+                yield return null;
+
+                Assert.IsFalse(carry.IsPickingUp);
+                Assert.IsFalse(carry.IsCarrying);
+                Assert.IsFalse(motor.IsCarryGaitEnforced);
+                Assert.AreNotEqual(carry.MouthCarrySocket, remnant.transform.parent);
+                Assert.IsFalse(driver.IsInProtectedTransaction);
+
+                anim.runtimeAnimatorController = originalController;
+                driver.Initialize();
+                yield return null;
+
+                // Retry pickup after controller restore
+                Assert.IsTrue(carry.TryBeginPickup(remnant));
+                while (carry.IsPickingUp || driver.IsPlayingOneShot) yield return null;
+                Assert.IsTrue(carry.IsCarrying);
+                CaptureVerifyShot("01_pickup_after_recovery.png",
+                    carry.transform.position + new Vector3(-0.85f, 0.55f, -0.95f),
+                    carry.transform.position + Vector3.up * 0.20f);
+
+                // TEST F2: Controller removed BEFORE drop contact -> remnant stays attached; restore controller -> drop proceeds
+                Assert.IsTrue(carry.ReleaseRemnant());
+                yield return new WaitForSeconds(0.08f);
+                anim.runtimeAnimatorController = null;
+                yield return null;
+                yield return null;
+
+                Assert.IsFalse(carry.IsDropping);
+                Assert.IsTrue(carry.IsCarrying, "Controller loss before drop contact must retain attached remnant.");
+                Assert.IsTrue(motor.IsCarryGaitEnforced);
+                Assert.AreEqual(carry.MouthCarrySocket, remnant.transform.parent);
+
+                anim.runtimeAnimatorController = originalController;
+                driver.Initialize();
+                yield return null;
+
+                // TEST F3: Drop AFTER contact with controller removed -> remains detached cleanly
+                int dropsBefore = carry.DropDetachCount;
+                Assert.IsTrue(carry.ReleaseRemnant());
+                while (carry.IsCarrying && carry.IsDropping) yield return null;
+                Assert.IsFalse(carry.IsCarrying);
+                Assert.AreEqual(dropsBefore + 1, carry.DropDetachCount);
+                Assert.IsTrue(carry.IsDropping);
+
+                anim.runtimeAnimatorController = null;
+                yield return null;
+                yield return null;
+                Assert.IsFalse(carry.IsDropping);
+                Assert.IsFalse(carry.IsCarrying);
+                Assert.AreNotEqual(carry.MouthCarrySocket, remnant.transform.parent);
+                Assert.AreEqual(dropsBefore + 1, carry.DropDetachCount);
+
+                anim.runtimeAnimatorController = originalController;
+                driver.Initialize();
+                yield return null;
+
+                // TEST G: Real emergency watchdog BEFORE contact (disable Animator evaluation while driver Update ticks)
+                driver.SetPlaybackSpeed(4.0f);
+                carry.transform.SetPositionAndRotation(remnant.transform.position + new Vector3(0f, 0f, 0.38f), Quaternion.identity);
+
+                // G1: Pickup watchdog before contact
+                int pickupsBeforeG = carry.PickupAttachCount;
+                Assert.IsTrue(carry.TryBeginPickup(remnant));
+                anim.enabled = false;
+                float wg1 = 3.5f;
+                while ((carry.IsPickingUp || driver.IsPlayingOneShot) && wg1 > 0f)
+                {
+                    wg1 -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.IsFalse(carry.IsPickingUp, "Emergency watchdog must conclude stuck pickup.");
+                Assert.IsFalse(carry.IsCarrying, "Watchdog before pickup contact must never attach remnant.");
+                Assert.AreEqual(pickupsBeforeG, carry.PickupAttachCount);
+                Assert.AreNotEqual(carry.MouthCarrySocket, remnant.transform.parent);
+
+                anim.enabled = true;
+                driver.SetPlaybackSpeed(1.0f);
+                yield return null;
+
+                // Retry pickup after watchdog recovery -> succeeds cleanly
+                Assert.IsTrue(carry.TryBeginPickup(remnant));
+                while (carry.IsPickingUp || driver.IsPlayingOneShot) yield return null;
+                Assert.IsTrue(carry.IsCarrying);
+
+                // G2: Drop watchdog before contact -> keeps remnant attached
+                driver.SetPlaybackSpeed(4.0f);
+                int dropsBeforeG = carry.DropDetachCount;
+                Assert.IsTrue(carry.ReleaseRemnant());
+                anim.enabled = false;
+                float wg2 = 3.5f;
+                while ((carry.IsDropping || driver.IsPlayingOneShot) && wg2 > 0f)
+                {
+                    wg2 -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.IsFalse(carry.IsDropping, "Emergency watchdog must conclude stuck drop.");
+                Assert.IsTrue(carry.IsCarrying, "Watchdog before drop contact must NOT detach remnant.");
+                Assert.AreEqual(dropsBeforeG, carry.DropDetachCount);
+                Assert.AreEqual(carry.MouthCarrySocket, remnant.transform.parent);
+
+                anim.enabled = true;
+                driver.SetPlaybackSpeed(1.0f);
+                yield return null;
+
+                // Retry drop after watchdog recovery -> succeeds & settles naturally on floor
+                Assert.IsTrue(carry.ReleaseRemnant());
+                while (carry.IsDropping || driver.IsPlayingOneShot) yield return null;
+                yield return new WaitForSeconds(0.45f);
+                Assert.IsFalse(carry.IsCarrying);
+                Assert.AreEqual(dropsBeforeG + 1, carry.DropDetachCount);
+                CaptureVerifyShot("02_drop_after_watchdog_recovery.png",
+                    remnant.transform.position + new Vector3(-0.85f, 0.55f, -0.95f),
+                    (remnant.transform.position + carry.transform.position) * 0.5f + Vector3.up * 0.10f);
+
+                // TEST H: Component OnDisable mid-transaction + Harness ResetScenario mid-carry
+                carry.transform.SetPositionAndRotation(remnant.transform.position + new Vector3(0f, 0f, 0.38f), Quaternion.identity);
+                Assert.IsTrue(carry.TryBeginPickup(remnant));
+                yield return new WaitForSeconds(0.10f);
+                carry.enabled = false;
+                yield return null;
+
+                Assert.IsFalse(carry.IsPickingUp);
+                Assert.IsFalse(carry.IsCarrying);
+                Assert.IsFalse(motor.IsCarryGaitEnforced);
+                Assert.IsFalse(driver.IsInProtectedTransaction);
+                foreach (Collider c in remnant.GetComponentsInChildren<Collider>(true)) Assert.IsTrue(c.enabled);
+                if (remnant.GetComponent<Rigidbody>() != null) Assert.IsFalse(remnant.GetComponent<Rigidbody>().isKinematic);
+
+                carry.enabled = true;
+                carry.Initialize();
+                Assert.IsTrue(carry.TryBeginPickup(remnant));
+                while (carry.IsPickingUp || driver.IsPlayingOneShot) yield return null;
+                Assert.IsTrue(carry.IsCarrying);
+
+                harness.ResetScenario();
+                yield return null;
+                Assert.IsFalse(carry.IsCarrying);
+                Assert.IsFalse(carry.IsPickingUp);
+                Assert.IsFalse(carry.IsDropping);
+                Assert.IsFalse(motor.IsCarryGaitEnforced);
+                Assert.IsFalse(driver.IsInProtectedTransaction);
+                foreach (Collider c in remnant.GetComponentsInChildren<Collider>(true)) Assert.IsTrue(c.enabled);
+                if (remnant.GetComponent<Rigidbody>() != null) Assert.IsFalse(remnant.GetComponent<Rigidbody>().isKinematic);
+                CaptureVerifyShot("03_reset_clean_state.png",
+                    new Vector3(1.10f, 0.95f, 4.90f),
+                    (carry.transform.position + remnant.transform.position) * 0.5f + Vector3.up * 0.12f);
+            }
+            finally
+            {
+                anim.enabled = true;
+                anim.runtimeAnimatorController = originalController;
+                driver.SetPlaybackSpeed(1.0f);
+                harness.ResetScenario();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Carry_Lifecycle_AnimatorSpeedRecovery_OnControllerLoss_AndExplicitCancel()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaCreatureAnimationDriver driver = harness.FemaleCarryBehavior.GetComponent<RemanenciaCreatureAnimationDriver>();
+            Animator anim = driver.GetComponent<Animator>();
+            RuntimeAnimatorController originalController = anim.runtimeAnimatorController;
+
+            int cancelCount = 0;
+            void OnCancelled(RemanenciaCreatureOneShotAction action, bool committed) => cancelCount++;
+            driver.OnOneShotCancelled += OnCancelled;
+
+            try
+            {
+                // Test A: Controller loss during active one-shot restores baseline speed via Update()
+                cancelCount = 0;
+                driver.SetPlaybackSpeed(1.25f);
+                Assert.IsTrue(driver.PlayPickupRemnant(2.0f));
+                Assert.AreEqual(2.5f, anim.speed, 0.01f, "Effective one-shot speed should be 1.25 * 2.0 = 2.5.");
+
+                anim.runtimeAnimatorController = null;
+                yield return null;
+
+                Assert.IsFalse(driver.IsPlayingOneShot);
+                Assert.AreEqual(RemanenciaCreatureOneShotAction.None, driver.ActiveOneShot);
+                Assert.AreEqual(driver.PlaybackSpeed, anim.speed, 0.01f,
+                    "Animator.speed must be restored to baseline PlaybackSpeed without calling Initialize().");
+                Assert.AreEqual(1, cancelCount, "OnOneShotCancelled must fire exactly once.");
+
+                anim.runtimeAnimatorController = originalController;
+                yield return null;
+                Assert.AreEqual(driver.PlaybackSpeed, anim.speed, 0.01f);
+                driver.SetLocomotionState(RemanenciaCreatureLocomotionState.Walk, 0f);
+                Assert.AreEqual(RemanenciaCreatureLocomotionState.Walk, driver.CurrentLocomotionState);
+
+                // Test B: Explicit CancelOneShotAndReturn() while controller is unavailable restores baseline speed
+                cancelCount = 0;
+                driver.SetPlaybackSpeed(1.20f);
+                Assert.IsTrue(driver.PlayPickupRemnant(1.75f));
+                Assert.AreEqual(2.10f, anim.speed, 0.01f, "Effective one-shot speed should be 1.20 * 1.75 = 2.10.");
+
+                anim.runtimeAnimatorController = null;
+                driver.CancelOneShotAndReturn(commitPartialTurnYaw: false);
+
+                Assert.IsFalse(driver.IsPlayingOneShot);
+                Assert.AreEqual(RemanenciaCreatureOneShotAction.None, driver.ActiveOneShot);
+                Assert.AreEqual(driver.PlaybackSpeed, anim.speed, 0.01f,
+                    "CancelOneShotAndReturn must restore Animator.speed even when controller is unavailable.");
+                Assert.AreEqual(1, cancelCount, "OnOneShotCancelled must fire exactly once on explicit cancel.");
+
+                anim.runtimeAnimatorController = originalController;
+                yield return null;
+                Assert.AreEqual(driver.PlaybackSpeed, anim.speed, 0.01f);
+                driver.SetLocomotionState(RemanenciaCreatureLocomotionState.IdleAlert, 0f);
+                Assert.AreEqual(RemanenciaCreatureLocomotionState.IdleAlert, driver.CurrentLocomotionState);
+            }
+            finally
+            {
+                driver.OnOneShotCancelled -= OnCancelled;
+                anim.runtimeAnimatorController = originalController;
+                driver.SetPlaybackSpeed(1.0f);
+                driver.Initialize();
+            }
+        }
+
         private static void Assemble4x2ContactSheet(string[] pngPaths, string outPath)
         {
             const int tileW = 640, tileH = 360, cols = 4, rows = 2;

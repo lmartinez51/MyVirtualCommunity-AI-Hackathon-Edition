@@ -256,9 +256,13 @@ namespace MyVirtualCommunity.Client.Remanencia
             _oneShotContactFired = false;
             _currentLocomotion = targetReturn;
 
-            if (CheckUsableAnimator())
+            if (targetAnimator != null)
             {
                 targetAnimator.speed = playbackSpeed;
+            }
+
+            if (CheckUsableAnimator())
+            {
                 targetAnimator.Play(GetStateHash(targetReturn), 0, 0f);
                 targetAnimator.Update(0f);
             }
@@ -276,9 +280,18 @@ namespace MyVirtualCommunity.Client.Remanencia
                 _activeOneShot = RemanenciaCreatureOneShotAction.None;
                 _activeOneShotHash = 0;
                 _oneShotStateEntered = false;
+                _oneShotSpeedMultiplier = 1f;
+                _oneShotClipDuration = 1f;
+                _oneShotEffectivePlayTime = 0f;
+                _oneShotElapsed = 0f;
                 _oneShotContactCallback = null;
                 _oneShotContactNormalizedTime = -1f;
                 _oneShotContactFired = false;
+                _currentLocomotion = _returnLocomotion;
+                if (targetAnimator != null)
+                {
+                    targetAnimator.speed = playbackSpeed;
+                }
                 OnOneShotCancelled?.Invoke(cancelled, contactCommitted);
                 return;
             }
@@ -334,6 +347,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 _oneShotSpeedMultiplier = 1f;
                 _oneShotClipDuration = 1f;
                 _oneShotEffectivePlayTime = 0f;
+                _oneShotElapsed = 0f;
                 _oneShotContactCallback = null;
                 _oneShotContactNormalizedTime = -1f;
                 _oneShotContactFired = false;

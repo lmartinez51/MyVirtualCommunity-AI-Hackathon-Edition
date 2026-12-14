@@ -28,6 +28,15 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private Vector3 calibratedLocalPosition = new Vector3(-0.025f, -0.044f, 0.036f);
         [SerializeField] private Vector3 calibratedLocalEulerAngles = new Vector3(46f, 68f, 14f);
 
+        private enum CarryTransactionPhase
+        {
+            None = 0,
+            PickupBeforeContact = 1,
+            PickupAfterContact = 2,
+            DropBeforeContact = 3,
+            DropAfterContact = 4,
+        }
+
         private RemanenciaCreatureLocomotionMotor _motor;
         private RemanenciaCreatureAnimationDriver _driver;
 
@@ -35,6 +44,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private bool _isCarrying;
         private bool _isPickingUp;
         private bool _isDropping;
+        private CarryTransactionPhase _transactionPhase = CarryTransactionPhase.None;
         private GameObject _pendingRemnant;
         private GameObject _carriedRemnant;
 
@@ -76,12 +86,22 @@ namespace MyVirtualCommunity.Client.Remanencia
             ResolveSocketIfNeeded();
         }
 
+        private void Update()
+        {
+            if (!_initialized) return;
+            ReconcileDestroyedRemnantIfNeeded();
+        }
+
         private void OnDisable()
         {
             // Never leave an object permanently parented or disabled if disabled mid-action
-            if (_isCarrying || _isPickingUp || _isDropping)
+            if (_isCarrying || _isPickingUp || _isDropping || _transactionPhase != CarryTransactionPhase.None)
             {
                 ResetCarryState();
+            }
+            else
+            {
+                UnsubscribeDriverEvents();
             }
         }
 
@@ -117,6 +137,8 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public bool TryBeginPickup(GameObject remnant, out string rejectReason)
         {
+            ReconcileDestroyedRemnantIfNeeded();
+
             if (!_initialized)
             {
                 rejectReason = "Carry behavior is not initialized.";
@@ -169,17 +191,16 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             _pendingRemnant = remnant;
             _isPickingUp = true;
+            _transactionPhase = CarryTransactionPhase.PickupBeforeContact;
 
-            _driver.OnOneShotCompleted -= HandleOneShotFinished;
-            _driver.OnOneShotCompleted += HandleOneShotFinished;
-            _driver.OnOneShotCancelled -= HandleOneShotCancelled;
-            _driver.OnOneShotCancelled += HandleOneShotCancelled;
+            SubscribeDriverEvents();
 
             if (!_driver.PlayPickupRemnant(actionSpeedMultiplier, HandlePickupContact, pickupContactNormalizedTime))
             {
-                _driver.OnOneShotCompleted -= HandleOneShotFinished;
+                UnsubscribeDriverEvents();
                 _pendingRemnant = null;
                 _isPickingUp = false;
+                _transactionPhase = CarryTransactionPhase.None;
                 rejectReason = "Failed to play RC_Pickup_Remnant animation.";
                 return false;
             }
@@ -195,6 +216,8 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public bool ReleaseRemnant(out string rejectReason)
         {
+            ReconcileDestroyedRemnantIfNeeded();
+
             if (!_initialized)
             {
                 rejectReason = "Carry behavior is not initialized.";
@@ -218,16 +241,15 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
             _isDropping = true;
+            _transactionPhase = CarryTransactionPhase.DropBeforeContact;
 
-            _driver.OnOneShotCompleted -= HandleOneShotFinished;
-            _driver.OnOneShotCompleted += HandleOneShotFinished;
-            _driver.OnOneShotCancelled -= HandleOneShotCancelled;
-            _driver.OnOneShotCancelled += HandleOneShotCancelled;
+            SubscribeDriverEvents();
 
             if (!_driver.PlayDropRemnant(actionSpeedMultiplier, HandleDropContact, dropContactNormalizedTime))
             {
-                _driver.OnOneShotCompleted -= HandleOneShotFinished;
+                UnsubscribeDriverEvents();
                 _isDropping = false;
+                _transactionPhase = CarryTransactionPhase.None;
                 rejectReason = "Failed to play RC_Drop_Remnant animation.";
                 return false;
             }
@@ -238,7 +260,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public bool CancelActiveTransaction()
         {
-            if (!_isPickingUp && !_isDropping) return false;
+            if (!_isPickingUp && !_isDropping && _transactionPhase == CarryTransactionPhase.None) return false;
             if (_driver != null &&
                 (_driver.ActiveOneShot == RemanenciaCreatureOneShotAction.PickupRemnant ||
                  _driver.ActiveOneShot == RemanenciaCreatureOneShotAction.DropRemnant))
@@ -246,28 +268,30 @@ namespace MyVirtualCommunity.Client.Remanencia
                 _driver.CancelOneShotAndReturn(commitPartialTurnYaw: false);
                 return true;
             }
-            _isPickingUp = false;
-            _isDropping = false;
-            _pendingRemnant = null;
+            UnsubscribeDriverEvents();
+            ReconcileEndedTransaction(contactCommitted: false);
             return true;
         }
 
         public void ResetCarryState()
         {
-            if (_driver != null)
+            // Unsubscribe BEFORE CancelOneShotAndReturn to avoid reentrant event handling during reset
+            UnsubscribeDriverEvents();
+
+            if (_driver != null &&
+                (_driver.ActiveOneShot == RemanenciaCreatureOneShotAction.PickupRemnant ||
+                 _driver.ActiveOneShot == RemanenciaCreatureOneShotAction.DropRemnant))
             {
-                _driver.OnOneShotCompleted -= HandleOneShotFinished;
-                _driver.OnOneShotCancelled -= HandleOneShotCancelled;
-                if (_driver.ActiveOneShot == RemanenciaCreatureOneShotAction.PickupRemnant ||
-                    _driver.ActiveOneShot == RemanenciaCreatureOneShotAction.DropRemnant)
-                {
-                    _driver.CancelOneShotAndReturn(commitPartialTurnYaw: false);
-                }
+                _driver.CancelOneShotAndReturn(commitPartialTurnYaw: false);
             }
 
             if (_carriedRemnant != null)
             {
                 DetachRemnantSafely();
+            }
+            else
+            {
+                ClearCachedRemnantRefs();
             }
 
             _pendingRemnant = null;
@@ -275,6 +299,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             _isCarrying = false;
             _isPickingUp = false;
             _isDropping = false;
+            _transactionPhase = CarryTransactionPhase.None;
 
             if (_motor != null)
             {
@@ -285,8 +310,14 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void HandlePickupContact()
         {
-            if (!_isPickingUp || _pendingRemnant == null || MouthCarrySocket == null)
+            if (_transactionPhase != CarryTransactionPhase.PickupBeforeContact || !_isPickingUp || MouthCarrySocket == null)
             {
+                return;
+            }
+
+            if (_pendingRemnant == null)
+            {
+                RecoverFromDestroyedRemnant();
                 return;
             }
 
@@ -328,27 +359,39 @@ namespace MyVirtualCommunity.Client.Remanencia
             target.transform.localRotation = Quaternion.Euler(calibratedLocalEulerAngles);
 
             _isCarrying = true;
+            _transactionPhase = CarryTransactionPhase.PickupAfterContact;
             _motor.IsCarryGaitEnforced = true;
             PickupAttachCount++;
         }
 
         private void HandleDropContact()
         {
-            if (!_isDropping || _carriedRemnant == null)
+            if (_transactionPhase != CarryTransactionPhase.DropBeforeContact || !_isDropping)
             {
+                return;
+            }
+
+            if (_carriedRemnant == null)
+            {
+                RecoverFromDestroyedRemnant();
                 return;
             }
 
             DetachRemnantSafely();
             _carriedRemnant = null;
             _isCarrying = false;
+            _transactionPhase = CarryTransactionPhase.DropAfterContact;
             _motor.IsCarryGaitEnforced = false;
             DropDetachCount++;
         }
 
         private void DetachRemnantSafely()
         {
-            if (_carriedRemnant == null) return;
+            if (_carriedRemnant == null)
+            {
+                ClearCachedRemnantRefs();
+                return;
+            }
 
             Transform remnantTr = _carriedRemnant.transform;
             remnantTr.SetParent(_originalParent, worldPositionStays: true);
@@ -379,45 +422,184 @@ namespace MyVirtualCommunity.Client.Remanencia
                 }
             }
 
+            ClearCachedRemnantRefs();
+        }
+
+        private void ClearCachedRemnantRefs()
+        {
             _remnantColliders = null;
             _savedColliderStates = null;
             _remnantRigidbody = null;
             _originalParent = null;
         }
 
+        private void ReconcileDestroyedRemnantIfNeeded()
+        {
+            switch (_transactionPhase)
+            {
+                case CarryTransactionPhase.PickupBeforeContact:
+                    if (_pendingRemnant == null)
+                    {
+                        RecoverFromDestroyedRemnant();
+                    }
+                    break;
+
+                case CarryTransactionPhase.PickupAfterContact:
+                    if (_carriedRemnant == null)
+                    {
+                        RecoverFromDestroyedRemnant();
+                    }
+                    break;
+
+                case CarryTransactionPhase.DropBeforeContact:
+                    if (_carriedRemnant == null)
+                    {
+                        RecoverFromDestroyedRemnant();
+                    }
+                    break;
+
+                case CarryTransactionPhase.DropAfterContact:
+                    // Object was intentionally detached; destroying it later must NOT be treated as failure
+                    break;
+
+                case CarryTransactionPhase.None:
+                    if (_isCarrying && _carriedRemnant == null)
+                    {
+                        RecoverFromDestroyedRemnant();
+                    }
+                    break;
+            }
+        }
+
+        private void RecoverFromDestroyedRemnant()
+        {
+            UnsubscribeDriverEvents();
+
+            if (_driver != null &&
+                (_driver.ActiveOneShot == RemanenciaCreatureOneShotAction.PickupRemnant ||
+                 _driver.ActiveOneShot == RemanenciaCreatureOneShotAction.DropRemnant))
+            {
+                _driver.CancelOneShotAndReturn(commitPartialTurnYaw: false);
+            }
+
+            ClearCachedRemnantRefs();
+            _pendingRemnant = null;
+            _carriedRemnant = null;
+            _isCarrying = false;
+            _isPickingUp = false;
+            _isDropping = false;
+            _transactionPhase = CarryTransactionPhase.None;
+
+            if (_motor != null)
+            {
+                _motor.IsCarryGaitEnforced = false;
+                _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+            }
+        }
+
         private void HandleOneShotFinished(RemanenciaCreatureOneShotAction action)
         {
-            if (action == RemanenciaCreatureOneShotAction.PickupRemnant)
+            if (action != RemanenciaCreatureOneShotAction.PickupRemnant &&
+                action != RemanenciaCreatureOneShotAction.DropRemnant)
             {
-                _driver.OnOneShotCompleted -= HandleOneShotFinished;
-                _driver.OnOneShotCancelled -= HandleOneShotCancelled;
-                _isPickingUp = false;
-                _pendingRemnant = null;
+                return;
             }
-            else if (action == RemanenciaCreatureOneShotAction.DropRemnant)
-            {
-                _driver.OnOneShotCompleted -= HandleOneShotFinished;
-                _driver.OnOneShotCancelled -= HandleOneShotCancelled;
-                // Never force-drop if Drop animation ended before contact callback fired
-                _isDropping = false;
-            }
+
+            UnsubscribeDriverEvents();
+            bool contactCommitted = _transactionPhase == CarryTransactionPhase.PickupAfterContact ||
+                                    _transactionPhase == CarryTransactionPhase.DropAfterContact;
+            ReconcileEndedTransaction(contactCommitted);
         }
 
         private void HandleOneShotCancelled(RemanenciaCreatureOneShotAction action, bool contactCommitted)
         {
-            if (action == RemanenciaCreatureOneShotAction.PickupRemnant)
+            if (action != RemanenciaCreatureOneShotAction.PickupRemnant &&
+                action != RemanenciaCreatureOneShotAction.DropRemnant)
             {
-                _driver.OnOneShotCompleted -= HandleOneShotFinished;
-                _driver.OnOneShotCancelled -= HandleOneShotCancelled;
+                return;
+            }
+
+            UnsubscribeDriverEvents();
+            ReconcileEndedTransaction(contactCommitted);
+        }
+
+        private void ReconcileEndedTransaction(bool contactCommitted)
+        {
+            if (_transactionPhase == CarryTransactionPhase.PickupBeforeContact)
+            {
                 _isPickingUp = false;
                 _pendingRemnant = null;
+                _isCarrying = false;
+                _carriedRemnant = null;
+                _transactionPhase = CarryTransactionPhase.None;
+                if (_motor != null) _motor.IsCarryGaitEnforced = false;
             }
-            else if (action == RemanenciaCreatureOneShotAction.DropRemnant)
+            else if (_transactionPhase == CarryTransactionPhase.PickupAfterContact)
             {
-                _driver.OnOneShotCompleted -= HandleOneShotFinished;
-                _driver.OnOneShotCancelled -= HandleOneShotCancelled;
-                _isDropping = false;
+                _isPickingUp = false;
+                _pendingRemnant = null;
+                _transactionPhase = CarryTransactionPhase.None;
+                if (_carriedRemnant == null)
+                {
+                    ClearCachedRemnantRefs();
+                    _isCarrying = false;
+                    if (_motor != null)
+                    {
+                        _motor.IsCarryGaitEnforced = false;
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                    }
+                }
             }
+            else if (_transactionPhase == CarryTransactionPhase.DropBeforeContact)
+            {
+                _isDropping = false;
+                _transactionPhase = CarryTransactionPhase.None;
+                if (_carriedRemnant == null)
+                {
+                    ClearCachedRemnantRefs();
+                    _isCarrying = false;
+                    if (_motor != null)
+                    {
+                        _motor.IsCarryGaitEnforced = false;
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                    }
+                }
+                else
+                {
+                    // Drop interrupted/timed out before contact -> retain attached remnant cleanly
+                    _isCarrying = true;
+                    if (_motor != null) _motor.IsCarryGaitEnforced = true;
+                }
+            }
+            else if (_transactionPhase == CarryTransactionPhase.DropAfterContact ||
+                     (!contactCommitted && _isDropping && !_isCarrying))
+            {
+                _isDropping = false;
+                _transactionPhase = CarryTransactionPhase.None;
+            }
+            else
+            {
+                _isPickingUp = false;
+                _isDropping = false;
+                _pendingRemnant = null;
+                _transactionPhase = CarryTransactionPhase.None;
+            }
+        }
+
+        private void SubscribeDriverEvents()
+        {
+            if (_driver == null) return;
+            _driver.OnOneShotCompleted -= HandleOneShotFinished;
+            _driver.OnOneShotCompleted += HandleOneShotFinished;
+            _driver.OnOneShotCancelled -= HandleOneShotCancelled;
+            _driver.OnOneShotCancelled += HandleOneShotCancelled;
+        }
+
+        private void UnsubscribeDriverEvents()
+        {
+            if (_driver == null) return;
+            _driver.OnOneShotCompleted -= HandleOneShotFinished;
+            _driver.OnOneShotCancelled -= HandleOneShotCancelled;
         }
 
         private void ResolveSocketIfNeeded()
