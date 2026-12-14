@@ -1,0 +1,2298 @@
+fileFormatVersion: 2
+guid: 46aa99db5ff75c447917dd66154ff92b
+ModelImporter:
+  serializedVersion: 24300
+  internalIDToNameTable: []
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 0
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations:
+    - serializedVersion: 16
+      name: RC_Idle_Rest_Loop
+      takeName: RC_Idle_Rest_Loop
+      internalID: -3927278730849216320
+      firstFrame: 0
+      lastFrame: 105
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 1
+      hasAdditiveReferencePose: 0
+      loopTime: 1
+      loopBlend: 1
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 0
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 0
+      - path: Remanencia_AnimRoot_Anchor
+        weight: 0
+      - path: Remanencia_BaseCreature_Rig
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L/HindDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L/HindDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L/HindDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L/HindDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L/HindDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R/HindDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R/HindDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R/HindDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R/HindDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R/HindDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01/Tongue_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L/ForeDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L/ForeDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L/ForeDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L/ForeDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L/ForeDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R/ForeDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R/ForeDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R/ForeDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R/ForeDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R/ForeDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10/Tail_11
+        weight: 1
+      maskType: 1
+      maskSource: {fileID: 31900000, guid: 9bdb2f8ba888fa747aad48cf87e61adf, type: 2}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: RC_Idle_Alert_Loop
+      takeName: RC_Idle_Alert_Loop
+      internalID: -4584575173703482692
+      firstFrame: 0
+      lastFrame: 90
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 1
+      hasAdditiveReferencePose: 0
+      loopTime: 1
+      loopBlend: 1
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 0
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 0
+      - path: Remanencia_AnimRoot_Anchor
+        weight: 0
+      - path: Remanencia_BaseCreature_Rig
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L/HindDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L/HindDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L/HindDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L/HindDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L/HindDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R/HindDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R/HindDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R/HindDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R/HindDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R/HindDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01/Tongue_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L/ForeDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L/ForeDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L/ForeDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L/ForeDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L/ForeDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R/ForeDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R/ForeDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R/ForeDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R/ForeDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R/ForeDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10/Tail_11
+        weight: 1
+      maskType: 1
+      maskSource: {fileID: 31900000, guid: 9bdb2f8ba888fa747aad48cf87e61adf, type: 2}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: RC_Walk_Loop
+      takeName: RC_Walk_Loop
+      internalID: 627932447997887480
+      firstFrame: 0
+      lastFrame: 36
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 1
+      hasAdditiveReferencePose: 0
+      loopTime: 1
+      loopBlend: 1
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 0
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 0
+      - path: Remanencia_AnimRoot_Anchor
+        weight: 0
+      - path: Remanencia_BaseCreature_Rig
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L/HindDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L/HindDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L/HindDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L/HindDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L/HindDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R/HindDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R/HindDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R/HindDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R/HindDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R/HindDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01/Tongue_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L/ForeDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L/ForeDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L/ForeDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L/ForeDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L/ForeDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R/ForeDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R/ForeDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R/ForeDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R/ForeDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R/ForeDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10/Tail_11
+        weight: 1
+      maskType: 1
+      maskSource: {fileID: 31900000, guid: 9bdb2f8ba888fa747aad48cf87e61adf, type: 2}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: RC_Creep_Loop
+      takeName: RC_Creep_Loop
+      internalID: 5154857246994844320
+      firstFrame: 0
+      lastFrame: 66
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 1
+      hasAdditiveReferencePose: 0
+      loopTime: 1
+      loopBlend: 1
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 0
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 0
+      - path: Remanencia_AnimRoot_Anchor
+        weight: 0
+      - path: Remanencia_BaseCreature_Rig
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L/HindDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L/HindDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L/HindDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L/HindDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L/HindDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R/HindDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R/HindDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R/HindDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R/HindDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R/HindDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01/Tongue_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L/ForeDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L/ForeDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L/ForeDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L/ForeDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L/ForeDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R/ForeDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R/ForeDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R/ForeDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R/ForeDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R/ForeDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10/Tail_11
+        weight: 1
+      maskType: 1
+      maskSource: {fileID: 31900000, guid: 9bdb2f8ba888fa747aad48cf87e61adf, type: 2}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: RC_Run_Loop
+      takeName: RC_Run_Loop
+      internalID: -7297760203173236733
+      firstFrame: 0
+      lastFrame: 24
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 1
+      hasAdditiveReferencePose: 0
+      loopTime: 1
+      loopBlend: 1
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 0
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 0
+      - path: Remanencia_AnimRoot_Anchor
+        weight: 0
+      - path: Remanencia_BaseCreature_Rig
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L/HindDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L/HindDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L/HindDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L/HindDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L/HindDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R/HindDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R/HindDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R/HindDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R/HindDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R/HindDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01/Tongue_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L/ForeDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L/ForeDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L/ForeDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L/ForeDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L/ForeDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R/ForeDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R/ForeDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R/ForeDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R/ForeDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R/ForeDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10/Tail_11
+        weight: 1
+      maskType: 1
+      maskSource: {fileID: 31900000, guid: 9bdb2f8ba888fa747aad48cf87e61adf, type: 2}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: RC_Climb_Up_Loop
+      takeName: RC_Climb_Up_Loop
+      internalID: 2347997909411715122
+      firstFrame: 0
+      lastFrame: 45
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 1
+      hasAdditiveReferencePose: 0
+      loopTime: 1
+      loopBlend: 1
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 0
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 0
+      - path: Remanencia_AnimRoot_Anchor
+        weight: 0
+      - path: Remanencia_BaseCreature_Rig
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L/HindDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L/HindDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L/HindDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L/HindDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L/HindDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R/HindDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R/HindDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R/HindDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R/HindDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R/HindDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01/Tongue_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L/ForeDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L/ForeDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L/ForeDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L/ForeDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L/ForeDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R/ForeDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R/ForeDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R/ForeDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R/ForeDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R/ForeDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10/Tail_11
+        weight: 1
+      maskType: 1
+      maskSource: {fileID: 31900000, guid: 9bdb2f8ba888fa747aad48cf87e61adf, type: 2}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: RC_Turn_Left_90
+      takeName: RC_Turn_Left_90
+      internalID: -6953288084205639788
+      firstFrame: 0
+      lastFrame: 30
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 0
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 0
+      - path: Remanencia_AnimRoot_Anchor
+        weight: 0
+      - path: Remanencia_BaseCreature_Rig
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L/HindDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L/HindDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L/HindDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L/HindDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L/HindDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R/HindDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R/HindDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R/HindDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R/HindDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R/HindDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01/Tongue_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L/ForeDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L/ForeDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L/ForeDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L/ForeDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L/ForeDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R/ForeDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R/ForeDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R/ForeDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R/ForeDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R/ForeDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10/Tail_11
+        weight: 1
+      maskType: 1
+      maskSource: {fileID: 31900000, guid: 9bdb2f8ba888fa747aad48cf87e61adf, type: 2}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: RC_Turn_Right_90
+      takeName: RC_Turn_Right_90
+      internalID: 6397577972034400963
+      firstFrame: 0
+      lastFrame: 30
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 0
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 0
+      - path: Remanencia_AnimRoot_Anchor
+        weight: 0
+      - path: Remanencia_BaseCreature_Rig
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L/HindDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L/HindDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L/HindDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L/HindDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L/HindDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R/HindDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R/HindDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R/HindDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R/HindDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R/HindDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01/Tongue_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L/ForeDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L/ForeDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L/ForeDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L/ForeDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L/ForeDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R/ForeDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R/ForeDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R/ForeDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R/ForeDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R/ForeDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10/Tail_11
+        weight: 1
+      maskType: 1
+      maskSource: {fileID: 31900000, guid: 9bdb2f8ba888fa747aad48cf87e61adf, type: 2}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: RC_Startle_Recoil
+      takeName: RC_Startle_Recoil
+      internalID: 4360725276051570112
+      firstFrame: 0
+      lastFrame: 21
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 0
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask:
+      - path: 
+        weight: 0
+      - path: Remanencia_AnimRoot_Anchor
+        weight: 0
+      - path: Remanencia_BaseCreature_Rig
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit01_Prox_L/HindDigit01_Mid_L/HindDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit02_Prox_L/HindDigit02_Mid_L/HindDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit03_Prox_L/HindDigit03_Mid_L/HindDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit04_Prox_L/HindDigit04_Mid_L/HindDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_L/Thigh_L/Shin_L/Hock_L/HindFoot_L/HindDigit05_Prox_L/HindDigit05_Mid_L/HindDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit01_Prox_R/HindDigit01_Mid_R/HindDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit02_Prox_R/HindDigit02_Mid_R/HindDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit03_Prox_R/HindDigit03_Mid_R/HindDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit04_Prox_R/HindDigit04_Mid_R/HindDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Hip_R/Thigh_R/Shin_R/Hock_R/HindFoot_R/HindDigit05_Prox_R/HindDigit05_Mid_R/HindDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Eye_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Neck_01/Neck_02/Head/Jaw/Tongue_01/Tongue_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit01_Prox_L/ForeDigit01_Mid_L/ForeDigit01_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit02_Prox_L/ForeDigit02_Mid_L/ForeDigit02_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit03_Prox_L/ForeDigit03_Mid_L/ForeDigit03_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit04_Prox_L/ForeDigit04_Mid_L/ForeDigit04_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_L/UpperArm_L/Forearm_L/Wrist_L/ForePalm_L/ForeDigit05_Prox_L/ForeDigit05_Mid_L/ForeDigit05_Dist_L
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit01_Prox_R/ForeDigit01_Mid_R/ForeDigit01_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit02_Prox_R/ForeDigit02_Mid_R/ForeDigit02_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit03_Prox_R/ForeDigit03_Mid_R/ForeDigit03_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit04_Prox_R/ForeDigit04_Mid_R/ForeDigit04_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Spine_01/Spine_02/Spine_03/Scapula_R/UpperArm_R/Forearm_R/Wrist_R/ForePalm_R/ForeDigit05_Prox_R/ForeDigit05_Mid_R/ForeDigit05_Dist_R
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10
+        weight: 1
+      - path: Remanencia_BaseCreature_Rig/Root/Pelvis/Tail_01/Tail_02/Tail_03/Tail_04/Tail_05/Tail_06/Tail_07/Tail_08/Tail_09/Tail_10/Tail_11
+        weight: 1
+      maskType: 1
+      maskSource: {fileID: 31900000, guid: 9bdb2f8ba888fa747aad48cf87e61adf, type: 2}
+      additiveReferencePoseFrame: 0
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 0
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {fileID: 9000000, guid: f5fe44e32b6bac244aa9dc2003352ed4, type: 3}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 2
+  humanoidOversampling: 1
+  avatarSetup: 2
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
