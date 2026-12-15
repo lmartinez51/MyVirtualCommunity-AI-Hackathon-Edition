@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MyVirtualCommunity.Client.Remanencia
@@ -13,6 +14,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         [Header("Scene References")]
         [SerializeField] private Transform habitatAnchorsRoot;
         [SerializeField] private GameObject femaleCreatureInstance;
+        [SerializeField] private Transform productionDenCachePoint;
+        [SerializeField] private Transform[] productionForagingPoints;
         [SerializeField] private bool initializeOnStart = true;
 
         private readonly RemanenciaCreatureHabitatAnchors _anchors = new RemanenciaCreatureHabitatAnchors();
@@ -25,6 +28,8 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public Transform HabitatAnchorsRoot => habitatAnchorsRoot;
         public GameObject FemaleCreatureInstance => femaleCreatureInstance;
+        public Transform ProductionDenCachePoint => productionDenCachePoint;
+        public IReadOnlyList<Transform> ProductionForagingPoints => productionForagingPoints;
         public RemanenciaCreatureHabitatAnchors BoundAnchors => _anchors;
         public RemanenciaCreaturePerceptionSensor FemalePerceptionSensor => _sensor;
         public RemanenciaFemaleEvasiveBehavior FemaleEvasiveBehavior => _evasive;
@@ -41,10 +46,28 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
         }
 
-        public void ConfigureReferences(Transform anchorsRoot, GameObject femaleInstance)
+        public void ConfigureReferences(
+            Transform anchorsRoot,
+            GameObject femaleInstance,
+            Transform cachePoint = null,
+            Transform[] foragingPoints = null)
         {
             habitatAnchorsRoot = anchorsRoot;
             femaleCreatureInstance = femaleInstance;
+            if (cachePoint != null)
+            {
+                productionDenCachePoint = cachePoint;
+            }
+            if (foragingPoints != null)
+            {
+                productionForagingPoints = foragingPoints;
+            }
+        }
+
+        public void ConfigureProductionEcology(Transform cachePoint, Transform[] foragingPoints)
+        {
+            productionDenCachePoint = cachePoint;
+            productionForagingPoints = foragingPoints;
         }
 
         public bool InitializeProductionFemale()
@@ -103,8 +126,12 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return false;
             }
 
-            // Production 07.48A invariant: autonomous scavenging remains dormant (no cache, no foraging points, no explicit target).
-            if (!_scavenging.Initialize(_anchors, cachePoint: null, enableAutonomous: false, foragingPoints: null))
+            // Production 07.48B invariant: cache & ordered F1->Linen route wired, autonomous scavenging still dormant by default.
+            if (!_scavenging.Initialize(
+                    _anchors,
+                    productionDenCachePoint,
+                    enableAutonomous: false,
+                    productionForagingPoints))
             {
                 Debug.LogWarning($"[{nameof(RemanenciaProductionFemaleBootstrap)}] Failed to initialize FemaleScavengingBehavior.", this);
                 return false;

@@ -38,7 +38,7 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.AreEqual(1, evasiveFemales.Length, "Production scene must contain exactly one Female creature instance.");
 
                 var males = UnityEngine.Object.FindObjectsByType<RemanenciaMaleTerritorialBehavior>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-                Assert.AreEqual(0, males.Length, "07.48A must NOT deploy a Male creature into production scene.");
+                Assert.AreEqual(0, males.Length, "07.48A/B must NOT deploy a Male creature into production scene.");
 
                 RemanenciaProductionFemaleBootstrap bootstrap = bootstraps[0];
                 GameObject femaleGo = bootstrap.FemaleCreatureInstance;
@@ -68,13 +68,13 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.AreEqual(1, femaleGo.GetComponents<RemanenciaFemaleRemnantCarryBehavior>().Length);
                 Assert.AreEqual(1, femaleGo.GetComponents<RemanenciaFemaleScavengingBehavior>().Length);
 
+                var scav = femaleGo.GetComponent<RemanenciaFemaleScavengingBehavior>();
                 var anim = femaleGo.GetComponent<Animator>();
                 Assert.IsNotNull(anim);
                 var expectedController = AssetDatabase.LoadAssetAtPath<AnimatorController>(RemanenciaCreatureRuntimeBuilder.AnimatorControllerPath);
                 Assert.AreEqual(expectedController, anim.runtimeAnimatorController);
                 Assert.IsNotNull(FindChildRecursive(femaleGo.transform, RemanenciaFemaleRemnantCarryBehavior.MouthSocketName));
-                Assert.IsFalse(femaleGo.GetComponent<RemanenciaFemaleScavengingBehavior>().IsAutonomousEnabled,
-                    "Production scavenging must default to disabled.");
+                Assert.IsFalse(scav.IsAutonomousEnabled, "Production scavenging must default to disabled.");
 
                 // Protected narrative evidence invariant
                 GameObject remains = GameObject.Find(RemanenciaProductionFemaleBuilder.ProtectedRemainsName);
@@ -85,8 +85,69 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.IsNotNull(remains.GetComponent<MeshFilter>());
                 Assert.IsNotNull(remains.GetComponent<MeshRenderer>());
                 Assert.IsNotNull(remains.GetComponent<BoxCollider>());
-                Assert.AreEqual(0, UnityEngine.Object.FindObjectsByType<RemanenciaScavengingTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length,
-                    "07.48A must not add any RemanenciaScavengingTarget objects to production scene.");
+
+                // 07.48B Independent production scavenging target invariants
+                var targets = UnityEngine.Object.FindObjectsByType<RemanenciaScavengingTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                Assert.AreEqual(1, targets.Length, "07.48B requires exactly one production RemanenciaScavengingTarget.");
+                GameObject fragmentGo = targets[0].gameObject;
+                Assert.AreEqual(RemanenciaProductionFemaleBuilder.ScavengedFragmentName, fragmentGo.name);
+                Assert.AreNotSame(remains, fragmentGo);
+                Assert.IsTrue(targets[0].InitiallyAvailable);
+                Assert.IsFalse(fragmentGo.transform.IsChildOf(anchorsObj.transform));
+
+                var fragMeshFilter = fragmentGo.GetComponent<MeshFilter>();
+                Mesh expectedFragMesh = AssetDatabase.LoadAssetAtPath<Mesh>(RemanenciaProductionFemaleBuilder.ScavengedFragmentMeshAssetPath);
+                Mesh humanLegMesh = AssetDatabase.LoadAssetAtPath<Mesh>(ElRimanSkeletalLegMeshGenerator.MeshAssetPath);
+                Assert.IsNotNull(expectedFragMesh);
+                Assert.IsNotNull(fragMeshFilter);
+                Assert.AreEqual(expectedFragMesh, fragMeshFilter.sharedMesh);
+                Assert.AreNotEqual(humanLegMesh, fragMeshFilter.sharedMesh, "Production target must NOT reuse El Riman leg mesh.");
+
+                var fragCol = fragmentGo.GetComponent<MeshCollider>();
+                var fragRb = fragmentGo.GetComponent<Rigidbody>();
+                Assert.IsNotNull(fragCol);
+                Assert.IsTrue(fragCol.convex);
+                Assert.IsNotNull(fragRb);
+                Assert.IsFalse(fragRb.isKinematic);
+
+                float distFromDenXZ = Vector2.Distance(
+                    new Vector2(fragmentGo.transform.position.x, fragmentGo.transform.position.z),
+                    new Vector2(anchors.FemaleDenSupplyStorage.position.x, anchors.FemaleDenSupplyStorage.position.z));
+                Assert.GreaterOrEqual(distFromDenXZ, scav.DiscoveryRadius + 0.50f,
+                    "Production target must sit outside FemaleDenSupplyStorage DiscoveryRadius by at least 0.50 m.");
+
+                // Production Den Cache Point invariants
+                Transform cachePt = bootstrap.ProductionDenCachePoint;
+                Assert.IsNotNull(cachePt);
+                Assert.AreEqual(RemanenciaProductionFemaleBuilder.ProductionDenCacheName, cachePt.name);
+                Assert.IsFalse(cachePt.IsChildOf(anchorsObj.transform));
+                Assert.AreEqual(0, cachePt.GetComponentsInChildren<Renderer>(true).Length);
+                Assert.AreEqual(0, cachePt.GetComponentsInChildren<Collider>(true).Length);
+                float cacheToDenXZ = Vector2.Distance(
+                    new Vector2(cachePt.position.x, cachePt.position.z),
+                    new Vector2(anchors.FemaleDenSupplyStorage.position.x, anchors.FemaleDenSupplyStorage.position.z));
+                Assert.LessOrEqual(cacheToDenXZ, 2.0f, "Production cache point should sit near Supply Storage den.");
+
+                // Ordered Production Foraging Route invariants
+                Assert.IsNotNull(bootstrap.ProductionForagingPoints);
+                Assert.AreEqual(3, bootstrap.ProductionForagingPoints.Count);
+                Assert.AreSame(anchors.FemalePassageF1, bootstrap.ProductionForagingPoints[0]);
+                Assert.AreSame(anchors.FemaleHideoutLinen, bootstrap.ProductionForagingPoints[1]);
+                Assert.IsNotNull(bootstrap.ProductionForagingPoints[2]);
+                Assert.AreEqual(RemanenciaProductionFemaleBuilder.LinenForagingPointName, bootstrap.ProductionForagingPoints[2].name);
+                Assert.IsFalse(bootstrap.ProductionForagingPoints[2].IsChildOf(anchorsObj.transform));
+
+                bool routeCanDiscover = false;
+                for (int i = 0; i < bootstrap.ProductionForagingPoints.Count; i++)
+                {
+                    Transform pt = bootstrap.ProductionForagingPoints[i];
+                    Assert.IsNotNull(pt);
+                    float dXZ = Vector2.Distance(
+                        new Vector2(pt.position.x, pt.position.z),
+                        new Vector2(fragmentGo.transform.position.x, fragmentGo.transform.position.z));
+                    if (dXZ <= scav.DiscoveryRadius) routeCanDiscover = true;
+                }
+                Assert.IsTrue(routeCanDiscover, "At least one production route point must be within DiscoveryRadius of the fragment.");
 
                 // Scene light budget invariant
                 Assert.AreEqual(18, UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length,
@@ -111,7 +172,10 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<RemanenciaProductionFemaleBootstrap>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
                 Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<RemanenciaFemaleEvasiveBehavior>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
                 Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<RemanenciaFemaleScavengingBehavior>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
+                Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<RemanenciaScavengingTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
                 Assert.AreEqual(0, UnityEngine.Object.FindObjectsByType<RemanenciaMaleTerritorialBehavior>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
+                Assert.IsNotNull(GameObject.Find(RemanenciaProductionFemaleBuilder.ProductionDenCacheName));
+                Assert.IsNotNull(GameObject.Find(RemanenciaProductionFemaleBuilder.LinenForagingPointName));
 
                 GameObject remains = GameObject.Find(RemanenciaProductionFemaleBuilder.ProtectedRemainsName);
                 Assert.IsNotNull(remains);

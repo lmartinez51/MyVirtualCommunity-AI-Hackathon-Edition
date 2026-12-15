@@ -770,7 +770,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private void BeginReturnToDen()
         {
             EnterState(RemanenciaFemaleScavengingState.ReturningToDen);
-            _motor.MoveTo(_anchors.FemaleDenSupplyStorage.position, RemanenciaCreatureGait.Carry);
+            MoveToDenViaF1IfNeeded(RemanenciaCreatureGait.Carry, RemanenciaCreatureLocomotionState.IdleAlert);
         }
 
         private void BeginForagingSweep()
@@ -803,7 +803,43 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             _currentForagingPointIndex = -1;
             EnterState(RemanenciaFemaleScavengingState.ReturningFromForagingSweep);
-            _motor.MoveTo(_anchors.FemaleDenSupplyStorage.position, RemanenciaCreatureGait.Walk);
+            MoveToDenViaF1IfNeeded(RemanenciaCreatureGait.Walk, RemanenciaCreatureLocomotionState.IdleRest);
+        }
+
+        private bool ShouldRouteReturnThroughF1()
+        {
+            if (_anchors == null || _anchors.FemalePassageF1 == null || _anchors.FemaleDenSupplyStorage == null)
+            {
+                return false;
+            }
+
+            float f1X = _anchors.FemalePassageF1.position.x;
+            float selfOffset = transform.position.x - f1X;
+            float denOffset = _anchors.FemaleDenSupplyStorage.position.x - f1X;
+            return Mathf.Abs(selfOffset) > 0.15f && (selfOffset * denOffset) < 0f;
+        }
+
+        private void MoveToDenViaF1IfNeeded(
+            RemanenciaCreatureGait gait,
+            RemanenciaCreatureLocomotionState finalIdle)
+        {
+            Vector3 denPos = _anchors.FemaleDenSupplyStorage.position;
+            if (!ShouldRouteReturnThroughF1())
+            {
+                _motor.MoveTo(denPos, gait);
+                return;
+            }
+
+            Vector3 f1Pos = _anchors.FemalePassageF1.position;
+            float sideSign = Mathf.Sign(transform.position.x - f1Pos.x);
+            var route = new List<RemanenciaCreatureWaypoint>(4)
+            {
+                RemanenciaCreatureWaypoint.Ground(new Vector3(f1Pos.x + sideSign * 0.45f, denPos.y, f1Pos.z), gait),
+                RemanenciaCreatureWaypoint.Ground(new Vector3(f1Pos.x, denPos.y, f1Pos.z), gait),
+                RemanenciaCreatureWaypoint.Ground(new Vector3(f1Pos.x - sideSign * 0.45f, denPos.y, f1Pos.z), gait),
+                RemanenciaCreatureWaypoint.Ground(denPos, gait),
+            };
+            _motor.FollowWaypoints(route, finalIdle);
         }
 
         private void BeginApproachCache()
