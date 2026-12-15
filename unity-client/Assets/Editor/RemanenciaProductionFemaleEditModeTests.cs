@@ -38,7 +38,7 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.AreEqual(1, evasiveFemales.Length, "Production scene must contain exactly one Female creature instance.");
 
                 var males = UnityEngine.Object.FindObjectsByType<RemanenciaMaleTerritorialBehavior>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-                Assert.AreEqual(0, males.Length, "07.48A/B must NOT deploy a Male creature into production scene.");
+                Assert.AreEqual(1, males.Length, "07.49A production scene must contain one Male creature instance alongside Female.");
 
                 RemanenciaProductionFemaleBootstrap bootstrap = bootstraps[0];
                 GameObject femaleGo = bootstrap.FemaleCreatureInstance;
@@ -176,7 +176,7 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<RemanenciaScavengingTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
                 Assert.IsTrue(UnityEngine.Object.FindFirstObjectByType<RemanenciaProductionFemaleBootstrap>().AutonomousScavengingEnabled);
                 Assert.IsTrue(UnityEngine.Object.FindFirstObjectByType<RemanenciaFemaleScavengingBehavior>().IsAutonomousEnabled);
-                Assert.AreEqual(0, UnityEngine.Object.FindObjectsByType<RemanenciaMaleTerritorialBehavior>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
+                Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<RemanenciaMaleTerritorialBehavior>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
                 Assert.IsNotNull(GameObject.Find(RemanenciaProductionFemaleBuilder.ProductionDenCacheName));
                 Assert.IsNotNull(GameObject.Find(RemanenciaProductionFemaleBuilder.LinenForagingPointName));
 
