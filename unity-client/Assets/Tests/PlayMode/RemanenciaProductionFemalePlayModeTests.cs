@@ -11,6 +11,7 @@ namespace MyVirtualCommunity.PlayModeTests
 {
     public sealed class RemanenciaProductionFemalePlayModeTests
     {
+        private const string HostScenePath = "Assets/Scenes/BorderCorridorScene.unity";
         private const string ProductionScenePath = "Assets/Scenes/BackroomsLevel1Scene.unity";
         private static readonly Vector3 ProtectedRemainsExpectedPos = new Vector3(-10.10f, -50.00f, 22.10f);
 
@@ -256,9 +257,15 @@ namespace MyVirtualCommunity.PlayModeTests
         [UnityTest]
         public IEnumerator ProductionFemale_ThreatDuringAutonomousForaging_PreemptsCleanlyAndProtectsEvidence()
         {
+            AsyncOperation hostOp = EditorSceneManager.LoadSceneAsyncInPlayMode(
+                HostScenePath,
+                new LoadSceneParameters(LoadSceneMode.Single));
+            while (!hostOp.isDone) yield return null;
+            yield return null;
+
             AsyncOperation op = EditorSceneManager.LoadSceneAsyncInPlayMode(
                 ProductionScenePath,
-                new LoadSceneParameters(LoadSceneMode.Single));
+                new LoadSceneParameters(LoadSceneMode.Additive));
             while (!op.isDone) yield return null;
             yield return null;
 
