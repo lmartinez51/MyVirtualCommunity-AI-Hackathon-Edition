@@ -26,6 +26,13 @@ namespace MyVirtualCommunity.Editor
         public const string LabRemnantName = "BehaviorLab_RiemannRemnant";
         public const string LabCachePointName = "BehaviorLab_FemaleDenCachePoint";
 
+        public static readonly (string name, Vector3 position)[] ExpectedForagingPoints =
+        {
+            ("BehaviorLab_FemaleForagingPoint_01", new Vector3(1.10f, 0.00f, 4.80f)),
+            ("BehaviorLab_FemaleForagingPoint_02", new Vector3(-0.60f, 0.00f, 5.40f)),
+            ("BehaviorLab_FemaleForagingPoint_03", new Vector3(0.80f, 0.00f, 2.80f)),
+        };
+
         public static readonly (string name, bool isLoop, float expectedSec)[] ExpectedCarryAnimationClips =
         {
             ("RC_Pickup_Remnant", false, 1.60f),
@@ -348,6 +355,20 @@ namespace MyVirtualCommunity.Editor
             cachePointGo.transform.position = new Vector3(1.65f, 0.00f, 7.35f);
             cachePointGo.transform.rotation = Quaternion.identity;
 
+            var foragingTransforms = new Transform[ExpectedForagingPoints.Length];
+            for (int i = 0; i < ExpectedForagingPoints.Length; i++)
+            {
+                var (ptName, ptPos) = ExpectedForagingPoints[i];
+                GameObject existingPt = GameObject.Find(ptName);
+                if (existingPt != null) UnityEngine.Object.DestroyImmediate(existingPt);
+
+                var ptGo = new GameObject(ptName);
+                SceneManager.MoveGameObjectToScene(ptGo, scene);
+                ptGo.transform.position = ptPos;
+                ptGo.transform.rotation = Quaternion.identity;
+                foragingTransforms[i] = ptGo.transform;
+            }
+
             GameObject femaleObj = GameObject.Find("Remanencia_FemaleCreature");
             RemanenciaFemaleRemnantCarryBehavior carry = femaleObj != null
                 ? femaleObj.GetComponent<RemanenciaFemaleRemnantCarryBehavior>()
@@ -367,6 +388,7 @@ namespace MyVirtualCommunity.Editor
                 soScav.ApplyModifiedPropertiesWithoutUndo();
             }
             harness.ConfigureScavengingReference(scavenging, enableAutonomous: false, cachePoint: cachePointGo.transform);
+            harness.ConfigureForagingPoints(foragingTransforms);
             EditorUtility.SetDirty(harness);
 
             EditorSceneManager.MarkSceneDirty(scene);

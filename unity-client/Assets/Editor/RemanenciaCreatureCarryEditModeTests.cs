@@ -182,6 +182,19 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.IsNotNull(harness);
                 Assert.AreEqual(remnant, harness.LabRemnant);
                 Assert.AreEqual(cachePoint.transform, harness.FemaleDenCachePoint);
+                Assert.IsNotNull(harness.FemaleForagingPoints);
+                Assert.AreEqual(RemanenciaCreatureCarryBuilder.ExpectedForagingPoints.Length, harness.FemaleForagingPoints.Count);
+                for (int i = 0; i < RemanenciaCreatureCarryBuilder.ExpectedForagingPoints.Length; i++)
+                {
+                    var (ptName, _) = RemanenciaCreatureCarryBuilder.ExpectedForagingPoints[i];
+                    GameObject ptGo = GameObject.Find(ptName);
+                    Assert.IsNotNull(ptGo, $"Missing foraging point '{ptName}' in BehaviorLab.");
+                    Assert.AreEqual(0, ptGo.GetComponentsInChildren<Renderer>(true).Length);
+                    Assert.AreEqual(0, ptGo.GetComponentsInChildren<Collider>(true).Length);
+                    Assert.IsFalse(ptGo.transform.IsChildOf(anchorsRoot.transform),
+                        $"'{ptName}' must NOT be part of Remanencia_Fauna_Anchors.");
+                    Assert.AreSame(ptGo.transform, harness.FemaleForagingPoints[i]);
+                }
                 Assert.IsNotNull(harness.FemaleCarryBehavior);
                 Assert.IsNotNull(harness.FemaleScavengingBehavior, "BehaviorLab Female instance must carry RemanenciaFemaleScavengingBehavior.");
                 Assert.IsFalse(harness.IsAutonomousScavengingEnabled, "Autonomous scavenging must default to disabled.");

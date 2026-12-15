@@ -2485,6 +2485,7 @@ namespace MyVirtualCommunity.PlayModeTests
             try
             {
                 Physics.SyncTransforms();
+                scav.SetForagingPoints(null);
                 scav.DecisionDelaySeconds = 0.08f;
                 harness.SetAutonomousScavenging(true);
 
@@ -2567,6 +2568,7 @@ namespace MyVirtualCommunity.PlayModeTests
             try
             {
                 Physics.SyncTransforms();
+                scav.SetForagingPoints(null);
                 scav.DecisionDelaySeconds = 0.08f;
                 scav.DiscoveryRetryIntervalSeconds = 0.12f;
                 harness.SetAutonomousScavenging(true);
@@ -2598,6 +2600,7 @@ namespace MyVirtualCommunity.PlayModeTests
             RemanenciaScavengingTarget marker = harness.LabRemnant.GetComponent<RemanenciaScavengingTarget>();
 
             marker.SetAvailable(false);
+            scav.SetForagingPoints(null);
             scav.DecisionDelaySeconds = 0.08f;
             scav.DiscoveryRetryIntervalSeconds = 0.15f;
             harness.SetAutonomousScavenging(true);
@@ -2687,6 +2690,251 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.AreEqual(1, carry.PickupAttachCount);
             Assert.AreEqual(1, carry.DropDetachCount);
             Assert.IsTrue(marker.IsDeposited);
+        }
+
+        [UnityTest]
+        public IEnumerator Scavenging_ForagingSweep_FindsTargetBeyondDenDiscoveryRadius()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            GameObject remnant = harness.LabRemnant;
+            RemanenciaScavengingTarget marker = remnant.GetComponent<RemanenciaScavengingTarget>();
+
+            // (-3.60, 0, 5.40) is 6.26 m from Den and 4.74 m from Point_01 (> 4.5 m),
+            // but 3.00 m from Point_02 (-0.60, 0, 5.40) -> Den & Point_01 miss, Point_02 discovers it.
+            remnant.transform.position = new Vector3(-3.60f, 0f, 5.40f);
+            Physics.SyncTransforms();
+
+            var fastProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastProfile.walkSpeed = 2.0f;
+            fastProfile.carrySpeed = 1.8f;
+            motor.ConfigureProfile(fastProfile);
+            scav.DecisionDelaySeconds = 0.08f;
+            scav.ForagingPointPauseSeconds = 0.08f;
+            harness.SetAutonomousScavenging(true);
+
+            bool sawSweepMove = false;
+            bool sawSweepSearch = false;
+            float wStashed = 22.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.StashedAtDen && wStashed > 0f)
+            {
+                if (scav.CurrentState == RemanenciaFemaleScavengingState.MovingToForagingPoint) sawSweepMove = true;
+                if (scav.CurrentState == RemanenciaFemaleScavengingState.SearchingAtForagingPoint) sawSweepSearch = true;
+                wStashed -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.IsTrue(sawSweepMove);
+            Assert.IsTrue(sawSweepSearch);
+            Assert.GreaterOrEqual(scav.ForagingSweepCount, 1);
+            Assert.GreaterOrEqual(scav.ForagingPointsVisitedCount, 2);
+            Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, scav.CurrentState);
+            Assert.IsTrue(scav.HasCompletedCycle);
+            Assert.AreSame(remnant, scav.TargetRemnant);
+            Assert.AreEqual(1, carry.PickupAttachCount);
+            Assert.AreEqual(1, carry.DropDetachCount);
+            Assert.IsTrue(marker.IsDeposited);
+        }
+
+        [UnityTest]
+        public IEnumerator Scavenging_ForagingSweep_NoTargets_ReturnsToDenAndRetries()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaCreatureLocomotionMotor motor = scav.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaScavengingTarget marker = harness.LabRemnant.GetComponent<RemanenciaScavengingTarget>();
+
+            marker.SetAvailable(false);
+
+            var fastProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastProfile.walkSpeed = 2.4f;
+            motor.ConfigureProfile(fastProfile);
+            scav.DecisionDelaySeconds = 0.08f;
+            scav.ForagingPointPauseSeconds = 0.06f;
+            scav.ForagingSweepRetryIntervalSeconds = 0.25f;
+            harness.SetAutonomousScavenging(true);
+
+            var visitedOrder = new System.Collections.Generic.List<int>();
+            bool sawReturnSweep = false;
+            int lastRecordedIdx = -1;
+            float wLoop = 18.0f;
+            while (wLoop > 0f)
+            {
+                if (scav.CurrentState == RemanenciaFemaleScavengingState.SearchingAtForagingPoint &&
+                    scav.CurrentForagingPointIndex >= 0 &&
+                    scav.CurrentForagingPointIndex != lastRecordedIdx)
+                {
+                    lastRecordedIdx = scav.CurrentForagingPointIndex;
+                    visitedOrder.Add(lastRecordedIdx);
+                }
+                if (scav.CurrentState == RemanenciaFemaleScavengingState.ReturningFromForagingSweep)
+                {
+                    sawReturnSweep = true;
+                }
+                if (sawReturnSweep && scav.CurrentState == RemanenciaFemaleScavengingState.WaitingAtDen && !motor.IsMoving)
+                {
+                    break;
+                }
+                wLoop -= Time.deltaTime;
+                yield return null;
+            }
+
+            CollectionAssert.AreEqual(new[] { 0, 1, 2 }, visitedOrder,
+                "Foraging sweep must visit configured BehaviorLab foraging points in exact serialized order.");
+            Assert.IsTrue(sawReturnSweep);
+            Assert.AreEqual(RemanenciaFemaleScavengingState.WaitingAtDen, scav.CurrentState);
+            Assert.IsFalse(motor.IsMoving);
+            Assert.LessOrEqual(Vector3.Distance(scav.transform.position, harness.Anchors.FemaleDenSupplyStorage.position), 0.35f);
+            Assert.IsNull(scav.TargetRemnant);
+
+            // Restore target availability and verify retry discovers it cleanly
+            marker.SetAvailable(true);
+            Physics.SyncTransforms();
+
+            float wRetry = 3.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.ApproachingRemnant && wRetry > 0f)
+            {
+                wRetry -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleScavengingState.ApproachingRemnant, scav.CurrentState);
+            Assert.AreSame(harness.LabRemnant, scav.TargetRemnant);
+        }
+
+        [UnityTest]
+        public IEnumerator Scavenging_ForagingSweep_ThreatDuringMovement_PreemptsAndDoesNotResume()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaFemaleEvasiveBehavior evasive = harness.FemaleBehavior;
+            RemanenciaCreatureLocomotionMotor motor = scav.GetComponent<RemanenciaCreatureLocomotionMotor>();
+
+            harness.LabRemnant.GetComponent<RemanenciaScavengingTarget>().SetAvailable(false);
+            scav.DecisionDelaySeconds = 0.08f;
+            harness.SetAutonomousScavenging(true);
+
+            float wMove = 4.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.MovingToForagingPoint && wMove > 0f)
+            {
+                wMove -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleScavengingState.MovingToForagingPoint, scav.CurrentState);
+            Assert.IsTrue(motor.IsMoving);
+
+            harness.SetObserverPose(new Vector3(0.40f, 0f, 6.80f), scav.transform.position + Vector3.up * 0.25f);
+            harness.SetSimulatedIllumination(true);
+
+            float wAbort = 2.0f;
+            while ((scav.CurrentState != RemanenciaFemaleScavengingState.AbortedByThreat ||
+                    evasive.CurrentState == RemanenciaFemaleBehaviorState.DenObserving) && wAbort > 0f)
+            {
+                wAbort -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.AreEqual(RemanenciaFemaleScavengingState.AbortedByThreat, scav.CurrentState);
+            Assert.AreNotEqual(RemanenciaFemaleBehaviorState.DenObserving, evasive.CurrentState);
+            Assert.AreEqual(-1, scav.CurrentForagingPointIndex);
+
+            int sweepCountAtAbort = scav.ForagingSweepCount;
+            yield return new WaitForSeconds(0.35f);
+            Assert.AreEqual(RemanenciaFemaleScavengingState.AbortedByThreat, scav.CurrentState);
+            Assert.AreEqual(sweepCountAtAbort, scav.ForagingSweepCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Scavenging_ForagingSweep_ThreatDuringSearch_PreemptsCleanly()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaFemaleEvasiveBehavior evasive = harness.FemaleBehavior;
+            RemanenciaCreatureLocomotionMotor motor = scav.GetComponent<RemanenciaCreatureLocomotionMotor>();
+
+            harness.LabRemnant.GetComponent<RemanenciaScavengingTarget>().SetAvailable(false);
+            var fastProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastProfile.walkSpeed = 2.2f;
+            motor.ConfigureProfile(fastProfile);
+            scav.DecisionDelaySeconds = 0.08f;
+            scav.ForagingPointPauseSeconds = 0.35f;
+            harness.SetAutonomousScavenging(true);
+
+            float wSearch = 5.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.SearchingAtForagingPoint && wSearch > 0f)
+            {
+                wSearch -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleScavengingState.SearchingAtForagingPoint, scav.CurrentState);
+            Assert.IsFalse(motor.IsMoving);
+
+            harness.SetObserverPose(new Vector3(0.40f, 0f, 6.80f), scav.transform.position + Vector3.up * 0.25f);
+            harness.SetSimulatedIllumination(true);
+
+            float wAbort = 2.0f;
+            while ((scav.CurrentState != RemanenciaFemaleScavengingState.AbortedByThreat ||
+                    evasive.CurrentState == RemanenciaFemaleBehaviorState.DenObserving) && wAbort > 0f)
+            {
+                wAbort -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.AreEqual(RemanenciaFemaleScavengingState.AbortedByThreat, scav.CurrentState);
+            Assert.AreNotEqual(RemanenciaFemaleBehaviorState.DenObserving, evasive.CurrentState);
+            Assert.AreEqual(-1, scav.CurrentForagingPointIndex);
+        }
+
+        [UnityTest]
+        public IEnumerator Scavenging_ForagingSweep_ResetDuringActiveRoute_RestoresDenState()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = scav.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreatureAnimationDriver driver = scav.GetComponent<RemanenciaCreatureAnimationDriver>();
+
+            harness.LabRemnant.GetComponent<RemanenciaScavengingTarget>().SetAvailable(false);
+            scav.DecisionDelaySeconds = 0.08f;
+            harness.SetAutonomousScavenging(true);
+
+            float wMove = 4.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.MovingToForagingPoint && wMove > 0f)
+            {
+                wMove -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleScavengingState.MovingToForagingPoint, scav.CurrentState);
+            Assert.IsTrue(motor.IsMoving);
+
+            harness.ResetScenario();
+            yield return null;
+
+            Assert.IsFalse(harness.IsAutonomousScavengingEnabled);
+            Assert.IsFalse(scav.IsAutonomousEnabled);
+            Assert.AreEqual(RemanenciaFemaleScavengingState.WaitingAtDen, scav.CurrentState);
+            Assert.IsFalse(motor.IsMoving);
+            Assert.IsFalse(driver.IsPlayingOneShot);
+            Assert.AreEqual(-1, scav.CurrentForagingPointIndex);
+            Assert.IsNull(scav.TargetRemnant);
+            Assert.IsNull(scav.SelectedTargetMarker);
+            Assert.AreEqual(0, scav.DiscoverySearchCount);
+            Assert.AreEqual(0, scav.ForagingSweepCount);
+            Assert.AreEqual(0, carry.PickupAttachCount);
+            Assert.AreEqual(0, carry.DropDetachCount);
+            Assert.IsTrue(harness.LabRemnant.GetComponent<RemanenciaScavengingTarget>().IsEligibleForScavenging);
+            Assert.LessOrEqual(Vector3.Distance(scav.transform.position, harness.Anchors.FemaleDenSupplyStorage.position), 0.10f);
         }
 
         private static void Assemble4x2ContactSheet(string[] pngPaths, string outPath)

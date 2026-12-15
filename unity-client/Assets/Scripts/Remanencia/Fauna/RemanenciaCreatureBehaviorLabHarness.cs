@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -17,6 +18,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private RemanenciaFemaleScavengingBehavior femaleScavengingBehavior;
         [SerializeField] private GameObject labRemnant;
         [SerializeField] private Transform femaleDenCachePoint;
+        [SerializeField] private Transform[] femaleForagingPoints;
         [SerializeField] private Transform anchorsRoot;
         [SerializeField] private Transform dummyObserver;
         [SerializeField] private Transform observerEye;
@@ -39,6 +41,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool IsAutonomousScavengingEnabled => autonomousScavengingEnabled;
         public GameObject LabRemnant => labRemnant;
         public Transform FemaleDenCachePoint => femaleDenCachePoint;
+        public IReadOnlyList<Transform> FemaleForagingPoints => femaleForagingPoints;
         public RemanenciaCreatureHabitatAnchors Anchors => _anchors;
         public Transform DummyObserver => dummyObserver;
         public Transform ObserverEye => observerEye;
@@ -97,6 +100,11 @@ namespace MyVirtualCommunity.Client.Remanencia
         public void ConfigureCachePoint(Transform cachePoint)
         {
             femaleDenCachePoint = cachePoint;
+        }
+
+        public void ConfigureForagingPoints(Transform[] foragingPoints)
+        {
+            femaleForagingPoints = foragingPoints;
         }
 
         public void SetAutonomousScavenging(bool enabled)
@@ -194,7 +202,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 RestoreInitialRemnantPose();
                 femaleBehavior.Initialize(_anchors, femaleSensor);
                 femaleCarryBehavior?.Initialize();
-                femaleScavengingBehavior?.Initialize(_anchors, femaleDenCachePoint, autonomousScavengingEnabled);
+                femaleScavengingBehavior?.Initialize(_anchors, femaleDenCachePoint, autonomousScavengingEnabled, femaleForagingPoints);
             }
             else
             {

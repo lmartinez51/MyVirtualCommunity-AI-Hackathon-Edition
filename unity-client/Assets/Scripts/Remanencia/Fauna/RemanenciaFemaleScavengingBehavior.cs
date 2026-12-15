@@ -19,6 +19,9 @@ namespace MyVirtualCommunity.Client.Remanencia
         DropInProgress = 11,
         StashedAtDen = 12,
         DepositTimedOut = 13,
+        MovingToForagingPoint = 14,
+        SearchingAtForagingPoint = 15,
+        ReturningFromForagingSweep = 16,
     }
 
     /// <summary>
@@ -54,6 +57,11 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField, Min(0.05f)] private float discoveryRetryIntervalSeconds = 0.50f;
         [SerializeField] private LayerMask discoveryLayerMask = ~0;
 
+        [Header("Foraging Search Sweep")]
+        [SerializeField, Min(0.1f)] private float foragingSweepRetryIntervalSeconds = 2.0f;
+        [SerializeField, Min(0.05f)] private float foragingPointPauseSeconds = 0.20f;
+        [SerializeField, Min(1.0f)] private float maxForagingSweepDurationSeconds = 30.0f;
+
         private const int DiscoveryBufferCapacity = 64;
         private const float CandidateDistanceTieEpsilon = 0.01f;
 
@@ -69,10 +77,13 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private readonly Collider[] _discoveryColliderBuffer = new Collider[DiscoveryBufferCapacity];
         private readonly HashSet<int> _seenTargetIds = new HashSet<int>();
+        private readonly List<Transform> _foragingPoints = new List<Transform>();
 
         private RemanenciaFemaleScavengingState _currentState = RemanenciaFemaleScavengingState.Inactive;
         private float _stateTimer;
         private float _discoveryRetryTimer;
+        private float _foragingSweepElapsed;
+        private int _currentForagingPointIndex = -1;
         private bool _hasCompletedDecisionDelay;
         private bool _useExplicitTarget;
         private bool _initialized;
@@ -85,6 +96,14 @@ namespace MyVirtualCommunity.Client.Remanencia
         public RemanenciaScavengingTarget SelectedTargetMarker => _selectedTargetMarker;
         public Transform CachePoint => _cachePoint;
         public int DiscoverySearchCount { get; private set; }
+        public int ForagingSweepCount { get; private set; }
+        public int ForagingPointsVisitedCount { get; private set; }
+        public int CurrentForagingPointIndex => _currentForagingPointIndex;
+        public Transform CurrentForagingPoint =>
+            _currentForagingPointIndex >= 0 && _currentForagingPointIndex < _foragingPoints.Count
+                ? _foragingPoints[_currentForagingPointIndex]
+                : null;
+        public IReadOnlyList<Transform> ForagingPoints => _foragingPoints;
 
         public float DecisionDelaySeconds
         {
@@ -140,10 +159,30 @@ namespace MyVirtualCommunity.Client.Remanencia
             set => discoveryRetryIntervalSeconds = Mathf.Max(0.05f, value);
         }
 
+        public float ForagingSweepRetryIntervalSeconds
+        {
+            get => foragingSweepRetryIntervalSeconds;
+            set => foragingSweepRetryIntervalSeconds = Mathf.Max(0.1f, value);
+        }
+
+        public float ForagingPointPauseSeconds
+        {
+            get => foragingPointPauseSeconds;
+            set => foragingPointPauseSeconds = Mathf.Max(0.05f, value);
+        }
+
+        public float MaxForagingSweepDurationSeconds
+        {
+            get => maxForagingSweepDurationSeconds;
+            set => maxForagingSweepDurationSeconds = Mathf.Max(1.0f, value);
+        }
+
         public bool IsOwningLocomotion =>
             _currentState == RemanenciaFemaleScavengingState.ApproachingRemnant ||
             _currentState == RemanenciaFemaleScavengingState.ReturningToDen ||
-            _currentState == RemanenciaFemaleScavengingState.ApproachingCache;
+            _currentState == RemanenciaFemaleScavengingState.ApproachingCache ||
+            _currentState == RemanenciaFemaleScavengingState.MovingToForagingPoint ||
+            _currentState == RemanenciaFemaleScavengingState.ReturningFromForagingSweep;
 
         private void Awake()
         {
@@ -162,9 +201,10 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool Initialize(
             RemanenciaCreatureHabitatAnchors anchors,
             Transform cachePoint,
-            bool enableAutonomous = false)
+            bool enableAutonomous = false,
+            IReadOnlyList<Transform> foragingPoints = null)
         {
-            return InitializeInternal(anchors, explicitTarget: null, useExplicitTarget: false, enableAutonomous, cachePoint);
+            return InitializeInternal(anchors, explicitTarget: null, useExplicitTarget: false, enableAutonomous, cachePoint, foragingPoints);
         }
 
         /// <summary>
@@ -176,7 +216,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             bool enableAutonomous = false,
             Transform cachePoint = null)
         {
-            return InitializeInternal(anchors, targetRemnant, useExplicitTarget: true, enableAutonomous, cachePoint);
+            return InitializeInternal(anchors, targetRemnant, useExplicitTarget: true, enableAutonomous, cachePoint, foragingPoints: null);
         }
 
         private bool InitializeInternal(
@@ -184,7 +224,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             GameObject explicitTarget,
             bool useExplicitTarget,
             bool enableAutonomous,
-            Transform cachePoint)
+            Transform cachePoint,
+            IReadOnlyList<Transform> foragingPoints)
         {
             ResolveDependencies();
 
@@ -199,16 +240,34 @@ namespace MyVirtualCommunity.Client.Remanencia
             _targetRemnant = explicitTarget;
             _selectedTargetMarker = explicitTarget != null ? explicitTarget.GetComponent<RemanenciaScavengingTarget>() : null;
             _cachePoint = cachePoint;
+            SetForagingPoints(foragingPoints);
             _depositedRemnantCandidate = null;
             _dropBaselineDetachCount = 0;
             _discoveryRetryTimer = 0f;
+            _foragingSweepElapsed = 0f;
+            _currentForagingPointIndex = -1;
             _hasCompletedDecisionDelay = false;
             DiscoverySearchCount = 0;
+            ForagingSweepCount = 0;
+            ForagingPointsVisitedCount = 0;
             autonomousScavengingEnabled = enableAutonomous;
             HasCompletedCycle = false;
             _initialized = true;
             EnterState(RemanenciaFemaleScavengingState.WaitingAtDen);
             return true;
+        }
+
+        public void SetForagingPoints(IReadOnlyList<Transform> foragingPoints)
+        {
+            _foragingPoints.Clear();
+            if (foragingPoints == null) return;
+            for (int i = 0; i < foragingPoints.Count; i++)
+            {
+                if (foragingPoints[i] != null)
+                {
+                    _foragingPoints.Add(foragingPoints[i]);
+                }
+            }
         }
 
         public void SetCachePoint(Transform cachePoint)
@@ -260,6 +319,14 @@ namespace MyVirtualCommunity.Client.Remanencia
                 _currentState != RemanenciaFemaleScavengingState.ReturnTimedOut &&
                 _currentState != RemanenciaFemaleScavengingState.DepositTimedOut)
             {
+                if (_evasiveBehavior != null &&
+                    _evasiveBehavior.CurrentState == RemanenciaFemaleBehaviorState.DenObserving &&
+                    IsOwningLocomotion)
+                {
+                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                }
+                _currentForagingPointIndex = -1;
+                _foragingSweepElapsed = 0f;
                 EnterState(RemanenciaFemaleScavengingState.AbortedByThreat);
             }
         }
@@ -270,14 +337,19 @@ namespace MyVirtualCommunity.Client.Remanencia
             HasCompletedCycle = false;
             _stateTimer = 0f;
             _discoveryRetryTimer = 0f;
+            _foragingSweepElapsed = 0f;
+            _currentForagingPointIndex = -1;
             _hasCompletedDecisionDelay = false;
             _useExplicitTarget = false;
             _targetRemnant = null;
             _selectedTargetMarker = null;
             _cachePoint = null;
+            _foragingPoints.Clear();
             _depositedRemnantCandidate = null;
             _dropBaselineDetachCount = 0;
             DiscoverySearchCount = 0;
+            ForagingSweepCount = 0;
+            ForagingPointsVisitedCount = 0;
             _currentState = RemanenciaFemaleScavengingState.Inactive;
         }
 
@@ -363,9 +435,71 @@ namespace MyVirtualCommunity.Client.Remanencia
                         _targetRemnant = discovered.gameObject;
                         BeginApproach();
                     }
+                    else if (_foragingPoints.Count > 0)
+                    {
+                        BeginForagingSweep();
+                    }
                     else
                     {
                         _discoveryRetryTimer = discoveryRetryIntervalSeconds;
+                    }
+                    break;
+                }
+
+                case RemanenciaFemaleScavengingState.MovingToForagingPoint:
+                {
+                    _foragingSweepElapsed += dt;
+                    if (_foragingSweepElapsed >= maxForagingSweepDurationSeconds || CurrentForagingPoint == null)
+                    {
+                        BeginReturnFromForagingSweep();
+                        return;
+                    }
+                    if (!_motor.IsMoving)
+                    {
+                        ForagingPointsVisitedCount++;
+                        EnterState(RemanenciaFemaleScavengingState.SearchingAtForagingPoint);
+                    }
+                    break;
+                }
+
+                case RemanenciaFemaleScavengingState.SearchingAtForagingPoint:
+                {
+                    _foragingSweepElapsed += dt;
+                    if (_motor.IsMoving)
+                    {
+                        return;
+                    }
+                    if (_stateTimer < foragingPointPauseSeconds)
+                    {
+                        return;
+                    }
+
+                    if (TryDiscoverBestTarget(out RemanenciaScavengingTarget sweepDiscovered))
+                    {
+                        _selectedTargetMarker = sweepDiscovered;
+                        _targetRemnant = sweepDiscovered.gameObject;
+                        _currentForagingPointIndex = -1;
+                        BeginApproach();
+                        return;
+                    }
+
+                    if (_foragingSweepElapsed >= maxForagingSweepDurationSeconds || !AdvanceToNextForagingPoint())
+                    {
+                        BeginReturnFromForagingSweep();
+                    }
+                    break;
+                }
+
+                case RemanenciaFemaleScavengingState.ReturningFromForagingSweep:
+                {
+                    if (_stateTimer >= returnTimeoutSeconds || !_motor.IsMoving)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                        _currentForagingPointIndex = -1;
+                        _foragingSweepElapsed = 0f;
+                        EnterState(RemanenciaFemaleScavengingState.WaitingAtDen);
+                        _hasCompletedDecisionDelay = true;
+                        _discoveryRetryTimer = foragingSweepRetryIntervalSeconds;
                     }
                     break;
                 }
@@ -610,6 +744,39 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             EnterState(RemanenciaFemaleScavengingState.ReturningToDen);
             _motor.MoveTo(_anchors.FemaleDenSupplyStorage.position, RemanenciaCreatureGait.Carry);
+        }
+
+        private void BeginForagingSweep()
+        {
+            ForagingSweepCount++;
+            _foragingSweepElapsed = 0f;
+            _currentForagingPointIndex = -1;
+            if (!AdvanceToNextForagingPoint())
+            {
+                _discoveryRetryTimer = foragingSweepRetryIntervalSeconds;
+            }
+        }
+
+        private bool AdvanceToNextForagingPoint()
+        {
+            while (++_currentForagingPointIndex < _foragingPoints.Count)
+            {
+                Transform pt = _foragingPoints[_currentForagingPointIndex];
+                if (pt == null) continue;
+                EnterState(RemanenciaFemaleScavengingState.MovingToForagingPoint);
+                _motor.MoveTo(pt.position, RemanenciaCreatureGait.Walk);
+                return true;
+            }
+
+            _currentForagingPointIndex = -1;
+            return false;
+        }
+
+        private void BeginReturnFromForagingSweep()
+        {
+            _currentForagingPointIndex = -1;
+            EnterState(RemanenciaFemaleScavengingState.ReturningFromForagingSweep);
+            _motor.MoveTo(_anchors.FemaleDenSupplyStorage.position, RemanenciaCreatureGait.Walk);
         }
 
         private void BeginApproachCache()
