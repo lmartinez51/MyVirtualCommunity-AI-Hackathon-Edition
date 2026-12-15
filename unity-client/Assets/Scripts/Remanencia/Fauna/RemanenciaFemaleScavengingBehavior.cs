@@ -22,6 +22,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         MovingToForagingPoint = 14,
         SearchingAtForagingPoint = 15,
         ReturningFromForagingSweep = 16,
+        ForagingReturnTimedOut = 17,
     }
 
     /// <summary>
@@ -317,7 +318,8 @@ namespace MyVirtualCommunity.Client.Remanencia
                 _currentState != RemanenciaFemaleScavengingState.CarryingAtDen &&
                 _currentState != RemanenciaFemaleScavengingState.StashedAtDen &&
                 _currentState != RemanenciaFemaleScavengingState.ReturnTimedOut &&
-                _currentState != RemanenciaFemaleScavengingState.DepositTimedOut)
+                _currentState != RemanenciaFemaleScavengingState.DepositTimedOut &&
+                _currentState != RemanenciaFemaleScavengingState.ForagingReturnTimedOut)
             {
                 if (_evasiveBehavior != null &&
                     _evasiveBehavior.CurrentState == RemanenciaFemaleBehaviorState.DenObserving &&
@@ -368,6 +370,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 _currentState != RemanenciaFemaleScavengingState.StashedAtDen &&
                 _currentState != RemanenciaFemaleScavengingState.ReturnTimedOut &&
                 _currentState != RemanenciaFemaleScavengingState.DepositTimedOut &&
+                _currentState != RemanenciaFemaleScavengingState.ForagingReturnTimedOut &&
                 (_evasiveBehavior.HasQualifyingDenThreat ||
                  _evasiveBehavior.CurrentState != RemanenciaFemaleBehaviorState.DenObserving ||
                  _evasiveBehavior.CurrentRefugeStage != RemanenciaFemaleRefugeStage.SupplyStorageDen))
@@ -492,14 +495,34 @@ namespace MyVirtualCommunity.Client.Remanencia
 
                 case RemanenciaFemaleScavengingState.ReturningFromForagingSweep:
                 {
-                    if (_stateTimer >= returnTimeoutSeconds || !_motor.IsMoving)
+                    if (_stateTimer >= returnTimeoutSeconds)
                     {
-                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
                         _currentForagingPointIndex = -1;
                         _foragingSweepElapsed = 0f;
-                        EnterState(RemanenciaFemaleScavengingState.WaitingAtDen);
-                        _hasCompletedDecisionDelay = true;
-                        _discoveryRetryTimer = foragingSweepRetryIntervalSeconds;
+                        Debug.LogWarning("[RemanenciaFemaleScavenging] Return from foraging sweep timed out outside Supply Storage den; entering ForagingReturnTimedOut with HasCompletedCycle = false.");
+                        EnterState(RemanenciaFemaleScavengingState.ForagingReturnTimedOut);
+                        return;
+                    }
+                    if (!_motor.IsMoving)
+                    {
+                        if (IsAtSupplyStorageDen())
+                        {
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                            _currentForagingPointIndex = -1;
+                            _foragingSweepElapsed = 0f;
+                            EnterState(RemanenciaFemaleScavengingState.WaitingAtDen);
+                            _hasCompletedDecisionDelay = true;
+                            _discoveryRetryTimer = foragingSweepRetryIntervalSeconds;
+                        }
+                        else
+                        {
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                            _currentForagingPointIndex = -1;
+                            _foragingSweepElapsed = 0f;
+                            Debug.LogWarning("[RemanenciaFemaleScavenging] Foraging sweep return stopped outside Supply Storage den; entering ForagingReturnTimedOut with HasCompletedCycle = false.");
+                            EnterState(RemanenciaFemaleScavengingState.ForagingReturnTimedOut);
+                        }
                     }
                     break;
                 }
@@ -709,6 +732,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 case RemanenciaFemaleScavengingState.ReturnTimedOut:
                 case RemanenciaFemaleScavengingState.StashedAtDen:
                 case RemanenciaFemaleScavengingState.DepositTimedOut:
+                case RemanenciaFemaleScavengingState.ForagingReturnTimedOut:
                 {
                     break;
                 }

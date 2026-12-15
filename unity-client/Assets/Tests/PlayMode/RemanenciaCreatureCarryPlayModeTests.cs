@@ -2937,6 +2937,65 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.LessOrEqual(Vector3.Distance(scav.transform.position, harness.Anchors.FemaleDenSupplyStorage.position), 0.10f);
         }
 
+        [UnityTest]
+        public IEnumerator Scavenging_ForagingSweep_ReturnTimeout_DoesNotReportWaitingAtDen()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaCreatureLocomotionMotor motor = scav.GetComponent<RemanenciaCreatureLocomotionMotor>();
+
+            harness.LabRemnant.GetComponent<RemanenciaScavengingTarget>().SetAvailable(false);
+
+            var fastSweepProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastSweepProfile.walkSpeed = 2.4f;
+            motor.ConfigureProfile(fastSweepProfile);
+            scav.DecisionDelaySeconds = 0.08f;
+            scav.ForagingPointPauseSeconds = 0.06f;
+            scav.ReturnTimeoutSeconds = 0.35f;
+            harness.SetAutonomousScavenging(true);
+
+            float wReturnStart = 12.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.ReturningFromForagingSweep && wReturnStart > 0f)
+            {
+                wReturnStart -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleScavengingState.ReturningFromForagingSweep, scav.CurrentState);
+
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("ForagingReturnTimedOut"));
+
+            float wTimedOut = 2.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.ForagingReturnTimedOut && wTimedOut > 0f)
+            {
+                wTimedOut -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.AreEqual(RemanenciaFemaleScavengingState.ForagingReturnTimedOut, scav.CurrentState);
+            Assert.IsFalse(motor.IsMoving);
+            Assert.IsFalse(scav.HasCompletedCycle);
+            float distFromDenXZ = Vector2.Distance(
+                new Vector2(scav.transform.position.x, scav.transform.position.z),
+                new Vector2(harness.Anchors.FemaleDenSupplyStorage.position.x, harness.Anchors.FemaleDenSupplyStorage.position.z));
+            Assert.Greater(distFromDenXZ, 0.45f, "Female should not be inside Supply Storage den arrival tolerance.");
+
+            int sweepsAtTimeout = scav.ForagingSweepCount;
+            yield return new WaitForSeconds(0.35f);
+            Assert.AreEqual(RemanenciaFemaleScavengingState.ForagingReturnTimedOut, scav.CurrentState);
+            Assert.AreEqual(sweepsAtTimeout, scav.ForagingSweepCount, "Failed return must not start additional sweeps.");
+
+            harness.ResetScenario();
+            yield return null;
+            Assert.IsFalse(harness.IsAutonomousScavengingEnabled);
+            Assert.IsFalse(scav.IsAutonomousEnabled);
+            Assert.AreEqual(RemanenciaFemaleScavengingState.WaitingAtDen, scav.CurrentState);
+            Assert.IsFalse(motor.IsMoving);
+            Assert.AreEqual(-1, scav.CurrentForagingPointIndex);
+            Assert.LessOrEqual(Vector3.Distance(scav.transform.position, harness.Anchors.FemaleDenSupplyStorage.position), 0.10f);
+        }
+
         private static void Assemble4x2ContactSheet(string[] pngPaths, string outPath)
         {
             const int tileW = 640, tileH = 360, cols = 4, rows = 2;
