@@ -495,15 +495,6 @@ namespace MyVirtualCommunity.Client.Remanencia
 
                 case RemanenciaFemaleScavengingState.ReturningFromForagingSweep:
                 {
-                    if (_stateTimer >= returnTimeoutSeconds)
-                    {
-                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
-                        _currentForagingPointIndex = -1;
-                        _foragingSweepElapsed = 0f;
-                        Debug.LogWarning("[RemanenciaFemaleScavenging] Return from foraging sweep timed out outside Supply Storage den; entering ForagingReturnTimedOut with HasCompletedCycle = false.");
-                        EnterState(RemanenciaFemaleScavengingState.ForagingReturnTimedOut);
-                        return;
-                    }
                     if (!_motor.IsMoving)
                     {
                         if (IsAtSupplyStorageDen())
@@ -520,9 +511,21 @@ namespace MyVirtualCommunity.Client.Remanencia
                             _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
                             _currentForagingPointIndex = -1;
                             _foragingSweepElapsed = 0f;
+                            HasCompletedCycle = false;
                             Debug.LogWarning("[RemanenciaFemaleScavenging] Foraging sweep return stopped outside Supply Storage den; entering ForagingReturnTimedOut with HasCompletedCycle = false.");
                             EnterState(RemanenciaFemaleScavengingState.ForagingReturnTimedOut);
                         }
+                        return;
+                    }
+
+                    if (_stateTimer >= returnTimeoutSeconds)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                        _currentForagingPointIndex = -1;
+                        _foragingSweepElapsed = 0f;
+                        HasCompletedCycle = false;
+                        Debug.LogWarning("[RemanenciaFemaleScavenging] Return from foraging sweep timed out outside Supply Storage den; entering ForagingReturnTimedOut with HasCompletedCycle = false.");
+                        EnterState(RemanenciaFemaleScavengingState.ForagingReturnTimedOut);
                     }
                     break;
                 }

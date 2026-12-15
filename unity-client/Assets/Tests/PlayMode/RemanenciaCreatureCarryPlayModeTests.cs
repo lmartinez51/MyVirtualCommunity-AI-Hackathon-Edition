@@ -2996,6 +2996,46 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.LessOrEqual(Vector3.Distance(scav.transform.position, harness.Anchors.FemaleDenSupplyStorage.position), 0.10f);
         }
 
+        [UnityTest]
+        public IEnumerator Scavenging_ForagingSweep_ArrivalAtDenOnTimeoutBoundary_IsAccepted()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaCreatureLocomotionMotor motor = scav.GetComponent<RemanenciaCreatureLocomotionMotor>();
+
+            harness.LabRemnant.GetComponent<RemanenciaScavengingTarget>().SetAvailable(false);
+
+            var fastSweepProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastSweepProfile.walkSpeed = 2.4f;
+            motor.ConfigureProfile(fastSweepProfile);
+            scav.DecisionDelaySeconds = 0.08f;
+            scav.ForagingPointPauseSeconds = 0.06f;
+            scav.ReturnTimeoutSeconds = 12.0f;
+            harness.SetAutonomousScavenging(true);
+
+            float wReturnStart = 12.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.ReturningFromForagingSweep && wReturnStart > 0f)
+            {
+                wReturnStart -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleScavengingState.ReturningFromForagingSweep, scav.CurrentState);
+
+            // Simulate physical arrival at Supply Storage den and motor stop on the same frame the timeout threshold is crossed
+            scav.transform.position = harness.Anchors.FemaleDenSupplyStorage.position;
+            motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+            scav.ReturnTimeoutSeconds = 0.10f;
+            scav.StepScavenging(0.25f);
+
+            Assert.AreEqual(RemanenciaFemaleScavengingState.WaitingAtDen, scav.CurrentState,
+                "Confirmed den arrival must take precedence over return timeout on the same step.");
+            Assert.IsFalse(motor.IsMoving);
+            Assert.AreEqual(-1, scav.CurrentForagingPointIndex);
+            Assert.IsFalse(scav.HasCompletedCycle);
+        }
+
         private static void Assemble4x2ContactSheet(string[] pngPaths, string outPath)
         {
             const int tileW = 640, tileH = 360, cols = 4, rows = 2;
