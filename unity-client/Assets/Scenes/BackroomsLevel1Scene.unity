@@ -19378,6 +19378,54 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 187911110}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &188183911
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 188183912}
+  - component: {fileID: 188183913}
+  m_Layer: 0
+  m_Name: Remanencia_Fauna_Runtime
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &188183912
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 188183911}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1010267029}
+  m_Father: {fileID: 2030692485}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &188183913
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 188183911}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b8bad9ee3a16db46a4d70a430e8da94, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MyVirtualCommunity.Client.Remanencia.RemanenciaProductionFemaleBootstrap
+  habitatAnchorsRoot: {fileID: 1748575371}
+  femaleCreatureInstance: {fileID: 1010267030}
+  initializeOnStart: 1
 --- !u!1 &189412591
 GameObject:
   m_ObjectHideFlags: 0
@@ -112321,6 +112369,108 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1009299597}
   m_Mesh: {fileID: 4300000, guid: 0bcca20cc3d8872419ce0ba3e8605c10, type: 2}
+--- !u!1001 &1010267028
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 188183912}
+    m_Modifications:
+    - target: {fileID: 8134028058077452834, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -17.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8134028058077452834, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -50
+      objectReference: {fileID: 0}
+    - target: {fileID: 8134028058077452834, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 26.8
+      objectReference: {fileID: 0}
+    - target: {fileID: 8134028058077452834, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8134028058077452834, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8134028058077452834, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8134028058077452834, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8134028058077452834, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8134028058077452834, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8134028058077452834, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8910952133645566104, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+      propertyPath: m_Name
+      value: Remanencia_FemaleCreature
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8910952133645566104, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1010267031}
+  m_SourcePrefab: {fileID: 100100000, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+--- !u!4 &1010267029 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8134028058077452834, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+  m_PrefabInstance: {fileID: 1010267028}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1010267030 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8910952133645566104, guid: f7e689fd37416404e87618f7865825d9, type: 3}
+  m_PrefabInstance: {fileID: 1010267028}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1010267031
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1010267030}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 41af0fbcef33cec428d30b590011ab46, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MyVirtualCommunity.Client.Remanencia.RemanenciaFemaleScavengingBehavior
+  autonomousScavengingEnabled: 0
+  decisionDelaySeconds: 0.65
+  approachStandoffDistance: 0.4
+  denArrivalTolerance: 0.3
+  approachTimeoutSeconds: 18
+  pickupTimeoutSeconds: 5
+  returnTimeoutSeconds: 22
+  cacheApproachStandoffDistance: 0.38
+  cacheDepositTolerance: 0.7
+  cacheApproachTimeoutSeconds: 12
+  depositTimeoutSeconds: 5
+  discoveryRadius: 4.5
+  discoveryMaxVerticalOffset: 1.25
+  discoveryRetryIntervalSeconds: 0.5
+  discoveryLayerMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  foragingSweepRetryIntervalSeconds: 2
+  foragingPointPauseSeconds: 0.2
+  maxForagingSweepDurationSeconds: 30
 --- !u!1 &1011634302
 GameObject:
   m_ObjectHideFlags: 0
@@ -214688,6 +214838,7 @@ Transform:
   - {fileID: 1480506966}
   - {fileID: 2134282996}
   - {fileID: 1748575371}
+  - {fileID: 188183912}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2032145790
