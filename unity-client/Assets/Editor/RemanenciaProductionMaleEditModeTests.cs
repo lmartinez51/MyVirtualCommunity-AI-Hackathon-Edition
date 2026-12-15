@@ -294,5 +294,42 @@ namespace MyVirtualCommunity.Editor.Tests
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             }
         }
+
+        [Test]
+        public void ProductionMale_SerializedPatrolDwellDurations_AreConfigured_WithTerritorialDisabled()
+        {
+            Scene prodScene = EditorSceneManager.OpenScene(BackroomsLevel1Builder.ScenePath, OpenSceneMode.Single);
+            try
+            {
+                Assert.IsTrue(prodScene.IsValid());
+                var males = UnityEngine.Object.FindObjectsByType<RemanenciaMaleTerritorialBehavior>(
+                    FindObjectsInactive.Include,
+                    FindObjectsSortMode.None);
+                Assert.AreEqual(1, males.Length);
+
+                RemanenciaMaleTerritorialBehavior male = males[0];
+                Assert.IsFalse(male.IsTerritorialModeEnabled, "Production Male territorial mode must remain disabled by default.");
+                Assert.AreEqual(1.6f, male.WaypointDwellDuration, 1e-4f,
+                    "Expected default production Male WaypointDwellDuration = 1.6 s.");
+                Assert.AreEqual(2.4f, male.DenPatrolDwellDuration, 1e-4f,
+                    "Expected default production Male DenPatrolDwellDuration = 2.4 s.");
+
+                var serialized = new SerializedObject(male);
+                SerializedProperty modeProp = serialized.FindProperty("territorialModeEnabled");
+                SerializedProperty waypointDwellProp = serialized.FindProperty("waypointDwellDuration");
+                SerializedProperty denDwellProp = serialized.FindProperty("denPatrolDwellDuration");
+
+                Assert.IsNotNull(modeProp);
+                Assert.IsNotNull(waypointDwellProp);
+                Assert.IsNotNull(denDwellProp);
+                Assert.IsFalse(modeProp.boolValue);
+                Assert.AreEqual(1.6f, waypointDwellProp.floatValue, 1e-4f);
+                Assert.AreEqual(2.4f, denDwellProp.floatValue, 1e-4f);
+            }
+            finally
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
+        }
     }
 }

@@ -924,6 +924,146 @@ namespace MyVirtualCommunity.PlayModeTests
                 TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
             }
         }
+
+        [UnityTest]
+        public IEnumerator ProductionMale_CautiousPatrol_HoldsAtWaypointBeforeAdvancing()
+        {
+            var ctx = new ProductionTestContext();
+            yield return LoadProductionComposition(ctx);
+
+            try
+            {
+                RemanenciaCreatureHabitatAnchors anchors = ctx.MaleBootstrap.BoundAnchors;
+                Assert.IsFalse(ctx.MaleBehavior.IsTerritorialModeEnabled, "Production Male must remain cautious.");
+
+                // Temporary accelerated movement and deterministic runtime dwell for bounded test validation
+                RemanenciaCreatureMovementProfile fastMale = RemanenciaCreatureMovementProfile.CreateMaleDefault();
+                fastMale.creepSpeed = 2.8f;
+                fastMale.walkSpeed = 3.2f;
+                fastMale.runSpeed = 4.0f;
+                fastMale.rotationSpeedDeg = 540f;
+                ctx.MaleMotor.ConfigureProfile(fastMale);
+                ctx.MaleBehavior.WaypointDwellDuration = 0.85f;
+                ctx.MaleBehavior.DenPatrolDwellDuration = 1.25f;
+
+                TeleportObserver(ctx.ObserverRoot, FarSafeObserverPos);
+                ctx.MaleSensor.EvaluateNow();
+
+                float waitDwell = 5.0f;
+                while (!ctx.MaleBehavior.IsDwellingAtPatrolWaypoint && waitDwell > 0f)
+                {
+                    waitDwell -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.IsTrue(ctx.MaleBehavior.IsDwellingAtPatrolWaypoint,
+                    $"Male did not enter waypoint dwell after reaching first patrol waypoint (state={ctx.MaleBehavior.CurrentState}).");
+                Assert.AreEqual(RemanenciaMaleBehaviorState.Patrol, ctx.MaleBehavior.CurrentState);
+                Assert.IsFalse(ctx.MaleMotor.IsMoving, "Locomotion motor must stop during waypoint dwell.");
+                Assert.AreEqual(RemanenciaCreatureLocomotionState.IdleAlert, ctx.MaleDriver.CurrentLocomotionState,
+                    "Intermediate patrol dwell should apply IdleAlert animation state.");
+                Assert.LessOrEqual(DistanceXZ(ctx.MaleBehavior.transform.position, anchors.MaleTerritoryUnfinishedBay.position), 0.15f);
+
+                // Hold for 0.50s (< 0.85s dwell) verifying physical stillness and no premature waypoint advance
+                Vector3 dwellAnchorPos = ctx.MaleBehavior.transform.position;
+                float holdTime = 0.50f;
+                while (holdTime > 0f)
+                {
+                    Assert.IsTrue(ctx.MaleBehavior.IsDwellingAtPatrolWaypoint, "Male exited waypoint dwell prematurely.");
+                    Assert.IsFalse(ctx.MaleMotor.IsMoving, "Motor resumed before waypoint dwell expired.");
+                    Assert.LessOrEqual(Vector3.Distance(ctx.MaleBehavior.transform.position, dwellAnchorPos), 0.02f,
+                        "Male moved physically while dwelling at waypoint.");
+                    Assert.AreEqual(RemanenciaMaleBehaviorState.Patrol, ctx.MaleBehavior.CurrentState);
+                    holdTime -= Time.deltaTime;
+                    yield return null;
+                }
+
+                // Wait bounded for remaining dwell (~0.35s) to expire and advance cleanly to MalePatrolServiceSpine
+                float waitAdvance = 1.2f;
+                while ((ctx.MaleBehavior.IsDwellingAtPatrolWaypoint || !ctx.MaleMotor.IsMoving) && waitAdvance > 0f)
+                {
+                    waitAdvance -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.IsFalse(ctx.MaleBehavior.IsDwellingAtPatrolWaypoint, "Waypoint dwell failed to clear upon expiry.");
+                Assert.IsTrue(ctx.MaleMotor.IsMoving, "Male did not advance to next patrol waypoint after dwell expired.");
+                Assert.AreEqual(RemanenciaCreatureGait.Creep, ctx.MaleMotor.CurrentGait,
+                    "Cautious patrol must resume using Creep gait.");
+                Assert.LessOrEqual(DistanceXZ(ctx.MaleMotor.CurrentDestination, anchors.MalePatrolServiceSpine.position), 0.12f,
+                    $"Expected next patrol waypoint MalePatrolServiceSpine, got destination {ctx.MaleMotor.CurrentDestination}.");
+                Assert.AreEqual(0, ctx.MaleBehavior.ConfrontCount);
+            }
+            finally
+            {
+                ctx.MaleBehavior.SetTerritorialMode(false);
+                TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionMale_CautiousPatrol_ThreatPreemptsWaypointDwell()
+        {
+            var ctx = new ProductionTestContext();
+            yield return LoadProductionComposition(ctx);
+
+            try
+            {
+                RemanenciaCreatureHabitatAnchors anchors = ctx.MaleBootstrap.BoundAnchors;
+                Assert.IsFalse(ctx.MaleBehavior.IsTerritorialModeEnabled);
+
+                RemanenciaCreatureMovementProfile fastMale = RemanenciaCreatureMovementProfile.CreateMaleDefault();
+                fastMale.creepSpeed = 2.8f;
+                fastMale.walkSpeed = 3.2f;
+                fastMale.runSpeed = 4.0f;
+                fastMale.rotationSpeedDeg = 540f;
+                ctx.MaleMotor.ConfigureProfile(fastMale);
+
+                // Long dwell (4.0s) proves threat response triggers immediately rather than waiting for dwell expiry
+                ctx.MaleBehavior.WaypointDwellDuration = 4.0f;
+
+                TeleportObserver(ctx.ObserverRoot, FarSafeObserverPos);
+                ctx.MaleSensor.EvaluateNow();
+
+                float waitDwell = 5.0f;
+                while (!ctx.MaleBehavior.IsDwellingAtPatrolWaypoint && waitDwell > 0f)
+                {
+                    waitDwell -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.IsTrue(ctx.MaleBehavior.IsDwellingAtPatrolWaypoint);
+                Assert.Greater(ctx.MaleBehavior.PatrolDwellRemaining, 3.5f);
+                Assert.IsFalse(ctx.MaleMotor.IsMoving);
+
+                // Move real FirstPersonPlayer into close cautious threat range while Male dwells at UnfinishedBay waypoint
+                Vector3 wpPos = anchors.MaleTerritoryUnfinishedBay.position;
+                TeleportObserver(ctx.ObserverRoot, new Vector3(wpPos.x + 1.0f, -50.0f, wpPos.z));
+                ctx.MaleSensor.EvaluateNow();
+
+                // Verify immediate preemption (< 0.75s, long before 3.5s+ dwell would finish)
+                float waitPreempt = 0.75f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.CautiousRetreat && waitPreempt > 0f)
+                {
+                    waitPreempt -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.IsFalse(ctx.MaleBehavior.IsDwellingAtPatrolWaypoint,
+                    "Patrol dwell flag must clear immediately when threat preempts pause.");
+                Assert.AreEqual(RemanenciaMaleBehaviorState.CautiousRetreat, ctx.MaleBehavior.CurrentState,
+                    $"Threat must immediately preempt patrol dwell into Alert -> CautiousRetreat (state={ctx.MaleBehavior.CurrentState}).");
+                Assert.GreaterOrEqual(ctx.MaleBehavior.StartleCount, 1);
+                Assert.AreEqual(0, ctx.MaleBehavior.ConfrontCount);
+                Assert.AreEqual(RemanenciaFemaleBehaviorState.DenObserving, ctx.FemaleBehavior.CurrentState);
+                Assert.AreNotEqual(RemanenciaFemaleScavengingState.AbortedByThreat, ctx.FemaleScavenging.CurrentState);
+            }
+            finally
+            {
+                ctx.MaleBehavior.SetTerritorialMode(false);
+                TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
+            }
+        }
     }
 }
 #endif

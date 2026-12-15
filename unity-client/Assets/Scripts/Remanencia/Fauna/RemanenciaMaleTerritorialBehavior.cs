@@ -53,6 +53,10 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField, Min(0.10f)] private float denArrivalTolerance = 0.45f;
         [SerializeField, Min(1.0f)] private float returnToDenTimeoutSeconds = 30.0f;
 
+        [Header("Patrol Cadence & Waypoint Dwell")]
+        [SerializeField, Min(0f)] private float waypointDwellDuration = 1.6f;
+        [SerializeField, Min(0f)] private float denPatrolDwellDuration = 2.4f;
+
         private RemanenciaCreatureLocomotionMotor _motor;
         private RemanenciaCreaturePerceptionSensor _sensor;
         private RemanenciaCreatureHabitatAnchors _anchors;
@@ -64,6 +68,9 @@ namespace MyVirtualCommunity.Client.Remanencia
         private float _calmTimer;
         private bool _retreatStartleFired;
         private bool _returnFailureLogged;
+        private bool _isDwellingAtPatrolWaypoint;
+        private float _patrolDwellRemaining;
+        private bool _activePatrolTargetIsDen;
         private bool _initialized;
 
         public RemanenciaMaleBehaviorState CurrentState => _currentState;
@@ -81,6 +88,20 @@ namespace MyVirtualCommunity.Client.Remanencia
             get => returnToDenTimeoutSeconds;
             set => returnToDenTimeoutSeconds = Mathf.Max(1.0f, value);
         }
+        public float WaypointDwellDuration
+        {
+            get => waypointDwellDuration;
+            set => waypointDwellDuration = Mathf.Max(0f, value);
+        }
+        public float DenPatrolDwellDuration
+        {
+            get => denPatrolDwellDuration;
+            set => denPatrolDwellDuration = Mathf.Max(0f, value);
+        }
+        public bool IsDwellingAtPatrolWaypoint =>
+            _currentState == RemanenciaMaleBehaviorState.Patrol && _isDwellingAtPatrolWaypoint;
+        public float PatrolDwellRemaining =>
+            IsDwellingAtPatrolWaypoint ? _patrolDwellRemaining : 0f;
         public int StartleCount { get; private set; }
         public int ConfrontCount { get; private set; }
 
@@ -124,6 +145,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             _calmTimer = 0f;
             _retreatStartleFired = false;
             _returnFailureLogged = false;
+            ClearPatrolDwellState();
+            _activePatrolTargetIsDen = false;
             StartleCount = 0;
             ConfrontCount = 0;
 
@@ -135,6 +158,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             _initialized = false;
             _currentState = RemanenciaMaleBehaviorState.Inactive;
+            ClearPatrolDwellState();
+            _activePatrolTargetIsDen = false;
             _motor?.Stop(RemanenciaCreatureLocomotionState.IdleRest);
         }
 
@@ -212,12 +237,37 @@ namespace MyVirtualCommunity.Client.Remanencia
                 case RemanenciaMaleBehaviorState.Patrol:
                     if (hasActiveThreat)
                     {
+                        ClearPatrolDwellState();
                         EnterState(RemanenciaMaleBehaviorState.Alert);
+                        return;
+                    }
+                    if (_isDwellingAtPatrolWaypoint)
+                    {
+                        _patrolDwellRemaining -= dt;
+                        if (_patrolDwellRemaining <= 0f)
+                        {
+                            ClearPatrolDwellState();
+                            AdvancePatrolWaypoint();
+                        }
                         return;
                     }
                     if (!_motor.IsMoving)
                     {
-                        AdvancePatrolWaypoint();
+                        float dwellDuration = _activePatrolTargetIsDen
+                            ? denPatrolDwellDuration
+                            : waypointDwellDuration;
+                        if (dwellDuration > 0f)
+                        {
+                            _isDwellingAtPatrolWaypoint = true;
+                            _patrolDwellRemaining = dwellDuration;
+                            _motor.Stop(_activePatrolTargetIsDen
+                                ? RemanenciaCreatureLocomotionState.IdleRest
+                                : RemanenciaCreatureLocomotionState.IdleAlert);
+                        }
+                        else
+                        {
+                            AdvancePatrolWaypoint();
+                        }
                     }
                     break;
 
@@ -386,6 +436,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             _currentState = nextState;
             _stateTimer = 0f;
+            ClearPatrolDwellState();
 
             switch (nextState)
             {
@@ -496,11 +547,19 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             Transform targetAnchor = route[_patrolIndex % route.Length];
             _patrolIndex = (_patrolIndex + 1) % route.Length;
+            _activePatrolTargetIsDen = targetAnchor == _anchors.MaleDenUnfinishedBay;
+            ClearPatrolDwellState();
             RemanenciaCreatureGait gait = territorialModeEnabled
                 ? RemanenciaCreatureGait.Walk
                 : RemanenciaCreatureGait.Creep;
 
             _motor.MoveTo(ClampToTerritory(targetAnchor.position), gait);
+        }
+
+        private void ClearPatrolDwellState()
+        {
+            _isDwellingAtPatrolWaypoint = false;
+            _patrolDwellRemaining = 0f;
         }
 
         private Vector3? ResolveThreatPosition()
