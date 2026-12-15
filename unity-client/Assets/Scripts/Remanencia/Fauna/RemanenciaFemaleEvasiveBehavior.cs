@@ -47,10 +47,20 @@ namespace MyVirtualCommunity.Client.Remanencia
         private RemanenciaCreatureLocomotionMotor _motor;
         private RemanenciaCreaturePerceptionSensor _sensor;
         private RemanenciaFemaleRemnantCarryBehavior _carryBehavior;
+        private RemanenciaFemaleScavengingBehavior _scavengingBehavior;
         private RemanenciaCreatureHabitatAnchors _anchors;
 
         private bool IsCarryTransactionActive =>
             _carryBehavior != null && (_carryBehavior.IsPickingUp || _carryBehavior.IsDropping);
+
+        private bool IsScavengingOwningLocomotion =>
+            _scavengingBehavior != null && _scavengingBehavior.IsOwningLocomotion;
+
+        public bool HasQualifyingDenThreat =>
+            _sensor != null &&
+            (_sensor.IsPlayerNear ||
+             _sensor.IsIlluminated ||
+             (_sensor.CanSeePlayer && _sensor.DistanceToPlayer <= denFleeDistance));
 
         private RemanenciaFemaleBehaviorState _currentState = RemanenciaFemaleBehaviorState.Inactive;
         private RemanenciaFemaleRefugeStage _currentStage = RemanenciaFemaleRefugeStage.SupplyStorageDen;
@@ -85,6 +95,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             _motor = GetComponent<RemanenciaCreatureLocomotionMotor>();
             _sensor = GetComponent<RemanenciaCreaturePerceptionSensor>();
             _carryBehavior = GetComponent<RemanenciaFemaleRemnantCarryBehavior>();
+            _scavengingBehavior = GetComponent<RemanenciaFemaleScavengingBehavior>();
         }
 
         private void Update()
@@ -99,6 +110,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             if (_motor == null) _motor = GetComponent<RemanenciaCreatureLocomotionMotor>();
             if (_carryBehavior == null) _carryBehavior = GetComponent<RemanenciaFemaleRemnantCarryBehavior>();
+            if (_scavengingBehavior == null) _scavengingBehavior = GetComponent<RemanenciaFemaleScavengingBehavior>();
             if (_sensor == null) _sensor = sensorOverride != null
                 ? sensorOverride
                 : GetComponent<RemanenciaCreaturePerceptionSensor>();
@@ -148,15 +160,15 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 case RemanenciaFemaleBehaviorState.DenObserving:
                 {
-                    if (!IsCarryTransactionActive && _sensor.CanSeePlayer && _sensor.ResolvedObserverTarget != null)
+                    if (!IsCarryTransactionActive &&
+                        !IsScavengingOwningLocomotion &&
+                        _sensor.CanSeePlayer &&
+                        _sensor.ResolvedObserverTarget != null)
                     {
                         RotateSnoutTowardPoint(_sensor.ResolvedObserverTarget.position, dt);
                     }
 
-                    bool shouldFlee = _sensor.IsPlayerNear ||
-                                      _sensor.IsIlluminated ||
-                                      (_sensor.CanSeePlayer && _sensor.DistanceToPlayer <= denFleeDistance);
-                    if (shouldFlee)
+                    if (HasQualifyingDenThreat)
                     {
                         BeginEvasionFromCurrentStage();
                     }
@@ -265,6 +277,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void BeginEvasionFromCurrentStage()
         {
+            _scavengingBehavior?.AbortByThreat();
             PreemptCarryTransactionIfActive();
 
             if (_sensor.IsPlayerNear || _sensor.IsIlluminated)

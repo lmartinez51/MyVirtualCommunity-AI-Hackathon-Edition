@@ -1,0 +1,392 @@
+using UnityEngine;
+
+namespace MyVirtualCommunity.Client.Remanencia
+{
+    public enum RemanenciaFemaleScavengingState
+    {
+        Inactive = 0,
+        WaitingAtDen = 1,
+        ApproachingRemnant = 2,
+        StartingPickup = 3,
+        PickupInProgress = 4,
+        ReturningToDen = 5,
+        CarryingAtDen = 6,
+        AbortedByThreat = 7,
+        TargetUnavailable = 8,
+        ReturnTimedOut = 9,
+    }
+
+    /// <summary>
+    /// Isolated BehaviorLab autonomous scavenging coordinator for the Female Remanencia creature.
+    /// Evaluates eligibility at the Supply Storage den, approaches an assigned skeletal-remnant target,
+    /// delegates physical acquisition to RemanenciaFemaleRemnantCarryBehavior, and returns to den
+    /// while yielding immediately to RemanenciaFemaleEvasiveBehavior on any qualifying threat.
+    /// </summary>
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(RemanenciaCreatureLocomotionMotor))]
+    [RequireComponent(typeof(RemanenciaFemaleEvasiveBehavior))]
+    [RequireComponent(typeof(RemanenciaFemaleRemnantCarryBehavior))]
+    public sealed class RemanenciaFemaleScavengingBehavior : MonoBehaviour
+    {
+        [Header("Scavenging Tuning")]
+        [SerializeField] private bool autonomousScavengingEnabled = false;
+        [SerializeField, Min(0.05f)] private float decisionDelaySeconds = 0.65f;
+        [SerializeField, Min(0.15f)] private float approachStandoffDistance = 0.40f;
+        [SerializeField, Min(0.10f)] private float denArrivalTolerance = 0.30f;
+        [SerializeField, Min(1.0f)] private float approachTimeoutSeconds = 18.0f;
+        [SerializeField, Min(1.0f)] private float pickupTimeoutSeconds = 5.0f;
+        [SerializeField, Min(1.0f)] private float returnTimeoutSeconds = 22.0f;
+
+        private RemanenciaCreatureLocomotionMotor _motor;
+        private RemanenciaFemaleEvasiveBehavior _evasiveBehavior;
+        private RemanenciaFemaleRemnantCarryBehavior _carryBehavior;
+        private RemanenciaCreatureHabitatAnchors _anchors;
+        private GameObject _targetRemnant;
+
+        private RemanenciaFemaleScavengingState _currentState = RemanenciaFemaleScavengingState.Inactive;
+        private float _stateTimer;
+        private bool _initialized;
+
+        public RemanenciaFemaleScavengingState CurrentState => _currentState;
+        public bool IsInitialized => _initialized;
+        public bool IsAutonomousEnabled => autonomousScavengingEnabled;
+        public bool HasCompletedCycle { get; private set; }
+        public GameObject TargetRemnant => _targetRemnant;
+
+        public float DecisionDelaySeconds
+        {
+            get => decisionDelaySeconds;
+            set => decisionDelaySeconds = Mathf.Max(0.05f, value);
+        }
+
+        public float PickupTimeoutSeconds
+        {
+            get => pickupTimeoutSeconds;
+            set => pickupTimeoutSeconds = Mathf.Max(0.1f, value);
+        }
+
+        public float ReturnTimeoutSeconds
+        {
+            get => returnTimeoutSeconds;
+            set => returnTimeoutSeconds = Mathf.Max(0.1f, value);
+        }
+
+        public bool IsOwningLocomotion =>
+            _currentState == RemanenciaFemaleScavengingState.ApproachingRemnant ||
+            _currentState == RemanenciaFemaleScavengingState.ReturningToDen;
+
+        private void Awake()
+        {
+            ResolveDependencies();
+        }
+
+        private void Update()
+        {
+            if (!_initialized || _currentState == RemanenciaFemaleScavengingState.Inactive) return;
+            StepScavenging(Time.deltaTime);
+        }
+
+        public bool Initialize(
+            RemanenciaCreatureHabitatAnchors anchors,
+            GameObject targetRemnant,
+            bool enableAutonomous = false)
+        {
+            ResolveDependencies();
+
+            if (anchors == null || !anchors.IsFemaleComplete || _motor == null || _evasiveBehavior == null || _carryBehavior == null)
+            {
+                ResetScavengingState();
+                return false;
+            }
+
+            _anchors = anchors;
+            _targetRemnant = targetRemnant;
+            autonomousScavengingEnabled = enableAutonomous;
+            HasCompletedCycle = false;
+            _initialized = true;
+            EnterState(RemanenciaFemaleScavengingState.WaitingAtDen);
+            return true;
+        }
+
+        /// <summary>
+        /// Enables or disables autonomous scavenging.
+        /// Disabling while waiting prevents starting a new cycle and resets any pending decision delay.
+        /// Disabling does not interrupt an already-started physical pickup, abandon a committed remnant,
+        /// or halt an in-progress return; an active cycle may finish returning safely, and no new
+        /// autonomous cycle begins while disabled. ResetScenario() restores all state unconditionally.
+        /// </summary>
+        public void SetAutonomousEnabled(bool enabled)
+        {
+            autonomousScavengingEnabled = enabled;
+            if (!enabled && _currentState == RemanenciaFemaleScavengingState.WaitingAtDen)
+            {
+                _stateTimer = 0f;
+                return;
+            }
+            if (_initialized && enabled && _currentState == RemanenciaFemaleScavengingState.TargetUnavailable && IsTargetValid())
+            {
+                EnterState(RemanenciaFemaleScavengingState.WaitingAtDen);
+            }
+        }
+
+        public void SetTargetRemnant(GameObject targetRemnant)
+        {
+            _targetRemnant = targetRemnant;
+            if (_initialized && _currentState == RemanenciaFemaleScavengingState.TargetUnavailable && IsTargetValid())
+            {
+                EnterState(RemanenciaFemaleScavengingState.WaitingAtDen);
+            }
+        }
+
+        public void AbortByThreat()
+        {
+            if (!_initialized) return;
+            if (_currentState != RemanenciaFemaleScavengingState.Inactive &&
+                _currentState != RemanenciaFemaleScavengingState.AbortedByThreat &&
+                _currentState != RemanenciaFemaleScavengingState.CarryingAtDen &&
+                _currentState != RemanenciaFemaleScavengingState.ReturnTimedOut)
+            {
+                EnterState(RemanenciaFemaleScavengingState.AbortedByThreat);
+            }
+        }
+
+        public void ResetScavengingState()
+        {
+            _initialized = false;
+            HasCompletedCycle = false;
+            _stateTimer = 0f;
+            _targetRemnant = null;
+            _currentState = RemanenciaFemaleScavengingState.Inactive;
+        }
+
+        public void StepScavenging(float dt)
+        {
+            if (!_initialized || _evasiveBehavior == null || _carryBehavior == null || _motor == null || _anchors == null)
+            {
+                return;
+            }
+            if (dt < 0f) dt = 0f;
+            _stateTimer += dt;
+
+            // Yield immediately to evasion if a threat is active or evasion left DenObserving
+            if (_currentState != RemanenciaFemaleScavengingState.AbortedByThreat &&
+                _currentState != RemanenciaFemaleScavengingState.CarryingAtDen &&
+                _currentState != RemanenciaFemaleScavengingState.ReturnTimedOut &&
+                (_evasiveBehavior.HasQualifyingDenThreat ||
+                 _evasiveBehavior.CurrentState != RemanenciaFemaleBehaviorState.DenObserving ||
+                 _evasiveBehavior.CurrentRefugeStage != RemanenciaFemaleRefugeStage.SupplyStorageDen))
+            {
+                AbortByThreat();
+                return;
+            }
+
+            switch (_currentState)
+            {
+                case RemanenciaFemaleScavengingState.WaitingAtDen:
+                {
+                    if (!autonomousScavengingEnabled || HasCompletedCycle)
+                    {
+                        _stateTimer = 0f;
+                        return;
+                    }
+                    if (!IsTargetValid())
+                    {
+                        _stateTimer = 0f;
+                        EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+                        return;
+                    }
+                    if (!IsAtSupplyStorageDen() ||
+                        _motor.IsMoving ||
+                        _carryBehavior.IsCarrying ||
+                        _carryBehavior.IsPickingUp ||
+                        _carryBehavior.IsDropping)
+                    {
+                        _stateTimer = 0f;
+                        return;
+                    }
+                    if (_stateTimer >= decisionDelaySeconds)
+                    {
+                        BeginApproach();
+                    }
+                    break;
+                }
+
+                case RemanenciaFemaleScavengingState.ApproachingRemnant:
+                {
+                    if (!IsTargetValid())
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                        EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+                        return;
+                    }
+                    if (_stateTimer >= approachTimeoutSeconds)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                        EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+                        return;
+                    }
+                    if (!_motor.IsMoving)
+                    {
+                        EnterState(RemanenciaFemaleScavengingState.StartingPickup);
+                    }
+                    break;
+                }
+
+                case RemanenciaFemaleScavengingState.StartingPickup:
+                {
+                    if (!IsTargetValid())
+                    {
+                        EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+                        return;
+                    }
+                    if (_motor.IsMoving) return;
+
+                    if (_carryBehavior.TryBeginPickup(_targetRemnant, out _))
+                    {
+                        EnterState(RemanenciaFemaleScavengingState.PickupInProgress);
+                    }
+                    else
+                    {
+                        EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+                    }
+                    break;
+                }
+
+                case RemanenciaFemaleScavengingState.PickupInProgress:
+                {
+                    if (_stateTimer >= pickupTimeoutSeconds)
+                    {
+                        _carryBehavior.CancelActiveTransaction();
+                        if (_carryBehavior.IsCarrying && _carryBehavior.CarriedRemnant != null)
+                        {
+                            BeginReturnToDen();
+                        }
+                        else
+                        {
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                            EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+                        }
+                        return;
+                    }
+                    if (!_carryBehavior.IsPickingUp)
+                    {
+                        if (_carryBehavior.IsCarrying && _carryBehavior.CarriedRemnant != null)
+                        {
+                            BeginReturnToDen();
+                        }
+                        else
+                        {
+                            EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+                        }
+                    }
+                    break;
+                }
+
+                case RemanenciaFemaleScavengingState.ReturningToDen:
+                {
+                    if (!_carryBehavior.IsCarrying || _carryBehavior.CarriedRemnant == null)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                        EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+                        return;
+                    }
+                    if (_stateTimer >= returnTimeoutSeconds)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                        Debug.LogWarning("[RemanenciaFemaleScavenging] Return to Supply Storage den timed out while carrying remnant; entering ReturnTimedOut with HasCompletedCycle = false.");
+                        EnterState(RemanenciaFemaleScavengingState.ReturnTimedOut);
+                        return;
+                    }
+                    if (!_motor.IsMoving)
+                    {
+                        if (IsAtSupplyStorageDen())
+                        {
+                            HasCompletedCycle = true;
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                            EnterState(RemanenciaFemaleScavengingState.CarryingAtDen);
+                        }
+                        else
+                        {
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                            Debug.LogWarning("[RemanenciaFemaleScavenging] Return locomotion stopped outside Supply Storage den; entering ReturnTimedOut with HasCompletedCycle = false.");
+                            EnterState(RemanenciaFemaleScavengingState.ReturnTimedOut);
+                        }
+                    }
+                    break;
+                }
+
+                case RemanenciaFemaleScavengingState.TargetUnavailable:
+                {
+                    // Stay cleanly idle until target becomes valid or scenario resets
+                    break;
+                }
+
+                case RemanenciaFemaleScavengingState.AbortedByThreat:
+                case RemanenciaFemaleScavengingState.CarryingAtDen:
+                case RemanenciaFemaleScavengingState.ReturnTimedOut:
+                {
+                    break;
+                }
+            }
+        }
+
+        private void BeginApproach()
+        {
+            Vector3 targetPos = _targetRemnant.transform.position;
+            Vector3 deltaXZ = new Vector3(
+                targetPos.x - transform.position.x,
+                0f,
+                targetPos.z - transform.position.z);
+            float distXZ = deltaXZ.magnitude;
+
+            if (distXZ <= _carryBehavior.PickupRange - 0.10f)
+            {
+                EnterState(RemanenciaFemaleScavengingState.StartingPickup);
+                return;
+            }
+
+            Vector3 dirXZ = deltaXZ / Mathf.Max(1e-4f, distXZ);
+            Vector3 approachPoint = new Vector3(
+                targetPos.x - dirXZ.x * approachStandoffDistance,
+                transform.position.y,
+                targetPos.z - dirXZ.z * approachStandoffDistance);
+
+            EnterState(RemanenciaFemaleScavengingState.ApproachingRemnant);
+            _motor.MoveTo(approachPoint, RemanenciaCreatureGait.Walk);
+        }
+
+        private void BeginReturnToDen()
+        {
+            EnterState(RemanenciaFemaleScavengingState.ReturningToDen);
+            _motor.MoveTo(_anchors.FemaleDenSupplyStorage.position, RemanenciaCreatureGait.Carry);
+        }
+
+        private bool IsTargetValid()
+        {
+            return _targetRemnant != null && _targetRemnant.activeInHierarchy;
+        }
+
+        private bool IsAtSupplyStorageDen()
+        {
+            if (_anchors == null || _anchors.FemaleDenSupplyStorage == null) return false;
+            Vector3 denPos = _anchors.FemaleDenSupplyStorage.position;
+            float distXZ = Vector2.Distance(
+                new Vector2(transform.position.x, transform.position.z),
+                new Vector2(denPos.x, denPos.z));
+            return distXZ <= denArrivalTolerance + 0.15f;
+        }
+
+        private void EnterState(RemanenciaFemaleScavengingState nextState)
+        {
+            _currentState = nextState;
+            _stateTimer = 0f;
+        }
+
+        private void ResolveDependencies()
+        {
+            if (_motor == null) _motor = GetComponent<RemanenciaCreatureLocomotionMotor>();
+            if (_evasiveBehavior == null) _evasiveBehavior = GetComponent<RemanenciaFemaleEvasiveBehavior>();
+            if (_carryBehavior == null) _carryBehavior = GetComponent<RemanenciaFemaleRemnantCarryBehavior>();
+        }
+    }
+}

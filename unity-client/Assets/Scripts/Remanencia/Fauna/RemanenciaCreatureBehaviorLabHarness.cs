@@ -14,6 +14,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private RemanenciaMaleTerritorialBehavior maleBehavior;
         [SerializeField] private RemanenciaFemaleEvasiveBehavior femaleBehavior;
         [SerializeField] private RemanenciaFemaleRemnantCarryBehavior femaleCarryBehavior;
+        [SerializeField] private RemanenciaFemaleScavengingBehavior femaleScavengingBehavior;
         [SerializeField] private GameObject labRemnant;
         [SerializeField] private Transform anchorsRoot;
         [SerializeField] private Transform dummyObserver;
@@ -21,6 +22,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private Light simulatedFlashlight;
         [SerializeField] private Camera labCamera;
         [SerializeField] private bool initializeOnStart = true;
+        [SerializeField] private bool autonomousScavengingEnabled = false;
 
         private readonly RemanenciaCreatureHabitatAnchors _anchors = new RemanenciaCreatureHabitatAnchors();
         private bool _illuminationOn;
@@ -32,6 +34,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         public RemanenciaMaleTerritorialBehavior MaleBehavior => maleBehavior;
         public RemanenciaFemaleEvasiveBehavior FemaleBehavior => femaleBehavior;
         public RemanenciaFemaleRemnantCarryBehavior FemaleCarryBehavior => femaleCarryBehavior;
+        public RemanenciaFemaleScavengingBehavior FemaleScavengingBehavior => femaleScavengingBehavior;
+        public bool IsAutonomousScavengingEnabled => autonomousScavengingEnabled;
         public GameObject LabRemnant => labRemnant;
         public RemanenciaCreatureHabitatAnchors Anchors => _anchors;
         public Transform DummyObserver => dummyObserver;
@@ -75,6 +79,20 @@ namespace MyVirtualCommunity.Client.Remanencia
             CaptureInitialRemnantPose();
         }
 
+        public void ConfigureScavengingReference(
+            RemanenciaFemaleScavengingBehavior scavengingBehavior,
+            bool enableAutonomous = false)
+        {
+            femaleScavengingBehavior = scavengingBehavior;
+            autonomousScavengingEnabled = enableAutonomous;
+        }
+
+        public void SetAutonomousScavenging(bool enabled)
+        {
+            autonomousScavengingEnabled = enabled;
+            femaleScavengingBehavior?.SetAutonomousEnabled(enabled);
+        }
+
         public bool InitializeLab()
         {
             CaptureInitialRemnantPose();
@@ -97,6 +115,8 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public void ResetScenario()
         {
+            autonomousScavengingEnabled = false;
+
             if (!_anchors.IsValid && anchorsRoot != null)
             {
                 _anchors.BindFromRoot(anchorsRoot);
@@ -137,6 +157,11 @@ namespace MyVirtualCommunity.Client.Remanencia
                 {
                     femaleCarryBehavior = femaleBehavior.GetComponent<RemanenciaFemaleRemnantCarryBehavior>();
                 }
+                if (femaleScavengingBehavior == null)
+                {
+                    femaleScavengingBehavior = femaleBehavior.GetComponent<RemanenciaFemaleScavengingBehavior>();
+                }
+                femaleScavengingBehavior?.ResetScavengingState();
                 femaleCarryBehavior?.ResetCarryState();
 
                 femaleBehavior.Deactivate();
@@ -154,11 +179,15 @@ namespace MyVirtualCommunity.Client.Remanencia
                     femaleSensor.SetFlashlightOverride(simulatedFlashlight);
                 }
 
+                RestoreInitialRemnantPose();
                 femaleBehavior.Initialize(_anchors, femaleSensor);
                 femaleCarryBehavior?.Initialize();
+                femaleScavengingBehavior?.Initialize(_anchors, labRemnant, autonomousScavengingEnabled);
             }
-
-            RestoreInitialRemnantPose();
+            else
+            {
+                RestoreInitialRemnantPose();
+            }
         }
 
         public bool TryPickupLabRemnant(out string rejectReason)

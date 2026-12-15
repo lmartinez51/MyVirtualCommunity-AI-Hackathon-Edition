@@ -33,6 +33,16 @@ namespace MyVirtualCommunity.Editor
             ("RC_Carry_Climb_Loop", true, 1.50f),
         };
 
+        [MenuItem("My Virtual Community/Remanencia/07.47A Update BehaviorLab Scavenging Scene Only")]
+        public static void UpdateBehaviorLabScavengingOnly()
+        {
+            AddOrUpdateBehaviorLabRemnant();
+            RemanenciaCreatureBehaviorBuilder.VerifyBehaviorLabNotInBuildSettings();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            Debug.Log("[RemanenciaCreatureCarryBuilder] 07.47A BehaviorLab scavenging wiring updated cleanly (prefabs untouched).");
+        }
+
         [MenuItem("My Virtual Community/Remanencia/07.46D Build Carry Animations, Socket & BehaviorLab Remnant")]
         public static void Build0746DCarryPrototypeAndLab()
         {
@@ -329,6 +339,20 @@ namespace MyVirtualCommunity.Editor
                 ? femaleObj.GetComponent<RemanenciaFemaleRemnantCarryBehavior>()
                 : null;
             harness.ConfigureCarryReferences(carry, remnantGo);
+
+            RemanenciaFemaleScavengingBehavior scavenging = null;
+            if (femaleObj != null)
+            {
+                scavenging = femaleObj.GetComponent<RemanenciaFemaleScavengingBehavior>();
+                if (scavenging == null)
+                {
+                    scavenging = femaleObj.AddComponent<RemanenciaFemaleScavengingBehavior>();
+                }
+                var soScav = new SerializedObject(scavenging);
+                soScav.FindProperty("autonomousScavengingEnabled").boolValue = false;
+                soScav.ApplyModifiedPropertiesWithoutUndo();
+            }
+            harness.ConfigureScavengingReference(scavenging, enableAutonomous: false);
             EditorUtility.SetDirty(harness);
 
             EditorSceneManager.MarkSceneDirty(scene);

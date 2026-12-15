@@ -43,6 +43,8 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.AreEqual(socket, carry.MouthCarrySocket);
             Assert.IsFalse(carry.IsInitialized, "Carry behavior must start inactive until initialized.");
             Assert.IsFalse(carry.IsCarrying);
+            Assert.IsNull(femalePrefab.GetComponent<RemanenciaFemaleScavengingBehavior>(),
+                "07.47A scavenging component must live on BehaviorLab instance only, not production Female prefab.");
 
             var femaleMotor = femalePrefab.GetComponent<RemanenciaCreatureLocomotionMotor>();
             Assert.IsNotNull(femaleMotor);
@@ -163,6 +165,9 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.IsNotNull(harness);
                 Assert.AreEqual(remnant, harness.LabRemnant);
                 Assert.IsNotNull(harness.FemaleCarryBehavior);
+                Assert.IsNotNull(harness.FemaleScavengingBehavior, "BehaviorLab Female instance must carry RemanenciaFemaleScavengingBehavior.");
+                Assert.IsFalse(harness.IsAutonomousScavengingEnabled, "Autonomous scavenging must default to disabled.");
+                Assert.IsFalse(harness.FemaleScavengingBehavior.IsAutonomousEnabled);
             }
             finally
             {
