@@ -330,6 +330,8 @@ namespace MyVirtualCommunity.Editor
             rb.isKinematic = false;
             rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
 
+            remnantGo.AddComponent<RemanenciaScavengingTarget>();
+
             var harness = UnityEngine.Object.FindFirstObjectByType<RemanenciaCreatureBehaviorLabHarness>();
             if (harness == null)
             {

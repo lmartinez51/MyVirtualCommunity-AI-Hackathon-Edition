@@ -160,6 +160,9 @@ namespace MyVirtualCommunity.Editor.Tests
 
                 Assert.IsNotNull(remnant.GetComponent<Collider>());
                 Assert.IsNotNull(remnant.GetComponent<Rigidbody>());
+                var targetMarker = remnant.GetComponent<RemanenciaScavengingTarget>();
+                Assert.IsNotNull(targetMarker, "BehaviorLab_RiemannRemnant must have RemanenciaScavengingTarget attached.");
+                Assert.IsTrue(targetMarker.InitiallyAvailable);
                 Assert.LessOrEqual(Vector3.Distance(remnant.transform.position, new Vector3(2.50f, 0.00f, 4.40f)), 0.02f,
                     "Default BehaviorLab_RiemannRemnant position must sit outside 1.45 m pickup range so approach runs by default.");
 

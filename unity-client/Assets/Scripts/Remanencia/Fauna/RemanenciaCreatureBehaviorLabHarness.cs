@@ -194,7 +194,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 RestoreInitialRemnantPose();
                 femaleBehavior.Initialize(_anchors, femaleSensor);
                 femaleCarryBehavior?.Initialize();
-                femaleScavengingBehavior?.Initialize(_anchors, labRemnant, autonomousScavengingEnabled, femaleDenCachePoint);
+                femaleScavengingBehavior?.Initialize(_anchors, femaleDenCachePoint, autonomousScavengingEnabled);
             }
             else
             {
@@ -250,6 +250,11 @@ namespace MyVirtualCommunity.Client.Remanencia
                 }
                 rb.isKinematic = false;
                 rb.useGravity = true;
+            }
+            var targetMarker = labRemnant.GetComponent<RemanenciaScavengingTarget>();
+            if (targetMarker != null)
+            {
+                targetMarker.ResetAvailability();
             }
         }
 

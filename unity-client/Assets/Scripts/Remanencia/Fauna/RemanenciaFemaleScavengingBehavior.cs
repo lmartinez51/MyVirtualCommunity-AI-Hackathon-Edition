@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace MyVirtualCommunity.Client.Remanencia
@@ -47,17 +48,33 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField, Min(0.2f)] private float cacheApproachTimeoutSeconds = 12.0f;
         [SerializeField, Min(0.1f)] private float depositTimeoutSeconds = 5.0f;
 
+        [Header("Local Target Discovery")]
+        [SerializeField, Min(0.5f)] private float discoveryRadius = 4.5f;
+        [SerializeField, Min(0.1f)] private float discoveryMaxVerticalOffset = 1.25f;
+        [SerializeField, Min(0.05f)] private float discoveryRetryIntervalSeconds = 0.50f;
+        [SerializeField] private LayerMask discoveryLayerMask = ~0;
+
+        private const int DiscoveryBufferCapacity = 64;
+        private const float CandidateDistanceTieEpsilon = 0.01f;
+
         private RemanenciaCreatureLocomotionMotor _motor;
         private RemanenciaFemaleEvasiveBehavior _evasiveBehavior;
         private RemanenciaFemaleRemnantCarryBehavior _carryBehavior;
         private RemanenciaCreatureHabitatAnchors _anchors;
         private GameObject _targetRemnant;
+        private RemanenciaScavengingTarget _selectedTargetMarker;
         private Transform _cachePoint;
         private GameObject _depositedRemnantCandidate;
         private int _dropBaselineDetachCount;
 
+        private readonly Collider[] _discoveryColliderBuffer = new Collider[DiscoveryBufferCapacity];
+        private readonly HashSet<int> _seenTargetIds = new HashSet<int>();
+
         private RemanenciaFemaleScavengingState _currentState = RemanenciaFemaleScavengingState.Inactive;
         private float _stateTimer;
+        private float _discoveryRetryTimer;
+        private bool _hasCompletedDecisionDelay;
+        private bool _useExplicitTarget;
         private bool _initialized;
 
         public RemanenciaFemaleScavengingState CurrentState => _currentState;
@@ -65,7 +82,9 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool IsAutonomousEnabled => autonomousScavengingEnabled;
         public bool HasCompletedCycle { get; private set; }
         public GameObject TargetRemnant => _targetRemnant;
+        public RemanenciaScavengingTarget SelectedTargetMarker => _selectedTargetMarker;
         public Transform CachePoint => _cachePoint;
+        public int DiscoverySearchCount { get; private set; }
 
         public float DecisionDelaySeconds
         {
@@ -103,6 +122,24 @@ namespace MyVirtualCommunity.Client.Remanencia
             set => depositTimeoutSeconds = Mathf.Max(0.1f, value);
         }
 
+        public float DiscoveryRadius
+        {
+            get => discoveryRadius;
+            set => discoveryRadius = Mathf.Max(0.5f, value);
+        }
+
+        public float DiscoveryMaxVerticalOffset
+        {
+            get => discoveryMaxVerticalOffset;
+            set => discoveryMaxVerticalOffset = Mathf.Max(0.1f, value);
+        }
+
+        public float DiscoveryRetryIntervalSeconds
+        {
+            get => discoveryRetryIntervalSeconds;
+            set => discoveryRetryIntervalSeconds = Mathf.Max(0.05f, value);
+        }
+
         public bool IsOwningLocomotion =>
             _currentState == RemanenciaFemaleScavengingState.ApproachingRemnant ||
             _currentState == RemanenciaFemaleScavengingState.ReturningToDen ||
@@ -119,11 +156,35 @@ namespace MyVirtualCommunity.Client.Remanencia
             StepScavenging(Time.deltaTime);
         }
 
+        /// <summary>
+        /// Initializes autonomous scavenging using bounded local target discovery (no pre-assigned target).
+        /// </summary>
+        public bool Initialize(
+            RemanenciaCreatureHabitatAnchors anchors,
+            Transform cachePoint,
+            bool enableAutonomous = false)
+        {
+            return InitializeInternal(anchors, explicitTarget: null, useExplicitTarget: false, enableAutonomous, cachePoint);
+        }
+
+        /// <summary>
+        /// Initializes scavenging with an explicit target reference for targeted unit tests.
+        /// </summary>
         public bool Initialize(
             RemanenciaCreatureHabitatAnchors anchors,
             GameObject targetRemnant,
             bool enableAutonomous = false,
             Transform cachePoint = null)
+        {
+            return InitializeInternal(anchors, targetRemnant, useExplicitTarget: true, enableAutonomous, cachePoint);
+        }
+
+        private bool InitializeInternal(
+            RemanenciaCreatureHabitatAnchors anchors,
+            GameObject explicitTarget,
+            bool useExplicitTarget,
+            bool enableAutonomous,
+            Transform cachePoint)
         {
             ResolveDependencies();
 
@@ -134,10 +195,15 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
 
             _anchors = anchors;
-            _targetRemnant = targetRemnant;
+            _useExplicitTarget = useExplicitTarget;
+            _targetRemnant = explicitTarget;
+            _selectedTargetMarker = explicitTarget != null ? explicitTarget.GetComponent<RemanenciaScavengingTarget>() : null;
             _cachePoint = cachePoint;
             _depositedRemnantCandidate = null;
             _dropBaselineDetachCount = 0;
+            _discoveryRetryTimer = 0f;
+            _hasCompletedDecisionDelay = false;
+            DiscoverySearchCount = 0;
             autonomousScavengingEnabled = enableAutonomous;
             HasCompletedCycle = false;
             _initialized = true;
@@ -163,6 +229,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (!enabled && _currentState == RemanenciaFemaleScavengingState.WaitingAtDen)
             {
                 _stateTimer = 0f;
+                _hasCompletedDecisionDelay = false;
+                _discoveryRetryTimer = 0f;
                 return;
             }
             if (_initialized && enabled && _currentState == RemanenciaFemaleScavengingState.TargetUnavailable && IsTargetValid())
@@ -173,7 +241,9 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public void SetTargetRemnant(GameObject targetRemnant)
         {
+            _useExplicitTarget = true;
             _targetRemnant = targetRemnant;
+            _selectedTargetMarker = targetRemnant != null ? targetRemnant.GetComponent<RemanenciaScavengingTarget>() : null;
             if (_initialized && _currentState == RemanenciaFemaleScavengingState.TargetUnavailable && IsTargetValid())
             {
                 EnterState(RemanenciaFemaleScavengingState.WaitingAtDen);
@@ -199,10 +269,15 @@ namespace MyVirtualCommunity.Client.Remanencia
             _initialized = false;
             HasCompletedCycle = false;
             _stateTimer = 0f;
+            _discoveryRetryTimer = 0f;
+            _hasCompletedDecisionDelay = false;
+            _useExplicitTarget = false;
             _targetRemnant = null;
+            _selectedTargetMarker = null;
             _cachePoint = null;
             _depositedRemnantCandidate = null;
             _dropBaselineDetachCount = 0;
+            DiscoverySearchCount = 0;
             _currentState = RemanenciaFemaleScavengingState.Inactive;
         }
 
@@ -235,13 +310,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 {
                     if (!autonomousScavengingEnabled || HasCompletedCycle)
                     {
-                        _stateTimer = 0f;
-                        return;
-                    }
-                    if (!IsTargetValid())
-                    {
-                        _stateTimer = 0f;
-                        EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+                        ResetPendingWaitingTimers();
                         return;
                     }
                     if (!IsAtSupplyStorageDen() ||
@@ -250,12 +319,53 @@ namespace MyVirtualCommunity.Client.Remanencia
                         _carryBehavior.IsPickingUp ||
                         _carryBehavior.IsDropping)
                     {
-                        _stateTimer = 0f;
+                        ResetPendingWaitingTimers();
                         return;
                     }
-                    if (_stateTimer >= decisionDelaySeconds)
+
+                    if (_useExplicitTarget)
                     {
+                        if (!IsTargetValid())
+                        {
+                            ResetPendingWaitingTimers();
+                            EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+                            return;
+                        }
+                        if (_stateTimer >= decisionDelaySeconds)
+                        {
+                            BeginApproach();
+                        }
+                        break;
+                    }
+
+                    if (!_hasCompletedDecisionDelay)
+                    {
+                        if (_stateTimer < decisionDelaySeconds)
+                        {
+                            return;
+                        }
+                        _hasCompletedDecisionDelay = true;
+                        _discoveryRetryTimer = 0f;
+                    }
+
+                    if (_discoveryRetryTimer > 0f)
+                    {
+                        _discoveryRetryTimer -= dt;
+                        if (_discoveryRetryTimer > 0f)
+                        {
+                            return;
+                        }
+                    }
+
+                    if (TryDiscoverBestTarget(out RemanenciaScavengingTarget discovered))
+                    {
+                        _selectedTargetMarker = discovered;
+                        _targetRemnant = discovered.gameObject;
                         BeginApproach();
+                    }
+                    else
+                    {
+                        _discoveryRetryTimer = discoveryRetryIntervalSeconds;
                     }
                     break;
                 }
@@ -423,25 +533,17 @@ namespace MyVirtualCommunity.Client.Remanencia
                         _carryBehavior.CancelActiveTransaction();
                         if (_carryBehavior.IsCarrying && _carryBehavior.CarriedRemnant != null)
                         {
-                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
-                            HasCompletedCycle = false;
-                            Debug.LogWarning("[RemanenciaFemaleScavenging] Deposit timed out before drop contact; preserving attached remnant and entering DepositTimedOut.");
-                            EnterState(RemanenciaFemaleScavengingState.DepositTimedOut);
+                            FailDeposit("[RemanenciaFemaleScavenging] Deposit timed out before drop contact; preserving attached remnant and entering DepositTimedOut.");
                         }
                         else if (!_carryBehavior.IsCarrying &&
                                  _carryBehavior.DropDetachCount > _dropBaselineDetachCount &&
                                  IsRemnantDepositedAtCache(_depositedRemnantCandidate))
                         {
-                            HasCompletedCycle = true;
-                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
-                            EnterState(RemanenciaFemaleScavengingState.StashedAtDen);
+                            CompleteDepositAtDen();
                         }
                         else
                         {
-                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
-                            HasCompletedCycle = false;
-                            Debug.LogWarning("[RemanenciaFemaleScavenging] Deposit timed out without valid cache settlement; entering DepositTimedOut.");
-                            EnterState(RemanenciaFemaleScavengingState.DepositTimedOut);
+                            FailDeposit("[RemanenciaFemaleScavenging] Deposit timed out without valid cache settlement; entering DepositTimedOut.");
                         }
                         return;
                     }
@@ -452,16 +554,11 @@ namespace MyVirtualCommunity.Client.Remanencia
                             _carryBehavior.DropDetachCount > _dropBaselineDetachCount &&
                             IsRemnantDepositedAtCache(_depositedRemnantCandidate))
                         {
-                            HasCompletedCycle = true;
-                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
-                            EnterState(RemanenciaFemaleScavengingState.StashedAtDen);
+                            CompleteDepositAtDen();
                         }
                         else
                         {
-                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
-                            HasCompletedCycle = false;
-                            Debug.LogWarning("[RemanenciaFemaleScavenging] Drop completed without valid cache placement; entering DepositTimedOut.");
-                            EnterState(RemanenciaFemaleScavengingState.DepositTimedOut);
+                            FailDeposit("[RemanenciaFemaleScavenging] Drop completed without valid cache placement; entering DepositTimedOut.");
                         }
                     }
                     break;
@@ -554,9 +651,114 @@ namespace MyVirtualCommunity.Client.Remanencia
             return distXZ <= cacheDepositTolerance;
         }
 
+        private void CompleteDepositAtDen()
+        {
+            if (_selectedTargetMarker != null)
+            {
+                _selectedTargetMarker.MarkDeposited();
+            }
+            else if (_depositedRemnantCandidate != null)
+            {
+                _depositedRemnantCandidate.GetComponent<RemanenciaScavengingTarget>()?.MarkDeposited();
+            }
+
+            HasCompletedCycle = true;
+            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+            EnterState(RemanenciaFemaleScavengingState.StashedAtDen);
+        }
+
+        private void FailDeposit(string warningMessage)
+        {
+            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+            HasCompletedCycle = false;
+            Debug.LogWarning(warningMessage);
+            EnterState(RemanenciaFemaleScavengingState.DepositTimedOut);
+        }
+
+        private void ResetPendingWaitingTimers()
+        {
+            _stateTimer = 0f;
+            _hasCompletedDecisionDelay = false;
+            _discoveryRetryTimer = 0f;
+        }
+
+        private bool TryDiscoverBestTarget(out RemanenciaScavengingTarget bestTarget)
+        {
+            DiscoverySearchCount++;
+            _seenTargetIds.Clear();
+            bestTarget = null;
+            float bestDistXZ = float.MaxValue;
+
+            int hitCount = Physics.OverlapSphereNonAlloc(
+                transform.position,
+                discoveryRadius,
+                _discoveryColliderBuffer,
+                discoveryLayerMask,
+                QueryTriggerInteraction.Collide);
+
+            Vector2 selfXZ = new Vector2(transform.position.x, transform.position.z);
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                Collider col = _discoveryColliderBuffer[i];
+                _discoveryColliderBuffer[i] = null;
+                if (col == null) continue;
+
+                RemanenciaScavengingTarget candidate = col.GetComponentInParent<RemanenciaScavengingTarget>();
+                if (candidate == null) continue;
+                if (!_seenTargetIds.Add(candidate.GetInstanceID())) continue;
+                if (!candidate.IsEligibleForScavenging) continue;
+
+                GameObject candidateObj = candidate.gameObject;
+                if (_carryBehavior.CarriedRemnant == candidateObj) continue;
+                if (_carryBehavior.MouthCarrySocket != null && candidate.transform.IsChildOf(_carryBehavior.MouthCarrySocket))
+                {
+                    continue;
+                }
+
+                Vector3 pos = candidate.transform.position;
+                if (Mathf.Abs(pos.y - transform.position.y) > discoveryMaxVerticalOffset) continue;
+
+                float distXZ = Vector2.Distance(new Vector2(pos.x, pos.z), selfXZ);
+                if (distXZ > discoveryRadius) continue;
+
+                if (IsBetterCandidate(candidate, distXZ, bestTarget, bestDistXZ))
+                {
+                    bestTarget = candidate;
+                    bestDistXZ = distXZ;
+                }
+            }
+
+            return bestTarget != null;
+        }
+
+        private static bool IsBetterCandidate(
+            RemanenciaScavengingTarget candidate,
+            float candidateDistXZ,
+            RemanenciaScavengingTarget currentBest,
+            float currentBestDistXZ)
+        {
+            if (currentBest == null) return true;
+
+            float diff = candidateDistXZ - currentBestDistXZ;
+            if (diff < -CandidateDistanceTieEpsilon) return true;
+            if (diff > CandidateDistanceTieEpsilon) return false;
+
+            int nameCmp = string.CompareOrdinal(candidate.gameObject.name, currentBest.gameObject.name);
+            if (nameCmp != 0) return nameCmp < 0;
+
+            Vector3 aPos = candidate.transform.position;
+            Vector3 bPos = currentBest.transform.position;
+            if (Mathf.Abs(aPos.x - bPos.x) > 1e-4f) return aPos.x < bPos.x;
+            if (Mathf.Abs(aPos.z - bPos.z) > 1e-4f) return aPos.z < bPos.z;
+
+            return candidate.GetInstanceID() < currentBest.GetInstanceID();
+        }
+
         private bool IsTargetValid()
         {
-            return _targetRemnant != null && _targetRemnant.activeInHierarchy;
+            if (_targetRemnant == null || !_targetRemnant.activeInHierarchy) return false;
+            return _selectedTargetMarker == null || _selectedTargetMarker.IsEligibleForScavenging;
         }
 
         private bool IsAtSupplyStorageDen()
