@@ -24,6 +24,7 @@ namespace MyVirtualCommunity.Editor
     {
         public const string CarryAnimationsFbxAssetPath = "Assets/Models/Remanencia/Fauna/Remanencia_BaseCreature_CarryAnimations.fbx";
         public const string LabRemnantName = "BehaviorLab_RiemannRemnant";
+        public const string LabCachePointName = "BehaviorLab_FemaleDenCachePoint";
 
         public static readonly (string name, bool isLoop, float expectedSec)[] ExpectedCarryAnimationClips =
         {
@@ -306,8 +307,9 @@ namespace MyVirtualCommunity.Editor
 
             var remnantGo = new GameObject(LabRemnantName);
             SceneManager.MoveGameObjectToScene(remnantGo, scene);
-            // Placed 1.25 m south (-Z) of Female Supply Storage Den (+2.50, 0, +6.80) in clear lab floor space
-            remnantGo.transform.position = new Vector3(2.50f, 0.00f, 5.55f);
+            // Placed 2.40 m south (-Z) of Female Supply Storage Den (+2.50, 0, +6.80), outside 1.45 m pickup range,
+            // so the full autonomous approach, pickup, return, and den-cache deposit sequence runs by default.
+            remnantGo.transform.position = new Vector3(2.50f, 0.00f, 4.40f);
             remnantGo.transform.rotation = Quaternion.Euler(0f, 38f, 0f);
 
             var mf = remnantGo.AddComponent<MeshFilter>();
@@ -334,6 +336,16 @@ namespace MyVirtualCommunity.Editor
                 throw new InvalidOperationException("BehaviorLab_Harness missing in BehaviorLab scene.");
             }
 
+            GameObject existingCache = GameObject.Find(LabCachePointName);
+            if (existingCache != null) UnityEngine.Object.DestroyImmediate(existingCache);
+
+            var cachePointGo = new GameObject(LabCachePointName);
+            SceneManager.MoveGameObjectToScene(cachePointGo, scene);
+            // Clear Supply Storage northwest floor area (~1.01 m from Den (+2.50, 0, +6.80)), well clear of
+            // the East F-P1 refuge route (X = +4.00, Z = +6.75) and South approach lane (X = +2.50).
+            cachePointGo.transform.position = new Vector3(1.65f, 0.00f, 7.35f);
+            cachePointGo.transform.rotation = Quaternion.identity;
+
             GameObject femaleObj = GameObject.Find("Remanencia_FemaleCreature");
             RemanenciaFemaleRemnantCarryBehavior carry = femaleObj != null
                 ? femaleObj.GetComponent<RemanenciaFemaleRemnantCarryBehavior>()
@@ -352,7 +364,7 @@ namespace MyVirtualCommunity.Editor
                 soScav.FindProperty("autonomousScavengingEnabled").boolValue = false;
                 soScav.ApplyModifiedPropertiesWithoutUndo();
             }
-            harness.ConfigureScavengingReference(scavenging, enableAutonomous: false);
+            harness.ConfigureScavengingReference(scavenging, enableAutonomous: false, cachePoint: cachePointGo.transform);
             EditorUtility.SetDirty(harness);
 
             EditorSceneManager.MarkSceneDirty(scene);

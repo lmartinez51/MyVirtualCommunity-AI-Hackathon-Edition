@@ -16,6 +16,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private RemanenciaFemaleRemnantCarryBehavior femaleCarryBehavior;
         [SerializeField] private RemanenciaFemaleScavengingBehavior femaleScavengingBehavior;
         [SerializeField] private GameObject labRemnant;
+        [SerializeField] private Transform femaleDenCachePoint;
         [SerializeField] private Transform anchorsRoot;
         [SerializeField] private Transform dummyObserver;
         [SerializeField] private Transform observerEye;
@@ -37,6 +38,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public RemanenciaFemaleScavengingBehavior FemaleScavengingBehavior => femaleScavengingBehavior;
         public bool IsAutonomousScavengingEnabled => autonomousScavengingEnabled;
         public GameObject LabRemnant => labRemnant;
+        public Transform FemaleDenCachePoint => femaleDenCachePoint;
         public RemanenciaCreatureHabitatAnchors Anchors => _anchors;
         public Transform DummyObserver => dummyObserver;
         public Transform ObserverEye => observerEye;
@@ -81,10 +83,20 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public void ConfigureScavengingReference(
             RemanenciaFemaleScavengingBehavior scavengingBehavior,
-            bool enableAutonomous = false)
+            bool enableAutonomous = false,
+            Transform cachePoint = null)
         {
             femaleScavengingBehavior = scavengingBehavior;
             autonomousScavengingEnabled = enableAutonomous;
+            if (cachePoint != null)
+            {
+                femaleDenCachePoint = cachePoint;
+            }
+        }
+
+        public void ConfigureCachePoint(Transform cachePoint)
+        {
+            femaleDenCachePoint = cachePoint;
         }
 
         public void SetAutonomousScavenging(bool enabled)
@@ -182,7 +194,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 RestoreInitialRemnantPose();
                 femaleBehavior.Initialize(_anchors, femaleSensor);
                 femaleCarryBehavior?.Initialize();
-                femaleScavengingBehavior?.Initialize(_anchors, labRemnant, autonomousScavengingEnabled);
+                femaleScavengingBehavior?.Initialize(_anchors, labRemnant, autonomousScavengingEnabled, femaleDenCachePoint);
             }
             else
             {

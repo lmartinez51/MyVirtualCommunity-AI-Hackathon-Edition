@@ -1330,7 +1330,7 @@ namespace MyVirtualCommunity.PlayModeTests
 
             // E. No-threat control (observer visible at safe distance > denFleeDistance 7.5m, not illuminated)
             carry.transform.SetPositionAndRotation(remnant.transform.position + new Vector3(0f, 0f, 0.38f), Quaternion.identity);
-            harness.SetObserverPose(new Vector3(2.50f, 0f, -2.50f), carry.transform.position + Vector3.up * 0.25f);
+            harness.SetObserverPose(new Vector3(2.50f, 0f, -4.00f), carry.transform.position + Vector3.up * 0.25f);
             harness.SetSimulatedIllumination(false);
 
             Assert.IsTrue(carry.TryBeginPickup(remnant));
@@ -1615,10 +1615,12 @@ namespace MyVirtualCommunity.PlayModeTests
                 "Female should autonomously transition into ApproachingRemnant after decision delay.");
             Assert.IsTrue(motor.IsMoving);
 
-            // Verify she stops before starting pickup, picks up once, then enters ReturningToDen with CarryMove
+            // Verify she stops before starting pickup, picks up once, returns with CarryMove, moves to cache, and deposits once
             bool sawReturnCarry = false;
-            float wCycle = 12.0f;
-            while (scav.CurrentState != RemanenciaFemaleScavengingState.CarryingAtDen && wCycle > 0f)
+            bool sawCacheApproach = false;
+            bool sawDrop = false;
+            float wCycle = 14.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.StashedAtDen && wCycle > 0f)
             {
                 if (scav.CurrentState == RemanenciaFemaleScavengingState.StartingPickup)
                 {
@@ -1635,25 +1637,40 @@ namespace MyVirtualCommunity.PlayModeTests
                     }
                     Assert.AreEqual(carry.MouthCarrySocket, remnant.transform.parent);
                 }
+                if (scav.CurrentState == RemanenciaFemaleScavengingState.ApproachingCache)
+                {
+                    sawCacheApproach = true;
+                }
+                if (scav.CurrentState == RemanenciaFemaleScavengingState.DropInProgress)
+                {
+                    sawDrop = true;
+                }
                 wCycle -= Time.deltaTime;
                 yield return null;
             }
 
             Assert.IsTrue(sawReturnCarry, "Expected ReturningToDen carrying transport.");
-            Assert.AreEqual(RemanenciaFemaleScavengingState.CarryingAtDen, scav.CurrentState,
-                "Female did not reach CarryingAtDen within timeout.");
+            Assert.IsTrue(sawCacheApproach, "Expected ApproachingCache deposit stance movement.");
+            Assert.IsTrue(sawDrop, "Expected DropInProgress release transaction.");
+            Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, scav.CurrentState,
+                "Female did not reach StashedAtDen within timeout.");
             Assert.IsTrue(scav.HasCompletedCycle);
             Assert.AreEqual(1, carry.PickupAttachCount, "Pickup must execute exactly once.");
-            Assert.IsTrue(carry.IsCarrying);
+            Assert.AreEqual(1, carry.DropDetachCount, "Drop must execute exactly once.");
+            Assert.IsFalse(carry.IsCarrying);
             Assert.IsFalse(motor.IsMoving);
-            Assert.AreEqual(carry.MouthCarrySocket, remnant.transform.parent);
-            Assert.Less(Vector3.Distance(carry.transform.position, harness.Anchors.FemaleDenSupplyStorage.position), 0.35f);
+            Assert.AreNotEqual(carry.MouthCarrySocket, remnant.transform.parent);
+            Assert.LessOrEqual(Vector2.Distance(
+                new Vector2(remnant.transform.position.x, remnant.transform.position.z),
+                new Vector2(harness.FemaleDenCachePoint.position.x, harness.FemaleDenCachePoint.position.z)),
+                scav.CacheDepositTolerance);
             Assert.AreEqual(RemanenciaFemaleBehaviorState.DenObserving, evasive.CurrentState);
 
             // Confirm no second scavenging cycle starts automatically
             yield return new WaitForSeconds(0.5f);
-            Assert.AreEqual(RemanenciaFemaleScavengingState.CarryingAtDen, scav.CurrentState);
+            Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, scav.CurrentState);
             Assert.AreEqual(1, carry.PickupAttachCount);
+            Assert.AreEqual(1, carry.DropDetachCount);
         }
 
         [UnityTest]
@@ -1961,15 +1978,16 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.AreSame(harness.LabRemnant, carry.CarriedRemnant);
             Assert.IsFalse(carry.IsPickingUp);
 
-            float wDen = 4.0f;
-            while (scav.CurrentState != RemanenciaFemaleScavengingState.CarryingAtDen && wDen > 0f)
+            float wDen = 6.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.StashedAtDen && wDen > 0f)
             {
                 wDen -= Time.deltaTime;
                 yield return null;
             }
-            Assert.AreEqual(RemanenciaFemaleScavengingState.CarryingAtDen, scav.CurrentState);
+            Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, scav.CurrentState);
             Assert.IsTrue(scav.HasCompletedCycle);
-            Assert.IsTrue(carry.IsCarrying);
+            Assert.IsFalse(carry.IsCarrying);
+            Assert.AreEqual(1, carry.DropDetachCount);
             Assert.IsFalse(motor.IsMoving);
         }
 
@@ -2056,18 +2074,342 @@ namespace MyVirtualCommunity.PlayModeTests
             // Disabling mid-pickup must not interrupt the physical pickup or abandon a committed remnant
             harness.SetAutonomousScavenging(false);
 
-            float wDone = 6.0f;
-            while (scav.CurrentState != RemanenciaFemaleScavengingState.CarryingAtDen && wDone > 0f)
+            float wDone = 8.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.StashedAtDen && wDone > 0f)
             {
                 wDone -= Time.deltaTime;
                 yield return null;
             }
-            Assert.AreEqual(RemanenciaFemaleScavengingState.CarryingAtDen, scav.CurrentState);
+            Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, scav.CurrentState);
             Assert.IsFalse(scav.IsAutonomousEnabled);
             Assert.IsTrue(scav.HasCompletedCycle);
-            Assert.IsTrue(carry.IsCarrying);
-            Assert.AreSame(harness.LabRemnant, carry.CarriedRemnant);
+            Assert.IsFalse(carry.IsCarrying);
             Assert.AreEqual(1, carry.PickupAttachCount);
+            Assert.AreEqual(1, carry.DropDetachCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Scavenging_AutonomousAcquisition_ApproachPickupReturnDeposit_OneCycle()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            GameObject remnant = harness.LabRemnant;
+
+            Assert.IsNotNull(harness.FemaleDenCachePoint);
+            Assert.AreSame(harness.FemaleDenCachePoint, scav.CachePoint);
+            // Default BehaviorLab remnant position (2.50, 0, 4.40) must already sit > 1.45 m away
+            Assert.LessOrEqual(Vector3.Distance(remnant.transform.position, new Vector3(2.50f, 0f, 4.40f)), 0.05f);
+
+            var fastProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastProfile.walkSpeed = 1.8f;
+            fastProfile.carrySpeed = 1.6f;
+            motor.ConfigureProfile(fastProfile);
+            scav.DecisionDelaySeconds = 0.12f;
+
+            harness.SetAutonomousScavenging(true);
+
+            bool sawApproach = false;
+            bool sawPickup = false;
+            bool sawReturn = false;
+            bool sawApproachCache = false;
+            bool sawDrop = false;
+            float wFull = 15.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.StashedAtDen && wFull > 0f)
+            {
+                switch (scav.CurrentState)
+                {
+                    case RemanenciaFemaleScavengingState.ApproachingRemnant: sawApproach = true; break;
+                    case RemanenciaFemaleScavengingState.PickupInProgress: sawPickup = true; break;
+                    case RemanenciaFemaleScavengingState.ReturningToDen: sawReturn = true; break;
+                    case RemanenciaFemaleScavengingState.ApproachingCache: sawApproachCache = true; break;
+                    case RemanenciaFemaleScavengingState.DropInProgress: sawDrop = true; break;
+                }
+                wFull -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.IsTrue(sawApproach);
+            Assert.IsTrue(sawPickup);
+            Assert.IsTrue(sawReturn);
+            Assert.IsTrue(sawApproachCache);
+            Assert.IsTrue(sawDrop);
+            Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, scav.CurrentState);
+            Assert.IsTrue(scav.HasCompletedCycle);
+            Assert.AreEqual(1, carry.PickupAttachCount);
+            Assert.AreEqual(1, carry.DropDetachCount);
+            Assert.IsFalse(carry.IsCarrying);
+            Assert.IsFalse(carry.IsDropping);
+            Assert.IsFalse(motor.IsCarryGaitEnforced);
+            Assert.IsFalse(motor.IsMoving);
+            Assert.AreNotEqual(carry.MouthCarrySocket, remnant.transform.parent);
+            foreach (Collider c in remnant.GetComponentsInChildren<Collider>(true)) Assert.IsTrue(c.enabled);
+            var rb = remnant.GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                Assert.IsFalse(rb.isKinematic);
+                Assert.IsTrue(rb.useGravity);
+            }
+
+            // Wait briefly for Rigidbody drop settlement, then assert within cache tolerance & no second cycle
+            yield return new WaitForSeconds(0.5f);
+            float xzDist = Vector2.Distance(
+                new Vector2(remnant.transform.position.x, remnant.transform.position.z),
+                new Vector2(harness.FemaleDenCachePoint.position.x, harness.FemaleDenCachePoint.position.z));
+            Assert.LessOrEqual(xzDist, scav.CacheDepositTolerance,
+                $"Deposited remnant settled too far ({xzDist:F2} m) from BehaviorLab_FemaleDenCachePoint.");
+            Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, scav.CurrentState);
+            Assert.AreEqual(1, carry.PickupAttachCount);
+            Assert.AreEqual(1, carry.DropDetachCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Scavenging_ThreatDuringDepositBeforeContact_PreservesCarriedRemnant()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaFemaleEvasiveBehavior evasive = harness.FemaleBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+
+            var fastProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastProfile.walkSpeed = 1.8f;
+            fastProfile.carrySpeed = 1.6f;
+            fastProfile.runSpeed = 2.2f;
+            motor.ConfigureProfile(fastProfile);
+            scav.DecisionDelaySeconds = 0.08f;
+            harness.SetAutonomousScavenging(true);
+
+            float wDropStart = 12.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.DropInProgress && wDropStart > 0f)
+            {
+                wDropStart -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleScavengingState.DropInProgress, scav.CurrentState);
+            Assert.IsTrue(carry.IsDropping);
+            Assert.IsTrue(carry.IsCarrying);
+            Assert.AreEqual(0, carry.DropDetachCount);
+
+            // Trigger immediate threat BEFORE drop contact commits
+            harness.SetObserverPose(new Vector3(0.40f, 0f, 6.80f), carry.transform.position + Vector3.up * 0.25f);
+            harness.SetSimulatedIllumination(true);
+
+            float wPreempt = 2.0f;
+            while ((scav.CurrentState != RemanenciaFemaleScavengingState.AbortedByThreat ||
+                    carry.IsDropping) && wPreempt > 0f)
+            {
+                wPreempt -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.AreEqual(RemanenciaFemaleScavengingState.AbortedByThreat, scav.CurrentState);
+            Assert.IsFalse(scav.HasCompletedCycle);
+            Assert.IsFalse(carry.IsDropping);
+            Assert.IsTrue(carry.IsCarrying, "Pre-contact threat preemption during DropInProgress must preserve carried remnant.");
+            Assert.AreSame(harness.LabRemnant, carry.CarriedRemnant);
+            Assert.AreEqual(0, carry.DropDetachCount);
+            Assert.AreNotEqual(RemanenciaFemaleBehaviorState.DenObserving, evasive.CurrentState);
+        }
+
+        [UnityTest]
+        public IEnumerator Scavenging_ThreatDuringDepositAfterContact_PreservesDetachedRemnant()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaFemaleEvasiveBehavior evasive = harness.FemaleBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            GameObject remnant = harness.LabRemnant;
+
+            var fastProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastProfile.walkSpeed = 1.8f;
+            fastProfile.carrySpeed = 1.6f;
+            fastProfile.runSpeed = 2.2f;
+            motor.ConfigureProfile(fastProfile);
+            scav.DecisionDelaySeconds = 0.08f;
+            harness.SetAutonomousScavenging(true);
+
+            float wDropAfterContact = 14.0f;
+            while (!(scav.CurrentState == RemanenciaFemaleScavengingState.DropInProgress &&
+                     carry.DropDetachCount == 1 &&
+                     !carry.IsCarrying &&
+                     carry.IsDropping) && wDropAfterContact > 0f)
+            {
+                wDropAfterContact -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleScavengingState.DropInProgress, scav.CurrentState);
+            Assert.AreEqual(1, carry.DropDetachCount);
+            Assert.IsFalse(carry.IsCarrying);
+            Assert.IsTrue(carry.IsDropping);
+
+            // Trigger threat AFTER drop contact committed while RC_Drop_Remnant is still finishing
+            harness.SetObserverPose(new Vector3(0.40f, 0f, 6.80f), carry.transform.position + Vector3.up * 0.25f);
+            harness.SetSimulatedIllumination(true);
+
+            float wPreempt = 2.0f;
+            while ((scav.CurrentState != RemanenciaFemaleScavengingState.AbortedByThreat ||
+                    carry.IsDropping) && wPreempt > 0f)
+            {
+                wPreempt -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.AreEqual(RemanenciaFemaleScavengingState.AbortedByThreat, scav.CurrentState);
+            Assert.IsFalse(carry.IsDropping);
+            Assert.IsFalse(carry.IsCarrying, "Post-contact threat preemption must NOT reattach detached remnant.");
+            Assert.AreNotEqual(carry.MouthCarrySocket, remnant.transform.parent);
+            Assert.AreEqual(1, carry.DropDetachCount, "Must NOT duplicate release count.");
+            Assert.AreNotEqual(RemanenciaFemaleBehaviorState.DenObserving, evasive.CurrentState);
+        }
+
+        [UnityTest]
+        public IEnumerator Scavenging_DepositTimeout_DoesNotReportFalseSuccess()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+
+            // Case A: Deposit timeout expires BEFORE drop contact commits -> preserves attached remnant, DepositTimedOut
+            var fastProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastProfile.walkSpeed = 1.8f;
+            fastProfile.carrySpeed = 1.6f;
+            motor.ConfigureProfile(fastProfile);
+            scav.DecisionDelaySeconds = 0.08f;
+            scav.DepositTimeoutSeconds = 0.18f;
+            harness.SetAutonomousScavenging(true);
+
+            float wDropA = 12.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.DropInProgress && wDropA > 0f)
+            {
+                wDropA -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleScavengingState.DropInProgress, scav.CurrentState);
+
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("DepositTimedOut"));
+
+            float wTimedOutA = 2.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.DepositTimedOut && wTimedOutA > 0f)
+            {
+                wTimedOutA -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleScavengingState.DepositTimedOut, scav.CurrentState);
+            Assert.IsFalse(scav.HasCompletedCycle);
+            Assert.IsTrue(carry.IsCarrying, "Before-contact deposit timeout must preserve attached remnant.");
+            Assert.AreEqual(0, carry.DropDetachCount);
+            Assert.IsFalse(motor.IsMoving);
+
+            // Case B: Cache point moved outside tolerance before drop completion -> DepositTimedOut, detached remnant preserved
+            Vector3 originalCachePos = harness.FemaleDenCachePoint.position;
+            try
+            {
+                harness.ResetScenario();
+                yield return null;
+                motor.ConfigureProfile(fastProfile);
+                scav.DecisionDelaySeconds = 0.08f;
+                scav.DepositTimeoutSeconds = 5.0f;
+                harness.SetAutonomousScavenging(true);
+
+                float wDropB = 12.0f;
+                while (scav.CurrentState != RemanenciaFemaleScavengingState.DropInProgress && wDropB > 0f)
+                {
+                    wDropB -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.AreEqual(RemanenciaFemaleScavengingState.DropInProgress, scav.CurrentState);
+
+                // Relocate cache target far away mid-drop so settlement check fails
+                harness.FemaleDenCachePoint.position = originalCachePos + new Vector3(-4.0f, 0f, 0f);
+                LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("DepositTimedOut"));
+
+                float wTimedOutB = 3.0f;
+                while (scav.CurrentState != RemanenciaFemaleScavengingState.DepositTimedOut && wTimedOutB > 0f)
+                {
+                    wTimedOutB -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.AreEqual(RemanenciaFemaleScavengingState.DepositTimedOut, scav.CurrentState);
+                Assert.IsFalse(scav.HasCompletedCycle);
+                Assert.IsFalse(carry.IsCarrying, "Detached remnant must stay detached without silent reattachment.");
+                Assert.AreEqual(1, carry.DropDetachCount);
+            }
+            finally
+            {
+                harness.FemaleDenCachePoint.position = originalCachePos;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Scavenging_ResetAfterDeposit_RestoresInitialLabState()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
+            GameObject remnant = harness.LabRemnant;
+
+            Vector3 initialRemnantPos = remnant.transform.position;
+            Transform initialRemnantParent = remnant.transform.parent;
+
+            var fastProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastProfile.walkSpeed = 1.8f;
+            fastProfile.carrySpeed = 1.6f;
+            motor.ConfigureProfile(fastProfile);
+            scav.DecisionDelaySeconds = 0.08f;
+            harness.SetAutonomousScavenging(true);
+
+            float wStashed = 15.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.StashedAtDen && wStashed > 0f)
+            {
+                wStashed -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, scav.CurrentState);
+            Assert.IsTrue(scav.HasCompletedCycle);
+            Assert.AreEqual(1, carry.PickupAttachCount);
+            Assert.AreEqual(1, carry.DropDetachCount);
+
+            // ResetScenario after completed deposit restores initial pose, parent, physics, counters, and disabled default
+            harness.ResetScenario();
+            yield return null;
+
+            Assert.IsFalse(harness.IsAutonomousScavengingEnabled);
+            Assert.IsFalse(scav.IsAutonomousEnabled);
+            Assert.IsFalse(scav.HasCompletedCycle);
+            Assert.AreEqual(RemanenciaFemaleScavengingState.WaitingAtDen, scav.CurrentState);
+            Assert.AreEqual(0, carry.PickupAttachCount);
+            Assert.AreEqual(0, carry.DropDetachCount);
+            Assert.IsFalse(carry.IsCarrying);
+            Assert.IsFalse(carry.IsPickingUp);
+            Assert.IsFalse(carry.IsDropping);
+            Assert.IsFalse(motor.IsMoving);
+            Assert.IsFalse(driver.IsPlayingOneShot);
+            Assert.AreSame(initialRemnantParent, remnant.transform.parent);
+            Assert.LessOrEqual(Vector3.Distance(remnant.transform.position, initialRemnantPos), 0.02f);
+            Assert.LessOrEqual(Vector3.Distance(carry.transform.position, harness.Anchors.FemaleDenSupplyStorage.position), 0.10f);
+            foreach (Collider c in remnant.GetComponentsInChildren<Collider>(true)) Assert.IsTrue(c.enabled);
+            var rb = remnant.GetComponent<Rigidbody>();
+            if (rb != null)
+            {
+                Assert.IsFalse(rb.isKinematic);
+                Assert.IsTrue(rb.useGravity);
+            }
         }
 
         private static void Assemble4x2ContactSheet(string[] pngPaths, string outPath)

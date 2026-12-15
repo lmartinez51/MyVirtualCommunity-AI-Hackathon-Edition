@@ -14,6 +14,10 @@ namespace MyVirtualCommunity.Client.Remanencia
         AbortedByThreat = 7,
         TargetUnavailable = 8,
         ReturnTimedOut = 9,
+        ApproachingCache = 10,
+        DropInProgress = 11,
+        StashedAtDen = 12,
+        DepositTimedOut = 13,
     }
 
     /// <summary>
@@ -37,11 +41,20 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField, Min(1.0f)] private float pickupTimeoutSeconds = 5.0f;
         [SerializeField, Min(1.0f)] private float returnTimeoutSeconds = 22.0f;
 
+        [Header("Deposit & Cache Tuning")]
+        [SerializeField, Min(0.15f)] private float cacheApproachStandoffDistance = 0.38f;
+        [SerializeField, Min(0.15f)] private float cacheDepositTolerance = 0.70f;
+        [SerializeField, Min(0.2f)] private float cacheApproachTimeoutSeconds = 12.0f;
+        [SerializeField, Min(0.1f)] private float depositTimeoutSeconds = 5.0f;
+
         private RemanenciaCreatureLocomotionMotor _motor;
         private RemanenciaFemaleEvasiveBehavior _evasiveBehavior;
         private RemanenciaFemaleRemnantCarryBehavior _carryBehavior;
         private RemanenciaCreatureHabitatAnchors _anchors;
         private GameObject _targetRemnant;
+        private Transform _cachePoint;
+        private GameObject _depositedRemnantCandidate;
+        private int _dropBaselineDetachCount;
 
         private RemanenciaFemaleScavengingState _currentState = RemanenciaFemaleScavengingState.Inactive;
         private float _stateTimer;
@@ -52,6 +65,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool IsAutonomousEnabled => autonomousScavengingEnabled;
         public bool HasCompletedCycle { get; private set; }
         public GameObject TargetRemnant => _targetRemnant;
+        public Transform CachePoint => _cachePoint;
 
         public float DecisionDelaySeconds
         {
@@ -71,9 +85,28 @@ namespace MyVirtualCommunity.Client.Remanencia
             set => returnTimeoutSeconds = Mathf.Max(0.1f, value);
         }
 
+        public float CacheDepositTolerance
+        {
+            get => cacheDepositTolerance;
+            set => cacheDepositTolerance = Mathf.Max(0.15f, value);
+        }
+
+        public float CacheApproachTimeoutSeconds
+        {
+            get => cacheApproachTimeoutSeconds;
+            set => cacheApproachTimeoutSeconds = Mathf.Max(0.2f, value);
+        }
+
+        public float DepositTimeoutSeconds
+        {
+            get => depositTimeoutSeconds;
+            set => depositTimeoutSeconds = Mathf.Max(0.1f, value);
+        }
+
         public bool IsOwningLocomotion =>
             _currentState == RemanenciaFemaleScavengingState.ApproachingRemnant ||
-            _currentState == RemanenciaFemaleScavengingState.ReturningToDen;
+            _currentState == RemanenciaFemaleScavengingState.ReturningToDen ||
+            _currentState == RemanenciaFemaleScavengingState.ApproachingCache;
 
         private void Awake()
         {
@@ -89,7 +122,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool Initialize(
             RemanenciaCreatureHabitatAnchors anchors,
             GameObject targetRemnant,
-            bool enableAutonomous = false)
+            bool enableAutonomous = false,
+            Transform cachePoint = null)
         {
             ResolveDependencies();
 
@@ -101,11 +135,19 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             _anchors = anchors;
             _targetRemnant = targetRemnant;
+            _cachePoint = cachePoint;
+            _depositedRemnantCandidate = null;
+            _dropBaselineDetachCount = 0;
             autonomousScavengingEnabled = enableAutonomous;
             HasCompletedCycle = false;
             _initialized = true;
             EnterState(RemanenciaFemaleScavengingState.WaitingAtDen);
             return true;
+        }
+
+        public void SetCachePoint(Transform cachePoint)
+        {
+            _cachePoint = cachePoint;
         }
 
         /// <summary>
@@ -144,7 +186,9 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (_currentState != RemanenciaFemaleScavengingState.Inactive &&
                 _currentState != RemanenciaFemaleScavengingState.AbortedByThreat &&
                 _currentState != RemanenciaFemaleScavengingState.CarryingAtDen &&
-                _currentState != RemanenciaFemaleScavengingState.ReturnTimedOut)
+                _currentState != RemanenciaFemaleScavengingState.StashedAtDen &&
+                _currentState != RemanenciaFemaleScavengingState.ReturnTimedOut &&
+                _currentState != RemanenciaFemaleScavengingState.DepositTimedOut)
             {
                 EnterState(RemanenciaFemaleScavengingState.AbortedByThreat);
             }
@@ -156,6 +200,9 @@ namespace MyVirtualCommunity.Client.Remanencia
             HasCompletedCycle = false;
             _stateTimer = 0f;
             _targetRemnant = null;
+            _cachePoint = null;
+            _depositedRemnantCandidate = null;
+            _dropBaselineDetachCount = 0;
             _currentState = RemanenciaFemaleScavengingState.Inactive;
         }
 
@@ -171,7 +218,9 @@ namespace MyVirtualCommunity.Client.Remanencia
             // Yield immediately to evasion if a threat is active or evasion left DenObserving
             if (_currentState != RemanenciaFemaleScavengingState.AbortedByThreat &&
                 _currentState != RemanenciaFemaleScavengingState.CarryingAtDen &&
+                _currentState != RemanenciaFemaleScavengingState.StashedAtDen &&
                 _currentState != RemanenciaFemaleScavengingState.ReturnTimedOut &&
+                _currentState != RemanenciaFemaleScavengingState.DepositTimedOut &&
                 (_evasiveBehavior.HasQualifyingDenThreat ||
                  _evasiveBehavior.CurrentState != RemanenciaFemaleBehaviorState.DenObserving ||
                  _evasiveBehavior.CurrentRefugeStage != RemanenciaFemaleRefugeStage.SupplyStorageDen))
@@ -301,15 +350,118 @@ namespace MyVirtualCommunity.Client.Remanencia
                     {
                         if (IsAtSupplyStorageDen())
                         {
-                            HasCompletedCycle = true;
-                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
-                            EnterState(RemanenciaFemaleScavengingState.CarryingAtDen);
+                            if (_cachePoint != null)
+                            {
+                                BeginApproachCache();
+                            }
+                            else
+                            {
+                                _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                                Debug.LogWarning("[RemanenciaFemaleScavenging] Cannot deposit remnant: BehaviorLab_FemaleDenCachePoint is not assigned.");
+                                EnterState(RemanenciaFemaleScavengingState.DepositTimedOut);
+                            }
                         }
                         else
                         {
                             _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
                             Debug.LogWarning("[RemanenciaFemaleScavenging] Return locomotion stopped outside Supply Storage den; entering ReturnTimedOut with HasCompletedCycle = false.");
                             EnterState(RemanenciaFemaleScavengingState.ReturnTimedOut);
+                        }
+                    }
+                    break;
+                }
+
+                case RemanenciaFemaleScavengingState.ApproachingCache:
+                {
+                    if (!_carryBehavior.IsCarrying || _carryBehavior.CarriedRemnant == null)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                        EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+                        return;
+                    }
+                    if (_cachePoint == null)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                        Debug.LogWarning("[RemanenciaFemaleScavenging] Cache point lost during cache approach; entering DepositTimedOut with HasCompletedCycle = false.");
+                        EnterState(RemanenciaFemaleScavengingState.DepositTimedOut);
+                        return;
+                    }
+                    if (_stateTimer >= cacheApproachTimeoutSeconds)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                        Debug.LogWarning("[RemanenciaFemaleScavenging] Approach to cache point timed out; entering DepositTimedOut with HasCompletedCycle = false.");
+                        EnterState(RemanenciaFemaleScavengingState.DepositTimedOut);
+                        return;
+                    }
+                    if (!_motor.IsMoving)
+                    {
+                        if (!_evasiveBehavior.CanStartCarryTransaction)
+                        {
+                            return;
+                        }
+
+                        _dropBaselineDetachCount = _carryBehavior.DropDetachCount;
+                        _depositedRemnantCandidate = _carryBehavior.CarriedRemnant;
+                        if (_carryBehavior.ReleaseRemnant(out string rejectReason))
+                        {
+                            EnterState(RemanenciaFemaleScavengingState.DropInProgress);
+                        }
+                        else
+                        {
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                            Debug.LogWarning($"[RemanenciaFemaleScavenging] ReleaseRemnant rejected at cache stance ({rejectReason}); entering DepositTimedOut.");
+                            EnterState(RemanenciaFemaleScavengingState.DepositTimedOut);
+                        }
+                    }
+                    break;
+                }
+
+                case RemanenciaFemaleScavengingState.DropInProgress:
+                {
+                    if (_stateTimer >= depositTimeoutSeconds)
+                    {
+                        _carryBehavior.CancelActiveTransaction();
+                        if (_carryBehavior.IsCarrying && _carryBehavior.CarriedRemnant != null)
+                        {
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                            HasCompletedCycle = false;
+                            Debug.LogWarning("[RemanenciaFemaleScavenging] Deposit timed out before drop contact; preserving attached remnant and entering DepositTimedOut.");
+                            EnterState(RemanenciaFemaleScavengingState.DepositTimedOut);
+                        }
+                        else if (!_carryBehavior.IsCarrying &&
+                                 _carryBehavior.DropDetachCount > _dropBaselineDetachCount &&
+                                 IsRemnantDepositedAtCache(_depositedRemnantCandidate))
+                        {
+                            HasCompletedCycle = true;
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                            EnterState(RemanenciaFemaleScavengingState.StashedAtDen);
+                        }
+                        else
+                        {
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                            HasCompletedCycle = false;
+                            Debug.LogWarning("[RemanenciaFemaleScavenging] Deposit timed out without valid cache settlement; entering DepositTimedOut.");
+                            EnterState(RemanenciaFemaleScavengingState.DepositTimedOut);
+                        }
+                        return;
+                    }
+
+                    if (!_carryBehavior.IsDropping)
+                    {
+                        if (!_carryBehavior.IsCarrying &&
+                            _carryBehavior.DropDetachCount > _dropBaselineDetachCount &&
+                            IsRemnantDepositedAtCache(_depositedRemnantCandidate))
+                        {
+                            HasCompletedCycle = true;
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                            EnterState(RemanenciaFemaleScavengingState.StashedAtDen);
+                        }
+                        else
+                        {
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                            HasCompletedCycle = false;
+                            Debug.LogWarning("[RemanenciaFemaleScavenging] Drop completed without valid cache placement; entering DepositTimedOut.");
+                            EnterState(RemanenciaFemaleScavengingState.DepositTimedOut);
                         }
                     }
                     break;
@@ -324,6 +476,8 @@ namespace MyVirtualCommunity.Client.Remanencia
                 case RemanenciaFemaleScavengingState.AbortedByThreat:
                 case RemanenciaFemaleScavengingState.CarryingAtDen:
                 case RemanenciaFemaleScavengingState.ReturnTimedOut:
+                case RemanenciaFemaleScavengingState.StashedAtDen:
+                case RemanenciaFemaleScavengingState.DepositTimedOut:
                 {
                     break;
                 }
@@ -359,6 +513,45 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             EnterState(RemanenciaFemaleScavengingState.ReturningToDen);
             _motor.MoveTo(_anchors.FemaleDenSupplyStorage.position, RemanenciaCreatureGait.Carry);
+        }
+
+        private void BeginApproachCache()
+        {
+            Vector3 cachePos = _cachePoint.position;
+            Vector3 deltaXZ = new Vector3(
+                cachePos.x - transform.position.x,
+                0f,
+                cachePos.z - transform.position.z);
+            float distXZ = deltaXZ.magnitude;
+
+            if (distXZ <= cacheApproachStandoffDistance + 0.12f)
+            {
+                _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                EnterState(RemanenciaFemaleScavengingState.ApproachingCache);
+                return;
+            }
+
+            Vector3 dirXZ = deltaXZ / Mathf.Max(1e-4f, distXZ);
+            Vector3 approachPoint = new Vector3(
+                cachePos.x - dirXZ.x * cacheApproachStandoffDistance,
+                transform.position.y,
+                cachePos.z - dirXZ.z * cacheApproachStandoffDistance);
+
+            EnterState(RemanenciaFemaleScavengingState.ApproachingCache);
+            _motor.MoveTo(approachPoint, RemanenciaCreatureGait.Carry);
+        }
+
+        private bool IsRemnantDepositedAtCache(GameObject remnant)
+        {
+            if (remnant == null || !remnant.activeInHierarchy || _cachePoint == null) return false;
+            if (_carryBehavior.MouthCarrySocket != null && remnant.transform.parent == _carryBehavior.MouthCarrySocket)
+            {
+                return false;
+            }
+            float distXZ = Vector2.Distance(
+                new Vector2(remnant.transform.position.x, remnant.transform.position.z),
+                new Vector2(_cachePoint.position.x, _cachePoint.position.z));
+            return distXZ <= cacheDepositTolerance;
         }
 
         private bool IsTargetValid()

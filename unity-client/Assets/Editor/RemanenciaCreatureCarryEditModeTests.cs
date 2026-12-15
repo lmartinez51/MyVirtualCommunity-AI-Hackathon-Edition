@@ -160,10 +160,25 @@ namespace MyVirtualCommunity.Editor.Tests
 
                 Assert.IsNotNull(remnant.GetComponent<Collider>());
                 Assert.IsNotNull(remnant.GetComponent<Rigidbody>());
+                Assert.LessOrEqual(Vector3.Distance(remnant.transform.position, new Vector3(2.50f, 0.00f, 4.40f)), 0.02f,
+                    "Default BehaviorLab_RiemannRemnant position must sit outside 1.45 m pickup range so approach runs by default.");
+
+                GameObject cachePoint = GameObject.Find(RemanenciaCreatureCarryBuilder.LabCachePointName);
+                Assert.IsNotNull(cachePoint, $"Missing '{RemanenciaCreatureCarryBuilder.LabCachePointName}' in BehaviorLab.");
+                Assert.AreEqual(0, cachePoint.GetComponentsInChildren<Renderer>(true).Length,
+                    "BehaviorLab_FemaleDenCachePoint should be a pure Transform without visible mesh.");
+                Assert.AreEqual(0, cachePoint.GetComponentsInChildren<Collider>(true).Length,
+                    "BehaviorLab_FemaleDenCachePoint should not have colliders.");
+
+                GameObject anchorsRoot = GameObject.Find(RemanenciaCreatureHabitatAnchors.DefaultAnchorsRootName);
+                Assert.IsNotNull(anchorsRoot);
+                Assert.IsFalse(cachePoint.transform.IsChildOf(anchorsRoot.transform),
+                    "BehaviorLab_FemaleDenCachePoint must NOT be part of Remanencia_Fauna_Anchors.");
 
                 var harness = UnityEngine.Object.FindFirstObjectByType<RemanenciaCreatureBehaviorLabHarness>();
                 Assert.IsNotNull(harness);
                 Assert.AreEqual(remnant, harness.LabRemnant);
+                Assert.AreEqual(cachePoint.transform, harness.FemaleDenCachePoint);
                 Assert.IsNotNull(harness.FemaleCarryBehavior);
                 Assert.IsNotNull(harness.FemaleScavengingBehavior, "BehaviorLab Female instance must carry RemanenciaFemaleScavengingBehavior.");
                 Assert.IsFalse(harness.IsAutonomousScavengingEnabled, "Autonomous scavenging must default to disabled.");

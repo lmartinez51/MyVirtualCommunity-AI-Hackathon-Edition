@@ -323,6 +323,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             _isPickingUp = false;
             _isDropping = false;
             _transactionPhase = CarryTransactionPhase.None;
+            PickupAttachCount = 0;
+            DropDetachCount = 0;
 
             if (_motor != null)
             {
