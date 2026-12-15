@@ -3036,6 +3036,100 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.IsFalse(scav.HasCompletedCycle);
         }
 
+        [UnityTest]
+        public IEnumerator Scavenging_EndToEnd_ForagingDiscoveryPickupReturnAndDeposit_CompletesSuccessfully()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleScavengingBehavior scav = harness.FemaleScavengingBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            GameObject remnant = harness.LabRemnant;
+            RemanenciaScavengingTarget marker = remnant.GetComponent<RemanenciaScavengingTarget>();
+
+            Assert.IsNotNull(scav);
+            Assert.IsNotNull(marker);
+            Assert.IsTrue(marker.IsEligibleForScavenging);
+            Assert.IsNull(scav.TargetRemnant, "Target must not be pre-assigned before runtime discovery.");
+            Assert.IsNull(scav.SelectedTargetMarker);
+            Assert.GreaterOrEqual(harness.FemaleForagingPoints.Count, 2);
+
+            // Compute test position from actual Den and ForagingPoint_02 transforms:
+            // beyond Den's DiscoveryRadius, but well within ForagingPoint_02's DiscoveryRadius.
+            Vector3 denPos = harness.Anchors.FemaleDenSupplyStorage.position;
+            Vector3 foragePt = harness.FemaleForagingPoints[1].position;
+            Vector3 outwardDirXZ = new Vector3(foragePt.x - denPos.x, 0f, foragePt.z - denPos.z).normalized;
+            remnant.transform.position = new Vector3(
+                foragePt.x + outwardDirXZ.x * 1.80f,
+                remnant.transform.position.y,
+                foragePt.z + outwardDirXZ.z * 1.80f);
+            Physics.SyncTransforms();
+
+            float distFromDen = Vector2.Distance(
+                new Vector2(remnant.transform.position.x, remnant.transform.position.z),
+                new Vector2(denPos.x, denPos.z));
+            float distFromForagePt = Vector2.Distance(
+                new Vector2(remnant.transform.position.x, remnant.transform.position.z),
+                new Vector2(foragePt.x, foragePt.z));
+            Assert.Greater(distFromDen, scav.DiscoveryRadius, "Remnant must sit outside initial Den discovery radius.");
+            Assert.Less(distFromForagePt, scav.DiscoveryRadius, "Remnant must sit inside ForagingPoint discovery radius.");
+
+            var fastProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            fastProfile.walkSpeed = 2.0f;
+            fastProfile.carrySpeed = 1.8f;
+            motor.ConfigureProfile(fastProfile);
+            scav.DecisionDelaySeconds = 0.08f;
+            scav.ForagingPointPauseSeconds = 0.08f;
+
+            harness.SetAutonomousScavenging(true);
+
+            bool enteredForagingSweep = false;
+            float wDone = 24.0f;
+            while (scav.CurrentState != RemanenciaFemaleScavengingState.StashedAtDen && wDone > 0f)
+            {
+                if (scav.CurrentState == RemanenciaFemaleScavengingState.MovingToForagingPoint ||
+                    scav.CurrentState == RemanenciaFemaleScavengingState.SearchingAtForagingPoint)
+                {
+                    enteredForagingSweep = true;
+                }
+                wDone -= Time.deltaTime;
+                yield return null;
+            }
+
+            Assert.IsTrue(enteredForagingSweep, "Initial den search should miss and enter the foraging sweep.");
+            Assert.GreaterOrEqual(scav.ForagingSweepCount, 1);
+            Assert.GreaterOrEqual(scav.ForagingPointsVisitedCount, 1);
+            Assert.GreaterOrEqual(scav.DiscoverySearchCount, 2, "Expected initial den search + sweep discovery search.");
+            Assert.AreSame(remnant, scav.TargetRemnant);
+            Assert.AreSame(marker, scav.SelectedTargetMarker);
+
+            Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, scav.CurrentState);
+            Assert.IsTrue(scav.HasCompletedCycle);
+            Assert.AreEqual(1, carry.PickupAttachCount);
+            Assert.AreEqual(1, carry.DropDetachCount);
+            Assert.IsFalse(carry.IsCarrying);
+            Assert.IsFalse(motor.IsMoving);
+            Assert.IsFalse(marker.IsEligibleForScavenging);
+            Assert.IsTrue(marker.IsDeposited);
+
+            float cacheDistXZ = Vector2.Distance(
+                new Vector2(remnant.transform.position.x, remnant.transform.position.z),
+                new Vector2(harness.FemaleDenCachePoint.position.x, harness.FemaleDenCachePoint.position.z));
+            Assert.LessOrEqual(cacheDistXZ, scav.CacheDepositTolerance,
+                $"Deposited remnant settled {cacheDistXZ:F2} m from cache point (tolerance {scav.CacheDepositTolerance:F2} m).");
+
+            // Confirm no second scavenging cycle starts after completion
+            int sweepsAtCompletion = scav.ForagingSweepCount;
+            int searchesAtCompletion = scav.DiscoverySearchCount;
+            yield return new WaitForSeconds(0.45f);
+            Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, scav.CurrentState);
+            Assert.AreEqual(sweepsAtCompletion, scav.ForagingSweepCount);
+            Assert.AreEqual(searchesAtCompletion, scav.DiscoverySearchCount);
+            Assert.AreEqual(1, carry.PickupAttachCount);
+            Assert.AreEqual(1, carry.DropDetachCount);
+        }
+
         private static void Assemble4x2ContactSheet(string[] pngPaths, string outPath)
         {
             const int tileW = 640, tileH = 360, cols = 4, rows = 2;
