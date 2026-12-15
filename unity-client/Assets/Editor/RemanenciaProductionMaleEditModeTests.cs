@@ -125,5 +125,137 @@ namespace MyVirtualCommunity.Editor.Tests
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             }
         }
+
+        [Test]
+        public void ProductionMale_TerritoryBounds_ContainAllMaleAnchors()
+        {
+            Scene prodScene = EditorSceneManager.OpenScene(BackroomsLevel1Builder.ScenePath, OpenSceneMode.Single);
+            try
+            {
+                Assert.IsTrue(prodScene.IsValid());
+                GameObject anchorsObj = GameObject.Find(RemanenciaCreatureHabitatAnchors.DefaultAnchorsRootName);
+                Assert.IsNotNull(anchorsObj);
+
+                var anchors = new RemanenciaCreatureHabitatAnchors();
+                Assert.IsTrue(anchors.BindFromRoot(anchorsObj.transform), string.Join("; ", anchors.ValidationErrors));
+
+                Bounds runtimeBounds = anchors.ComputeMaleTerritoryBounds(1.25f, 2.5f);
+                Bounds defaultBounds = anchors.ComputeMaleTerritoryBounds();
+
+                Transform[] maleAnchors =
+                {
+                    anchors.MaleDenUnfinishedBay,
+                    anchors.MaleTerritoryUnfinishedBay,
+                    anchors.MalePatrolServiceSpine,
+                    anchors.MalePatrolMaintenanceWorkshop,
+                    anchors.MalePassageM1,
+                };
+
+                for (int i = 0; i < maleAnchors.Length; i++)
+                {
+                    Transform anchor = maleAnchors[i];
+                    Assert.IsNotNull(anchor);
+                    Assert.IsTrue(
+                        runtimeBounds.Contains(anchor.position),
+                        $"Male runtime TerritoryBounds {runtimeBounds} must contain '{anchor.name}' at {anchor.position}.");
+                    Assert.IsTrue(
+                        defaultBounds.Contains(anchor.position),
+                        $"Male default TerritoryBounds {defaultBounds} must contain '{anchor.name}' at {anchor.position}.");
+                }
+            }
+            finally
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
+        }
+
+        [Test]
+        public void ProductionMale_TerritoryBounds_ExcludeFemaleHabitatAnchors()
+        {
+            Scene prodScene = EditorSceneManager.OpenScene(BackroomsLevel1Builder.ScenePath, OpenSceneMode.Single);
+            try
+            {
+                Assert.IsTrue(prodScene.IsValid());
+                GameObject anchorsObj = GameObject.Find(RemanenciaCreatureHabitatAnchors.DefaultAnchorsRootName);
+                Assert.IsNotNull(anchorsObj);
+
+                var anchors = new RemanenciaCreatureHabitatAnchors();
+                Assert.IsTrue(anchors.BindFromRoot(anchorsObj.transform), string.Join("; ", anchors.ValidationErrors));
+
+                Bounds runtimeBounds = anchors.ComputeMaleTerritoryBounds(1.25f, 2.5f);
+                Bounds defaultBounds = anchors.ComputeMaleTerritoryBounds();
+
+                Transform[] femaleAnchors =
+                {
+                    anchors.FemaleDenSupplyStorage,
+                    anchors.FemalePassageF1,
+                    anchors.FemaleHideoutLinen,
+                    anchors.FemalePassageF2,
+                    anchors.FemaleHideoutRoom201,
+                    anchors.FemalePassageF3,
+                    anchors.FemaleHideoutRoom203,
+                    anchors.FemaleVerticalChase,
+                };
+
+                for (int i = 0; i < femaleAnchors.Length; i++)
+                {
+                    Transform anchor = femaleAnchors[i];
+                    Assert.IsNotNull(anchor);
+                    Assert.IsFalse(
+                        runtimeBounds.Contains(anchor.position),
+                        $"Male runtime TerritoryBounds {runtimeBounds} must NOT contain Female anchor '{anchor.name}' at {anchor.position}.");
+                    Assert.IsFalse(
+                        defaultBounds.Contains(anchor.position),
+                        $"Male default TerritoryBounds {defaultBounds} must NOT contain Female anchor '{anchor.name}' at {anchor.position}.");
+                }
+
+                string[] femaleProductionObjects =
+                {
+                    RemanenciaProductionFemaleBuilder.ProductionDenCacheName,
+                    RemanenciaProductionFemaleBuilder.LinenForagingPointName,
+                    RemanenciaProductionFemaleBuilder.ScavengedFragmentName,
+                    RemanenciaProductionMaleBuilder.ProtectedRemainsName,
+                };
+
+                for (int i = 0; i < femaleProductionObjects.Length; i++)
+                {
+                    GameObject obj = GameObject.Find(femaleProductionObjects[i]);
+                    Assert.IsNotNull(obj, $"Expected production object '{femaleProductionObjects[i]}'.");
+                    Assert.IsFalse(
+                        runtimeBounds.Contains(obj.transform.position),
+                        $"Male runtime TerritoryBounds {runtimeBounds} must NOT contain '{obj.name}' at {obj.transform.position}.");
+                }
+            }
+            finally
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
+        }
+
+        [Test]
+        public void ProductionMale_TerritorialMode_RemainsDisabledInSerializedProductionScene()
+        {
+            Scene prodScene = EditorSceneManager.OpenScene(BackroomsLevel1Builder.ScenePath, OpenSceneMode.Single);
+            try
+            {
+                Assert.IsTrue(prodScene.IsValid());
+                var males = UnityEngine.Object.FindObjectsByType<RemanenciaMaleTerritorialBehavior>(
+                    FindObjectsInactive.Include,
+                    FindObjectsSortMode.None);
+                Assert.AreEqual(1, males.Length, "Expected exactly one RemanenciaMaleTerritorialBehavior in production scene.");
+
+                RemanenciaMaleTerritorialBehavior male = males[0];
+                Assert.IsFalse(male.IsTerritorialModeEnabled, "Production Male must serialize territorialModeEnabled = false.");
+
+                var serialized = new SerializedObject(male);
+                SerializedProperty modeProp = serialized.FindProperty("territorialModeEnabled");
+                Assert.IsNotNull(modeProp, "Expected serialized field 'territorialModeEnabled' on RemanenciaMaleTerritorialBehavior.");
+                Assert.IsFalse(modeProp.boolValue, "Serialized 'territorialModeEnabled' property in BackroomsLevel1Scene must be false.");
+            }
+            finally
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
+        }
     }
 }

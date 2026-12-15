@@ -13,7 +13,96 @@ namespace MyVirtualCommunity.PlayModeTests
     {
         private const string HostScenePath = "Assets/Scenes/BorderCorridorScene.unity";
         private const string ProductionScenePath = "Assets/Scenes/BackroomsLevel1Scene.unity";
+        private const string ScavengedFragmentName = "Remanencia_Fauna_ScavengedFragment_01";
+        private const string ProtectedRemainsName = "Hotel_Evidence_RiemannRemains";
         private static readonly Vector3 ProtectedRemainsExpectedPos = new Vector3(-10.10f, -50.00f, 22.10f);
+        private static readonly Vector3 FarSafeObserverPos = new Vector3(-25.0f, -50.0f, -15.0f);
+        private static readonly Vector3 UnfinishedBayInsideTerritoryPlayerPos = new Vector3(-22.50f, -50.0f, 19.20f);
+        private static readonly Vector3 ServiceSpineOutsideTerritoryPlayerPos = new Vector3(-20.50f, -50.0f, 23.20f);
+
+        private sealed class ProductionTestContext
+        {
+            public RemanenciaProductionMaleBootstrap MaleBootstrap;
+            public RemanenciaProductionFemaleBootstrap FemaleBootstrap;
+            public RemanenciaMaleTerritorialBehavior MaleBehavior;
+            public RemanenciaCreatureLocomotionMotor MaleMotor;
+            public RemanenciaCreatureAnimationDriver MaleDriver;
+            public RemanenciaCreaturePerceptionSensor MaleSensor;
+            public RemanenciaFemaleEvasiveBehavior FemaleBehavior;
+            public RemanenciaFemaleScavengingBehavior FemaleScavenging;
+            public RemanenciaFemaleRemnantCarryBehavior FemaleCarry;
+            public RemanenciaCreatureLocomotionMotor FemaleMotor;
+            public RemanenciaCreatureAnimationDriver FemaleDriver;
+            public RemanenciaCreaturePerceptionSensor FemaleSensor;
+            public Transform ObserverRoot;
+            public Vector3 SavedObserverPos;
+            public Quaternion SavedObserverRot;
+        }
+
+        private static IEnumerator LoadProductionComposition(ProductionTestContext ctx)
+        {
+            AsyncOperation hostOp = EditorSceneManager.LoadSceneAsyncInPlayMode(
+                HostScenePath,
+                new LoadSceneParameters(LoadSceneMode.Single));
+            while (!hostOp.isDone) yield return null;
+            yield return null;
+
+            AsyncOperation prodOp = EditorSceneManager.LoadSceneAsyncInPlayMode(
+                ProductionScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive));
+            while (!prodOp.isDone) yield return null;
+            yield return null;
+
+            var maleBootstraps = Object.FindObjectsByType<RemanenciaProductionMaleBootstrap>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var femaleBootstraps = Object.FindObjectsByType<RemanenciaProductionFemaleBootstrap>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.AreEqual(1, maleBootstraps.Length, "Expected exactly one RemanenciaProductionMaleBootstrap.");
+            Assert.AreEqual(1, femaleBootstraps.Length, "Expected exactly one RemanenciaProductionFemaleBootstrap.");
+
+            ctx.MaleBootstrap = maleBootstraps[0];
+            ctx.FemaleBootstrap = femaleBootstraps[0];
+            Assert.IsTrue(ctx.MaleBootstrap.IsInitialized, "Male bootstrap did not initialize on Start().");
+            Assert.IsTrue(ctx.FemaleBootstrap.IsInitialized, "Female bootstrap did not initialize on Start().");
+
+            ctx.MaleBehavior = ctx.MaleBootstrap.MaleTerritorialBehavior;
+            ctx.MaleMotor = ctx.MaleBootstrap.MaleLocomotionMotor;
+            ctx.MaleDriver = ctx.MaleBootstrap.MaleAnimationDriver;
+            ctx.MaleSensor = ctx.MaleBootstrap.MalePerceptionSensor;
+
+            ctx.FemaleBehavior = ctx.FemaleBootstrap.FemaleEvasiveBehavior;
+            ctx.FemaleScavenging = ctx.FemaleBootstrap.FemaleScavengingBehavior;
+            ctx.FemaleCarry = ctx.FemaleBootstrap.FemaleCarryBehavior;
+            ctx.FemaleMotor = ctx.FemaleBehavior.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            ctx.FemaleDriver = ctx.FemaleBehavior.GetComponent<RemanenciaCreatureAnimationDriver>();
+            ctx.FemaleSensor = ctx.FemaleBootstrap.FemalePerceptionSensor;
+
+            Assert.IsNotNull(ctx.MaleSensor.ResolvedObserverTarget, "Male sensor failed to resolve real production observer.");
+            Assert.IsNotNull(ctx.FemaleSensor.ResolvedObserverTarget, "Female sensor failed to resolve real production observer.");
+
+            ctx.ObserverRoot = ctx.MaleSensor.ResolvedObserverTarget.root;
+            ctx.SavedObserverPos = ctx.ObserverRoot.position;
+            ctx.SavedObserverRot = ctx.ObserverRoot.rotation;
+        }
+
+        private static void TeleportObserver(Transform observerRoot, Vector3 position, Quaternion? rotation = null)
+        {
+            var cc = observerRoot.GetComponent<CharacterController>();
+            bool wasEnabled = cc != null && cc.enabled;
+            if (wasEnabled) cc.enabled = false;
+            observerRoot.SetPositionAndRotation(position, rotation ?? observerRoot.rotation);
+            if (wasEnabled) cc.enabled = true;
+        }
+
+        private static bool IsWithinBoundsWithTolerance(Bounds bounds, Vector3 point, float tolerance)
+        {
+            Bounds expanded = bounds;
+            expanded.Expand(tolerance * 2f);
+            return expanded.Contains(point);
+        }
+
+        private static float DistanceXZ(Vector3 a, Vector3 b)
+        {
+            return Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+        }
 
         [UnityTest]
         public IEnumerator ProductionScene_MaleAndFemale_InitializeCoexist_ResolveRealObserver_AndRespondToThreatIndependently()
@@ -129,6 +218,370 @@ namespace MyVirtualCommunity.PlayModeTests
             finally
             {
                 observerRoot.SetPositionAndRotation(savedObserverPos, savedObserverRot);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionMale_CautiousPatrolAndRetreat_RemainsNonConfrontational()
+        {
+            var ctx = new ProductionTestContext();
+            yield return LoadProductionComposition(ctx);
+
+            try
+            {
+                Assert.IsFalse(ctx.MaleBehavior.IsTerritorialModeEnabled, "Production Male must begin in cautious phase.");
+                Vector3 denPos = ctx.MaleBootstrap.BoundAnchors.MaleDenUnfinishedBay.position;
+                Assert.LessOrEqual(DistanceXZ(ctx.MaleBehavior.transform.position, denPos), 0.25f,
+                    "Production Male must start at MaleDen_UnfinishedBay.");
+
+                TeleportObserver(ctx.ObserverRoot, FarSafeObserverPos);
+                ctx.MaleSensor.EvaluateNow();
+
+                // Wait bounded for DenResting -> Patrol with Creep gait
+                float waitPatrol = 3.0f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.Patrol && waitPatrol > 0f)
+                {
+                    Assert.AreNotEqual(RemanenciaMaleBehaviorState.TerritorialConfront, ctx.MaleBehavior.CurrentState);
+                    waitPatrol -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.AreEqual(RemanenciaMaleBehaviorState.Patrol, ctx.MaleBehavior.CurrentState,
+                    "Cautious Male should transition DenResting -> Patrol.");
+                Assert.IsTrue(ctx.MaleMotor.IsMoving);
+                Assert.AreEqual(RemanenciaCreatureGait.Creep, ctx.MaleMotor.CurrentGait,
+                    "Cautious Patrol should use Creep gait.");
+                Assert.AreEqual(0, ctx.MaleBehavior.ConfrontCount);
+
+                // Approach inside close proximity in Unfinished Bay with real FirstPersonPlayer
+                Vector3 malePos = ctx.MaleBehavior.transform.position;
+                Vector3 closePlayerPos = new Vector3(
+                    Mathf.Clamp(malePos.x + 1.2f, -25.8f, -22.5f),
+                    -50.0f,
+                    Mathf.Clamp(malePos.z, 14.0f, 19.5f));
+                TeleportObserver(ctx.ObserverRoot, closePlayerPos);
+                ctx.MaleSensor.EvaluateNow();
+
+                float waitRetreat = 3.0f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.CautiousRetreat && waitRetreat > 0f)
+                {
+                    Assert.AreNotEqual(RemanenciaMaleBehaviorState.TerritorialConfront, ctx.MaleBehavior.CurrentState);
+                    Assert.AreEqual(0, ctx.MaleBehavior.ConfrontCount);
+                    waitRetreat -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.AreEqual(RemanenciaMaleBehaviorState.CautiousRetreat, ctx.MaleBehavior.CurrentState,
+                    "Close real player approach in cautious phase must trigger Alert -> CautiousRetreat.");
+                Assert.GreaterOrEqual(ctx.MaleBehavior.StartleCount, 1);
+                Assert.AreEqual(0, ctx.MaleBehavior.ConfrontCount);
+
+                // Withdraw threat so Male settles back toward den cleanly
+                TeleportObserver(ctx.ObserverRoot, FarSafeObserverPos);
+                ctx.MaleSensor.EvaluateNow();
+
+                float waitRecovery = 8.0f;
+                while ((ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.CautiousRetreat ||
+                        ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.Alert) &&
+                       waitRecovery > 0f)
+                {
+                    Assert.AreNotEqual(RemanenciaMaleBehaviorState.TerritorialConfront, ctx.MaleBehavior.CurrentState);
+                    Assert.AreEqual(0, ctx.MaleBehavior.ConfrontCount);
+                    waitRecovery -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.IsTrue(
+                    ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.DenResting ||
+                    ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.Patrol,
+                    $"Expected Male to return toward DenResting/Patrol after cautious retreat, got {ctx.MaleBehavior.CurrentState}.");
+                Assert.LessOrEqual(DistanceXZ(ctx.MaleBehavior.transform.position, denPos), 1.25f,
+                    "Cautious Male should remain near Den after withdrawing.");
+                Assert.AreEqual(0, ctx.MaleBehavior.ConfrontCount);
+            }
+            finally
+            {
+                ctx.MaleBehavior.SetTerritorialMode(false);
+                TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionMale_TerritorialMode_ConfrontsIntruderInsideTerritory_WithSafeStandoff()
+        {
+            var ctx = new ProductionTestContext();
+            yield return LoadProductionComposition(ctx);
+
+            try
+            {
+                TeleportObserver(ctx.ObserverRoot, UnfinishedBayInsideTerritoryPlayerPos);
+                ctx.MaleBehavior.SetTerritorialMode(true);
+                ctx.MaleSensor.EvaluateNow();
+
+                Assert.IsTrue(
+                    ctx.MaleBehavior.IsPositionInsideTerritory(ctx.MaleSensor.ResolvedObserverTarget.position),
+                    $"Test observer position {ctx.MaleSensor.ResolvedObserverTarget.position} must lie inside Male TerritoryBounds {ctx.MaleBehavior.TerritoryBounds}.");
+
+                // Point Male toward intruder along Unfinished Bay floor and run bounded confrontation wait
+                float minStandoffXZ = float.MaxValue;
+                bool reachedConfront = false;
+                float waitConfront = 4.5f;
+                while (waitConfront > 0f)
+                {
+                    Assert.IsTrue(
+                        IsWithinBoundsWithTolerance(ctx.MaleBehavior.TerritoryBounds, ctx.MaleBehavior.transform.position, 0.08f),
+                        $"Male drifted outside TerritoryBounds {ctx.MaleBehavior.TerritoryBounds} at {ctx.MaleBehavior.transform.position}.");
+
+                    float dXZ = DistanceXZ(ctx.MaleBehavior.transform.position, ctx.MaleSensor.ResolvedObserverTarget.position);
+                    if (dXZ < minStandoffXZ) minStandoffXZ = dXZ;
+
+                    if (ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.TerritorialConfront)
+                    {
+                        reachedConfront = true;
+                        break;
+                    }
+
+                    waitConfront -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.IsTrue(reachedConfront, $"Male failed to enter TerritorialConfront (state={ctx.MaleBehavior.CurrentState}).");
+                Assert.AreEqual(1, ctx.MaleBehavior.ConfrontCount);
+
+                // Let Male approach intruder at runSpeed (1.25 m/s across ~4.8 m takes ~2.4 s) and hold standoff
+                float observeSeconds = 3.6f;
+                while (observeSeconds > 0f)
+                {
+                    Assert.IsTrue(
+                        IsWithinBoundsWithTolerance(ctx.MaleBehavior.TerritoryBounds, ctx.MaleBehavior.transform.position, 0.08f),
+                        $"Male drifted outside TerritoryBounds {ctx.MaleBehavior.TerritoryBounds} during confrontation.");
+
+                    float dXZ = DistanceXZ(ctx.MaleBehavior.transform.position, ctx.MaleSensor.ResolvedObserverTarget.position);
+                    if (dXZ < minStandoffXZ) minStandoffXZ = dXZ;
+
+                    observeSeconds -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.AreEqual(RemanenciaMaleBehaviorState.TerritorialConfront, ctx.MaleBehavior.CurrentState);
+                Assert.AreEqual(1, ctx.MaleBehavior.ConfrontCount);
+
+                float expectedStop = ctx.MaleBehavior.ConfrontMinStopDistance;
+                Debug.Log($"[07.49B] Recorded standoff minimum distance: {minStandoffXZ:F3} m (ConfrontMinStopDistance={expectedStop:F3} m).");
+
+                Assert.GreaterOrEqual(minStandoffXZ, expectedStop - 0.25f,
+                    $"Male violated safe standoff distance: min={minStandoffXZ:F3} m < {expectedStop - 0.25f:F3} m.");
+                Assert.LessOrEqual(minStandoffXZ, expectedStop + 0.65f,
+                    $"Male failed to close to confrontation standoff: min={minStandoffXZ:F3} m > {expectedStop + 0.65f:F3} m.");
+            }
+            finally
+            {
+                ctx.MaleBehavior.SetTerritorialMode(false);
+                TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionMale_TerritorialMode_RefusesConfrontationOutsideTerritory()
+        {
+            var ctx = new ProductionTestContext();
+            yield return LoadProductionComposition(ctx);
+
+            try
+            {
+                // Place Male at MalePatrol_ServiceSpine facing North (+Z) down the open Service Spine (-transform.forward = +Z)
+                Vector3 spinePos = ctx.MaleBootstrap.BoundAnchors.MalePatrolServiceSpine.position;
+                ctx.MaleBehavior.transform.SetPositionAndRotation(spinePos, Quaternion.Euler(0f, 180f, 0f));
+
+                // Place real FirstPersonPlayer outside TerritoryBounds along the same unobstructed corridor
+                TeleportObserver(ctx.ObserverRoot, ServiceSpineOutsideTerritoryPlayerPos);
+                ctx.MaleBehavior.SetTerritorialMode(true);
+                ctx.MaleSensor.EvaluateNow();
+
+                Assert.IsFalse(
+                    ctx.MaleBehavior.IsPositionInsideTerritory(ctx.MaleSensor.ResolvedObserverTarget.position),
+                    $"Observer {ctx.MaleSensor.ResolvedObserverTarget.position} must be outside TerritoryBounds {ctx.MaleBehavior.TerritoryBounds}.");
+                Assert.IsTrue(ctx.MaleSensor.CanSeePlayer,
+                    "Male sensor should visually observe player down unobstructed Service Spine even outside TerritoryBounds.");
+
+                bool sawNonConfrontEngagement = false;
+                float elapsed = 0f;
+                const float durationSeconds = 2.5f;
+                while (elapsed < durationSeconds)
+                {
+                    RemanenciaMaleBehaviorState st = ctx.MaleBehavior.CurrentState;
+                    Assert.AreNotEqual(RemanenciaMaleBehaviorState.TerritorialConfront, st,
+                        "Male must NOT confront an intruder located outside TerritoryBounds.");
+                    Assert.AreEqual(0, ctx.MaleBehavior.ConfrontCount);
+                    Assert.IsTrue(
+                        IsWithinBoundsWithTolerance(ctx.MaleBehavior.TerritoryBounds, ctx.MaleBehavior.transform.position, 0.08f),
+                        $"Male exited TerritoryBounds while refusing outside confrontation ({ctx.MaleBehavior.transform.position}).");
+
+                    if (st == RemanenciaMaleBehaviorState.Alert ||
+                        st == RemanenciaMaleBehaviorState.Disengage ||
+                        st == RemanenciaMaleBehaviorState.ReturnToDen ||
+                        st == RemanenciaMaleBehaviorState.Patrol)
+                    {
+                        sawNonConfrontEngagement = true;
+                    }
+
+                    elapsed += Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.IsTrue(sawNonConfrontEngagement);
+                Assert.AreEqual(0, ctx.MaleBehavior.ConfrontCount);
+                Assert.IsTrue(
+                    ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.Disengage ||
+                    ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.ReturnToDen ||
+                    ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.Patrol,
+                    $"Expected Male to disengage/return/patrol when player remains outside territory, got {ctx.MaleBehavior.CurrentState}.");
+            }
+            finally
+            {
+                ctx.MaleBehavior.SetTerritorialMode(false);
+                TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionMale_TerritorialMode_DisengagesAndReturnsToPatrol()
+        {
+            var ctx = new ProductionTestContext();
+            yield return LoadProductionComposition(ctx);
+
+            try
+            {
+                TeleportObserver(ctx.ObserverRoot, UnfinishedBayInsideTerritoryPlayerPos);
+                ctx.MaleBehavior.SetTerritorialMode(true);
+                ctx.MaleSensor.EvaluateNow();
+
+                float waitConfront = 4.5f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.TerritorialConfront && waitConfront > 0f)
+                {
+                    waitConfront -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.AreEqual(RemanenciaMaleBehaviorState.TerritorialConfront, ctx.MaleBehavior.CurrentState,
+                    "Male must enter TerritorialConfront before testing disengagement.");
+                Assert.AreEqual(1, ctx.MaleBehavior.ConfrontCount);
+
+                // Allow Male to advance briefly so confrontation locomotion is active before withdrawal
+                yield return new WaitForSeconds(0.75f);
+
+                // Move real FirstPersonPlayer completely out of perception range and territory
+                TeleportObserver(ctx.ObserverRoot, FarSafeObserverPos);
+                ctx.MaleSensor.EvaluateNow();
+
+                // Male speeds are 0.20 m/s (Investigate creep) and 0.42 m/s (ReturnToDen walk), so full recovery takes ~20-26s
+                bool sawReturnStage = false;
+                float waitPatrol = 35.0f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.Patrol && waitPatrol > 0f)
+                {
+                    RemanenciaMaleBehaviorState st = ctx.MaleBehavior.CurrentState;
+                    if (st == RemanenciaMaleBehaviorState.Disengage ||
+                        st == RemanenciaMaleBehaviorState.ReturnToDen ||
+                        st == RemanenciaMaleBehaviorState.Investigate)
+                    {
+                        sawReturnStage = true;
+                    }
+                    waitPatrol -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.IsTrue(sawReturnStage, "Male should transition through Investigate/Disengage/ReturnToDen on withdrawal.");
+                Assert.AreEqual(RemanenciaMaleBehaviorState.Patrol, ctx.MaleBehavior.CurrentState,
+                    $"Male failed to return cleanly to Patrol (final state={ctx.MaleBehavior.CurrentState}).");
+                Assert.AreEqual(1, ctx.MaleBehavior.ConfrontCount);
+                Assert.IsTrue(
+                    ctx.MaleBehavior.IsPositionInsideTerritory(ctx.MaleMotor.CurrentDestination),
+                    $"Patrol destination {ctx.MaleMotor.CurrentDestination} must remain strictly inside TerritoryBounds.");
+            }
+            finally
+            {
+                ctx.MaleBehavior.SetTerritorialMode(false);
+                TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionFauna_MaleTerritorialResponse_DoesNotInterruptFemaleScavenging()
+        {
+            var ctx = new ProductionTestContext();
+            yield return LoadProductionComposition(ctx);
+
+            GameObject fragment = GameObject.Find(ScavengedFragmentName);
+            GameObject remains = GameObject.Find(ProtectedRemainsName);
+            Assert.IsNotNull(fragment);
+            Assert.IsNotNull(remains);
+            RemanenciaScavengingTarget fragMarker = fragment.GetComponent<RemanenciaScavengingTarget>();
+            Assert.IsNotNull(fragMarker);
+            Assert.IsTrue(fragMarker.IsEligibleForScavenging);
+            Transform initialRemainsParent = remains.transform.parent;
+
+            try
+            {
+                // Component and perception independence
+                Assert.AreNotSame(ctx.MaleMotor, ctx.FemaleMotor);
+                Assert.AreNotSame(ctx.MaleDriver, ctx.FemaleDriver);
+                Assert.AreNotSame(ctx.MaleSensor, ctx.FemaleSensor);
+
+                // Direct player intrusion exclusively into Male territory (far from Female route)
+                TeleportObserver(ctx.ObserverRoot, UnfinishedBayInsideTerritoryPlayerPos);
+                ctx.MaleBehavior.SetTerritorialMode(true);
+                ctx.MaleSensor.EvaluateNow();
+                ctx.FemaleSensor.EvaluateNow();
+
+                float waitConfront = 4.5f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.TerritorialConfront && waitConfront > 0f)
+                {
+                    waitConfront -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.AreEqual(RemanenciaMaleBehaviorState.TerritorialConfront, ctx.MaleBehavior.CurrentState,
+                    "Male should confront intruder inside Male territory.");
+
+                // Female must remain undisturbed in her own habitat
+                Assert.AreEqual(RemanenciaFemaleBehaviorState.DenObserving, ctx.FemaleBehavior.CurrentState);
+                Assert.AreNotEqual(RemanenciaFemaleScavengingState.AbortedByThreat, ctx.FemaleScavenging.CurrentState);
+
+                // Allow Female to complete full autonomous scavenging cycle while Male stays active inside its bounds
+                Vector3 femaleDenPos = ctx.FemaleBootstrap.BoundAnchors.FemaleDenSupplyStorage.position;
+                Vector3 femaleCachePos = ctx.FemaleBootstrap.ProductionDenCachePoint.position;
+                Vector3 femaleF1Pos = ctx.FemaleBootstrap.BoundAnchors.FemalePassageF1.position;
+
+                float waitScavDone = 35.0f;
+                while (ctx.FemaleScavenging.CurrentState != RemanenciaFemaleScavengingState.StashedAtDen && waitScavDone > 0f)
+                {
+                    Vector3 malePos = ctx.MaleBehavior.transform.position;
+                    Assert.IsTrue(
+                        IsWithinBoundsWithTolerance(ctx.MaleBehavior.TerritoryBounds, malePos, 0.08f),
+                        $"Male entered outside TerritoryBounds {ctx.MaleBehavior.TerritoryBounds} at {malePos}.");
+                    Assert.Greater(DistanceXZ(malePos, femaleDenPos), 2.5f, "Male encroached near Female den.");
+                    Assert.Greater(DistanceXZ(malePos, femaleCachePos), 2.5f, "Male encroached near Female cache.");
+                    Assert.Greater(DistanceXZ(malePos, femaleF1Pos), 2.5f, "Male encroached near Female F1 passage.");
+                    Assert.AreNotEqual(RemanenciaFemaleScavengingState.AbortedByThreat, ctx.FemaleScavenging.CurrentState);
+
+                    waitScavDone -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, ctx.FemaleScavenging.CurrentState,
+                    $"Female failed to complete autonomous scavenging cycle while Male reacted in territory (state={ctx.FemaleScavenging.CurrentState}).");
+                Assert.IsTrue(ctx.FemaleScavenging.HasCompletedCycle);
+                Assert.AreEqual(1, ctx.FemaleCarry.PickupAttachCount);
+                Assert.AreEqual(1, ctx.FemaleCarry.DropDetachCount);
+                Assert.IsFalse(fragMarker.IsEligibleForScavenging);
+                Assert.IsTrue(fragMarker.IsDeposited);
+
+                // Protected Riemann remains must remain untouched
+                Assert.IsTrue(remains.activeInHierarchy);
+                Assert.AreSame(initialRemainsParent, remains.transform.parent);
+                Assert.LessOrEqual(Vector3.Distance(remains.transform.position, ProtectedRemainsExpectedPos), 0.01f);
+                Assert.IsNull(remains.GetComponent<RemanenciaScavengingTarget>());
+            }
+            finally
+            {
+                ctx.MaleBehavior.SetTerritorialMode(false);
+                TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
             }
         }
     }
