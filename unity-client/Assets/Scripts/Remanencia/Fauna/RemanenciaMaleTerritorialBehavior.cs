@@ -14,6 +14,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         TerritorialConfront = 6,
         Disengage = 7,
         ReturnToDen = 8,
+        ReturnToDenFailed = 9,
     }
 
     /// <summary>
@@ -48,6 +49,10 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField, Min(0.3f)] private float safeRecoverySeconds = 1.1f;
         [SerializeField, Min(0.25f)] private float territoryPaddingMeters = 1.25f;
 
+        [Header("Den Arrival & Return Integrity")]
+        [SerializeField, Min(0.10f)] private float denArrivalTolerance = 0.45f;
+        [SerializeField, Min(1.0f)] private float returnToDenTimeoutSeconds = 30.0f;
+
         private RemanenciaCreatureLocomotionMotor _motor;
         private RemanenciaCreaturePerceptionSensor _sensor;
         private RemanenciaCreatureHabitatAnchors _anchors;
@@ -58,6 +63,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private float _stateTimer;
         private float _calmTimer;
         private bool _retreatStartleFired;
+        private bool _returnFailureLogged;
         private bool _initialized;
 
         public RemanenciaMaleBehaviorState CurrentState => _currentState;
@@ -65,6 +71,16 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool IsTerritorialModeEnabled => territorialModeEnabled;
         public Bounds TerritoryBounds => _territoryBounds;
         public float ConfrontMinStopDistance => confrontMinStopDistance;
+        public float DenArrivalTolerance
+        {
+            get => denArrivalTolerance;
+            set => denArrivalTolerance = Mathf.Max(0.10f, value);
+        }
+        public float ReturnToDenTimeoutSeconds
+        {
+            get => returnToDenTimeoutSeconds;
+            set => returnToDenTimeoutSeconds = Mathf.Max(1.0f, value);
+        }
         public int StartleCount { get; private set; }
         public int ConfrontCount { get; private set; }
 
@@ -107,6 +123,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             _patrolIndex = 0;
             _calmTimer = 0f;
             _retreatStartleFired = false;
+            _returnFailureLogged = false;
             StartleCount = 0;
             ConfrontCount = 0;
 
@@ -133,6 +150,15 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 EnterState(RemanenciaMaleBehaviorState.Disengage);
             }
+        }
+
+        public bool IsAtDen()
+        {
+            if (_anchors == null || _anchors.MaleDenUnfinishedBay == null) return false;
+            Vector3 denPos = _anchors.MaleDenUnfinishedBay.position;
+            Vector3 pos = transform.position;
+            float distXZ = Vector2.Distance(new Vector2(pos.x, pos.z), new Vector2(denPos.x, denPos.z));
+            return distXZ <= denArrivalTolerance;
         }
 
         public bool IsPositionInsideTerritory(Vector3 worldPos)
@@ -241,16 +267,31 @@ namespace MyVirtualCommunity.Client.Remanencia
                     break;
 
                 case RemanenciaMaleBehaviorState.CautiousRetreat:
-                    // Hard safety: never confront while in cautious mode; finish withdrawal back to den
-                    if (territorialModeEnabled && hasActiveThreat && threatInTerritory && !_motor.IsMoving)
+                    // Confirm physical arrival at the den before evaluating threat recovery or timeout
+                    if (!_motor.IsMoving)
                     {
-                        EnterState(RemanenciaMaleBehaviorState.Alert);
+                        if (IsAtDen())
+                        {
+                            if (territorialModeEnabled && hasActiveThreat && threatInTerritory)
+                            {
+                                EnterState(RemanenciaMaleBehaviorState.Alert);
+                                return;
+                            }
+                            if (!hasActiveThreat && _calmTimer >= safeRecoverySeconds)
+                            {
+                                _retreatStartleFired = false;
+                                EnterState(RemanenciaMaleBehaviorState.DenResting);
+                            }
+                            return;
+                        }
+
+                        FailReturnToDen("CautiousRetreat motor stopped outside MaleDen_UnfinishedBay.");
                         return;
                     }
-                    if (!_motor.IsMoving && !hasActiveThreat && _calmTimer >= safeRecoverySeconds)
+
+                    if (_stateTimer >= returnToDenTimeoutSeconds)
                     {
-                        _retreatStartleFired = false;
-                        EnterState(RemanenciaMaleBehaviorState.DenResting);
+                        FailReturnToDen($"CautiousRetreat timed out after {returnToDenTimeoutSeconds:F2}s before reaching MaleDen_UnfinishedBay.");
                     }
                     break;
 
@@ -319,8 +360,24 @@ namespace MyVirtualCommunity.Client.Remanencia
                     }
                     if (!_motor.IsMoving)
                     {
-                        EnterState(RemanenciaMaleBehaviorState.Patrol);
+                        if (IsAtDen())
+                        {
+                            EnterState(RemanenciaMaleBehaviorState.Patrol);
+                        }
+                        else
+                        {
+                            FailReturnToDen("ReturnToDen motor stopped outside MaleDen_UnfinishedBay.");
+                        }
+                        return;
                     }
+                    if (_stateTimer >= returnToDenTimeoutSeconds)
+                    {
+                        FailReturnToDen($"ReturnToDen timed out after {returnToDenTimeoutSeconds:F2}s before reaching MaleDen_UnfinishedBay.");
+                    }
+                    break;
+
+                case RemanenciaMaleBehaviorState.ReturnToDenFailed:
+                    // Stable terminal failure state; cleared only by explicit Initialize() or Deactivate()
                     break;
             }
         }
@@ -370,6 +427,21 @@ namespace MyVirtualCommunity.Client.Remanencia
                     Vector3 homeTarget = ClampToTerritory(_anchors.MaleDenUnfinishedBay.position);
                     _motor.MoveTo(homeTarget, RemanenciaCreatureGait.Walk);
                     break;
+
+                case RemanenciaMaleBehaviorState.ReturnToDenFailed:
+                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                    break;
+            }
+        }
+
+        private void FailReturnToDen(string reason)
+        {
+            if (_currentState == RemanenciaMaleBehaviorState.ReturnToDenFailed) return;
+            EnterState(RemanenciaMaleBehaviorState.ReturnToDenFailed);
+            if (!_returnFailureLogged)
+            {
+                _returnFailureLogged = true;
+                Debug.LogWarning($"[{nameof(RemanenciaMaleTerritorialBehavior)}] {reason}", this);
             }
         }
 

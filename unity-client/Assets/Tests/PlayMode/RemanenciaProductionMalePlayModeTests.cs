@@ -1,5 +1,6 @@
 #if UNITY_INCLUDE_TESTS && UNITY_EDITOR
 using System.Collections;
+using System.Text.RegularExpressions;
 using MyVirtualCommunity.Client.Remanencia;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
@@ -577,6 +578,345 @@ namespace MyVirtualCommunity.PlayModeTests
                 Assert.AreSame(initialRemainsParent, remains.transform.parent);
                 Assert.LessOrEqual(Vector3.Distance(remains.transform.position, ProtectedRemainsExpectedPos), 0.01f);
                 Assert.IsNull(remains.GetComponent<RemanenciaScavengingTarget>());
+            }
+            finally
+            {
+                ctx.MaleBehavior.SetTerritorialMode(false);
+                TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionMale_CautiousPatrol_CompletesOrderedProductionLoop_WithinTerritory()
+        {
+            var ctx = new ProductionTestContext();
+            yield return LoadProductionComposition(ctx);
+
+            GameObject remains = GameObject.Find(ProtectedRemainsName);
+            Assert.IsNotNull(remains);
+            Transform initialRemainsParent = remains.transform.parent;
+
+            try
+            {
+                RemanenciaCreatureHabitatAnchors anchors = ctx.MaleBootstrap.BoundAnchors;
+                Assert.IsFalse(ctx.MaleBehavior.IsTerritorialModeEnabled, "Production Male must stay in cautious phase.");
+                Assert.IsTrue(ctx.MaleBehavior.IsAtDen(), "Production Male must initialize physically at MaleDen_UnfinishedBay.");
+
+                // Temporary accelerated movement profile for bounded loop verification only (not serialized)
+                RemanenciaCreatureMovementProfile fastPatrol = RemanenciaCreatureMovementProfile.CreateMaleDefault();
+                fastPatrol.creepSpeed = 2.8f;
+                fastPatrol.walkSpeed = 3.2f;
+                fastPatrol.runSpeed = 4.0f;
+                fastPatrol.rotationSpeedDeg = 540f;
+                ctx.MaleMotor.ConfigureProfile(fastPatrol);
+
+                TeleportObserver(ctx.ObserverRoot, FarSafeObserverPos);
+                ctx.MaleSensor.EvaluateNow();
+                ctx.FemaleSensor.EvaluateNow();
+
+                float waitPatrol = 3.0f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.Patrol && waitPatrol > 0f)
+                {
+                    waitPatrol -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.AreEqual(RemanenciaMaleBehaviorState.Patrol, ctx.MaleBehavior.CurrentState,
+                    "Male failed to transition DenResting -> Patrol.");
+
+                Transform[] expectedRoute =
+                {
+                    anchors.MaleTerritoryUnfinishedBay,
+                    anchors.MalePatrolServiceSpine,
+                    anchors.MalePatrolMaintenanceWorkshop,
+                    anchors.MaleDenUnfinishedBay,
+                };
+
+                int observedStage = 0;
+                bool[] stageObserved = new bool[expectedRoute.Length];
+                bool completedDenReturn = false;
+                float waitLoop = 20.0f;
+
+                while (waitLoop > 0f)
+                {
+                    Assert.AreEqual(RemanenciaMaleBehaviorState.Patrol, ctx.MaleBehavior.CurrentState,
+                        "Male exited Patrol unexpectedly during unobstructed cautious patrol loop.");
+                    Assert.AreEqual(0, ctx.MaleBehavior.ConfrontCount);
+                    Assert.IsTrue(
+                        IsWithinBoundsWithTolerance(ctx.MaleBehavior.TerritoryBounds, ctx.MaleBehavior.transform.position, 0.08f),
+                        $"Male moved outside TerritoryBounds {ctx.MaleBehavior.TerritoryBounds} at {ctx.MaleBehavior.transform.position}.");
+
+                    if (ctx.MaleMotor.IsMoving)
+                    {
+                        Assert.AreEqual(RemanenciaCreatureGait.Creep, ctx.MaleMotor.CurrentGait,
+                            "Cautious patrol must use Creep gait.");
+
+                        Vector3 dest = ctx.MaleMotor.CurrentDestination;
+                        if (!stageObserved[observedStage] &&
+                            DistanceXZ(dest, expectedRoute[observedStage].position) <= 0.12f)
+                        {
+                            stageObserved[observedStage] = true;
+                        }
+                        else if (stageObserved[observedStage] &&
+                                 observedStage + 1 < expectedRoute.Length &&
+                                 DistanceXZ(dest, expectedRoute[observedStage + 1].position) <= 0.12f)
+                        {
+                            observedStage++;
+                            stageObserved[observedStage] = true;
+                        }
+                        else if (observedStage == expectedRoute.Length - 1 &&
+                                 stageObserved[expectedRoute.Length - 1] &&
+                                 ctx.MaleBehavior.IsAtDen() &&
+                                 DistanceXZ(dest, expectedRoute[0].position) <= 0.12f)
+                        {
+                            completedDenReturn = true;
+                            break;
+                        }
+                    }
+                    else if (observedStage == expectedRoute.Length - 1 &&
+                             stageObserved[expectedRoute.Length - 1] &&
+                             ctx.MaleBehavior.IsAtDen())
+                    {
+                        completedDenReturn = true;
+                        break;
+                    }
+
+                    Assert.AreNotEqual(RemanenciaFemaleScavengingState.AbortedByThreat, ctx.FemaleScavenging.CurrentState);
+                    waitLoop -= Time.deltaTime;
+                    yield return null;
+                }
+
+                for (int i = 0; i < expectedRoute.Length; i++)
+                {
+                    Assert.IsTrue(stageObserved[i],
+                        $"Ordered patrol waypoint #{i + 1} ('{expectedRoute[i].name}') was not reached in sequence.");
+                }
+                Assert.IsTrue(completedDenReturn,
+                    $"Male did not physically return to MaleDen_UnfinishedBay after completing patrol loop (atDen={ctx.MaleBehavior.IsAtDen()}).");
+
+                Assert.IsTrue(remains.activeInHierarchy);
+                Assert.AreSame(initialRemainsParent, remains.transform.parent);
+                Assert.LessOrEqual(Vector3.Distance(remains.transform.position, ProtectedRemainsExpectedPos), 0.01f);
+                Assert.IsNull(remains.GetComponent<RemanenciaScavengingTarget>());
+            }
+            finally
+            {
+                ctx.MaleBehavior.SetTerritorialMode(false);
+                TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionMale_CautiousRetreat_RequiresPhysicalDenArrival()
+        {
+            var ctx = new ProductionTestContext();
+            yield return LoadProductionComposition(ctx);
+
+            try
+            {
+                RemanenciaCreatureMovementProfile fastMale = RemanenciaCreatureMovementProfile.CreateMaleDefault();
+                fastMale.creepSpeed = 2.8f;
+                fastMale.walkSpeed = 3.2f;
+                fastMale.runSpeed = 4.0f;
+                fastMale.rotationSpeedDeg = 540f;
+                ctx.MaleMotor.ConfigureProfile(fastMale);
+
+                TeleportObserver(ctx.ObserverRoot, FarSafeObserverPos);
+                ctx.MaleSensor.EvaluateNow();
+
+                // Wait until cautious Male patrols clearly outside Den arrival tolerance
+                Vector3 denPos = ctx.MaleBootstrap.BoundAnchors.MaleDenUnfinishedBay.position;
+                float waitAway = 5.0f;
+                while (DistanceXZ(ctx.MaleBehavior.transform.position, denPos) <= ctx.MaleBehavior.DenArrivalTolerance + 1.0f && waitAway > 0f)
+                {
+                    waitAway -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.Greater(DistanceXZ(ctx.MaleBehavior.transform.position, denPos), ctx.MaleBehavior.DenArrivalTolerance + 0.75f,
+                    "Male did not move far enough outside Den to test interrupted CautiousRetreat.");
+
+                // Trigger real player approach in Unfinished Bay
+                Vector3 mPos = ctx.MaleBehavior.transform.position;
+                TeleportObserver(ctx.ObserverRoot, new Vector3(
+                    Mathf.Clamp(mPos.x + 1.1f, -25.8f, -22.5f),
+                    -50.0f,
+                    Mathf.Clamp(mPos.z, 14.0f, 19.5f)));
+                ctx.MaleSensor.EvaluateNow();
+
+                float waitRetreat = 3.0f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.CautiousRetreat && waitRetreat > 0f)
+                {
+                    waitRetreat -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.AreEqual(RemanenciaMaleBehaviorState.CautiousRetreat, ctx.MaleBehavior.CurrentState);
+                Assert.IsFalse(ctx.MaleBehavior.IsAtDen(), "Male should still be outside Den when simulating route interruption.");
+
+                // Simulate interrupted/stopped route outside the den using existing locomotion API
+                LogAssert.Expect(LogType.Warning, new Regex("CautiousRetreat motor stopped outside MaleDen_UnfinishedBay"));
+                ctx.MaleMotor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                TeleportObserver(ctx.ObserverRoot, FarSafeObserverPos);
+                ctx.MaleSensor.EvaluateNow();
+
+                float waitFail = 2.0f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.ReturnToDenFailed && waitFail > 0f)
+                {
+                    Assert.AreNotEqual(RemanenciaMaleBehaviorState.DenResting, ctx.MaleBehavior.CurrentState,
+                        "Male must NOT falsely enter DenResting when stopped outside den.");
+                    waitFail -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.AreEqual(RemanenciaMaleBehaviorState.ReturnToDenFailed, ctx.MaleBehavior.CurrentState);
+                Assert.IsFalse(ctx.MaleBehavior.IsAtDen());
+                Assert.IsFalse(ctx.MaleMotor.IsMoving);
+
+                // Verify failure state stays stable and does not disturb Female even if threat approaches Male
+                TeleportObserver(ctx.ObserverRoot, UnfinishedBayInsideTerritoryPlayerPos);
+                ctx.MaleSensor.EvaluateNow();
+                yield return new WaitForSeconds(1.2f);
+
+                Assert.AreEqual(RemanenciaMaleBehaviorState.ReturnToDenFailed, ctx.MaleBehavior.CurrentState);
+                Assert.IsFalse(ctx.MaleMotor.IsMoving);
+                Assert.AreEqual(RemanenciaFemaleBehaviorState.DenObserving, ctx.FemaleBehavior.CurrentState);
+                Assert.AreNotEqual(RemanenciaFemaleScavengingState.AbortedByThreat, ctx.FemaleScavenging.CurrentState);
+            }
+            finally
+            {
+                ctx.MaleBehavior.SetTerritorialMode(false);
+                TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionMale_ReturnToDen_RequiresPhysicalArrivalBeforePatrol()
+        {
+            var ctx = new ProductionTestContext();
+            yield return LoadProductionComposition(ctx);
+
+            try
+            {
+                RemanenciaCreatureMovementProfile fastMale = RemanenciaCreatureMovementProfile.CreateMaleDefault();
+                fastMale.creepSpeed = 2.8f;
+                fastMale.walkSpeed = 3.2f;
+                fastMale.runSpeed = 4.0f;
+                fastMale.rotationSpeedDeg = 540f;
+                ctx.MaleMotor.ConfigureProfile(fastMale);
+
+                ctx.MaleBehavior.SetTerritorialMode(true);
+                TeleportObserver(ctx.ObserverRoot, UnfinishedBayInsideTerritoryPlayerPos);
+                ctx.MaleSensor.EvaluateNow();
+
+                float waitConfront = 4.0f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.TerritorialConfront && waitConfront > 0f)
+                {
+                    waitConfront -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.AreEqual(RemanenciaMaleBehaviorState.TerritorialConfront, ctx.MaleBehavior.CurrentState);
+
+                // Allow Male to advance outside den tolerance before intruder departs
+                Vector3 denPos = ctx.MaleBootstrap.BoundAnchors.MaleDenUnfinishedBay.position;
+                float waitMoveAway = 3.0f;
+                while (DistanceXZ(ctx.MaleBehavior.transform.position, denPos) <= ctx.MaleBehavior.DenArrivalTolerance + 0.8f && waitMoveAway > 0f)
+                {
+                    waitMoveAway -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.Greater(DistanceXZ(ctx.MaleBehavior.transform.position, denPos), ctx.MaleBehavior.DenArrivalTolerance + 0.5f);
+
+                TeleportObserver(ctx.ObserverRoot, FarSafeObserverPos);
+                ctx.MaleSensor.EvaluateNow();
+
+                float waitReturn = 12.0f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.ReturnToDen && waitReturn > 0f)
+                {
+                    waitReturn -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.AreEqual(RemanenciaMaleBehaviorState.ReturnToDen, ctx.MaleBehavior.CurrentState);
+                Assert.IsFalse(ctx.MaleBehavior.IsAtDen(), "Male should still be outside Den before stopping ReturnToDen.");
+
+                // Simulate interrupted/stopped route outside the den
+                LogAssert.Expect(LogType.Warning, new Regex("ReturnToDen motor stopped outside MaleDen_UnfinishedBay"));
+                ctx.MaleMotor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+
+                float waitFail = 2.0f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.ReturnToDenFailed && waitFail > 0f)
+                {
+                    Assert.AreNotEqual(RemanenciaMaleBehaviorState.Patrol, ctx.MaleBehavior.CurrentState,
+                        "Male must NOT transition from ReturnToDen to Patrol when stopped outside den.");
+                    waitFail -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.AreEqual(RemanenciaMaleBehaviorState.ReturnToDenFailed, ctx.MaleBehavior.CurrentState);
+                Assert.IsFalse(ctx.MaleMotor.IsMoving);
+
+                yield return new WaitForSeconds(1.0f);
+                Assert.AreEqual(RemanenciaMaleBehaviorState.ReturnToDenFailed, ctx.MaleBehavior.CurrentState);
+                Assert.IsFalse(ctx.MaleMotor.IsMoving);
+                Assert.AreNotEqual(RemanenciaFemaleScavengingState.AbortedByThreat, ctx.FemaleScavenging.CurrentState);
+            }
+            finally
+            {
+                ctx.MaleBehavior.SetTerritorialMode(false);
+                TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionMale_ReturnTimeout_EntersStableFailureState()
+        {
+            var ctx = new ProductionTestContext();
+            yield return LoadProductionComposition(ctx);
+
+            try
+            {
+                // Place Male at Service Spine patrol anchor (> 4.5 m from Den) with slow profile and short bounded timeout
+                Vector3 spinePos = ctx.MaleBootstrap.BoundAnchors.MalePatrolServiceSpine.position;
+                ctx.MaleBehavior.transform.SetPositionAndRotation(spinePos, Quaternion.identity);
+
+                RemanenciaCreatureMovementProfile slowProfile = RemanenciaCreatureMovementProfile.CreateMaleDefault();
+                slowProfile.walkSpeed = 0.15f;
+                slowProfile.creepSpeed = 0.15f;
+                slowProfile.runSpeed = 0.15f;
+                ctx.MaleMotor.ConfigureProfile(slowProfile);
+                ctx.MaleBehavior.ReturnToDenTimeoutSeconds = 1.0f;
+
+                // Trigger cautious withdrawal from Service Spine while well outside Den tolerance
+                TeleportObserver(ctx.ObserverRoot, new Vector3(spinePos.x, -50.0f, spinePos.z + 1.1f));
+                ctx.MaleSensor.EvaluateNow();
+
+                float waitRetreat = 3.0f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.CautiousRetreat && waitRetreat > 0f)
+                {
+                    waitRetreat -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.AreEqual(RemanenciaMaleBehaviorState.CautiousRetreat, ctx.MaleBehavior.CurrentState);
+                Assert.IsTrue(ctx.MaleMotor.IsMoving);
+
+                LogAssert.Expect(LogType.Warning, new Regex("CautiousRetreat timed out after"));
+
+                float waitTimeout = 3.5f;
+                while (ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.ReturnToDenFailed && waitTimeout > 0f)
+                {
+                    Assert.AreNotEqual(RemanenciaMaleBehaviorState.DenResting, ctx.MaleBehavior.CurrentState);
+                    waitTimeout -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.AreEqual(RemanenciaMaleBehaviorState.ReturnToDenFailed, ctx.MaleBehavior.CurrentState,
+                    "Return timeout must transition cleanly to ReturnToDenFailed.");
+                Assert.IsFalse(ctx.MaleBehavior.IsAtDen());
+                Assert.IsFalse(ctx.MaleMotor.IsMoving);
+
+                // Verify failure state stays stable and ignores new threats without restarting locomotion
+                yield return new WaitForSeconds(1.5f);
+                Assert.AreEqual(RemanenciaMaleBehaviorState.ReturnToDenFailed, ctx.MaleBehavior.CurrentState);
+                Assert.IsFalse(ctx.MaleMotor.IsMoving);
+                Assert.AreEqual(RemanenciaFemaleBehaviorState.DenObserving, ctx.FemaleBehavior.CurrentState);
+                Assert.AreNotEqual(RemanenciaFemaleScavengingState.AbortedByThreat, ctx.FemaleScavenging.CurrentState);
             }
             finally
             {
