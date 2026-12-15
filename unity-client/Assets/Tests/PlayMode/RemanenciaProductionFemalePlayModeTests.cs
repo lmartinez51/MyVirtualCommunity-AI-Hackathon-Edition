@@ -357,6 +357,123 @@ namespace MyVirtualCommunity.PlayModeTests
                 }
             }
         }
+
+        [UnityTest]
+        public IEnumerator ProductionFemale_VisualValidation_CapturesAndLogsFullCycle()
+        {
+            string capDir = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\scratch\0748d_captures";
+            System.IO.Directory.CreateDirectory(capDir);
+
+            AsyncOperation op = EditorSceneManager.LoadSceneAsyncInPlayMode(
+                ProductionScenePath,
+                new LoadSceneParameters(LoadSceneMode.Single));
+            while (!op.isDone) yield return null;
+            yield return null;
+
+            var bootstrap = Object.FindFirstObjectByType<RemanenciaProductionFemaleBootstrap>();
+            Assert.IsNotNull(bootstrap);
+            RemanenciaFemaleScavengingBehavior scav = bootstrap.FemaleScavengingBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = bootstrap.FemaleCarryBehavior;
+            RemanenciaFemaleEvasiveBehavior evasive = bootstrap.FemaleEvasiveBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreaturePerceptionSensor sensor = bootstrap.FemalePerceptionSensor;
+            GameObject fragment = GameObject.Find("Remanencia_Fauna_ScavengedFragment_01");
+
+            var camGo = new GameObject("ValidationCaptureCam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 50f;
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 40f;
+            cam.enabled = false;
+
+            var obsGo = new GameObject("ValidationIsolatedObserver");
+            obsGo.tag = "MainCamera";
+            var obsCam = obsGo.AddComponent<Camera>();
+            obsCam.enabled = true;
+            obsGo.transform.position = bootstrap.BoundAnchors.FemaleDenSupplyStorage.position + new Vector3(0f, 1.6f, -35.0f);
+            sensor.SetObserverTarget(obsGo.transform, obsGo.transform);
+            sensor.EvaluateNow();
+
+            try
+            {
+                // 1. Capture at Supply Storage Den
+                CaptureProductionShot(cam, System.IO.Path.Combine(capDir, "01_supply_storage_den.png"),
+                    bootstrap.BoundAnchors.FemaleDenSupplyStorage.position + new Vector3(-0.85f, 0.75f, -1.15f),
+                    carry.transform.position + Vector3.up * 0.15f);
+
+                bool capF1 = false;
+                bool capCarry = false;
+                RemanenciaFemaleScavengingState lastState = scav.CurrentState;
+                Debug.Log($"[07.48D] Initial State={lastState}, Evasive={evasive.CurrentState}");
+
+                float wDone = 40.0f;
+                while (scav.CurrentState != RemanenciaFemaleScavengingState.StashedAtDen && wDone > 0f)
+                {
+                    if (scav.CurrentState != lastState)
+                    {
+                        lastState = scav.CurrentState;
+                        Debug.Log($"[07.48D] State->{lastState} | Evasive={evasive.CurrentState} | Sweeps={scav.ForagingSweepCount} | Visited={scav.ForagingPointsVisitedCount} | Searches={scav.DiscoverySearchCount} | Pickups={carry.PickupAttachCount} | Drops={carry.DropDetachCount} | Carrying={carry.IsCarrying} | OwningLoco={scav.IsOwningLocomotion}");
+                    }
+
+                    if (!capF1 && scav.CurrentState == RemanenciaFemaleScavengingState.MovingToForagingPoint &&
+                        Vector2.Distance(
+                            new Vector2(carry.transform.position.x, carry.transform.position.z),
+                            new Vector2(bootstrap.BoundAnchors.FemalePassageF1.position.x, bootstrap.BoundAnchors.FemalePassageF1.position.z)) <= 0.45f)
+                    {
+                        capF1 = true;
+                        CaptureProductionShot(cam, System.IO.Path.Combine(capDir, "02_f1_passage_traversal.png"),
+                            bootstrap.BoundAnchors.FemalePassageF1.position + new Vector3(-1.10f, 0.65f, -0.85f),
+                            carry.transform.position + Vector3.up * 0.15f);
+                    }
+
+                    if (!capCarry && scav.CurrentState == RemanenciaFemaleScavengingState.ReturningToDen && carry.IsCarrying)
+                    {
+                        capCarry = true;
+                        CaptureProductionShot(cam, System.IO.Path.Combine(capDir, "03_carrying_fragment.png"),
+                            carry.transform.position + new Vector3(0.65f, 0.55f, -0.85f),
+                            carry.transform.position + Vector3.up * 0.12f);
+                    }
+
+                    wDone -= Time.deltaTime;
+                    yield return null;
+                }
+
+                yield return new WaitForSeconds(0.45f);
+                CaptureProductionShot(cam, System.IO.Path.Combine(capDir, "04_deposited_at_cache.png"),
+                    bootstrap.ProductionDenCachePoint.position + new Vector3(0.85f, 0.70f, -0.95f),
+                    fragment.transform.position + Vector3.up * 0.05f);
+
+                Debug.Log($"[07.48D] Final State={scav.CurrentState} | Evasive={evasive.CurrentState} | Sweeps={scav.ForagingSweepCount} | Visited={scav.ForagingPointsVisitedCount} | Searches={scav.DiscoverySearchCount} | Pickups={carry.PickupAttachCount} | Drops={carry.DropDetachCount} | Completed={scav.HasCompletedCycle} | Carrying={carry.IsCarrying} | OwningLoco={scav.IsOwningLocomotion}");
+                Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, scav.CurrentState);
+                Assert.IsTrue(scav.HasCompletedCycle);
+            }
+            finally
+            {
+                Object.DestroyImmediate(camGo);
+                Object.DestroyImmediate(obsGo);
+            }
+        }
+
+        private static void CaptureProductionShot(Camera cam, string filePath, Vector3 camPos, Vector3 lookAt)
+        {
+            const int w = 960;
+            const int h = 540;
+            cam.transform.position = camPos;
+            cam.transform.rotation = Quaternion.LookRotation((lookAt - camPos).normalized, Vector3.up);
+            RenderTexture rt = RenderTexture.GetTemporary(w, h, 24, RenderTextureFormat.ARGB32);
+            RenderTexture prev = RenderTexture.active;
+            cam.targetTexture = rt;
+            cam.Render();
+            RenderTexture.active = rt;
+            var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            tex.Apply();
+            cam.targetTexture = null;
+            RenderTexture.active = prev;
+            RenderTexture.ReleaseTemporary(rt);
+            System.IO.File.WriteAllBytes(filePath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+        }
     }
 }
 #endif

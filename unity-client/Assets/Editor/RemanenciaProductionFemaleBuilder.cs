@@ -203,7 +203,7 @@ namespace MyVirtualCommunity.Editor
             }
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[RemanenciaProductionFemaleBuilder] Deployed production Female runtime, dormant scavenging, cache point, F1->Linen route, and non-narrative fragment cleanly.");
+            Debug.Log("[RemanenciaProductionFemaleBuilder] Deployed production Female runtime, autonomous scavenging configuration, cache point, F1->Linen route, and non-narrative fragment cleanly.");
         }
 
         public static Mesh GetOrCreateScavengedFragmentMesh()

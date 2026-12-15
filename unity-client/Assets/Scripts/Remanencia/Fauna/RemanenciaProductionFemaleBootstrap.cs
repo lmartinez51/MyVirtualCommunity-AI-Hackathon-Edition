@@ -6,7 +6,7 @@ namespace MyVirtualCommunity.Client.Remanencia
     /// <summary>
     /// Deterministic, idempotent production initializer for the Female Remanencia creature
     /// inside BackroomsLevel1Scene. Binds existing habitat anchors and initializes evasion,
-    /// carry, and dormant scavenging without modifying protected evidence or spawning a Male.
+    /// carry, and configured scavenging without modifying protected evidence or spawning a Male.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class RemanenciaProductionFemaleBootstrap : MonoBehaviour
