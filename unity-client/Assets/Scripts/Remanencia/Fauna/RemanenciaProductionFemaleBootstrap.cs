@@ -16,6 +16,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private GameObject femaleCreatureInstance;
         [SerializeField] private Transform productionDenCachePoint;
         [SerializeField] private Transform[] productionForagingPoints;
+        [SerializeField] private bool autonomousScavengingEnabled = false;
         [SerializeField] private bool initializeOnStart = true;
 
         private readonly RemanenciaCreatureHabitatAnchors _anchors = new RemanenciaCreatureHabitatAnchors();
@@ -30,6 +31,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public GameObject FemaleCreatureInstance => femaleCreatureInstance;
         public Transform ProductionDenCachePoint => productionDenCachePoint;
         public IReadOnlyList<Transform> ProductionForagingPoints => productionForagingPoints;
+        public bool AutonomousScavengingEnabled => autonomousScavengingEnabled;
         public RemanenciaCreatureHabitatAnchors BoundAnchors => _anchors;
         public RemanenciaCreaturePerceptionSensor FemalePerceptionSensor => _sensor;
         public RemanenciaFemaleEvasiveBehavior FemaleEvasiveBehavior => _evasive;
@@ -50,7 +52,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             Transform anchorsRoot,
             GameObject femaleInstance,
             Transform cachePoint = null,
-            Transform[] foragingPoints = null)
+            Transform[] foragingPoints = null,
+            bool enableAutonomousScavenging = false)
         {
             habitatAnchorsRoot = anchorsRoot;
             femaleCreatureInstance = femaleInstance;
@@ -62,6 +65,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 productionForagingPoints = foragingPoints;
             }
+            autonomousScavengingEnabled = enableAutonomousScavenging;
         }
 
         public void ConfigureProductionEcology(Transform cachePoint, Transform[] foragingPoints)
@@ -126,11 +130,11 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return false;
             }
 
-            // Production 07.48B invariant: cache & ordered F1->Linen route wired, autonomous scavenging still dormant by default.
+            // Production 07.48C: pass serialized autonomousScavengingEnabled configuration (no explicit target).
             if (!_scavenging.Initialize(
                     _anchors,
                     productionDenCachePoint,
-                    enableAutonomous: false,
+                    autonomousScavengingEnabled,
                     productionForagingPoints))
             {
                 Debug.LogWarning($"[{nameof(RemanenciaProductionFemaleBootstrap)}] Failed to initialize FemaleScavengingBehavior.", this);

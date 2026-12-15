@@ -74,7 +74,8 @@ namespace MyVirtualCommunity.Editor.Tests
                 var expectedController = AssetDatabase.LoadAssetAtPath<AnimatorController>(RemanenciaCreatureRuntimeBuilder.AnimatorControllerPath);
                 Assert.AreEqual(expectedController, anim.runtimeAnimatorController);
                 Assert.IsNotNull(FindChildRecursive(femaleGo.transform, RemanenciaFemaleRemnantCarryBehavior.MouthSocketName));
-                Assert.IsFalse(scav.IsAutonomousEnabled, "Production scavenging must default to disabled.");
+                Assert.IsTrue(bootstrap.AutonomousScavengingEnabled, "07.48C production bootstrap must have autonomousScavengingEnabled = true.");
+                Assert.IsTrue(scav.IsAutonomousEnabled, "07.48C production Female scavenging must be enabled by default.");
 
                 // Protected narrative evidence invariant
                 GameObject remains = GameObject.Find(RemanenciaProductionFemaleBuilder.ProtectedRemainsName);
@@ -173,6 +174,8 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<RemanenciaFemaleEvasiveBehavior>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
                 Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<RemanenciaFemaleScavengingBehavior>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
                 Assert.AreEqual(1, UnityEngine.Object.FindObjectsByType<RemanenciaScavengingTarget>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
+                Assert.IsTrue(UnityEngine.Object.FindFirstObjectByType<RemanenciaProductionFemaleBootstrap>().AutonomousScavengingEnabled);
+                Assert.IsTrue(UnityEngine.Object.FindFirstObjectByType<RemanenciaFemaleScavengingBehavior>().IsAutonomousEnabled);
                 Assert.AreEqual(0, UnityEngine.Object.FindObjectsByType<RemanenciaMaleTerritorialBehavior>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
                 Assert.IsNotNull(GameObject.Find(RemanenciaProductionFemaleBuilder.ProductionDenCacheName));
                 Assert.IsNotNull(GameObject.Find(RemanenciaProductionFemaleBuilder.LinenForagingPointName));

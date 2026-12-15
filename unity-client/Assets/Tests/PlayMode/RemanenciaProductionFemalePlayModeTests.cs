@@ -15,13 +15,12 @@ namespace MyVirtualCommunity.PlayModeTests
         private static readonly Vector3 ProtectedRemainsExpectedPos = new Vector3(-10.10f, -50.00f, 22.10f);
 
         [UnityTest]
-        public IEnumerator ProductionScene_FemaleInitializesCleanly_DormantScavenging_ResolvesObserver_AndProtectsEvidence()
+        public IEnumerator ProductionScene_FemaleInitializesCleanly_EnabledScavenging_ResolvesObserver_AndProtectsEvidence()
         {
             AsyncOperation op = EditorSceneManager.LoadSceneAsyncInPlayMode(
                 ProductionScenePath,
                 new LoadSceneParameters(LoadSceneMode.Single));
             while (!op.isDone) yield return null;
-            yield return null;
             yield return null;
 
             var bootstraps = Object.FindObjectsByType<RemanenciaProductionFemaleBootstrap>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -30,6 +29,7 @@ namespace MyVirtualCommunity.PlayModeTests
 
             Assert.IsTrue(bootstrap.IsInitialized, "Bootstrap did not initialize Female in Start().");
             Assert.AreEqual(1, bootstrap.InitializationCount, "Bootstrap must initialize exactly once.");
+            Assert.IsTrue(bootstrap.AutonomousScavengingEnabled);
             Assert.IsTrue(bootstrap.InitializeProductionFemale(), "Repeated InitializeProductionFemale() should succeed idempotently.");
             Assert.AreEqual(1, bootstrap.InitializationCount, "Bootstrap must ignore duplicate initialization calls.");
 
@@ -54,16 +54,15 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.AreEqual(0, carry.PickupAttachCount);
             Assert.AreEqual(0, carry.DropDetachCount);
 
-            // Mandatory 07.48A/B scavenging safety boundary invariants
+            // Mandatory 07.48C enabled-by-default startup invariants (checked immediately after Start before first decision delay)
             Assert.IsTrue(scav.IsInitialized);
-            Assert.IsFalse(scav.IsAutonomousEnabled);
+            Assert.IsTrue(scav.IsAutonomousEnabled);
             Assert.IsNull(scav.TargetRemnant);
             Assert.IsNull(scav.SelectedTargetMarker);
-            Assert.AreEqual(0, scav.DiscoverySearchCount);
-            Assert.AreEqual(0, scav.ForagingSweepCount);
             Assert.IsFalse(scav.HasCompletedCycle);
             Assert.AreSame(bootstrap.ProductionDenCachePoint, scav.CachePoint);
             Assert.AreEqual(3, scav.ForagingPoints.Count);
+            for (int i = 0; i < scav.ForagingPoints.Count; i++) Assert.IsNotNull(scav.ForagingPoints[i]);
 
             // Verify protected evidence invariant
             GameObject remains = GameObject.Find("Hotel_Evidence_RiemannRemains");
@@ -84,7 +83,7 @@ namespace MyVirtualCommunity.PlayModeTests
                     var cam = tempObserverCamGo.AddComponent<Camera>();
                     cam.enabled = true;
                     // Place camera far outside den flee range so Female stays peacefully observing
-                    tempObserverCamGo.transform.position = bootstrap.BoundAnchors.FemaleDenSupplyStorage.position + new Vector3(0f, 1.6f, -15.0f);
+                    tempObserverCamGo.transform.position = bootstrap.BoundAnchors.FemaleDenSupplyStorage.position + new Vector3(0f, 1.6f, -35.0f);
 
                     float wObs = 1.6f;
                     while (sensor.ResolvedObserverTarget == null && wObs > 0f)
@@ -99,11 +98,6 @@ namespace MyVirtualCommunity.PlayModeTests
 
                 yield return new WaitForSeconds(0.35f);
 
-                // Verify dormant scavenging performed zero searches and protected evidence remained untouched
-                Assert.AreEqual(0, scav.DiscoverySearchCount);
-                Assert.AreEqual(0, scav.ForagingSweepCount);
-                Assert.AreEqual(0, carry.PickupAttachCount);
-                Assert.IsFalse(carry.IsCarrying);
                 Assert.IsTrue(remains.activeInHierarchy);
                 Assert.AreSame(initialRemainsParent, remains.transform.parent);
                 Assert.LessOrEqual(Vector3.Distance(remains.transform.position, ProtectedRemainsExpectedPos), 0.01f);
@@ -136,7 +130,8 @@ namespace MyVirtualCommunity.PlayModeTests
             RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
             RemanenciaCreaturePerceptionSensor sensor = bootstrap.FemalePerceptionSensor;
 
-            Assert.IsFalse(scav.IsAutonomousEnabled);
+            Assert.IsTrue(bootstrap.AutonomousScavengingEnabled);
+            Assert.IsTrue(scav.IsAutonomousEnabled, "07.48C production bootstrap must enable autonomous scavenging automatically.");
             Assert.IsNull(scav.TargetRemnant);
 
             GameObject fragment = GameObject.Find("Remanencia_Fauna_ScavengedFragment_01");
@@ -179,8 +174,6 @@ namespace MyVirtualCommunity.PlayModeTests
                 motor.ConfigureProfile(fastProfile);
                 scav.DecisionDelaySeconds = 0.08f;
                 scav.ForagingPointPauseSeconds = 0.08f;
-
-                scav.SetAutonomousEnabled(true);
 
                 bool enteredForagingSweep = false;
                 bool sawCarryReturn = false;
@@ -249,6 +242,111 @@ namespace MyVirtualCommunity.PlayModeTests
             }
             finally
             {
+                if (observerRoot != null)
+                {
+                    observerRoot.SetPositionAndRotation(savedObserverPos, savedObserverRot);
+                }
+                if (isolatedCamGo != null)
+                {
+                    Object.DestroyImmediate(isolatedCamGo);
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionFemale_ThreatDuringAutonomousForaging_PreemptsCleanlyAndProtectsEvidence()
+        {
+            AsyncOperation op = EditorSceneManager.LoadSceneAsyncInPlayMode(
+                ProductionScenePath,
+                new LoadSceneParameters(LoadSceneMode.Single));
+            while (!op.isDone) yield return null;
+            yield return null;
+
+            var bootstrap = Object.FindFirstObjectByType<RemanenciaProductionFemaleBootstrap>();
+            Assert.IsNotNull(bootstrap);
+            Assert.IsTrue(bootstrap.IsInitialized);
+
+            RemanenciaFemaleEvasiveBehavior evasive = bootstrap.FemaleEvasiveBehavior;
+            RemanenciaFemaleScavengingBehavior scav = bootstrap.FemaleScavengingBehavior;
+            RemanenciaFemaleRemnantCarryBehavior carry = bootstrap.FemaleCarryBehavior;
+            RemanenciaCreaturePerceptionSensor sensor = bootstrap.FemalePerceptionSensor;
+
+            Assert.IsTrue(scav.IsAutonomousEnabled);
+
+            GameObject remains = GameObject.Find("Hotel_Evidence_RiemannRemains");
+            Assert.IsNotNull(remains);
+            Transform initialRemainsParent = remains.transform.parent;
+
+            Transform existingObserver = sensor.ResolvedObserverTarget;
+            Transform observerRoot = existingObserver != null ? existingObserver.root : null;
+            Vector3 savedObserverPos = observerRoot != null ? observerRoot.position : Vector3.zero;
+            Quaternion savedObserverRot = observerRoot != null ? observerRoot.rotation : Quaternion.identity;
+            GameObject isolatedCamGo = null;
+
+            try
+            {
+                Vector3 farPos = bootstrap.BoundAnchors.FemaleDenSupplyStorage.position + new Vector3(0f, 1.6f, -35.0f);
+                Transform activeObserverTransform;
+                if (observerRoot != null)
+                {
+                    observerRoot.position = farPos;
+                    activeObserverTransform = existingObserver;
+                }
+                else
+                {
+                    isolatedCamGo = new GameObject("TempProductionThreatObserverCam");
+                    isolatedCamGo.tag = "MainCamera";
+                    var cam = isolatedCamGo.AddComponent<Camera>();
+                    cam.enabled = true;
+                    isolatedCamGo.transform.position = farPos;
+                    sensor.SetObserverTarget(isolatedCamGo.transform, isolatedCamGo.transform);
+                    activeObserverTransform = isolatedCamGo.transform;
+                }
+                sensor.EvaluateNow();
+
+                // Wait for autonomous route to begin naturally without manual activation
+                float wRoute = 4.0f;
+                while (scav.CurrentState != RemanenciaFemaleScavengingState.MovingToForagingPoint && wRoute > 0f)
+                {
+                    wRoute -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.AreEqual(RemanenciaFemaleScavengingState.MovingToForagingPoint, scav.CurrentState,
+                    "Female did not begin autonomous foraging route.");
+
+                // Trigger qualifying observer threat along Supply Storage aisle
+                Vector3 threatPos = bootstrap.BoundAnchors.FemaleDenSupplyStorage.position + new Vector3(-0.30f, 1.4f, 0f);
+                if (observerRoot != null) observerRoot.position = threatPos;
+                else activeObserverTransform.position = threatPos;
+                sensor.NotifyIlluminated(true, threatPos);
+                sensor.EvaluateNow();
+
+                float wAbort = 2.0f;
+                while ((scav.CurrentState != RemanenciaFemaleScavengingState.AbortedByThreat ||
+                        evasive.CurrentState == RemanenciaFemaleBehaviorState.DenObserving) && wAbort > 0f)
+                {
+                    wAbort -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.AreEqual(RemanenciaFemaleScavengingState.AbortedByThreat, scav.CurrentState);
+                Assert.AreNotEqual(RemanenciaFemaleBehaviorState.DenObserving, evasive.CurrentState);
+                Assert.IsFalse(scav.IsOwningLocomotion);
+                Assert.AreEqual(0, carry.PickupAttachCount);
+                Assert.AreEqual(0, carry.DropDetachCount);
+                Assert.IsFalse(carry.IsCarrying);
+
+                int sweepsAtAbort = scav.ForagingSweepCount;
+                yield return new WaitForSeconds(0.35f);
+                Assert.AreEqual(RemanenciaFemaleScavengingState.AbortedByThreat, scav.CurrentState);
+                Assert.AreEqual(sweepsAtAbort, scav.ForagingSweepCount);
+                Assert.IsTrue(remains.activeInHierarchy);
+                Assert.AreSame(initialRemainsParent, remains.transform.parent);
+                Assert.LessOrEqual(Vector3.Distance(remains.transform.position, ProtectedRemainsExpectedPos), 0.01f);
+            }
+            finally
+            {
+                sensor.ClearExternalIllumination();
                 if (observerRoot != null)
                 {
                     observerRoot.SetPositionAndRotation(savedObserverPos, savedObserverRot);

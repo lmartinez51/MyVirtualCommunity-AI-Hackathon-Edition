@@ -37,7 +37,7 @@ namespace MyVirtualCommunity.Editor
         //   5.37 m from Den (> DiscoveryRadius 4.50 m + 0.50 m), 0.89 m from Linen foraging point, >= 0.75 m from Linen walls.
         public static readonly Vector3 ScavengedFragmentPosition = new Vector3(-12.75f, -49.975f, 24.30f);
 
-        [MenuItem("My Virtual Community/Remanencia/07.48B Deploy Production Female & Ecology")]
+        [MenuItem("My Virtual Community/Remanencia/07.48C Deploy Production Female & Ecology")]
         public static void DeployProductionFemaleToBackroomsScene()
         {
             Scene prodScene = EditorSceneManager.OpenScene(BackroomsLevel1Builder.ScenePath, OpenSceneMode.Single);
@@ -142,7 +142,7 @@ namespace MyVirtualCommunity.Editor
                 scavenging = femaleInstance.AddComponent<RemanenciaFemaleScavengingBehavior>();
             }
             var soScav = new SerializedObject(scavenging);
-            soScav.FindProperty("autonomousScavengingEnabled").boolValue = false;
+            soScav.FindProperty("autonomousScavengingEnabled").boolValue = true;
             soScav.ApplyModifiedPropertiesWithoutUndo();
 
             // Production Den Cache Point (pure Transform on clear Supply Storage floor)
@@ -186,7 +186,12 @@ namespace MyVirtualCommunity.Editor
             };
 
             var bootstrap = runtimeRoot.AddComponent<RemanenciaProductionFemaleBootstrap>();
-            bootstrap.ConfigureReferences(anchorsGo.transform, femaleInstance, cachePointGo.transform, foragingRoute);
+            bootstrap.ConfigureReferences(
+                anchorsGo.transform,
+                femaleInstance,
+                cachePointGo.transform,
+                foragingRoute,
+                enableAutonomousScavenging: true);
 
             EditorUtility.SetDirty(bootstrap);
             EditorUtility.SetDirty(femaleInstance);
