@@ -70,6 +70,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         private RemanenciaFemaleEvasiveBehavior _evasiveBehavior;
         private RemanenciaFemaleRemnantCarryBehavior _carryBehavior;
         private RemanenciaCreatureHabitatAnchors _anchors;
+        private RemanenciaFaunaRouteGraph _routeGraph;
+        private Transform _approachIgnoredTarget;
         private GameObject _targetRemnant;
         private RemanenciaScavengingTarget _selectedTargetMarker;
         private Transform _cachePoint;
@@ -98,7 +100,18 @@ namespace MyVirtualCommunity.Client.Remanencia
         public Transform CachePoint => _cachePoint;
         public int DiscoverySearchCount { get; private set; }
         public int ForagingSweepCount { get; private set; }
+        public RemanenciaFaunaRouteGraph RouteGraph => _routeGraph;
         public int ForagingPointsVisitedCount { get; private set; }
+
+        public void ConfigureRouteGraph(RemanenciaFaunaRouteGraph routeGraph)
+        {
+            _routeGraph = routeGraph;
+        }
+
+        private void OnDisable()
+        {
+            ClearApproachCollisionIgnore();
+        }
         public int CurrentForagingPointIndex => _currentForagingPointIndex;
         public Transform CurrentForagingPoint =>
             _currentForagingPointIndex >= 0 && _currentForagingPointIndex < _foragingPoints.Count
@@ -327,6 +340,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 {
                     _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
                 }
+                ClearApproachCollisionIgnore();
                 _currentForagingPointIndex = -1;
                 _foragingSweepElapsed = 0f;
                 EnterState(RemanenciaFemaleScavengingState.AbortedByThreat);
@@ -335,6 +349,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public void ResetScavengingState()
         {
+            ClearApproachCollisionIgnore();
             _initialized = false;
             HasCompletedCycle = false;
             _stateTimer = 0f;
@@ -459,8 +474,27 @@ namespace MyVirtualCommunity.Client.Remanencia
                     }
                     if (!_motor.IsMoving)
                     {
-                        ForagingPointsVisitedCount++;
-                        EnterState(RemanenciaFemaleScavengingState.SearchingAtForagingPoint);
+                        if (_motor.HasReachedDestination)
+                        {
+                            ForagingPointsVisitedCount++;
+                            EnterState(RemanenciaFemaleScavengingState.SearchingAtForagingPoint);
+                        }
+                        else if (_motor.IsBlocked)
+                        {
+                            // Do not count blocked foraging points as visited; advance or return cleanly.
+                            string blockerName = _motor.LastBlockingCollider != null
+                                ? _motor.LastBlockingCollider.name
+                                : "unknown";
+                            Debug.LogWarning($"[RemanenciaFemaleScavenging] Foraging movement blocked ({_motor.MovementOutcome}) by '{blockerName}'; skipping blocked foraging point.");
+                            if (!AdvanceToNextForagingPoint())
+                            {
+                                BeginReturnFromForagingSweep();
+                            }
+                        }
+                        else
+                        {
+                            BeginReturnFromForagingSweep();
+                        }
                     }
                     break;
                 }
@@ -497,7 +531,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 {
                     if (!_motor.IsMoving)
                     {
-                        if (IsAtSupplyStorageDen())
+                        if (IsAtSupplyStorageDen() && (_motor.HasReachedDestination || !_motor.IsBlocked))
                         {
                             _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
                             _currentForagingPointIndex = -1;
@@ -508,11 +542,14 @@ namespace MyVirtualCommunity.Client.Remanencia
                         }
                         else
                         {
+                            string blockerInfo = _motor.IsBlocked
+                                ? $" ({_motor.MovementOutcome}, blocker='{(_motor.LastBlockingCollider != null ? _motor.LastBlockingCollider.name : "unknown")}')"
+                                : string.Empty;
                             _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
                             _currentForagingPointIndex = -1;
                             _foragingSweepElapsed = 0f;
                             HasCompletedCycle = false;
-                            Debug.LogWarning("[RemanenciaFemaleScavenging] Foraging sweep return stopped outside Supply Storage den; entering ForagingReturnTimedOut with HasCompletedCycle = false.");
+                            Debug.LogWarning($"[RemanenciaFemaleScavenging] Foraging sweep return stopped{blockerInfo} outside Supply Storage den; entering ForagingReturnTimedOut with HasCompletedCycle = false.");
                             EnterState(RemanenciaFemaleScavengingState.ForagingReturnTimedOut);
                         }
                         return;
@@ -546,7 +583,26 @@ namespace MyVirtualCommunity.Client.Remanencia
                     }
                     if (!_motor.IsMoving)
                     {
-                        EnterState(RemanenciaFemaleScavengingState.StartingPickup);
+                        float distToTargetXZ = Vector2.Distance(
+                            new Vector2(transform.position.x, transform.position.z),
+                            new Vector2(_targetRemnant.transform.position.x, _targetRemnant.transform.position.z));
+                        if (_motor.HasReachedDestination || (!_motor.IsBlocked && distToTargetXZ <= _carryBehavior.PickupRange))
+                        {
+                            EnterState(RemanenciaFemaleScavengingState.StartingPickup);
+                        }
+                        else if (distToTargetXZ <= _carryBehavior.PickupRange - 0.05f)
+                        {
+                            EnterState(RemanenciaFemaleScavengingState.StartingPickup);
+                        }
+                        else
+                        {
+                            string blockerName = _motor.LastBlockingCollider != null
+                                ? _motor.LastBlockingCollider.name
+                                : "unknown";
+                            Debug.LogWarning($"[RemanenciaFemaleScavenging] Approach to remnant blocked ({_motor.MovementOutcome}, blocker='{blockerName}') at {distToTargetXZ:F2}m (> pickup range {_carryBehavior.PickupRange:F2}m); entering TargetUnavailable.");
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                            EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+                        }
                     }
                     break;
                 }
@@ -618,7 +674,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                     }
                     if (!_motor.IsMoving)
                     {
-                        if (IsAtSupplyStorageDen())
+                        if (IsAtSupplyStorageDen() && (_motor.HasReachedDestination || !_motor.IsBlocked))
                         {
                             if (_cachePoint != null)
                             {
@@ -633,8 +689,14 @@ namespace MyVirtualCommunity.Client.Remanencia
                         }
                         else
                         {
-                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
-                            Debug.LogWarning("[RemanenciaFemaleScavenging] Return locomotion stopped outside Supply Storage den; entering ReturnTimedOut with HasCompletedCycle = false.");
+                            string blockerInfo = _motor.IsBlocked
+                                ? $" ({_motor.MovementOutcome}, blocker='{(_motor.LastBlockingCollider != null ? _motor.LastBlockingCollider.name : "unknown")}')"
+                                : string.Empty;
+                            if (_motor.IsMoving || !_motor.IsBlocked)
+                            {
+                                _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                            }
+                            Debug.LogWarning($"[RemanenciaFemaleScavenging] Return locomotion stopped{blockerInfo} outside Supply Storage den; entering ReturnTimedOut with HasCompletedCycle = false.");
                             EnterState(RemanenciaFemaleScavengingState.ReturnTimedOut);
                         }
                     }
@@ -665,6 +727,20 @@ namespace MyVirtualCommunity.Client.Remanencia
                     }
                     if (!_motor.IsMoving)
                     {
+                        float distToCacheXZ = Vector2.Distance(
+                            new Vector2(transform.position.x, transform.position.z),
+                            new Vector2(_cachePoint.position.x, _cachePoint.position.z));
+                        bool validCacheStance = !_motor.IsBlocked &&
+                                                (_motor.HasReachedDestination || distToCacheXZ <= cacheApproachStandoffDistance + 0.14f);
+                        if (!validCacheStance)
+                        {
+                            string blockerName = _motor.LastBlockingCollider != null
+                                ? _motor.LastBlockingCollider.name
+                                : "unknown";
+                            FailDeposit($"[RemanenciaFemaleScavenging] Cache approach blocked ({_motor.MovementOutcome}, blocker='{blockerName}') at {distToCacheXZ:F2}m from cache; aborting before ReleaseRemnant.");
+                            return;
+                        }
+
                         if (!_evasiveBehavior.CanStartCarryTransaction)
                         {
                             return;
@@ -764,7 +840,15 @@ namespace MyVirtualCommunity.Client.Remanencia
                 targetPos.z - dirXZ.z * approachStandoffDistance);
 
             EnterState(RemanenciaFemaleScavengingState.ApproachingRemnant);
-            _motor.MoveTo(approachPoint, RemanenciaCreatureGait.Walk);
+            // Exclude ONLY the active target remnant strictly during ApproachingRemnant.
+            _approachIgnoredTarget = _targetRemnant.transform;
+            _motor.SetIgnoredCollisionRoot(_approachIgnoredTarget);
+
+            if (!TryCommandGroundRoute(approachPoint, RemanenciaCreatureGait.Walk, RemanenciaCreatureLocomotionState.IdleAlert, out string routeErr))
+            {
+                Debug.LogWarning($"[RemanenciaFemaleScavenging] Route to remnant approach point unavailable: {routeErr}");
+                EnterState(RemanenciaFemaleScavengingState.TargetUnavailable);
+            }
         }
 
         private void BeginReturnToDen()
@@ -790,8 +874,12 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 Transform pt = _foragingPoints[_currentForagingPointIndex];
                 if (pt == null) continue;
+                if (!TryCommandGroundRoute(pt.position, RemanenciaCreatureGait.Walk, RemanenciaCreatureLocomotionState.IdleAlert, out string routeErr))
+                {
+                    Debug.LogWarning($"[RemanenciaFemaleScavenging] Foraging point '{pt.name}' unreachable via route graph: {routeErr}");
+                    continue;
+                }
                 EnterState(RemanenciaFemaleScavengingState.MovingToForagingPoint);
-                _motor.MoveTo(pt.position, RemanenciaCreatureGait.Walk);
                 return true;
             }
 
@@ -824,6 +912,20 @@ namespace MyVirtualCommunity.Client.Remanencia
             RemanenciaCreatureLocomotionState finalIdle)
         {
             Vector3 denPos = _anchors.FemaleDenSupplyStorage.position;
+            if (_routeGraph != null)
+            {
+                if (!TryCommandGroundRoute(
+                        denPos,
+                        gait,
+                        finalIdle,
+                        out string routeErr,
+                        requireCarryCompatible: gait == RemanenciaCreatureGait.Carry || _motor.IsCarryGaitEnforced))
+                {
+                    Debug.LogWarning($"[RemanenciaFemaleScavenging] Den return route unavailable: {routeErr}");
+                }
+                return;
+            }
+
             if (!ShouldRouteReturnThroughF1())
             {
                 _motor.MoveTo(denPos, gait);
@@ -834,9 +936,9 @@ namespace MyVirtualCommunity.Client.Remanencia
             float sideSign = Mathf.Sign(transform.position.x - f1Pos.x);
             var route = new List<RemanenciaCreatureWaypoint>(4)
             {
-                RemanenciaCreatureWaypoint.Ground(new Vector3(f1Pos.x + sideSign * 0.45f, denPos.y, f1Pos.z), gait),
-                RemanenciaCreatureWaypoint.Ground(new Vector3(f1Pos.x, denPos.y, f1Pos.z), gait),
-                RemanenciaCreatureWaypoint.Ground(new Vector3(f1Pos.x - sideSign * 0.45f, denPos.y, f1Pos.z), gait),
+                RemanenciaCreatureWaypoint.Ground(new Vector3(f1Pos.x + sideSign * RemanenciaFaunaRouteGraph.FemaleBreachStagingOffset, denPos.y, f1Pos.z), gait),
+                RemanenciaCreatureWaypoint.Ground(new Vector3(f1Pos.x, denPos.y, f1Pos.z), gait, RemanenciaFaunaRouteGraph.FemaleFP1MaxHeadingErrorDeg),
+                RemanenciaCreatureWaypoint.Ground(new Vector3(f1Pos.x - sideSign * RemanenciaFaunaRouteGraph.FemaleBreachStagingOffset, denPos.y, f1Pos.z), gait, RemanenciaFaunaRouteGraph.FemaleFP1MaxHeadingErrorDeg),
                 RemanenciaCreatureWaypoint.Ground(denPos, gait),
             };
             _motor.FollowWaypoints(route, finalIdle);
@@ -865,7 +967,58 @@ namespace MyVirtualCommunity.Client.Remanencia
                 cachePos.z - dirXZ.z * cacheApproachStandoffDistance);
 
             EnterState(RemanenciaFemaleScavengingState.ApproachingCache);
-            _motor.MoveTo(approachPoint, RemanenciaCreatureGait.Carry);
+            if (!TryCommandGroundRoute(
+                    approachPoint,
+                    RemanenciaCreatureGait.Carry,
+                    RemanenciaCreatureLocomotionState.IdleAlert,
+                    out string routeErr,
+                    requireCarryCompatible: true))
+            {
+                FailDeposit($"[RemanenciaFemaleScavenging] Cache approach route unavailable: {routeErr}");
+            }
+        }
+
+        private bool TryCommandGroundRoute(
+            Vector3 targetWorldPos,
+            RemanenciaCreatureGait gait,
+            RemanenciaCreatureLocomotionState finalIdle,
+            out string failureReason,
+            bool requireCarryCompatible = false)
+        {
+            failureReason = string.Empty;
+            if (_routeGraph != null)
+            {
+                if (!RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                        _routeGraph,
+                        transform.position,
+                        targetWorldPos,
+                        gait,
+                        out RemanenciaRoutePlanResult plan,
+                        requireCarryCompatible: requireCarryCompatible || _motor.IsCarryGaitEnforced))
+                {
+                    failureReason = plan.DiagnosticMessage;
+                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    return false;
+                }
+
+                _motor.FollowWaypoints(plan.Waypoints, finalIdle);
+                return true;
+            }
+
+            _motor.MoveTo(targetWorldPos, gait);
+            return true;
+        }
+
+        private void ClearApproachCollisionIgnore()
+        {
+            if (_approachIgnoredTarget != null)
+            {
+                if (_motor != null && _motor.IgnoredCollisionRoot == _approachIgnoredTarget)
+                {
+                    _motor.ClearIgnoredCollisionRoot();
+                }
+                _approachIgnoredTarget = null;
+            }
         }
 
         private bool IsRemnantDepositedAtCache(GameObject remnant)
@@ -899,7 +1052,10 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void FailDeposit(string warningMessage)
         {
-            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+            if (_motor.IsMoving || !_motor.IsBlocked)
+            {
+                _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+            }
             HasCompletedCycle = false;
             Debug.LogWarning(warningMessage);
             EnterState(RemanenciaFemaleScavengingState.DepositTimedOut);
@@ -1003,6 +1159,10 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void EnterState(RemanenciaFemaleScavengingState nextState)
         {
+            if (nextState != RemanenciaFemaleScavengingState.ApproachingRemnant)
+            {
+                ClearApproachCollisionIgnore();
+            }
             _currentState = nextState;
             _stateTimer = 0f;
         }

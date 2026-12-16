@@ -68,9 +68,15 @@ namespace MyVirtualCommunity.Client.Remanencia
         private float _calmTimer;
         private bool _retreatStartleFired;
         private bool _returnFailureLogged;
+        private RemanenciaFaunaRouteGraph _routeGraph;
         private bool _isDwellingAtPatrolWaypoint;
         private float _patrolDwellRemaining;
         private bool _activePatrolTargetIsDen;
+        private float _patrolBlockRetryTimer;
+        private int _consecutiveBlockedPatrolAttempts;
+        private Vector3 _lastBlockedConfrontTarget;
+        private bool _hasBlockedConfrontTarget;
+        private float _confrontBlockedRetryTimer;
         private bool _initialized;
 
         public RemanenciaMaleBehaviorState CurrentState => _currentState;
@@ -102,8 +108,14 @@ namespace MyVirtualCommunity.Client.Remanencia
             _currentState == RemanenciaMaleBehaviorState.Patrol && _isDwellingAtPatrolWaypoint;
         public float PatrolDwellRemaining =>
             IsDwellingAtPatrolWaypoint ? _patrolDwellRemaining : 0f;
+        public RemanenciaFaunaRouteGraph RouteGraph => _routeGraph;
         public int StartleCount { get; private set; }
         public int ConfrontCount { get; private set; }
+
+        public void ConfigureRouteGraph(RemanenciaFaunaRouteGraph routeGraph)
+        {
+            _routeGraph = routeGraph;
+        }
 
         private void Awake()
         {
@@ -147,6 +159,10 @@ namespace MyVirtualCommunity.Client.Remanencia
             _returnFailureLogged = false;
             ClearPatrolDwellState();
             _activePatrolTargetIsDen = false;
+            _patrolBlockRetryTimer = 0f;
+            _consecutiveBlockedPatrolAttempts = 0;
+            _hasBlockedConfrontTarget = false;
+            _confrontBlockedRetryTimer = 0f;
             StartleCount = 0;
             ConfrontCount = 0;
 
@@ -160,6 +176,10 @@ namespace MyVirtualCommunity.Client.Remanencia
             _currentState = RemanenciaMaleBehaviorState.Inactive;
             ClearPatrolDwellState();
             _activePatrolTargetIsDen = false;
+            _patrolBlockRetryTimer = 0f;
+            _consecutiveBlockedPatrolAttempts = 0;
+            _hasBlockedConfrontTarget = false;
+            _confrontBlockedRetryTimer = 0f;
             _motor?.Stop(RemanenciaCreatureLocomotionState.IdleRest);
         }
 
@@ -251,18 +271,53 @@ namespace MyVirtualCommunity.Client.Remanencia
                         }
                         return;
                     }
+                    if (_patrolBlockRetryTimer > 0f)
+                    {
+                        _patrolBlockRetryTimer -= dt;
+                        if (_patrolBlockRetryTimer <= 0f)
+                        {
+                            AdvancePatrolWaypoint();
+                        }
+                        return;
+                    }
                     if (!_motor.IsMoving)
                     {
-                        float dwellDuration = _activePatrolTargetIsDen
-                            ? denPatrolDwellDuration
-                            : waypointDwellDuration;
-                        if (dwellDuration > 0f)
+                        if (_motor.HasReachedDestination)
                         {
-                            _isDwellingAtPatrolWaypoint = true;
-                            _patrolDwellRemaining = dwellDuration;
-                            _motor.Stop(_activePatrolTargetIsDen
-                                ? RemanenciaCreatureLocomotionState.IdleRest
-                                : RemanenciaCreatureLocomotionState.IdleAlert);
+                            _consecutiveBlockedPatrolAttempts = 0;
+                            float dwellDuration = _activePatrolTargetIsDen
+                                ? denPatrolDwellDuration
+                                : waypointDwellDuration;
+                            if (dwellDuration > 0f)
+                            {
+                                _isDwellingAtPatrolWaypoint = true;
+                                _patrolDwellRemaining = dwellDuration;
+                                _motor.Stop(_activePatrolTargetIsDen
+                                    ? RemanenciaCreatureLocomotionState.IdleRest
+                                    : RemanenciaCreatureLocomotionState.IdleAlert);
+                            }
+                            else
+                            {
+                                AdvancePatrolWaypoint();
+                            }
+                        }
+                        else if (_motor.IsBlocked)
+                        {
+                            // Never treat a blocked movement as patrol arrival or trigger dwell.
+                            string blockerName = _motor.LastBlockingCollider != null
+                                ? _motor.LastBlockingCollider.name
+                                : "unknown";
+                            Debug.LogWarning($"[{nameof(RemanenciaMaleTerritorialBehavior)}] Patrol movement blocked ({_motor.MovementOutcome}) by '{blockerName}'; skipping arrival dwell.", this);
+                            _consecutiveBlockedPatrolAttempts++;
+                            if (_consecutiveBlockedPatrolAttempts >= 4)
+                            {
+                                _consecutiveBlockedPatrolAttempts = 0;
+                                _patrolBlockRetryTimer = 1.0f;
+                            }
+                            else
+                            {
+                                AdvancePatrolWaypoint();
+                            }
                         }
                         else
                         {
@@ -320,7 +375,16 @@ namespace MyVirtualCommunity.Client.Remanencia
                     // Confirm physical arrival at the den before evaluating threat recovery or timeout
                     if (!_motor.IsMoving)
                     {
-                        if (IsAtDen())
+                        if (_motor.IsBlocked && !IsAtDen())
+                        {
+                            string blockerName = _motor.LastBlockingCollider != null
+                                ? _motor.LastBlockingCollider.name
+                                : "unknown";
+                            FailReturnToDen($"CautiousRetreat blocked ({_motor.MovementOutcome}) by '{blockerName}' outside MaleDen_UnfinishedBay.");
+                            return;
+                        }
+
+                        if (IsAtDen() && (_motor.HasReachedDestination || !_motor.IsBlocked))
                         {
                             if (territorialModeEnabled && hasActiveThreat && threatInTerritory)
                             {
@@ -361,7 +425,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                         EnterState(RemanenciaMaleBehaviorState.Disengage);
                         return;
                     }
-                    if (!_motor.IsMoving && _stateTimer >= investigateDuration)
+                    if (!_motor.IsMoving && (_motor.IsBlocked || _stateTimer >= investigateDuration))
                     {
                         EnterState(RemanenciaMaleBehaviorState.Disengage);
                     }
@@ -410,7 +474,16 @@ namespace MyVirtualCommunity.Client.Remanencia
                     }
                     if (!_motor.IsMoving)
                     {
-                        if (IsAtDen())
+                        if (_motor.IsBlocked && !IsAtDen())
+                        {
+                            string blockerName = _motor.LastBlockingCollider != null
+                                ? _motor.LastBlockingCollider.name
+                                : "unknown";
+                            FailReturnToDen($"ReturnToDen blocked ({_motor.MovementOutcome}) by '{blockerName}' outside MaleDen_UnfinishedBay.");
+                            return;
+                        }
+
+                        if (IsAtDen() && (_motor.HasReachedDestination || !_motor.IsBlocked))
                         {
                             EnterState(RemanenciaMaleBehaviorState.Patrol);
                         }
@@ -454,19 +527,31 @@ namespace MyVirtualCommunity.Client.Remanencia
                     break;
 
                 case RemanenciaMaleBehaviorState.CautiousRetreat:
+                {
                     Vector3 denPos = ClampToTerritory(_anchors.MaleDenUnfinishedBay.position);
-                    _motor.MoveTo(denPos, RemanenciaCreatureGait.Run);
+                    if (!TryCommandGroundRoute(denPos, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleRest, out string routeErr))
+                    {
+                        FailReturnToDen($"CautiousRetreat route unavailable: {routeErr}");
+                    }
                     break;
+                }
 
                 case RemanenciaMaleBehaviorState.Investigate:
+                {
                     Vector3 invTarget = ClampToTerritory(_sensor.HasLastKnownPlayerPosition
                         ? _sensor.LastKnownPlayerPosition
                         : _anchors.MaleTerritoryUnfinishedBay.position);
-                    _motor.MoveTo(invTarget, RemanenciaCreatureGait.Creep);
+                    if (!TryCommandGroundRoute(invTarget, RemanenciaCreatureGait.Creep, RemanenciaCreatureLocomotionState.IdleAlert, out string invErr))
+                    {
+                        Debug.LogWarning($"[{nameof(RemanenciaMaleTerritorialBehavior)}] Investigate route unavailable: {invErr}", this);
+                    }
                     break;
+                }
 
                 case RemanenciaMaleBehaviorState.TerritorialConfront:
                     ConfrontCount++;
+                    _hasBlockedConfrontTarget = false;
+                    _confrontBlockedRetryTimer = 0f;
                     _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
                     break;
 
@@ -475,12 +560,20 @@ namespace MyVirtualCommunity.Client.Remanencia
                     break;
 
                 case RemanenciaMaleBehaviorState.ReturnToDen:
+                {
                     Vector3 homeTarget = ClampToTerritory(_anchors.MaleDenUnfinishedBay.position);
-                    _motor.MoveTo(homeTarget, RemanenciaCreatureGait.Walk);
+                    if (!TryCommandGroundRoute(homeTarget, RemanenciaCreatureGait.Walk, RemanenciaCreatureLocomotionState.IdleRest, out string routeErr))
+                    {
+                        FailReturnToDen($"ReturnToDen route unavailable: {routeErr}");
+                    }
                     break;
+                }
 
                 case RemanenciaMaleBehaviorState.ReturnToDenFailed:
-                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                    if (_motor.IsMoving || !_motor.IsBlocked)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                    }
                     break;
             }
         }
@@ -518,11 +611,39 @@ namespace MyVirtualCommunity.Client.Remanencia
             rawStandoffTarget.y = transform.position.y;
             Vector3 clampedTarget = ClampToTerritory(rawStandoffTarget);
 
+            if (_confrontBlockedRetryTimer > 0f)
+            {
+                _confrontBlockedRetryTimer -= dt;
+            }
+
             if ((new Vector3(clampedTarget.x - creatureXZ.x, 0f, clampedTarget.z - creatureXZ.z)).magnitude > 0.25f)
             {
+                if (_motor.IsBlocked)
+                {
+                    if (!_hasBlockedConfrontTarget || Vector3.Distance(_lastBlockedConfrontTarget, clampedTarget) > 0.30f)
+                    {
+                        _lastBlockedConfrontTarget = clampedTarget;
+                        _hasBlockedConfrontTarget = true;
+                        _confrontBlockedRetryTimer = 0.50f;
+                    }
+
+                    if (_confrontBlockedRetryTimer > 0f)
+                    {
+                        RotateSnoutTowardPoint(playerPos, dt);
+                        return;
+                    }
+                }
+
                 if (!_motor.IsMoving || Vector3.Distance(_motor.CurrentDestination, clampedTarget) > 0.30f)
                 {
-                    _motor.MoveTo(clampedTarget, RemanenciaCreatureGait.Run);
+                    _hasBlockedConfrontTarget = false;
+                    if (!TryCommandGroundRoute(clampedTarget, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleAlert, out _))
+                    {
+                        _lastBlockedConfrontTarget = clampedTarget;
+                        _hasBlockedConfrontTarget = true;
+                        _confrontBlockedRetryTimer = 0.50f;
+                        RotateSnoutTowardPoint(playerPos, dt);
+                    }
                 }
             }
             else
@@ -553,7 +674,43 @@ namespace MyVirtualCommunity.Client.Remanencia
                 ? RemanenciaCreatureGait.Walk
                 : RemanenciaCreatureGait.Creep;
 
-            _motor.MoveTo(ClampToTerritory(targetAnchor.position), gait);
+            Vector3 clampedDest = ClampToTerritory(targetAnchor.position);
+            if (!TryCommandGroundRoute(clampedDest, gait, _activePatrolTargetIsDen
+                ? RemanenciaCreatureLocomotionState.IdleRest
+                : RemanenciaCreatureLocomotionState.IdleAlert, out string err))
+            {
+                Debug.LogWarning($"[{nameof(RemanenciaMaleTerritorialBehavior)}] Patrol route to '{targetAnchor.name}' unavailable: {err}", this);
+                _patrolBlockRetryTimer = 1.0f;
+            }
+        }
+
+        private bool TryCommandGroundRoute(
+            Vector3 targetWorldPos,
+            RemanenciaCreatureGait gait,
+            RemanenciaCreatureLocomotionState finalIdle,
+            out string failureReason)
+        {
+            failureReason = string.Empty;
+            if (_routeGraph != null)
+            {
+                if (!RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                        _routeGraph,
+                        transform.position,
+                        targetWorldPos,
+                        gait,
+                        out RemanenciaRoutePlanResult plan))
+                {
+                    failureReason = plan.DiagnosticMessage;
+                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    return false;
+                }
+
+                _motor.FollowWaypoints(plan.Waypoints, finalIdle);
+                return true;
+            }
+
+            _motor.MoveTo(targetWorldPos, gait);
+            return true;
         }
 
         private void ClearPatrolDwellState()

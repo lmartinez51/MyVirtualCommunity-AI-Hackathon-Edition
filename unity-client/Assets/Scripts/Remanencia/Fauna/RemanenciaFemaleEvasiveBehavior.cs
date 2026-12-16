@@ -64,6 +64,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private RemanenciaFemaleBehaviorState _currentState = RemanenciaFemaleBehaviorState.Inactive;
         private RemanenciaFemaleRefugeStage _currentStage = RemanenciaFemaleRefugeStage.SupplyStorageDen;
+        private RemanenciaFaunaRouteGraph _routeGraph;
         private RemanenciaFemaleRefugeStage _pendingStage = RemanenciaFemaleRefugeStage.SupplyStorageDen;
         private float _stateTimer;
         private float _calmTimer;
@@ -76,7 +77,13 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool IsInitialized => _initialized;
         public bool HasAscendedVerticalChase { get; private set; }
         public float ConcealedDuration => _concealedDuration;
+        public RemanenciaFaunaRouteGraph RouteGraph => _routeGraph;
         public int EvasionTransitionsCount { get; private set; }
+
+        public void ConfigureRouteGraph(RemanenciaFaunaRouteGraph routeGraph)
+        {
+            _routeGraph = routeGraph;
+        }
 
         public bool CanStartCarryTransaction
         {
@@ -179,22 +186,56 @@ namespace MyVirtualCommunity.Client.Remanencia
                     if (IsCarryTransactionActive) return;
                     if (!_motor.IsMoving)
                     {
-                        _currentStage = _pendingStage;
-                        EnterState(RemanenciaFemaleBehaviorState.Concealed);
+                        if (_motor.HasReachedDestination && IsNearRefugeStage(_pendingStage))
+                        {
+                            _currentStage = _pendingStage;
+                            EnterState(RemanenciaFemaleBehaviorState.Concealed);
+                        }
+                        else if (_motor.IsBlocked)
+                        {
+                            // Preserve physical stage integrity when blocked instead of claiming refuge arrival.
+                            string blockerName = _motor.LastBlockingCollider != null
+                                ? _motor.LastBlockingCollider.name
+                                : "unknown";
+                            Debug.LogWarning($"[{nameof(RemanenciaFemaleEvasiveBehavior)}] FleeingToRefuge toward {_pendingStage} blocked ({_motor.MovementOutcome}) by '{blockerName}'; keeping stage {_currentStage}.", this);
+                            _pendingStage = _currentStage;
+                            EnterState(_currentStage == RemanenciaFemaleRefugeStage.SupplyStorageDen
+                                ? RemanenciaFemaleBehaviorState.DenObserving
+                                : RemanenciaFemaleBehaviorState.Concealed);
+                        }
+                        else
+                        {
+                            _pendingStage = _currentStage;
+                            EnterState(_currentStage == RemanenciaFemaleRefugeStage.SupplyStorageDen
+                                ? RemanenciaFemaleBehaviorState.DenObserving
+                                : RemanenciaFemaleBehaviorState.Concealed);
+                        }
                     }
                     break;
 
                 case RemanenciaFemaleBehaviorState.AscendingChase:
                     if (IsCarryTransactionActive) return;
-                    if (_motor.IsClimbing || transform.position.y >= _anchors.FemaleChaseTopPosition.y - 0.3f)
-                    {
-                        HasAscendedVerticalChase = transform.position.y >= _anchors.FemaleChaseTopPosition.y - 0.3f;
-                    }
                     if (!_motor.IsMoving)
                     {
-                        HasAscendedVerticalChase = true;
-                        _currentStage = RemanenciaFemaleRefugeStage.Room201Upper;
-                        EnterState(RemanenciaFemaleBehaviorState.Concealed);
+                        bool physicallyAtUpper = transform.position.y >= _anchors.FemaleChaseTopPosition.y - 0.3f;
+                        if (_motor.HasReachedDestination && physicallyAtUpper)
+                        {
+                            HasAscendedVerticalChase = true;
+                            _currentStage = RemanenciaFemaleRefugeStage.Room201Upper;
+                            EnterState(RemanenciaFemaleBehaviorState.Concealed);
+                        }
+                        else
+                        {
+                            // Keep HasAscendedVerticalChase strictly consistent with _currentStage:
+                            // only a completed Room201 arrival (HasReachedDestination && physicallyAtUpper) marks ascent complete.
+                            HasAscendedVerticalChase = false;
+                            string blockerName = _motor.LastBlockingCollider != null
+                                ? _motor.LastBlockingCollider.name
+                                : "unknown";
+                            Debug.LogWarning($"[{nameof(RemanenciaFemaleEvasiveBehavior)}] AscendingChase stopped ({_motor.MovementOutcome}, blocker='{blockerName}') before reaching upper refuge; keeping stage {_currentStage} with HasAscendedVerticalChase = false.", this);
+                            _pendingStage = _currentStage;
+                            EnterState(RemanenciaFemaleBehaviorState.Concealed);
+                        }
                     }
                     break;
 
@@ -247,8 +288,10 @@ namespace MyVirtualCommunity.Client.Remanencia
                         // Upper-floor only cautious observation (never climbs downward to Linen)
                         _recoveryToggle = !_recoveryToggle;
                         Vector3 nextSafeSpot = GetCurrentSafePatrolSpot(_recoveryToggle);
-                        _motor.MoveTo(nextSafeSpot, RemanenciaCreatureGait.Creep);
-                        _currentState = RemanenciaFemaleBehaviorState.CautiousMove;
+                        if (TryCommandGroundRoute(nextSafeSpot, RemanenciaCreatureGait.Creep, RemanenciaCreatureLocomotionState.IdleAlert, out _))
+                        {
+                            _currentState = RemanenciaFemaleBehaviorState.CautiousMove;
+                        }
                         _stateTimer = 0f;
                     }
                     break;
@@ -288,49 +331,158 @@ namespace MyVirtualCommunity.Client.Remanencia
             switch (_currentStage)
             {
                 case RemanenciaFemaleRefugeStage.SupplyStorageDen:
+                {
                     EvasionTransitionsCount++;
                     _pendingStage = RemanenciaFemaleRefugeStage.LinenHideout;
                     _currentState = RemanenciaFemaleBehaviorState.FleeingToRefuge;
                     _stateTimer = 0f;
-                    _motor.FollowWaypoints(new List<RemanenciaCreatureWaypoint>
+                    if (_routeGraph != null)
                     {
-                        RemanenciaCreatureWaypoint.Ground(_anchors.FemalePassageF1.position, RemanenciaCreatureGait.Run),
-                        RemanenciaCreatureWaypoint.Ground(_anchors.FemaleHideoutLinen.position, RemanenciaCreatureGait.Run),
-                    }, RemanenciaCreatureLocomotionState.IdleAlert);
+                        if (!TryCommandGroundRoute(_anchors.FemaleHideoutLinen.position, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleAlert, out string err))
+                        {
+                            Debug.LogWarning($"[{nameof(RemanenciaFemaleEvasiveBehavior)}] Evasion route SupplyStorage->Linen unavailable: {err}", this);
+                            _pendingStage = _currentStage;
+                            EnterState(RemanenciaFemaleBehaviorState.DenObserving);
+                        }
+                    }
+                    else
+                    {
+                        Vector3 f1 = _anchors.FemalePassageF1.position;
+                        float gy = _anchors.FemaleDenSupplyStorage.position.y;
+                        _motor.FollowWaypoints(new List<RemanenciaCreatureWaypoint>
+                        {
+                            RemanenciaCreatureWaypoint.Ground(new Vector3(f1.x - RemanenciaFaunaRouteGraph.FemaleBreachStagingOffset, gy, f1.z), RemanenciaCreatureGait.Run),
+                            RemanenciaCreatureWaypoint.Ground(new Vector3(f1.x, gy, f1.z), RemanenciaCreatureGait.Run, RemanenciaFaunaRouteGraph.FemaleFP1MaxHeadingErrorDeg),
+                            RemanenciaCreatureWaypoint.Ground(new Vector3(f1.x + RemanenciaFaunaRouteGraph.FemaleBreachStagingOffset, gy, f1.z), RemanenciaCreatureGait.Run, RemanenciaFaunaRouteGraph.FemaleFP1MaxHeadingErrorDeg),
+                            RemanenciaCreatureWaypoint.Ground(_anchors.FemaleHideoutLinen.position, RemanenciaCreatureGait.Run),
+                        }, RemanenciaCreatureLocomotionState.IdleAlert);
+                    }
                     break;
+                }
 
                 case RemanenciaFemaleRefugeStage.LinenHideout:
+                {
                     EvasionTransitionsCount++;
                     _pendingStage = RemanenciaFemaleRefugeStage.Room201Upper;
                     _currentState = RemanenciaFemaleBehaviorState.AscendingChase;
                     _stateTimer = 0f;
-                    _motor.FollowWaypoints(new List<RemanenciaCreatureWaypoint>
+                    var climbRoute = new List<RemanenciaCreatureWaypoint>();
+                    if (_routeGraph != null)
                     {
-                        RemanenciaCreatureWaypoint.Ground(_anchors.FemaleChaseBottomPosition, RemanenciaCreatureGait.Run),
-                        RemanenciaCreatureWaypoint.Climb(_anchors.FemaleChaseTopPosition, _anchors.FemaleChaseWallFacingDirection),
-                        RemanenciaCreatureWaypoint.Ground(_anchors.FemaleHideoutRoom201.position, RemanenciaCreatureGait.Run),
-                    }, RemanenciaCreatureLocomotionState.IdleAlert);
+                        if (!RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                                _routeGraph,
+                                transform.position,
+                                _anchors.FemaleChaseBottomPosition,
+                                RemanenciaCreatureGait.Run,
+                                out RemanenciaRoutePlanResult approachPlan,
+                                requireCarryCompatible: _motor.IsCarryGaitEnforced))
+                        {
+                            Debug.LogWarning($"[{nameof(RemanenciaFemaleEvasiveBehavior)}] Chase approach route unavailable: {approachPlan.DiagnosticMessage}", this);
+                            _pendingStage = _currentStage;
+                            EnterState(RemanenciaFemaleBehaviorState.Concealed);
+                            break;
+                        }
+                        climbRoute.AddRange(approachPlan.Waypoints);
+                    }
+                    else
+                    {
+                        climbRoute.Add(RemanenciaCreatureWaypoint.Ground(_anchors.FemaleChaseBottomPosition, RemanenciaCreatureGait.Run));
+                    }
+
+                    climbRoute.Add(RemanenciaCreatureWaypoint.Climb(_anchors.FemaleChaseTopPosition, _anchors.FemaleChaseWallFacingDirection));
+                    climbRoute.Add(RemanenciaCreatureWaypoint.Ground(_anchors.FemaleHideoutRoom201.position, RemanenciaCreatureGait.Run));
+                    _motor.FollowWaypoints(climbRoute, RemanenciaCreatureLocomotionState.IdleAlert);
                     break;
+                }
 
                 case RemanenciaFemaleRefugeStage.Room201Upper:
+                {
                     EvasionTransitionsCount++;
                     _pendingStage = RemanenciaFemaleRefugeStage.Room203Upper;
                     _currentState = RemanenciaFemaleBehaviorState.FleeingToRefuge;
                     _stateTimer = 0f;
-                    _motor.FollowWaypoints(new List<RemanenciaCreatureWaypoint>
+                    if (_routeGraph != null)
                     {
-                        RemanenciaCreatureWaypoint.Ground(_anchors.FemalePassageF2.position, RemanenciaCreatureGait.Run),
-                        RemanenciaCreatureWaypoint.Ground(_anchors.FemalePassageF3.position, RemanenciaCreatureGait.Run),
-                        RemanenciaCreatureWaypoint.Ground(_anchors.FemaleHideoutRoom203.position, RemanenciaCreatureGait.Run),
-                    }, RemanenciaCreatureLocomotionState.IdleRest);
+                        if (!TryCommandGroundRoute(_anchors.FemaleHideoutRoom203.position, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleRest, out string err))
+                        {
+                            Debug.LogWarning($"[{nameof(RemanenciaFemaleEvasiveBehavior)}] Upper evasion route Room201->Room203 unavailable: {err}", this);
+                            _pendingStage = _currentStage;
+                            EnterState(RemanenciaFemaleBehaviorState.Concealed);
+                        }
+                    }
+                    else
+                    {
+                        Vector3 f2 = _anchors.FemalePassageF2.position;
+                        Vector3 f3 = _anchors.FemalePassageF3.position;
+                        float uy = _anchors.FemaleHideoutRoom201.position.y;
+                        _motor.FollowWaypoints(new List<RemanenciaCreatureWaypoint>
+                        {
+                            RemanenciaCreatureWaypoint.Ground(new Vector3(f2.x, uy, f2.z + RemanenciaFaunaRouteGraph.FemaleBreachStagingOffset), RemanenciaCreatureGait.Run),
+                            RemanenciaCreatureWaypoint.Ground(new Vector3(f2.x, uy, f2.z), RemanenciaCreatureGait.Run, RemanenciaFaunaRouteGraph.FemaleFP2MaxHeadingErrorDeg),
+                            RemanenciaCreatureWaypoint.Ground(new Vector3(f2.x, uy, f2.z - RemanenciaFaunaRouteGraph.FemaleBreachStagingOffset), RemanenciaCreatureGait.Run, RemanenciaFaunaRouteGraph.FemaleFP2MaxHeadingErrorDeg),
+                            RemanenciaCreatureWaypoint.Ground(new Vector3(f3.x, uy, f3.z + RemanenciaFaunaRouteGraph.FemaleBreachStagingOffset), RemanenciaCreatureGait.Run),
+                            RemanenciaCreatureWaypoint.Ground(new Vector3(f3.x, uy, f3.z), RemanenciaCreatureGait.Run, RemanenciaFaunaRouteGraph.FemaleFP3MaxHeadingErrorDeg),
+                            RemanenciaCreatureWaypoint.Ground(new Vector3(f3.x, uy, f3.z - RemanenciaFaunaRouteGraph.FemaleBreachStagingOffset), RemanenciaCreatureGait.Run, RemanenciaFaunaRouteGraph.FemaleFP3MaxHeadingErrorDeg),
+                            RemanenciaCreatureWaypoint.Ground(_anchors.FemaleHideoutRoom203.position, RemanenciaCreatureGait.Run),
+                        }, RemanenciaCreatureLocomotionState.IdleRest);
+                    }
                     break;
+                }
             }
         }
 
         private void MoveWithinCurrentUpperSanctuary(Vector3 upperTarget)
         {
             if (upperTarget.y < _anchors.FemaleChaseTopPosition.y - 0.5f) return;
-            _motor.MoveTo(upperTarget, RemanenciaCreatureGait.Run);
+            TryCommandGroundRoute(upperTarget, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleRest, out _);
+        }
+
+        private bool TryCommandGroundRoute(
+            Vector3 targetWorldPos,
+            RemanenciaCreatureGait gait,
+            RemanenciaCreatureLocomotionState finalIdle,
+            out string failureReason)
+        {
+            failureReason = string.Empty;
+            if (_routeGraph != null)
+            {
+                if (!RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                        _routeGraph,
+                        transform.position,
+                        targetWorldPos,
+                        gait,
+                        out RemanenciaRoutePlanResult plan,
+                        requireCarryCompatible: _motor.IsCarryGaitEnforced))
+                {
+                    failureReason = plan.DiagnosticMessage;
+                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    return false;
+                }
+
+                _motor.FollowWaypoints(plan.Waypoints, finalIdle);
+                return true;
+            }
+
+            _motor.MoveTo(targetWorldPos, gait);
+            return true;
+        }
+
+        private bool IsNearRefugeStage(RemanenciaFemaleRefugeStage stage)
+        {
+            if (_anchors == null) return false;
+            Vector3 expected = stage switch
+            {
+                RemanenciaFemaleRefugeStage.LinenHideout => _anchors.FemaleHideoutLinen.position,
+                RemanenciaFemaleRefugeStage.Room201Upper => _anchors.FemaleHideoutRoom201.position,
+                RemanenciaFemaleRefugeStage.Room203Upper => _anchors.FemaleHideoutRoom203.position,
+                _ => _anchors.FemaleDenSupplyStorage.position,
+            };
+
+            if (Mathf.Abs(transform.position.y - expected.y) > 0.75f) return false;
+            float distXZ = Vector2.Distance(
+                new Vector2(transform.position.x, transform.position.z),
+                new Vector2(expected.x, expected.z));
+            return distXZ <= 0.65f;
         }
 
         private Vector3 GetCurrentSafePatrolSpot(bool toggle)
@@ -361,7 +513,10 @@ namespace MyVirtualCommunity.Client.Remanencia
 
                 case RemanenciaFemaleBehaviorState.Concealed:
                     _concealedDuration = 0f;
-                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                    if (_motor.IsMoving || !_motor.IsBlocked)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                    }
                     break;
 
                 case RemanenciaFemaleBehaviorState.Recovery:

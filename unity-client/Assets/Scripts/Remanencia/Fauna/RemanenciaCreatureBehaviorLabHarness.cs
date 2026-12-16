@@ -28,6 +28,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private bool autonomousScavengingEnabled = false;
 
         private readonly RemanenciaCreatureHabitatAnchors _anchors = new RemanenciaCreatureHabitatAnchors();
+        private RemanenciaFaunaRouteGraph _maleRouteGraph;
+        private RemanenciaFaunaRouteGraph _femaleRouteGraph;
         private bool _illuminationOn;
         private Vector3 _initialRemnantPosition;
         private Quaternion _initialRemnantRotation;
@@ -43,6 +45,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         public Transform FemaleDenCachePoint => femaleDenCachePoint;
         public IReadOnlyList<Transform> FemaleForagingPoints => femaleForagingPoints;
         public RemanenciaCreatureHabitatAnchors Anchors => _anchors;
+        public RemanenciaFaunaRouteGraph MaleRouteGraph => _maleRouteGraph;
+        public RemanenciaFaunaRouteGraph FemaleRouteGraph => _femaleRouteGraph;
         public Transform DummyObserver => dummyObserver;
         public Transform ObserverEye => observerEye;
         public Light SimulatedFlashlight => simulatedFlashlight;
@@ -167,6 +171,8 @@ namespace MyVirtualCommunity.Client.Remanencia
                     maleSensor.SetFlashlightOverride(simulatedFlashlight);
                 }
 
+                _maleRouteGraph = RemanenciaFaunaRouteGraph.CreateBehaviorLabMaleGraph(_anchors);
+                maleBehavior.ConfigureRouteGraph(_maleRouteGraph);
                 maleBehavior.SetTerritorialMode(false);
                 maleBehavior.Initialize(_anchors, maleSensor);
             }
@@ -200,6 +206,9 @@ namespace MyVirtualCommunity.Client.Remanencia
                 }
 
                 RestoreInitialRemnantPose();
+                _femaleRouteGraph = RemanenciaFaunaRouteGraph.CreateBehaviorLabFemaleGraph(_anchors);
+                femaleBehavior.ConfigureRouteGraph(_femaleRouteGraph);
+                femaleScavengingBehavior?.ConfigureRouteGraph(_femaleRouteGraph);
                 femaleBehavior.Initialize(_anchors, femaleSensor);
                 femaleCarryBehavior?.Initialize();
                 femaleScavengingBehavior?.Initialize(_anchors, femaleDenCachePoint, autonomousScavengingEnabled, femaleForagingPoints);

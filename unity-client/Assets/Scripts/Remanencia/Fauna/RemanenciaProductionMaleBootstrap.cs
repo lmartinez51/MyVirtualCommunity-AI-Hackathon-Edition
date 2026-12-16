@@ -20,6 +20,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private RemanenciaCreatureAnimationDriver _driver;
         private RemanenciaCreaturePerceptionSensor _sensor;
         private RemanenciaMaleTerritorialBehavior _territorial;
+        private RemanenciaFaunaRouteGraph _routeGraph;
         private bool _initialized;
         private int _initializationCount;
 
@@ -30,6 +31,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public RemanenciaCreatureAnimationDriver MaleAnimationDriver => _driver;
         public RemanenciaCreaturePerceptionSensor MalePerceptionSensor => _sensor;
         public RemanenciaMaleTerritorialBehavior MaleTerritorialBehavior => _territorial;
+        public RemanenciaFaunaRouteGraph MaleRouteGraph => _routeGraph;
         public bool IsInitialized => _initialized;
         public int InitializationCount => _initializationCount;
 
@@ -85,6 +87,9 @@ namespace MyVirtualCommunity.Client.Remanencia
                 Debug.LogWarning($"[{nameof(RemanenciaProductionMaleBootstrap)}] Production Male instance is missing required runtime components.", maleCreatureInstance);
                 return false;
             }
+
+            _routeGraph = RemanenciaFaunaRouteGraph.CreateProductionMaleGraph(_anchors);
+            _territorial.ConfigureRouteGraph(_routeGraph);
 
             // Use existing throttled scene-observer lookup so Male resolves FirstPersonPlayer cleanly without overrides.
             if (!_territorial.Initialize(_anchors, _sensor))

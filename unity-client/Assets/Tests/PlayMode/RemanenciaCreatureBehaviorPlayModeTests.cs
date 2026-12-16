@@ -458,18 +458,26 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.AreEqual(RemanenciaFemaleRefugeStage.Room201Upper, female.CurrentRefugeStage);
             Assert.GreaterOrEqual(female.transform.position.y, 3.45f, "Female must arrive at Room 201 upper floor (Y=3.60m).");
 
-            // Stage 2 -> 3: Approach upper Room 201 -> flees through F-P2 -> F-P3 -> Room 203
-            harness.SetObserverPose(new Vector3(5.20f, 3.60f, 6.00f), female.transform.position + Vector3.up * 0.25f);
+            // Stage 2 -> 3: Threaten upper Room 201 from the NORTH side (observer capsule body must not overlap the female
+            // nor sit on the southbound F-P2 -> F-P3 -> Room 203 refuge route) -> flees through F-P2 -> F-P3 -> Room 203
+            harness.SetObserverPose(new Vector3(5.50f, 3.60f, 7.30f), female.transform.position + Vector3.up * 0.25f);
+            var femaleSensor = female.GetComponent<RemanenciaCreaturePerceptionSensor>();
+            femaleSensor.EvaluateNow();
+            Assert.IsTrue(femaleSensor.IsPlayerNear || femaleSensor.CanSeePlayer,
+                "Repositioned observer must still be perceived as a threat by the Female sensor.");
+            bool sawEvasiveFlee = false;
             float t3 = 12.0f;
             while ((female.CurrentRefugeStage < RemanenciaFemaleRefugeStage.Room203Upper ||
                     female.CurrentState != RemanenciaFemaleBehaviorState.Concealed) && t3 > 0f)
             {
                 CheckNoTeleport();
+                if (female.CurrentState == RemanenciaFemaleBehaviorState.FleeingToRefuge) sawEvasiveFlee = true;
                 Assert.GreaterOrEqual(female.transform.position.y, 3.45f, "Female must remain on upper floor.");
                 t3 -= Time.deltaTime;
                 yield return null;
             }
 
+            Assert.IsTrue(sawEvasiveFlee, "Female must exercise FleeingToRefuge toward Room 203.");
             Assert.AreEqual(RemanenciaFemaleRefugeStage.Room203Upper, female.CurrentRefugeStage);
             Assert.AreEqual(RemanenciaFemaleBehaviorState.Concealed, female.CurrentState);
             Assert.Less(Vector3.Distance(female.transform.position, harness.Anchors.FemaleHideoutRoom203.position), 0.35f);
@@ -667,6 +675,209 @@ namespace MyVirtualCommunity.PlayModeTests
 
             Assert.AreEqual(8, capturePaths.Count, "Expected 8 PlayMode visual captures.");
             Assemble4x2ContactSheet(capturePaths.ToArray(), Path.Combine(captureDir, "contact_sheet_0746c_behavior.png"));
+        }
+
+        [UnityTest]
+        public IEnumerator BehaviorLab_UsesDedicatedLabRouteGraphs_DistinctFromProduction_AndCompletesCollisionAwareMovement()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadBehaviorLabHarness(h => harness = h);
+            Assert.IsNotNull(harness);
+
+            Assert.IsNotNull(harness.MaleRouteGraph, "BehaviorLab harness must inject MaleRouteGraph on ResetScenario.");
+            Assert.IsNotNull(harness.FemaleRouteGraph, "BehaviorLab harness must inject FemaleRouteGraph on ResetScenario.");
+            Assert.AreEqual("BehaviorLab_Male", harness.MaleRouteGraph.GraphName);
+            Assert.AreEqual("BehaviorLab_Female", harness.FemaleRouteGraph.GraphName);
+            Assert.AreSame(harness.MaleRouteGraph, harness.MaleBehavior.RouteGraph);
+            Assert.AreSame(harness.FemaleRouteGraph, harness.FemaleBehavior.RouteGraph);
+            Assert.AreSame(harness.FemaleRouteGraph, harness.FemaleScavengingBehavior.RouteGraph);
+
+            // Verify Male patrols cleanly in BehaviorLab without Production detours or static blockage.
+            harness.SetObserverPose(new Vector3(-18f, 0f, -18f), Vector3.zero);
+            harness.SetSimulatedIllumination(false);
+            harness.EvaluateSensorsNow();
+
+            RemanenciaCreatureLocomotionMotor maleMotor = harness.MaleBehavior.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            Assert.IsNotNull(maleMotor);
+            float waitMove = 4.0f;
+            while (harness.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.DenResting && waitMove > 0f)
+            {
+                waitMove -= Time.deltaTime;
+                yield return null;
+            }
+            Assert.AreEqual(RemanenciaMaleBehaviorState.Patrol, harness.MaleBehavior.CurrentState);
+            Assert.IsFalse(maleMotor.IsBlocked, "BehaviorLab Male patrol must not block on lab geometry.");
+        }
+
+        [UnityTest]
+        public IEnumerator LocomotionMotor_InitialOverlapWithinArrivalTolerance_StaticBlocker_DoesNotReachDestination_AndReportsBlockedStatic()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadBehaviorLabHarness(h => harness = h);
+            Assert.IsNotNull(harness);
+
+            RemanenciaCreatureLocomotionMotor motor = harness.MaleBehavior.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            Assert.IsNotNull(motor);
+
+            // Isolate motor from autonomous behavior state machine.
+            harness.MaleBehavior.enabled = false;
+            motor.Stop();
+            yield return null;
+
+            Vector3 startPos = motor.transform.position;
+            Vector3 snoutDir = -motor.transform.forward;
+            snoutDir.y = 0f;
+            if (snoutDir.sqrMagnitude < 1e-6f) snoutDir = Vector3.back;
+            snoutDir.Normalize();
+
+            Assert.IsFalse(motor.HasBlockingOverlapAtPose(startPos, snoutDir, out _, out _),
+                "Test precondition failed: start pose must be clear before placing static blocker.");
+
+            float tol = Mathf.Max(0.01f, motor.Profile.arrivalTolerance);
+            Vector3 requestedFinalDest = startPos + new Vector3(tol * 0.5f, 0f, 0f);
+            Assert.LessOrEqual(Vector3.Distance(startPos, requestedFinalDest), tol,
+                "Test precondition failed: requested destination must lie strictly within arrivalTolerance.");
+
+            GameObject staticBlocker = null;
+            try
+            {
+                staticBlocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                staticBlocker.name = "Test_ArrivalOverlap_StaticBlocker";
+                staticBlocker.layer = 0;
+                staticBlocker.transform.position = new Vector3(startPos.x, startPos.y + motor.Profile.capsuleCenterY, startPos.z);
+                staticBlocker.transform.localScale = new Vector3(0.45f, 0.45f, 0.45f);
+                Collider blockerCol = staticBlocker.GetComponent<Collider>();
+                Assert.IsNotNull(blockerCol);
+                Assert.IsFalse(RemanenciaCreatureLocomotionMotor.IsDynamicBlocker(blockerCol));
+                Physics.SyncTransforms();
+
+                Assert.IsTrue(motor.HasBlockingOverlapAtPose(startPos, snoutDir, out Collider initialHit, out _),
+                    "Test precondition failed: body collision envelope must overlap the static blocker.");
+                Assert.AreSame(blockerCol, initialHit);
+
+                motor.MoveTo(requestedFinalDest, RemanenciaCreatureGait.Walk);
+                yield return null;
+                yield return null;
+                yield return null;
+
+                Assert.AreNotEqual(RemanenciaLocomotionOutcome.ReachedDestination, motor.MovementOutcome,
+                    "Motor must NOT report ReachedDestination when overlapping a static blocker within arrivalTolerance.");
+                Assert.IsFalse(motor.HasReachedDestination);
+                Assert.AreEqual(RemanenciaLocomotionOutcome.BlockedStatic, motor.MovementOutcome,
+                    "Overlapping a static blocker within arrivalTolerance must report BlockedStatic.");
+                Assert.IsTrue(motor.IsBlocked);
+                Assert.IsFalse(motor.IsMoving);
+                Assert.AreSame(blockerCol, motor.LastBlockingCollider,
+                    "Blocker diagnostics must identify the overlapping static collider.");
+                Assert.LessOrEqual(Vector3.Distance(requestedFinalDest, motor.CurrentDestination), 0.001f,
+                    "Final requested CurrentDestination must remain preserved on BlockedStatic.");
+            }
+            finally
+            {
+                if (staticBlocker != null)
+                {
+                    Object.Destroy(staticBlocker);
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LocomotionMotor_InitialOverlapWithinArrivalTolerance_DynamicBlocker_WaitsThenResumesOrTimesOut_WithoutPrematureArrival()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadBehaviorLabHarness(h => harness = h);
+            Assert.IsNotNull(harness);
+
+            RemanenciaCreatureLocomotionMotor motor = harness.MaleBehavior.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            Assert.IsNotNull(motor);
+
+            harness.MaleBehavior.enabled = false;
+            motor.Stop();
+
+            RemanenciaCreatureMovementProfile testProfile = RemanenciaCreatureMovementProfile.CreateMaleDefault();
+            testProfile.dynamicBlockGraceSeconds = 0.55f;
+            motor.ConfigureProfile(testProfile);
+            yield return null;
+
+            Vector3 startPos = motor.transform.position;
+            Vector3 snoutDir = -motor.transform.forward;
+            snoutDir.y = 0f;
+            if (snoutDir.sqrMagnitude < 1e-6f) snoutDir = Vector3.back;
+            snoutDir.Normalize();
+
+            Assert.IsFalse(motor.HasBlockingOverlapAtPose(startPos, snoutDir, out _, out _),
+                "Test precondition failed: start pose must be clear before placing dynamic blocker.");
+
+            float tol = Mathf.Max(0.01f, motor.Profile.arrivalTolerance);
+            Vector3 requestedFinalDest = startPos + new Vector3(tol * 0.45f, 0f, 0f);
+
+            GameObject dynamicBlocker = null;
+            try
+            {
+                dynamicBlocker = new GameObject("ObserverBody");
+                dynamicBlocker.layer = 0;
+                dynamicBlocker.transform.position = new Vector3(startPos.x, startPos.y + motor.Profile.capsuleCenterY, startPos.z);
+                BoxCollider dynCol = dynamicBlocker.AddComponent<BoxCollider>();
+                dynCol.size = new Vector3(0.45f, 0.45f, 0.45f);
+                Assert.IsTrue(RemanenciaCreatureLocomotionMotor.IsDynamicBlocker(dynCol));
+                Physics.SyncTransforms();
+
+                Assert.IsTrue(motor.HasBlockingOverlapAtPose(startPos, snoutDir, out Collider initialHit, out _),
+                    "Test precondition failed: body collision envelope must overlap the dynamic blocker.");
+                Assert.AreSame(dynCol, initialHit);
+
+                // Phase A: Dynamic overlap within arrivalTolerance holds in WaitingForDynamicBlocker, then arrives once clear.
+                motor.MoveTo(requestedFinalDest, RemanenciaCreatureGait.Walk);
+                yield return null;
+                yield return null;
+
+                Assert.AreEqual(RemanenciaLocomotionOutcome.WaitingForDynamicBlocker, motor.MovementOutcome,
+                    "Dynamic overlap within arrivalTolerance must wait rather than declare premature ReachedDestination.");
+                Assert.IsFalse(motor.HasReachedDestination);
+                Assert.IsTrue(motor.IsWaitingForDynamicBlocker);
+                Assert.IsTrue(motor.IsMoving);
+                Assert.AreSame(dynCol, motor.LastBlockingCollider);
+                Assert.LessOrEqual(Vector3.Distance(requestedFinalDest, motor.CurrentDestination), 0.001f);
+
+                // Clear dynamic blocker -> creature should now arrive cleanly.
+                dynamicBlocker.transform.position = startPos + new Vector3(12f, 0f, 12f);
+                Physics.SyncTransforms();
+                yield return null;
+                yield return null;
+
+                Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, motor.MovementOutcome,
+                    "After dynamic blocker clears, creature within arrivalTolerance must complete arrival.");
+                Assert.IsTrue(motor.HasReachedDestination);
+                Assert.IsFalse(motor.IsMoving);
+                Assert.LessOrEqual(Vector3.Distance(requestedFinalDest, motor.CurrentDestination), 0.001f);
+
+                // Phase B: Persistent dynamic overlap within arrivalTolerance must time out with BlockedDynamicTimeout.
+                motor.transform.position = startPos;
+                dynamicBlocker.transform.position = new Vector3(startPos.x, startPos.y + motor.Profile.capsuleCenterY, startPos.z);
+                Physics.SyncTransforms();
+
+                motor.MoveTo(requestedFinalDest, RemanenciaCreatureGait.Walk);
+                float wait = 1.6f;
+                while (motor.IsMoving && wait > 0f)
+                {
+                    wait -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.AreEqual(RemanenciaLocomotionOutcome.BlockedDynamicTimeout, motor.MovementOutcome,
+                    "Persistent dynamic overlap within arrivalTolerance must transition to BlockedDynamicTimeout.");
+                Assert.IsFalse(motor.HasReachedDestination);
+                Assert.IsTrue(motor.IsBlocked);
+                Assert.AreSame(dynCol, motor.LastBlockingCollider);
+                Assert.LessOrEqual(Vector3.Distance(requestedFinalDest, motor.CurrentDestination), 0.001f);
+            }
+            finally
+            {
+                if (dynamicBlocker != null)
+                {
+                    Object.Destroy(dynamicBlocker);
+                }
+            }
         }
 
         private static void Assemble4x2ContactSheet(string[] pngPaths, string outPath)

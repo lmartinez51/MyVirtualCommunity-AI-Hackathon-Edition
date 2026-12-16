@@ -24,6 +24,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private RemanenciaFemaleEvasiveBehavior _evasive;
         private RemanenciaFemaleRemnantCarryBehavior _carry;
         private RemanenciaFemaleScavengingBehavior _scavenging;
+        private RemanenciaFaunaRouteGraph _routeGraph;
         private bool _initialized;
         private int _initializationCount;
 
@@ -37,6 +38,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public RemanenciaFemaleEvasiveBehavior FemaleEvasiveBehavior => _evasive;
         public RemanenciaFemaleRemnantCarryBehavior FemaleCarryBehavior => _carry;
         public RemanenciaFemaleScavengingBehavior FemaleScavengingBehavior => _scavenging;
+        public RemanenciaFaunaRouteGraph FemaleRouteGraph => _routeGraph;
         public bool IsInitialized => _initialized;
         public int InitializationCount => _initializationCount;
 
@@ -117,6 +119,10 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 _scavenging = femaleCreatureInstance.AddComponent<RemanenciaFemaleScavengingBehavior>();
             }
+
+            _routeGraph = RemanenciaFaunaRouteGraph.CreateProductionFemaleGraph(_anchors);
+            _evasive.ConfigureRouteGraph(_routeGraph);
+            _scavenging.ConfigureRouteGraph(_routeGraph);
 
             if (!_evasive.Initialize(_anchors, _sensor))
             {
