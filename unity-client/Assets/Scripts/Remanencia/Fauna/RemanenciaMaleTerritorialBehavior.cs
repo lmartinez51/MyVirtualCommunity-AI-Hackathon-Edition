@@ -606,10 +606,60 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return;
             }
 
+            // Candidate 1: MaleTerritory_UnfinishedBay anchor if within safe standoff band of playerPos
+            if (_anchors != null && _anchors.MaleTerritoryUnfinishedBay != null)
+            {
+                Vector3 terrPos = ClampToTerritory(_anchors.MaleTerritoryUnfinishedBay.position);
+                float dTerr = Vector2.Distance(new Vector2(terrPos.x, terrPos.z), new Vector2(playerPos.x, playerPos.z));
+                if (dTerr >= confrontMinStopDistance - 0.15f && dTerr <= confrontMinStopDistance + 0.65f)
+                {
+                    if (TryCommandGroundRoute(terrPos, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleAlert, out _))
+                    {
+                        _hasBlockedConfrontTarget = false;
+                        return;
+                    }
+                }
+            }
+
+            // Candidate 2+: Radial standoff annulus around playerPos
             Vector3 dirXZ = toPlayerXZ / distXZ;
-            Vector3 rawStandoffTarget = playerXZ - dirXZ * confrontMinStopDistance;
-            rawStandoffTarget.y = transform.position.y;
-            Vector3 clampedTarget = ClampToTerritory(rawStandoffTarget);
+            float[] candidateAngles = { 0f, 35f, -35f, 70f, -70f, 105f, -105f, 140f, -140f, 180f };
+            Vector3 clampedTarget = ClampToTerritory(playerXZ - dirXZ * confrontMinStopDistance);
+            for (int a = 0; a < candidateAngles.Length; a++)
+            {
+                Vector3 candDir = Quaternion.AngleAxis(candidateAngles[a], Vector3.up) * dirXZ;
+                Vector3 rawCand = playerXZ - candDir * confrontMinStopDistance;
+                rawCand.y = transform.position.y;
+                Vector3 candClamped = ClampToTerritory(rawCand);
+                if (Vector2.Distance(new Vector2(candClamped.x, candClamped.z), new Vector2(playerPos.x, playerPos.z)) < confrontMinStopDistance - 0.15f)
+                {
+                    continue;
+                }
+                if ((new Vector3(candClamped.x - creatureXZ.x, 0f, candClamped.z - creatureXZ.z)).magnitude <= 0.25f)
+                {
+                    if (_motor.IsMoving) _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    RotateSnoutTowardPoint(playerPos, dt);
+                    return;
+                }
+                if (!_motor.IsMoving || Vector3.Distance(_motor.CurrentDestination, candClamped) > 0.30f)
+                {
+                    if (TryCommandGroundRoute(candClamped, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleAlert, out _))
+                    {
+                        _hasBlockedConfrontTarget = false;
+                        return;
+                    }
+                }
+                else
+                {
+                    return;
+                }
+            }
+
+            _lastBlockedConfrontTarget = clampedTarget;
+            _hasBlockedConfrontTarget = true;
+            _confrontBlockedRetryTimer = 0.50f;
+            RotateSnoutTowardPoint(playerPos, dt);
+            return;
 
             if (_confrontBlockedRetryTimer > 0f)
             {

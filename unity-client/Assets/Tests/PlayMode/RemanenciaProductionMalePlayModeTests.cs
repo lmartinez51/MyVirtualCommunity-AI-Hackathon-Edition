@@ -362,10 +362,8 @@ namespace MyVirtualCommunity.PlayModeTests
                     yield return null;
                 }
 
-                Assert.IsTrue(
-                    ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.TerritorialConfront ||
-                    ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.Investigate,
-                    $"Expected TerritorialConfront or Investigate after closing around MidColumn, got {ctx.MaleBehavior.CurrentState}.");
+                // Assert active TerritorialConfront (never substitute Investigate for active confrontation)
+                Assert.AreEqual(RemanenciaMaleBehaviorState.TerritorialConfront, ctx.MaleBehavior.CurrentState);
                 Assert.AreEqual(1, ctx.MaleBehavior.ConfrontCount);
 
                 float expectedStop = ctx.MaleBehavior.ConfrontMinStopDistance;
@@ -815,10 +813,8 @@ namespace MyVirtualCommunity.PlayModeTests
                     waitConfront -= Time.deltaTime;
                     yield return null;
                 }
-                Assert.IsTrue(
-                    ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.TerritorialConfront ||
-                    ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.Investigate,
-                    $"Expected TerritorialConfront or Investigate after closing around MidColumn, got {ctx.MaleBehavior.CurrentState}.");
+                // Assert active TerritorialConfront (never substitute Investigate for active confrontation)
+                Assert.AreEqual(RemanenciaMaleBehaviorState.TerritorialConfront, ctx.MaleBehavior.CurrentState);
 
                 // Allow Male to advance outside den tolerance before intruder departs
                 Vector3 denPos = ctx.MaleBootstrap.BoundAnchors.MaleDenUnfinishedBay.position;

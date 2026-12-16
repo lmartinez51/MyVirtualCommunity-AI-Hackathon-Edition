@@ -60,6 +60,29 @@ namespace MyVirtualCommunity.Client.Remanencia
         }
     }
 
+    public readonly struct RemanenciaMovementTerminationRecord
+    {
+        public int RequestId { get; }
+        public RemanenciaLocomotionOutcome Outcome { get; }
+        public Collider Blocker { get; }
+        public Vector3 ContactPoint { get; }
+        public Vector3 RequestedFinalDestination { get; }
+
+        public RemanenciaMovementTerminationRecord(
+            int requestId,
+            RemanenciaLocomotionOutcome outcome,
+            Collider blocker,
+            Vector3 contactPoint,
+            Vector3 requestedFinalDestination)
+        {
+            RequestId = requestId;
+            Outcome = outcome;
+            Blocker = blocker;
+            ContactPoint = contactPoint;
+            RequestedFinalDestination = requestedFinalDestination;
+        }
+    }
+
     /// <summary>
     /// Reusable collision-aware waypoint-driven locomotion motor shared by both male and female variants.
     /// Moves the creature's Transform explicitly along XZ ground routes or 3D upward climb segments
@@ -88,6 +111,11 @@ namespace MyVirtualCommunity.Client.Remanencia
         private Vector3 _lastBlockPoint;
         private float _dynamicBlockWaitElapsed;
         private Transform _ignoredCollisionRoot;
+        private int _movementRequestId;
+        private bool _activeRequestTerminated;
+        private RemanenciaMovementTerminationRecord _lastTerminationRecord;
+
+        public event Action<RemanenciaMovementTerminationRecord> OnMovementTerminated;
 
         public RemanenciaCreatureMovementProfile Profile => profile;
         public RemanenciaCreatureAnimationDriver AnimationDriver
@@ -115,6 +143,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         public Vector3 LastBlockPoint => _lastBlockPoint;
         public float DynamicBlockWaitElapsed => _dynamicBlockWaitElapsed;
         public Transform IgnoredCollisionRoot => _ignoredCollisionRoot;
+        public int MovementRequestId => _movementRequestId;
+        public RemanenciaMovementTerminationRecord LastTerminationRecord => _lastTerminationRecord;
 
         private void Awake()
         {
@@ -212,6 +242,9 @@ namespace MyVirtualCommunity.Client.Remanencia
                 Stop(finalIdle);
                 return;
             }
+
+            _movementRequestId++;
+            _activeRequestTerminated = false;
 
             Vector3 newFinalDest = waypoints[waypoints.Count - 1].position;
             bool finalIsClimb = waypoints[waypoints.Count - 1].isClimb;
@@ -512,10 +545,12 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (distXZ <= tol)
             {
                 Vector3 snapPos = new Vector3(dest.x, pos.y, dest.z);
-                if (!HasBlockingOverlapAt(snapPos, currentSnoutDir, out _, out _))
+                if (HasBlockingOverlapAt(snapPos, currentSnoutDir, out Collider snapBlocker, out Vector3 snapPoint))
                 {
-                    transform.position = snapPos;
+                    HandleBlocker(snapBlocker, snapPoint, dt);
+                    return;
                 }
+                transform.position = snapPos;
                 _dynamicBlockWaitElapsed = 0f;
                 _lastBlockingCollider = null;
                 AdvanceNextWaypoint();
@@ -618,10 +653,12 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (distXZ - desiredStep <= tol * 0.5f)
             {
                 Vector3 finalSnap = new Vector3(dest.x, pos.y, dest.z);
-                if (!HasBlockingOverlapAt(finalSnap, updatedSnoutDir, out _, out _))
+                if (HasBlockingOverlapAt(finalSnap, updatedSnoutDir, out Collider finalBlocker, out Vector3 finalPoint))
                 {
-                    transform.position = finalSnap;
+                    HandleBlocker(finalBlocker, finalPoint, dt);
+                    return;
                 }
+                transform.position = finalSnap;
                 AdvanceNextWaypoint();
             }
         }
@@ -854,6 +891,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                     _waypoints.Clear();
                     _hasActiveDestination = false;
                     _movementOutcome = RemanenciaLocomotionOutcome.BlockedDynamicTimeout;
+                    RecordTermination(RemanenciaLocomotionOutcome.BlockedDynamicTimeout, blocker, hitPoint);
                     AnimationDriver?.SetLocomotionState(RemanenciaCreatureLocomotionState.IdleAlert);
                 }
                 return;
@@ -864,7 +902,21 @@ namespace MyVirtualCommunity.Client.Remanencia
             _hasActiveDestination = false;
             _dynamicBlockWaitElapsed = 0f;
             _movementOutcome = RemanenciaLocomotionOutcome.BlockedStatic;
+            RecordTermination(RemanenciaLocomotionOutcome.BlockedStatic, blocker, hitPoint);
             AnimationDriver?.SetLocomotionState(RemanenciaCreatureLocomotionState.IdleAlert);
+        }
+
+        private void RecordTermination(RemanenciaLocomotionOutcome outcome, Collider blocker, Vector3 contactPoint)
+        {
+            if (_movementRequestId <= 0 || _activeRequestTerminated) return;
+            _activeRequestTerminated = true;
+            _lastTerminationRecord = new RemanenciaMovementTerminationRecord(
+                _movementRequestId,
+                outcome,
+                blocker,
+                contactPoint,
+                _hasRequestedFinalDestination ? _requestedFinalDestination : transform.position);
+            OnMovementTerminated?.Invoke(_lastTerminationRecord);
         }
 
         public static bool IsDynamicBlocker(Collider col)
