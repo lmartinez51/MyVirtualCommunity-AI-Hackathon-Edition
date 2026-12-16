@@ -1,0 +1,2458 @@
+diff --git a/unity-client/Assets/Editor/RemanenciaFaunaCollisionNavigationEditModeTests.cs b/unity-client/Assets/Editor/RemanenciaFaunaCollisionNavigationEditModeTests.cs
+index 225143c..146d6c6 100644
+--- a/unity-client/Assets/Editor/RemanenciaFaunaCollisionNavigationEditModeTests.cs
++++ b/unity-client/Assets/Editor/RemanenciaFaunaCollisionNavigationEditModeTests.cs
+@@ -545,6 +545,300 @@ namespace MyVirtualCommunity.Editor.Tests
+             }
+         }
+ 
++        [Test]
++        public void RoutePlanner_PhysXValidation_RejectsBlockedDirectStartEdgeAndFinalConnectors()
++        {
++            UnityEditor.SceneManagement.SceneSetup[] previousSetup = EditorSceneManager.GetSceneManagerSetup();
++            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
++            try
++            {
++                RemanenciaCreatureLocomotionMotor motor = CreatePhysXValidationMotor(
++                    "PhysXRouteTest_Motor",
++                    new Vector3(-2.0f, 0f, 0f),
++                    Vector3.right);
++
++                // 1. Same-zone direct route rejected when blocked.
++                var sameZoneGraph = new RemanenciaFaunaRouteGraph("Test_SameZone", RemanenciaFaunaVariantKind.Male);
++                sameZoneGraph.AddZone("Zone_Open", -4.0f, 4.0f, -3.0f, 3.0f, 0f);
++                sameZoneGraph.AddNode("Open_Start", "Zone_Open", new Vector3(-2.0f, 0f, 0f));
++
++                Assert.IsTrue(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                    sameZoneGraph,
++                    new Vector3(-2.0f, 0f, 0f),
++                    new Vector3(2.0f, 0f, 0f),
++                    RemanenciaCreatureGait.Walk,
++                    out RemanenciaRoutePlanResult clearDirect,
++                    collisionValidator: motor),
++                    $"Clear same-zone route must succeed: {clearDirect.DiagnosticMessage}");
++                Assert.AreEqual(1, clearDirect.Waypoints.Count);
++                Assert.AreEqual(4.0f, clearDirect.TotalCost, 0.01f);
++
++                GameObject directWall = CreateStaticBlockerBox("Wall_Direct", new Vector3(0f, 0.5f, 0f), new Vector3(0.30f, 1.0f, 2.0f));
++                Collider directWallCol = directWall.GetComponent<Collider>();
++                Physics.SyncTransforms();
++
++                Assert.IsFalse(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                    sameZoneGraph,
++                    new Vector3(-2.0f, 0f, 0f),
++                    new Vector3(2.0f, 0f, 0f),
++                    RemanenciaCreatureGait.Walk,
++                    out RemanenciaRoutePlanResult blockedDirect,
++                    collisionValidator: motor));
++                Assert.AreEqual(RemanenciaRoutePlanFailureReason.PhysicallyBlocked, blockedDirect.FailureReason);
++                Assert.AreSame(directWallCol, blockedDirect.BlockingCollider);
++                UnityEngine.Object.DestroyImmediate(directWall);
++                Physics.SyncTransforms();
++
++                // 2-4. Multi-zone graph testing start connector, graph edge, and final connector.
++                var linearGraph = new RemanenciaFaunaRouteGraph("Test_Linear", RemanenciaFaunaVariantKind.Male);
++                linearGraph.AddZone("Zone_Start", -4.0f, 1.0f, -2.0f, 2.0f, 0f);
++                linearGraph.AddZone("Zone_Target", 3.0f, 7.0f, -2.0f, 2.0f, 0f);
++                linearGraph.AddNode("N_Start", "Zone_Start", new Vector3(0f, 0f, 0f));
++                linearGraph.AddNode("N_Target", "Zone_Target", new Vector3(4.0f, 0f, 0f));
++                linearGraph.AddBidirectionalEdge("N_Start", "N_Target");
++
++                Vector3 startPos = new Vector3(-2.0f, 0f, 0f);
++                Vector3 targetPos = new Vector3(6.0f, 0f, 0f);
++
++                Assert.IsTrue(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                    linearGraph,
++                    startPos,
++                    targetPos,
++                    RemanenciaCreatureGait.Walk,
++                    out RemanenciaRoutePlanResult clearLinear,
++                    collisionValidator: motor),
++                    $"Clear multi-zone route must succeed: {clearLinear.DiagnosticMessage}");
++                Assert.AreEqual(8.0f, clearLinear.TotalCost, 0.01f);
++
++                // 2. Start connector blocked (-2 -> 0).
++                GameObject startWall = CreateStaticBlockerBox("Wall_StartConnector", new Vector3(-1.0f, 0.5f, 0f), new Vector3(0.30f, 1.0f, 2.0f));
++                Collider startWallCol = startWall.GetComponent<Collider>();
++                Physics.SyncTransforms();
++
++                Assert.IsFalse(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                    linearGraph,
++                    startPos,
++                    targetPos,
++                    RemanenciaCreatureGait.Walk,
++                    out RemanenciaRoutePlanResult blockedStart,
++                    collisionValidator: motor));
++                Assert.AreEqual(RemanenciaRoutePlanFailureReason.PhysicallyBlocked, blockedStart.FailureReason);
++                Assert.AreSame(startWallCol, blockedStart.BlockingCollider);
++                UnityEngine.Object.DestroyImmediate(startWall);
++                Physics.SyncTransforms();
++
++                // 3. Graph edge blocked (0 -> 4).
++                GameObject edgeWall = CreateStaticBlockerBox("Wall_GraphEdge", new Vector3(2.0f, 0.5f, 0f), new Vector3(0.30f, 1.0f, 2.0f));
++                Collider edgeWallCol = edgeWall.GetComponent<Collider>();
++                Physics.SyncTransforms();
++
++                Assert.IsFalse(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                    linearGraph,
++                    startPos,
++                    targetPos,
++                    RemanenciaCreatureGait.Walk,
++                    out RemanenciaRoutePlanResult blockedEdge,
++                    collisionValidator: motor));
++                Assert.AreEqual(RemanenciaRoutePlanFailureReason.PhysicallyBlocked, blockedEdge.FailureReason);
++                Assert.AreSame(edgeWallCol, blockedEdge.BlockingCollider);
++                UnityEngine.Object.DestroyImmediate(edgeWall);
++                Physics.SyncTransforms();
++
++                // 4. Final connector blocked (4 -> 6).
++                GameObject finalWall = CreateStaticBlockerBox("Wall_FinalConnector", new Vector3(5.0f, 0.5f, 0f), new Vector3(0.30f, 1.0f, 2.0f));
++                Collider finalWallCol = finalWall.GetComponent<Collider>();
++                Physics.SyncTransforms();
++
++                Assert.IsFalse(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                    linearGraph,
++                    startPos,
++                    targetPos,
++                    RemanenciaCreatureGait.Walk,
++                    out RemanenciaRoutePlanResult blockedFinal,
++                    collisionValidator: motor));
++                Assert.AreEqual(RemanenciaRoutePlanFailureReason.PhysicallyBlocked, blockedFinal.FailureReason);
++                Assert.AreSame(finalWallCol, blockedFinal.BlockingCollider);
++
++                // Verify motor state remained completely untouched by all non-mutating validation calls.
++                Assert.AreEqual(0, motor.MovementRequestId);
++                Assert.AreEqual(RemanenciaLocomotionOutcome.None, motor.MovementOutcome);
++                Assert.IsFalse(motor.IsMoving);
++                Assert.LessOrEqual(Vector3.Distance(new Vector3(-2.0f, 0f, 0f), motor.transform.position), 0.0001f);
++            }
++            finally
++            {
++                RestoreEditorSceneSetup(previousSetup);
++            }
++        }
++
++        [Test]
++        public void RoutePlanner_PhysXValidation_SelectsClearAlternative_FailsWhenAllBlocked_AndTieBreaksDeterministically()
++        {
++            UnityEditor.SceneManagement.SceneSetup[] previousSetup = EditorSceneManager.GetSceneManagerSetup();
++            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
++            try
++            {
++                Vector3 startPos = new Vector3(0f, 0f, 0f);
++                Vector3 goalPos = new Vector3(6.0f, 0f, 0f);
++                RemanenciaCreatureLocomotionMotor motor = CreatePhysXValidationMotor(
++                    "PhysXDiamond_Motor",
++                    startPos,
++                    Vector3.right);
++
++                // Asymmetric diamond: ShortMid (3, 0, +0.6) is shorter than AltMid (3, 0, -2.5).
++                var diamondGraph = new RemanenciaFaunaRouteGraph("Test_AsymmetricDiamond", RemanenciaFaunaVariantKind.Male);
++                diamondGraph.AddZone("Z_Start", -1.0f, 1.0f, -1.0f, 1.0f, 0f);
++                diamondGraph.AddZone("Z_Short", 2.0f, 4.0f, -0.5f, 1.5f, 0f);
++                diamondGraph.AddZone("Z_Alt", 2.0f, 4.0f, -3.5f, -1.5f, 0f);
++                diamondGraph.AddZone("Z_Goal", 5.0f, 7.0f, -1.0f, 1.0f, 0f);
++
++                diamondGraph.AddNode("N_Start", "Z_Start", startPos);
++                diamondGraph.AddNode("N_Short", "Z_Short", new Vector3(3.0f, 0f, 0.6f));
++                diamondGraph.AddNode("N_Alt", "Z_Alt", new Vector3(3.0f, 0f, -2.5f));
++                diamondGraph.AddNode("N_Goal", "Z_Goal", goalPos);
++
++                diamondGraph.AddBidirectionalEdge("N_Start", "N_Short");
++                diamondGraph.AddBidirectionalEdge("N_Short", "N_Goal");
++                diamondGraph.AddBidirectionalEdge("N_Start", "N_Alt");
++                diamondGraph.AddBidirectionalEdge("N_Alt", "N_Goal");
++
++                // Unblocked: picks shorter N_Short route.
++                Assert.IsTrue(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                    diamondGraph,
++                    startPos,
++                    goalPos,
++                    RemanenciaCreatureGait.Walk,
++                    out RemanenciaRoutePlanResult unblockedPlan,
++                    collisionValidator: motor));
++                Assert.IsTrue(HasWaypointNear(unblockedPlan.Waypoints, new Vector3(3.0f, 0f, 0.6f), 0.10f),
++                    "Unblocked diamond graph must pick the shorter N_Short branch.");
++
++                // 5. Block shorter branch -> planner must select clear alternative N_Alt.
++                GameObject shortWall = CreateStaticBlockerBox("Wall_ShortBranch", new Vector3(1.5f, 0.5f, 0.30f), new Vector3(0.30f, 1.0f, 1.2f));
++                Physics.SyncTransforms();
++
++                Assert.IsTrue(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                    diamondGraph,
++                    startPos,
++                    goalPos,
++                    RemanenciaCreatureGait.Walk,
++                    out RemanenciaRoutePlanResult altPlan,
++                    collisionValidator: motor),
++                    $"Planner must select clear alternative branch when shorter branch is blocked: {altPlan.DiagnosticMessage}");
++                Assert.IsTrue(HasWaypointNear(altPlan.Waypoints, new Vector3(3.0f, 0f, -2.5f), 0.10f),
++                    "Alternative route must pass through N_Alt.");
++                Assert.IsFalse(HasWaypointNear(altPlan.Waypoints, new Vector3(3.0f, 0f, 0.6f), 0.10f),
++                    "Blocked N_Short branch must be excluded.");
++                Assert.Greater(altPlan.TotalCost, unblockedPlan.TotalCost);
++                Assert.IsTrue(motor.ValidateGroundRoute(
++                    startPos,
++                    motor.CurrentSnoutDirXZ,
++                    altPlan.Waypoints,
++                    includeCargoSphere: false,
++                    ignoreDynamicBlockers: true,
++                    out _),
++                    "Selected alternative route must pass full ValidateGroundRoute verification.");
++
++                // 6. Block alternative branch as well -> no route returned (PhysicallyBlocked).
++                GameObject altWall = CreateStaticBlockerBox("Wall_AltBranch", new Vector3(1.5f, 0.5f, -1.25f), new Vector3(0.30f, 1.0f, 1.4f));
++                Physics.SyncTransforms();
++
++                Assert.IsFalse(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                    diamondGraph,
++                    startPos,
++                    goalPos,
++                    RemanenciaCreatureGait.Walk,
++                    out RemanenciaRoutePlanResult allBlockedPlan,
++                    collisionValidator: motor));
++                Assert.AreEqual(RemanenciaRoutePlanFailureReason.PhysicallyBlocked, allBlockedPlan.FailureReason);
++                Assert.IsNull(allBlockedPlan.Waypoints);
++                Assert.IsNotNull(allBlockedPlan.BlockingCollider);
++
++                UnityEngine.Object.DestroyImmediate(shortWall);
++                UnityEngine.Object.DestroyImmediate(altWall);
++                Physics.SyncTransforms();
++
++                // 7. Equal-cost symmetric routes -> deterministic tie-break selects lower node-order branch every time.
++                var equalGraph = new RemanenciaFaunaRouteGraph("Test_SymmetricEqualCost", RemanenciaFaunaVariantKind.Male);
++                equalGraph.AddZone("Z_Start", -1.0f, 1.0f, -1.0f, 1.0f, 0f);
++                equalGraph.AddZone("Z_Upper", 2.0f, 4.0f, 1.0f, 3.0f, 0f);
++                equalGraph.AddZone("Z_Lower", 2.0f, 4.0f, -3.0f, -1.0f, 0f);
++                equalGraph.AddZone("Z_Goal", 5.0f, 7.0f, -1.0f, 1.0f, 0f);
++
++                equalGraph.AddNode("N_Start", "Z_Start", startPos);
++                equalGraph.AddNode("N_UpperFirst", "Z_Upper", new Vector3(3.0f, 0f, 2.0f));
++                equalGraph.AddNode("N_LowerSecond", "Z_Lower", new Vector3(3.0f, 0f, -2.0f));
++                equalGraph.AddNode("N_Goal", "Z_Goal", goalPos);
++
++                equalGraph.AddBidirectionalEdge("N_Start", "N_UpperFirst");
++                equalGraph.AddBidirectionalEdge("N_UpperFirst", "N_Goal");
++                equalGraph.AddBidirectionalEdge("N_Start", "N_LowerSecond");
++                equalGraph.AddBidirectionalEdge("N_LowerSecond", "N_Goal");
++
++                for (int run = 0; run < 3; run++)
++                {
++                    Assert.IsTrue(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                        equalGraph,
++                        startPos,
++                        goalPos,
++                        RemanenciaCreatureGait.Walk,
++                        out RemanenciaRoutePlanResult tiePlan,
++                        collisionValidator: motor));
++                    Assert.IsTrue(HasWaypointNear(tiePlan.Waypoints, new Vector3(3.0f, 0f, 2.0f), 0.10f),
++                        "Equal-cost tie-break must deterministically select N_UpperFirst (lower graph node order).");
++                    Assert.IsFalse(HasWaypointNear(tiePlan.Waypoints, new Vector3(3.0f, 0f, -2.0f), 0.10f));
++                }
++            }
++            finally
++            {
++                RestoreEditorSceneSetup(previousSetup);
++            }
++        }
++
++        private static RemanenciaCreatureLocomotionMotor CreatePhysXValidationMotor(
++            string name,
++            Vector3 position,
++            Vector3 snoutDirXZ,
++            bool isFemale = false)
++        {
++            var go = new GameObject(name);
++            go.transform.position = position;
++            Vector3 flat = new Vector3(snoutDirXZ.x, 0f, snoutDirXZ.z);
++            if (flat.sqrMagnitude < 1e-6f) flat = Vector3.back;
++            go.transform.rotation = Quaternion.LookRotation(-flat.normalized, Vector3.up);
++            go.AddComponent<RemanenciaCreatureAnimationDriver>();
++            var motor = go.AddComponent<RemanenciaCreatureLocomotionMotor>();
++            motor.ConfigureProfile(isFemale
++                ? RemanenciaCreatureMovementProfile.CreateFemaleDefault()
++                : RemanenciaCreatureMovementProfile.CreateMaleDefault());
++            return motor;
++        }
++
++        private static GameObject CreateStaticBlockerBox(string name, Vector3 center, Vector3 size)
++        {
++            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
++            box.name = name;
++            box.layer = 0;
++            box.transform.position = center;
++            box.transform.localScale = size;
++            return box;
++        }
++
++        private static bool HasWaypointNear(IReadOnlyList<RemanenciaCreatureWaypoint> waypoints, Vector3 target, float tolerance)
++        {
++            if (waypoints == null) return false;
++            for (int i = 0; i < waypoints.Count; i++)
++            {
++                if (Vector2.Distance(
++                        new Vector2(waypoints[i].position.x, waypoints[i].position.z),
++                        new Vector2(target.x, target.z)) <= tolerance)
++                {
++                    return true;
++                }
++            }
++            return false;
++        }
++
+         private static void RestoreEditorSceneSetup(UnityEditor.SceneManagement.SceneSetup[] previousSetup)
+         {
+             if (previousSetup != null && previousSetup.Length > 0)
+diff --git a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureLocomotionMotor.cs b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureLocomotionMotor.cs
+index 4fbc6c0..cab0fd1 100644
+--- a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureLocomotionMotor.cs
++++ b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureLocomotionMotor.cs
+@@ -83,6 +83,29 @@ namespace MyVirtualCommunity.Client.Remanencia
+         }
+     }
+ 
++    public readonly struct RemanenciaGroundTraversalCheckResult
++    {
++        public bool IsTraversable { get; }
++        public bool BlockedByDynamic { get; }
++        public Collider BlockingCollider { get; }
++        public Vector3 BlockPoint { get; }
++        public Vector3 ExitSnoutDirXZ { get; }
++
++        public RemanenciaGroundTraversalCheckResult(
++            bool isTraversable,
++            bool blockedByDynamic,
++            Collider blockingCollider,
++            Vector3 blockPoint,
++            Vector3 exitSnoutDirXZ)
++        {
++            IsTraversable = isTraversable;
++            BlockedByDynamic = blockedByDynamic;
++            BlockingCollider = blockingCollider;
++            BlockPoint = blockPoint;
++            ExitSnoutDirXZ = exitSnoutDirXZ;
++        }
++    }
++
+     /// <summary>
+     /// Reusable collision-aware waypoint-driven locomotion motor shared by both male and female variants.
+     /// Moves the creature's Transform explicitly along XZ ground routes or 3D upward climb segments
+@@ -145,6 +168,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+         public Transform IgnoredCollisionRoot => _ignoredCollisionRoot;
+         public int MovementRequestId => _movementRequestId;
+         public RemanenciaMovementTerminationRecord LastTerminationRecord => _lastTerminationRecord;
++        public Vector3 CurrentSnoutDirXZ => GetCurrentSnoutDirXZ();
+ 
+         private void Awake()
+         {
+@@ -205,11 +229,8 @@ namespace MyVirtualCommunity.Client.Remanencia
+             _waypoints.Clear();
+             _activeWaypoint = RemanenciaCreatureWaypoint.Ground(destination, effectiveGait, 0f);
+             _hasActiveDestination = true;
+-            _requestedFinalDestination = destination;
+-            _hasRequestedFinalDestination = true;
+             _stopIdleState = RemanenciaCreatureLocomotionState.IdleRest;
+-            _movementOutcome = RemanenciaLocomotionOutcome.Moving;
+-            ClearBlockerDiagnostics();
++            BeginNewMovementRequest(destination);
+             ApplyActiveAnimationState();
+         }
+ 
+@@ -221,14 +242,19 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 return false;
+             }
+ 
++            if (_hasActiveDestination &&
++                _activeWaypoint.isClimb &&
++                _hasRequestedFinalDestination &&
++                (_requestedFinalDestination - topDestination).sqrMagnitude <= SameDestinationEpsilon * SameDestinationEpsilon)
++            {
++                return true;
++            }
++
+             _waypoints.Clear();
+             _activeWaypoint = RemanenciaCreatureWaypoint.Climb(topDestination, wallFacingDirection);
+             _hasActiveDestination = true;
+-            _requestedFinalDestination = topDestination;
+-            _hasRequestedFinalDestination = true;
+             _stopIdleState = RemanenciaCreatureLocomotionState.IdleRest;
+-            _movementOutcome = RemanenciaLocomotionOutcome.Moving;
+-            ClearBlockerDiagnostics();
++            BeginNewMovementRequest(topDestination);
+             ApplyActiveAnimationState();
+             return true;
+         }
+@@ -243,13 +269,10 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 return;
+             }
+ 
+-            _movementRequestId++;
+-            _activeRequestTerminated = false;
+-
+             Vector3 newFinalDest = waypoints[waypoints.Count - 1].position;
+             bool finalIsClimb = waypoints[waypoints.Count - 1].isClimb;
+ 
+-            // Preserve active dynamic-block wait timer and waypoint queue when re-issued for the same final destination.
++            // Preserve active dynamic-block wait timer, request ID, and waypoint queue when re-issued for the same final destination.
+             if (_hasActiveDestination &&
+                 !finalIsClimb &&
+                 !_activeWaypoint.isClimb &&
+@@ -264,17 +287,14 @@ namespace MyVirtualCommunity.Client.Remanencia
+             _waypoints.Clear();
+             _hasActiveDestination = false;
+             _stopIdleState = SanitizeIdleState(finalIdle);
+-            _requestedFinalDestination = newFinalDest;
+-            _hasRequestedFinalDestination = true;
+-            _movementOutcome = RemanenciaLocomotionOutcome.Moving;
+-            ClearBlockerDiagnostics();
++            BeginNewMovementRequest(newFinalDest);
+ 
+             for (int i = 0; i < waypoints.Count; i++)
+             {
+                 _waypoints.Enqueue(waypoints[i]);
+             }
+ 
+-            AdvanceNextWaypoint();
++            AdvanceNextWaypoint(isInitialDequeue: true);
+         }
+ 
+         public void Stop(RemanenciaCreatureLocomotionState idleState = RemanenciaCreatureLocomotionState.IdleRest)
+@@ -282,12 +302,23 @@ namespace MyVirtualCommunity.Client.Remanencia
+             _waypoints.Clear();
+             _hasActiveDestination = false;
+             _hasRequestedFinalDestination = false;
++            _activeRequestTerminated = true;
+             _movementOutcome = RemanenciaLocomotionOutcome.None;
+             ClearBlockerDiagnostics();
+             _stopIdleState = SanitizeIdleState(idleState);
+             AnimationDriver?.SetLocomotionState(_stopIdleState);
+         }
+ 
++        private void BeginNewMovementRequest(Vector3 requestedFinalDest)
++        {
++            _movementRequestId++;
++            _activeRequestTerminated = false;
++            _requestedFinalDestination = requestedFinalDest;
++            _hasRequestedFinalDestination = true;
++            _movementOutcome = RemanenciaLocomotionOutcome.Moving;
++            ClearBlockerDiagnostics();
++        }
++
+         public bool TriggerTurnLeft90(float speedMultiplier = 1f)
+         {
+             return AnimationDriver != null && AnimationDriver.PlayTurnLeft90(speedMultiplier);
+@@ -353,6 +384,300 @@ namespace MyVirtualCommunity.Client.Remanencia
+             return HasBlockingOverlapAt(worldPos, snoutDirXZ, out blockingCollider, out blockPoint);
+         }
+ 
++        /// <summary>
++        /// Non-mutating PhysX check verifying whether the creature's 3D ground collision envelope
++        /// (body capsule + optional carried cargo sphere) can rotate in place from fromSnoutDirXZ to
++        /// toSnoutDirXZ at rootPos without overlapping any valid blocking collider.
++        /// </summary>
++        public bool ValidateGroundTurn(
++            Vector3 rootPos,
++            Vector3 fromSnoutDirXZ,
++            Vector3 toSnoutDirXZ,
++            float maxHeadingErrorDeg,
++            bool includeCargoSphere,
++            bool ignoreDynamicBlockers,
++            out RemanenciaGroundTraversalCheckResult result,
++            RemanenciaCreatureWaypoint? followingClimbWaypoint = null,
++            Vector3? climbStagingTargetPos = null)
++        {
++            EnsureProfileReady();
++
++            Vector3 fromDir = FlattenXZ(fromSnoutDirXZ);
++            fromDir = fromDir.sqrMagnitude > 1e-6f ? fromDir.normalized : GetCurrentSnoutDirXZ();
++
++            Vector3 toDir = FlattenXZ(toSnoutDirXZ);
++            if (toDir.sqrMagnitude <= 1e-6f)
++            {
++                result = new RemanenciaGroundTraversalCheckResult(true, false, null, Vector3.zero, fromDir);
++                return true;
++            }
++            toDir.Normalize();
++
++            if (!profile.enableCollisionAvoidance)
++            {
++                result = new RemanenciaGroundTraversalCheckResult(true, false, null, Vector3.zero, toDir);
++                return true;
++            }
++
++            bool useCargo = ShouldUseCargoCollisionSphere(includeCargoSphere);
++            Vector3 stagingAnchor = climbStagingTargetPos ?? rootPos;
++            float signedAngle = Vector3.SignedAngle(fromDir, toDir, Vector3.up);
++            if (Mathf.Abs(signedAngle) < 0.05f)
++            {
++                ClimbStagingContext staging = BuildClimbStagingContext(rootPos, toDir, stagingAnchor, followingClimbWaypoint, useCargo);
++                if (HasBlockingOverlapAt(rootPos, toDir, useCargo, ignoreDynamicBlockers, in staging, out Collider hitCol, out Vector3 hitPt))
++                {
++                    result = new RemanenciaGroundTraversalCheckResult(false, IsDynamicBlocker(hitCol), hitCol, hitPt, fromDir);
++                    return false;
++                }
++
++                result = new RemanenciaGroundTraversalCheckResult(true, false, null, Vector3.zero, toDir);
++                return true;
++            }
++
++            float stepSizeDeg = Mathf.Clamp(profile.rotationSweepStepDeg, 0.5f, 15f);
++            bool isNarrowPassage = maxHeadingErrorDeg > 0f && maxHeadingErrorDeg <= 15.0f;
++            if (useCargo || isNarrowPassage)
++            {
++                stepSizeDeg = Mathf.Min(stepSizeDeg, RemanenciaCreatureMovementProfile.DefaultNarrowOrCarryRotationSweepStepDeg);
++            }
++
++            int substeps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(signedAngle) / stepSizeDeg));
++            Vector3 lastSafeDir = fromDir;
++
++            for (int i = 1; i <= substeps; i++)
++            {
++                float testAngle = signedAngle * ((float)i / substeps);
++                Vector3 testDir = FlattenXZ(Quaternion.AngleAxis(testAngle, Vector3.up) * fromDir);
++                testDir = testDir.sqrMagnitude > 1e-6f ? testDir.normalized : toDir;
++
++                ClimbStagingContext staging = BuildClimbStagingContext(rootPos, testDir, stagingAnchor, followingClimbWaypoint, useCargo);
++                if (HasBlockingOverlapAt(rootPos, testDir, useCargo, ignoreDynamicBlockers, in staging, out Collider hitCol, out Vector3 hitPt))
++                {
++                    result = new RemanenciaGroundTraversalCheckResult(false, IsDynamicBlocker(hitCol), hitCol, hitPt, lastSafeDir);
++                    return false;
++                }
++
++                lastSafeDir = testDir;
++            }
++
++            result = new RemanenciaGroundTraversalCheckResult(true, false, null, Vector3.zero, toDir);
++            return true;
++        }
++
++        /// <summary>
++        /// Non-mutating PhysX check verifying whether the creature's 3D ground collision envelope can
++        /// legally stand at startPos, rotate to face endPos, sweep along startPos -> endPos with
++        /// collisionSkinWidth clearance, and occupy endPos without overlapping any valid blocking collider.
++        /// Never mutates motor transform, waypoint queue, request ID, or locomotion outcome.
++        /// </summary>
++        public bool ValidateGroundSegment(
++            Vector3 startPos,
++            Vector3 endPos,
++            Vector3 entrySnoutDirXZ,
++            float maxHeadingErrorDeg,
++            bool includeCargoSphere,
++            bool ignoreDynamicBlockers,
++            out RemanenciaGroundTraversalCheckResult result,
++            RemanenciaCreatureWaypoint? followingClimbWaypoint = null)
++        {
++            EnsureProfileReady();
++
++            Vector3 entryDir = FlattenXZ(entrySnoutDirXZ);
++            entryDir = entryDir.sqrMagnitude > 1e-6f ? entryDir.normalized : GetCurrentSnoutDirXZ();
++
++            Vector3 groundedEnd = new Vector3(endPos.x, startPos.y, endPos.z);
++            Vector3 deltaXZ = new Vector3(groundedEnd.x - startPos.x, 0f, groundedEnd.z - startPos.z);
++            float distXZ = deltaXZ.magnitude;
++            float tol = Mathf.Max(0.01f, profile.arrivalTolerance);
++
++            if (!profile.enableCollisionAvoidance)
++            {
++                Vector3 exitDir = distXZ > tol ? (deltaXZ / distXZ) : entryDir;
++                result = new RemanenciaGroundTraversalCheckResult(true, false, null, Vector3.zero, exitDir);
++                return true;
++            }
++
++            bool useCargo = ShouldUseCargoCollisionSphere(includeCargoSphere);
++
++            // 1. Validate start pose overlap.
++            ClimbStagingContext startStaging = BuildClimbStagingContext(startPos, entryDir, groundedEnd, followingClimbWaypoint, useCargo);
++            if (HasBlockingOverlapAt(startPos, entryDir, useCargo, ignoreDynamicBlockers, in startStaging, out Collider startBlocker, out Vector3 startBlockPt))
++            {
++                result = new RemanenciaGroundTraversalCheckResult(false, IsDynamicBlocker(startBlocker), startBlocker, startBlockPt, entryDir);
++                return false;
++            }
++
++            // 2. Arrival-tolerance degenerate segment: check grounded destination overlap at entry heading.
++            if (distXZ <= tol)
++            {
++                ClimbStagingContext snapStaging = BuildClimbStagingContext(groundedEnd, entryDir, groundedEnd, followingClimbWaypoint, useCargo);
++                if (HasBlockingOverlapAt(groundedEnd, entryDir, useCargo, ignoreDynamicBlockers, in snapStaging, out Collider snapBlocker, out Vector3 snapBlockPt))
++                {
++                    result = new RemanenciaGroundTraversalCheckResult(false, IsDynamicBlocker(snapBlocker), snapBlocker, snapBlockPt, entryDir);
++                    return false;
++                }
++
++                result = new RemanenciaGroundTraversalCheckResult(true, false, null, Vector3.zero, entryDir);
++                return true;
++            }
++
++            Vector3 moveDirXZ = deltaXZ / distXZ;
++
++            // 3. Validate discrete swept rotation into segment alignment at startPos.
++            if (!ValidateGroundTurn(
++                    startPos,
++                    entryDir,
++                    moveDirXZ,
++                    maxHeadingErrorDeg,
++                    includeCargoSphere,
++                    ignoreDynamicBlockers,
++                    out RemanenciaGroundTraversalCheckResult turnResult,
++                    followingClimbWaypoint,
++                    groundedEnd))
++            {
++                result = turnResult;
++                return false;
++            }
++
++            // 4. Validate translational 3D capsule (+ optional cargo sphere) sweep with collisionSkinWidth.
++            float skinWidth = Mathf.Max(0.002f, profile.collisionSkinWidth);
++            ClimbStagingContext endStaging = BuildClimbStagingContext(groundedEnd, moveDirXZ, groundedEnd, followingClimbWaypoint, useCargo);
++
++            if (endStaging.Active && distXZ > ClimbStagingRadius)
++            {
++                // Split sweep at the climb-staging boundary so only the final staging radius
++                // permits contact with the authorized vertical climb wall.
++                float outerDist = distXZ - ClimbStagingRadius;
++                ClimbStagingContext noStaging = default;
++                if (TryFindNearestBlockingSweepHit(
++                        startPos,
++                        moveDirXZ,
++                        moveDirXZ,
++                        outerDist,
++                        useCargo,
++                        ignoreDynamicBlockers,
++                        in noStaging,
++                        out Collider outerBlocker,
++                        out _,
++                        out Vector3 outerHitPt))
++                {
++                    result = new RemanenciaGroundTraversalCheckResult(false, IsDynamicBlocker(outerBlocker), outerBlocker, outerHitPt, moveDirXZ);
++                    return false;
++                }
++
++                Vector3 stagingEntryPos = new Vector3(
++                    startPos.x + moveDirXZ.x * outerDist,
++                    startPos.y,
++                    startPos.z + moveDirXZ.z * outerDist);
++                if (TryFindNearestBlockingSweepHit(
++                        stagingEntryPos,
++                        moveDirXZ,
++                        moveDirXZ,
++                        ClimbStagingRadius + skinWidth,
++                        useCargo,
++                        ignoreDynamicBlockers,
++                        in endStaging,
++                        out Collider innerBlocker,
++                        out _,
++                        out Vector3 innerHitPt))
++                {
++                    result = new RemanenciaGroundTraversalCheckResult(false, IsDynamicBlocker(innerBlocker), innerBlocker, innerHitPt, moveDirXZ);
++                    return false;
++                }
++            }
++            else
++            {
++                ClimbStagingContext sweepStaging = endStaging.Active
++                    ? BuildClimbStagingContext(startPos, moveDirXZ, groundedEnd, followingClimbWaypoint, useCargo)
++                    : default;
++                if (TryFindNearestBlockingSweepHit(
++                        startPos,
++                        moveDirXZ,
++                        moveDirXZ,
++                        distXZ + skinWidth,
++                        useCargo,
++                        ignoreDynamicBlockers,
++                        in sweepStaging,
++                        out Collider sweepBlocker,
++                        out _,
++                        out Vector3 sweepHitPt))
++                {
++                    result = new RemanenciaGroundTraversalCheckResult(false, IsDynamicBlocker(sweepBlocker), sweepBlocker, sweepHitPt, moveDirXZ);
++                    return false;
++                }
++            }
++
++            // 5. Validate destination pose overlap at groundedEnd.
++            if (HasBlockingOverlapAt(groundedEnd, moveDirXZ, useCargo, ignoreDynamicBlockers, in endStaging, out Collider endBlocker, out Vector3 endBlockPt))
++            {
++                result = new RemanenciaGroundTraversalCheckResult(false, IsDynamicBlocker(endBlocker), endBlocker, endBlockPt, moveDirXZ);
++                return false;
++            }
++
++            result = new RemanenciaGroundTraversalCheckResult(true, false, null, Vector3.zero, moveDirXZ);
++            return true;
++        }
++
++        /// <summary>
++        /// Non-mutating PhysX check validating every ground segment and intermediate turn in an
++        /// ordered waypoint sequence up to the end of the route or the first vertical climb waypoint.
++        /// </summary>
++        public bool ValidateGroundRoute(
++            Vector3 startPos,
++            Vector3 initialSnoutDirXZ,
++            IReadOnlyList<RemanenciaCreatureWaypoint> waypoints,
++            bool includeCargoSphere,
++            bool ignoreDynamicBlockers,
++            out RemanenciaGroundTraversalCheckResult result)
++        {
++            EnsureProfileReady();
++
++            Vector3 currentPos = startPos;
++            Vector3 currentDir = FlattenXZ(initialSnoutDirXZ);
++            currentDir = currentDir.sqrMagnitude > 1e-6f ? currentDir.normalized : GetCurrentSnoutDirXZ();
++
++            if (waypoints == null || waypoints.Count == 0)
++            {
++                result = new RemanenciaGroundTraversalCheckResult(true, false, null, Vector3.zero, currentDir);
++                return true;
++            }
++
++            for (int i = 0; i < waypoints.Count; i++)
++            {
++                RemanenciaCreatureWaypoint wp = waypoints[i];
++                if (wp.isClimb)
++                {
++                    break;
++                }
++
++                RemanenciaCreatureWaypoint? nextClimb = (i + 1 < waypoints.Count && waypoints[i + 1].isClimb)
++                    ? waypoints[i + 1]
++                    : (RemanenciaCreatureWaypoint?)null;
++
++                Vector3 segEnd = new Vector3(wp.position.x, currentPos.y, wp.position.z);
++                if (!ValidateGroundSegment(
++                        currentPos,
++                        segEnd,
++                        currentDir,
++                        wp.maxHeadingErrorDeg,
++                        includeCargoSphere,
++                        ignoreDynamicBlockers,
++                        out RemanenciaGroundTraversalCheckResult segResult,
++                        nextClimb))
++                {
++                    result = segResult;
++                    return false;
++                }
++
++                currentPos = segEnd;
++                currentDir = segResult.ExitSnoutDirXZ;
++            }
++
++            result = new RemanenciaGroundTraversalCheckResult(true, false, null, Vector3.zero, currentDir);
++            return true;
++        }
++
+         private void Update()
+         {
+             if (!_hasActiveDestination) return;
+@@ -401,51 +726,66 @@ namespace MyVirtualCommunity.Client.Remanencia
+             _climbStaging = default;
+             if (!_hasActiveDestination || _activeWaypoint.isClimb || _waypoints.Count == 0) return;
+ 
+-            RemanenciaCreatureWaypoint next = _waypoints.Peek();
+-            if (!next.isClimb) return;
++            _climbStaging = BuildClimbStagingContext(
++                rootPos,
++                snoutDirXZ,
++                _activeWaypoint.position,
++                _waypoints.Peek(),
++                ShouldUseCargoCollisionSphere());
++        }
++
++        private ClimbStagingContext BuildClimbStagingContext(
++            Vector3 rootPos,
++            Vector3 snoutDirXZ,
++            Vector3 waypointPos,
++            RemanenciaCreatureWaypoint? nextClimbWaypoint,
++            bool useCargoSphere)
++        {
++            if (!nextClimbWaypoint.HasValue || !nextClimbWaypoint.Value.isClimb) return default;
+ 
+-            Vector3 start = _activeWaypoint.position;
++            RemanenciaCreatureWaypoint next = nextClimbWaypoint.Value;
++            Vector3 start = waypointPos;
+             float rise = next.position.y - start.y;
+-            if (rise < ClimbStagingMinRise) return;
+-            if (Vector2.Distance(new Vector2(next.position.x, next.position.z), new Vector2(start.x, start.z)) > ClimbStagingShaftXZTolerance) return;
++            if (rise < ClimbStagingMinRise) return default;
++            if (Vector2.Distance(new Vector2(next.position.x, next.position.z), new Vector2(start.x, start.z)) > ClimbStagingShaftXZTolerance) return default;
+ 
+             Vector3 facing = FlattenXZ(next.climbFacingDirection);
+-            if (facing.sqrMagnitude < 1e-4f) return;
++            if (facing.sqrMagnitude < 1e-4f) return default;
+             facing.Normalize();
+ 
+             Vector3 rel = FlattenXZ(rootPos - start);
+-            if (rel.magnitude > ClimbStagingRadius) return;
+-            if (Vector3.Dot(rel, facing) > 0.05f) return;
++            if (rel.magnitude > ClimbStagingRadius) return default;
++            if (Vector3.Dot(rel, facing) > 0.05f) return default;
+             Vector3 lateralAxis = Vector3.Cross(Vector3.up, facing);
+-            if (Mathf.Abs(Vector3.Dot(rel, lateralAxis)) > ClimbStagingLateralMax) return;
+-            if (Vector3.Angle(snoutDirXZ, facing) > ClimbStagingHeadingMaxDeg) return;
++            if (Mathf.Abs(Vector3.Dot(rel, lateralAxis)) > ClimbStagingLateralMax) return default;
++            if (Vector3.Angle(snoutDirXZ, facing) > ClimbStagingHeadingMaxDeg) return default;
+ 
+             float reach = profile.capsuleFrontPoleOffset + profile.capsuleRadius + Mathf.Max(0.002f, profile.collisionSkinWidth) + 0.05f;
+-            if (ShouldUseCargoCollisionSphere())
++            if (useCargoSphere)
+             {
+                 reach = Mathf.Max(reach, Mathf.Abs(profile.carryCargoLocalOffset.z) + profile.carryCargoRadius + Mathf.Max(0.002f, profile.collisionSkinWidth) + 0.05f);
+             }
+ 
+-            _climbStaging = new ClimbStagingContext { Active = true, Start = start, Facing = facing, RiseY = rise, Reach = reach };
++            return new ClimbStagingContext { Active = true, Start = start, Facing = facing, RiseY = rise, Reach = reach };
+         }
+ 
+-        private bool IsAuthorizedClimbSurface(Collider col)
++        private bool IsAuthorizedClimbSurface(Collider col, in ClimbStagingContext staging)
+         {
+-            if (!_climbStaging.Active || col == null) return false;
++            if (!staging.Active || col == null) return false;
+             if (IsDynamicBlocker(col)) return false;
+ 
+             Bounds b = col.bounds;
+-            Vector3 start = _climbStaging.Start;
++            Vector3 start = staging.Start;
+ 
+             // The collider must be a full-height vertical structure spanning the climb start and at least half the rise.
+             if (b.min.y > start.y + 0.35f) return false;
+-            if (b.max.y < start.y + _climbStaging.RiseY * 0.5f) return false;
++            if (b.max.y < start.y + staging.RiseY * 0.5f) return false;
+ 
+             Vector3 closest = SafeClosestPoint(col, new Vector3(start.x, Mathf.Clamp(start.y + 0.20f, b.min.y, b.max.y), start.z));
+             Vector3 toSurface = FlattenXZ(closest - start);
+-            if (toSurface.magnitude > _climbStaging.Reach) return false;
+-            if (Vector3.Dot(toSurface, _climbStaging.Facing) < -0.05f) return false;
+-            Vector3 lateralAxis = Vector3.Cross(Vector3.up, _climbStaging.Facing);
++            if (toSurface.magnitude > staging.Reach) return false;
++            if (Vector3.Dot(toSurface, staging.Facing) < -0.05f) return false;
++            Vector3 lateralAxis = Vector3.Cross(Vector3.up, staging.Facing);
+             return Mathf.Abs(Vector3.Dot(toSurface, lateralAxis)) <= ClimbStagingLateralMax + profile.capsuleRadius;
+         }
+ 
+@@ -730,6 +1070,25 @@ namespace MyVirtualCommunity.Client.Remanencia
+             Vector3 snoutDirXZ,
+             out Collider blockingCollider,
+             out Vector3 blockPoint)
++        {
++            return HasBlockingOverlapAt(
++                rootPos,
++                snoutDirXZ,
++                ShouldUseCargoCollisionSphere(),
++                ignoreDynamicBlockers: false,
++                in _climbStaging,
++                out blockingCollider,
++                out blockPoint);
++        }
++
++        private bool HasBlockingOverlapAt(
++            Vector3 rootPos,
++            Vector3 snoutDirXZ,
++            bool useCargoSphere,
++            bool ignoreDynamicBlockers,
++            in ClimbStagingContext climbStaging,
++            out Collider blockingCollider,
++            out Vector3 blockPoint)
+         {
+             blockingCollider = null;
+             blockPoint = rootPos;
+@@ -744,12 +1103,12 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 mask,
+                 QueryTriggerInteraction.Ignore);
+ 
+-            if (TrySelectFirstValidOverlap(bodyHits, rootPos, out blockingCollider, out blockPoint))
++            if (TrySelectFirstValidOverlap(bodyHits, rootPos, ignoreDynamicBlockers, in climbStaging, out blockingCollider, out blockPoint))
+             {
+                 return true;
+             }
+ 
+-            if (ShouldUseCargoCollisionSphere())
++            if (useCargoSphere)
+             {
+                 Vector3 cargoCenter = ComputeCargoSphereWorld(rootPos, snoutDirXZ, profile);
+                 Collider[] cargoHits = Physics.OverlapSphere(
+@@ -758,7 +1117,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+                     mask,
+                     QueryTriggerInteraction.Ignore);
+ 
+-                if (TrySelectFirstValidOverlap(cargoHits, cargoCenter, out blockingCollider, out blockPoint))
++                if (TrySelectFirstValidOverlap(cargoHits, cargoCenter, ignoreDynamicBlockers, in climbStaging, out blockingCollider, out blockPoint))
+                 {
+                     return true;
+                 }
+@@ -770,6 +1129,8 @@ namespace MyVirtualCommunity.Client.Remanencia
+         private bool TrySelectFirstValidOverlap(
+             Collider[] overlaps,
+             Vector3 referencePos,
++            bool ignoreDynamicBlockers,
++            in ClimbStagingContext climbStaging,
+             out Collider bestCollider,
+             out Vector3 bestPoint)
+         {
+@@ -781,7 +1142,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             for (int i = 0; i < overlaps.Length; i++)
+             {
+                 Collider col = overlaps[i];
+-                if (!IsValidBlockingCollider(col)) continue;
++                if (!IsValidBlockingCollider(col, ignoreDynamicBlockers, in climbStaging)) continue;
+ 
+                 Vector3 closest = SafeClosestPoint(col, referencePos);
+                 float distSq = (closest - referencePos).sqrMagnitude;
+@@ -804,6 +1165,31 @@ namespace MyVirtualCommunity.Client.Remanencia
+             out Collider nearestCollider,
+             out float nearestDistance,
+             out Vector3 nearestPoint)
++        {
++            return TryFindNearestBlockingSweepHit(
++                rootPos,
++                snoutDirXZ,
++                moveDirXZ,
++                castDistance,
++                ShouldUseCargoCollisionSphere(),
++                ignoreDynamicBlockers: false,
++                in _climbStaging,
++                out nearestCollider,
++                out nearestDistance,
++                out nearestPoint);
++        }
++
++        private bool TryFindNearestBlockingSweepHit(
++            Vector3 rootPos,
++            Vector3 snoutDirXZ,
++            Vector3 moveDirXZ,
++            float castDistance,
++            bool useCargoSphere,
++            bool ignoreDynamicBlockers,
++            in ClimbStagingContext climbStaging,
++            out Collider nearestCollider,
++            out float nearestDistance,
++            out Vector3 nearestPoint)
+         {
+             nearestCollider = null;
+             nearestDistance = float.PositiveInfinity;
+@@ -821,9 +1207,9 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 mask,
+                 QueryTriggerInteraction.Ignore);
+ 
+-            AccumulateNearestValidHit(bodyHits, ref nearestCollider, ref nearestDistance, ref nearestPoint);
++            AccumulateNearestValidHit(bodyHits, ignoreDynamicBlockers, in climbStaging, ref nearestCollider, ref nearestDistance, ref nearestPoint);
+ 
+-            if (ShouldUseCargoCollisionSphere())
++            if (useCargoSphere)
+             {
+                 Vector3 cargoCenter = ComputeCargoSphereWorld(rootPos, snoutDirXZ, profile);
+                 RaycastHit[] cargoHits = Physics.SphereCastAll(
+@@ -834,7 +1220,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+                     mask,
+                     QueryTriggerInteraction.Ignore);
+ 
+-                AccumulateNearestValidHit(cargoHits, ref nearestCollider, ref nearestDistance, ref nearestPoint);
++                AccumulateNearestValidHit(cargoHits, ignoreDynamicBlockers, in climbStaging, ref nearestCollider, ref nearestDistance, ref nearestPoint);
+             }
+ 
+             return nearestCollider != null;
+@@ -842,6 +1228,8 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+         private void AccumulateNearestValidHit(
+             RaycastHit[] hits,
++            bool ignoreDynamicBlockers,
++            in ClimbStagingContext climbStaging,
+             ref Collider nearestCollider,
+             ref float nearestDistance,
+             ref Vector3 nearestPoint)
+@@ -851,7 +1239,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             for (int i = 0; i < hits.Length; i++)
+             {
+                 Collider col = hits[i].collider;
+-                if (!IsValidBlockingCollider(col)) continue;
++                if (!IsValidBlockingCollider(col, ignoreDynamicBlockers, in climbStaging)) continue;
+ 
+                 if (hits[i].distance < nearestDistance)
+                 {
+@@ -862,14 +1250,15 @@ namespace MyVirtualCommunity.Client.Remanencia
+             }
+         }
+ 
+-        private bool IsValidBlockingCollider(Collider col)
++        private bool IsValidBlockingCollider(Collider col, bool ignoreDynamicBlockers, in ClimbStagingContext climbStaging)
+         {
+             if (col == null || !col.enabled || col.isTrigger) return false;
+ 
+             Transform ct = col.transform;
+             if (IsDescendantOrSelf(ct, transform)) return false;
+             if (_ignoredCollisionRoot != null && IsDescendantOrSelf(ct, _ignoredCollisionRoot)) return false;
+-            if (_climbStaging.Active && IsAuthorizedClimbSurface(col)) return false;
++            if (ignoreDynamicBlockers && IsDynamicBlocker(col)) return false;
++            if (climbStaging.Active && IsAuthorizedClimbSurface(col, in climbStaging)) return false;
+ 
+             return true;
+         }
+@@ -965,7 +1354,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             }
+         }
+ 
+-        private void AdvanceNextWaypoint()
++        private void AdvanceNextWaypoint(bool isInitialDequeue = false)
+         {
+             while (_waypoints.Count > 0)
+             {
+@@ -984,7 +1373,17 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+             _hasActiveDestination = false;
+             _dynamicBlockWaitElapsed = 0f;
++            if (isInitialDequeue)
++            {
++                _activeRequestTerminated = true;
++                _hasRequestedFinalDestination = false;
++                _movementOutcome = RemanenciaLocomotionOutcome.None;
++                AnimationDriver?.SetLocomotionState(_stopIdleState);
++                return;
++            }
++
+             _movementOutcome = RemanenciaLocomotionOutcome.ReachedDestination;
++            RecordTermination(RemanenciaLocomotionOutcome.ReachedDestination, null, transform.position);
+             AnimationDriver?.SetLocomotionState(_stopIdleState);
+         }
+ 
+@@ -1041,7 +1440,12 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+         private bool ShouldUseCargoCollisionSphere()
+         {
+-            return IsCarryGaitEnforced &&
++            return ShouldUseCargoCollisionSphere(IsCarryGaitEnforced);
++        }
++
++        private bool ShouldUseCargoCollisionSphere(bool includeCargoSphere)
++        {
++            return includeCargoSphere &&
+                    profile != null &&
+                    profile.useCargoCollisionSphereWhenCarrying &&
+                    profile.carryCargoRadius > 0.01f;
+diff --git a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFaunaRoutePlanner.cs b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFaunaRoutePlanner.cs
+index 0d9e50e..b397423 100644
+--- a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFaunaRoutePlanner.cs
++++ b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFaunaRoutePlanner.cs
+@@ -12,6 +12,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+         TargetOutsideMappedZones = 3,
+         FloorElevationMismatch = 4,
+         NoConnectedGraphPath = 5,
++        PhysicallyBlocked = 6,
+     }
+ 
+     public readonly struct RemanenciaRoutePlanResult
+@@ -22,6 +23,8 @@ namespace MyVirtualCommunity.Client.Remanencia
+         public string StartZoneId { get; }
+         public string TargetZoneId { get; }
+         public List<RemanenciaCreatureWaypoint> Waypoints { get; }
++        public float TotalCost { get; }
++        public Collider BlockingCollider { get; }
+ 
+         public RemanenciaRoutePlanResult(
+             bool success,
+@@ -30,6 +33,27 @@ namespace MyVirtualCommunity.Client.Remanencia
+             string startZoneId,
+             string targetZoneId,
+             List<RemanenciaCreatureWaypoint> waypoints)
++            : this(
++                success,
++                failureReason,
++                diagnosticMessage,
++                startZoneId,
++                targetZoneId,
++                waypoints,
++                float.PositiveInfinity,
++                null)
++        {
++        }
++
++        public RemanenciaRoutePlanResult(
++            bool success,
++            RemanenciaRoutePlanFailureReason failureReason,
++            string diagnosticMessage,
++            string startZoneId,
++            string targetZoneId,
++            List<RemanenciaCreatureWaypoint> waypoints,
++            float totalCost,
++            Collider blockingCollider)
+         {
+             Success = success;
+             FailureReason = failureReason;
+@@ -37,17 +61,22 @@ namespace MyVirtualCommunity.Client.Remanencia
+             StartZoneId = startZoneId ?? string.Empty;
+             TargetZoneId = targetZoneId ?? string.Empty;
+             Waypoints = waypoints;
++            TotalCost = totalCost;
++            BlockingCollider = blockingCollider;
+         }
+     }
+ 
+     /// <summary>
+     /// Stateless, deterministic ground route planner over a composition-injected RemanenciaFaunaRouteGraph.
+-    /// Explicitly resolves zone membership and refuses to fabricate wall-crossing direct routes
+-    /// when start or target lies outside mapped zones or in disconnected regions.
++    /// Explicitly resolves zone membership, refuses to fabricate wall-crossing direct routes when start
++    /// or target lies outside mapped zones or in disconnected regions, and when supplied a
++    /// RemanenciaCreatureLocomotionMotor validates every direct leg, start connector, graph edge,
++    /// intermediate turn, and final connector against live PhysX collision geometry without mutating motor state.
+     /// </summary>
+     public static class RemanenciaFaunaRoutePlanner
+     {
+         private const float WaypointDeduplicationEpsilon = 0.08f;
++        private const float ExactDuplicateEpsilon = 0.005f;
+         private const float MaxFloorMismatchTolerance = 0.75f;
+ 
+         public static bool TryBuildGroundRoute(
+@@ -56,7 +85,10 @@ namespace MyVirtualCommunity.Client.Remanencia
+             Vector3 targetWorldPos,
+             RemanenciaCreatureGait gait,
+             out RemanenciaRoutePlanResult result,
+-            bool requireCarryCompatible = false)
++            bool requireCarryCompatible = false,
++            RemanenciaCreatureLocomotionMotor collisionValidator = null,
++            bool ignoreDynamicBlockers = true,
++            RemanenciaCreatureWaypoint? followingClimbWaypoint = null)
+         {
+             if (graph == null)
+             {
+@@ -109,41 +141,95 @@ namespace MyVirtualCommunity.Client.Remanencia
+             }
+ 
+             Vector3 groundedTarget = new Vector3(targetWorldPos.x, startWorldPos.y, targetWorldPos.z);
++            bool isCarry = requireCarryCompatible || gait == RemanenciaCreatureGait.Carry;
++            bool includeCargoSphere = collisionValidator != null && (collisionValidator.IsCarryGaitEnforced || isCarry);
++            Vector3 initialSnoutDir = collisionValidator != null ? collisionValidator.CurrentSnoutDirXZ : Vector3.back;
++            Collider firstBlockingCollider = null;
+ 
+-            // Same convex/unobstructed non-portal room zone: direct ground segment is valid.
++            // Same convex/unobstructed non-portal room zone: check direct ground segment first.
++            // If physically blocked, record the blocker and fall through to Dijkstra so an alternate
++            // physically clear graph path can still be selected when one exists.
+             if (string.Equals(startZone.Id, targetZone.Id, StringComparison.Ordinal) && !startZone.IsPortalThreshold)
+             {
+-                var direct = new List<RemanenciaCreatureWaypoint>(1)
++                bool directClear = true;
++                if (collisionValidator != null)
+                 {
+-                    RemanenciaCreatureWaypoint.Ground(groundedTarget, gait, 0f),
+-                };
+-                result = new RemanenciaRoutePlanResult(
+-                    true,
+-                    RemanenciaRoutePlanFailureReason.None,
+-                    string.Empty,
+-                    startZone.Id,
+-                    targetZone.Id,
+-                    direct);
+-                return true;
+-            }
++                    directClear = collisionValidator.ValidateGroundSegment(
++                        startWorldPos,
++                        groundedTarget,
++                        initialSnoutDir,
++                        0f,
++                        includeCargoSphere,
++                        ignoreDynamicBlockers,
++                        out RemanenciaGroundTraversalCheckResult directCheck,
++                        followingClimbWaypoint);
++                    if (!directClear && firstBlockingCollider == null)
++                    {
++                        firstBlockingCollider = directCheck.BlockingCollider;
++                    }
++                }
+ 
+-            bool isCarry = requireCarryCompatible || gait == RemanenciaCreatureGait.Carry;
++                if (directClear)
++                {
++                    float directCost = DistanceXZ(startWorldPos, groundedTarget);
++                    var direct = new List<RemanenciaCreatureWaypoint>(1)
++                    {
++                        RemanenciaCreatureWaypoint.Ground(groundedTarget, gait, 0f),
++                    };
++                    result = new RemanenciaRoutePlanResult(
++                        true,
++                        RemanenciaRoutePlanFailureReason.None,
++                        string.Empty,
++                        startZone.Id,
++                        targetZone.Id,
++                        direct,
++                        directCost,
++                        null);
++                    return true;
++                }
++            }
+ 
+-            // Deterministic Dijkstra across all nodes in startZone to all nodes in targetZone,
+-            // weighted by entry distance + graph edge distances + exit distance.
++            // Deterministic Dijkstra across all physically reachable nodes in startZone to all
++            // physically reachable exit nodes in targetZone, weighted by entry + graph edges + exit.
+             var dist = new Dictionary<string, float>(StringComparer.Ordinal);
+             var prevNode = new Dictionary<string, string>(StringComparer.Ordinal);
+             var prevEdge = new Dictionary<string, RemanenciaFaunaRouteEdge>(StringComparer.Ordinal);
++            var nodeHeading = new Dictionary<string, Vector3>(StringComparer.Ordinal);
+             var visited = new HashSet<string>(StringComparer.Ordinal);
+ 
+             for (int i = 0; i < startZone.NodeIds.Count; i++)
+             {
+                 string startNodeId = startZone.NodeIds[i];
+                 if (!graph.TryGetNode(startNodeId, out RemanenciaFaunaRouteNode node)) continue;
+-                float entryDist = DistanceXZ(startWorldPos, node.Position);
++
++                Vector3 nodePos = new Vector3(node.Position.x, startWorldPos.y, node.Position.z);
++                Vector3 entryHeading = initialSnoutDir;
++                if (collisionValidator != null)
++                {
++                    if (!collisionValidator.ValidateGroundSegment(
++                            startWorldPos,
++                            nodePos,
++                            initialSnoutDir,
++                            0f,
++                            includeCargoSphere,
++                            ignoreDynamicBlockers,
++                            out RemanenciaGroundTraversalCheckResult startCheck))
++                    {
++                        if (firstBlockingCollider == null)
++                        {
++                            firstBlockingCollider = startCheck.BlockingCollider;
++                        }
++                        continue;
++                    }
++
++                    entryHeading = startCheck.ExitSnoutDirXZ;
++                }
++
++                float entryDist = DistanceXZ(startWorldPos, nodePos);
+                 if (!dist.TryGetValue(startNodeId, out float existing) || entryDist < existing)
+                 {
+                     dist[startNodeId] = entryDist;
++                    nodeHeading[startNodeId] = entryHeading;
+                 }
+             }
+ 
+@@ -173,6 +259,16 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+                 visited.Add(currentId);
+ 
++                if (!graph.TryGetNode(currentId, out RemanenciaFaunaRouteNode currentNode))
++                {
++                    continue;
++                }
++
++                Vector3 currentPos = new Vector3(currentNode.Position.x, startWorldPos.y, currentNode.Position.z);
++                Vector3 currentHeading = nodeHeading.TryGetValue(currentId, out Vector3 curHeadingVal)
++                    ? curHeadingVal
++                    : initialSnoutDir;
++
+                 IReadOnlyList<RemanenciaFaunaRouteEdge> edges = graph.GetOutgoingEdges(currentId);
+                 for (int i = 0; i < edges.Count; i++)
+                 {
+@@ -185,18 +281,51 @@ namespace MyVirtualCommunity.Client.Remanencia
+                     {
+                         continue;
+                     }
++                    if (!graph.TryGetNode(edge.ToNodeId, out RemanenciaFaunaRouteNode toNode))
++                    {
++                        continue;
++                    }
++
++                    Vector3 toPos = new Vector3(toNode.Position.x, startWorldPos.y, toNode.Position.z);
++                    Vector3 arrivalHeading = currentHeading;
++                    if (collisionValidator != null)
++                    {
++                        if (!collisionValidator.ValidateGroundSegment(
++                                currentPos,
++                                toPos,
++                                currentHeading,
++                                edge.MaxHeadingErrorDeg,
++                                includeCargoSphere,
++                                ignoreDynamicBlockers,
++                                out RemanenciaGroundTraversalCheckResult edgeCheck))
++                        {
++                            if (firstBlockingCollider == null)
++                            {
++                                firstBlockingCollider = edgeCheck.BlockingCollider;
++                            }
++                            continue;
++                        }
++
++                        arrivalHeading = edgeCheck.ExitSnoutDirXZ;
++                    }
+ 
+                     float candidate = bestCost + edge.Cost;
+-                    if (!dist.TryGetValue(edge.ToNodeId, out float existing) || candidate < existing - 1e-5f)
++                    bool isBetter = !dist.TryGetValue(edge.ToNodeId, out float existing) ||
++                                    candidate < existing - 1e-5f ||
++                                    (Mathf.Abs(candidate - existing) <= 1e-5f &&
++                                     prevNode.TryGetValue(edge.ToNodeId, out string existingPrev) &&
++                                     graph.GetNodeOrder(currentId) < graph.GetNodeOrder(existingPrev));
++                    if (isBetter)
+                     {
+                         dist[edge.ToNodeId] = candidate;
+                         prevNode[edge.ToNodeId] = currentId;
+                         prevEdge[edge.ToNodeId] = edge;
++                        nodeHeading[edge.ToNodeId] = arrivalHeading;
+                     }
+                 }
+             }
+ 
+-            // Pick best reachable exit node in targetZone
++            // Pick best physically reachable exit node in targetZone
+             string bestTargetNodeId = null;
+             float bestTotal = float.PositiveInfinity;
+             int bestTargetOrder = int.MaxValue;
+@@ -206,7 +335,32 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 string tid = targetZone.NodeIds[i];
+                 if (!dist.TryGetValue(tid, out float pathCost)) continue;
+                 if (!graph.TryGetNode(tid, out RemanenciaFaunaRouteNode node)) continue;
+-                float total = pathCost + DistanceXZ(node.Position, groundedTarget);
++
++                Vector3 nodePos = new Vector3(node.Position.x, startWorldPos.y, node.Position.z);
++                if (collisionValidator != null)
++                {
++                    Vector3 entryHeading = nodeHeading.TryGetValue(tid, out Vector3 exitH)
++                        ? exitH
++                        : initialSnoutDir;
++                    if (!collisionValidator.ValidateGroundSegment(
++                            nodePos,
++                            groundedTarget,
++                            entryHeading,
++                            0f,
++                            includeCargoSphere,
++                            ignoreDynamicBlockers,
++                            out RemanenciaGroundTraversalCheckResult exitCheck,
++                            followingClimbWaypoint))
++                    {
++                        if (firstBlockingCollider == null)
++                        {
++                            firstBlockingCollider = exitCheck.BlockingCollider;
++                        }
++                        continue;
++                    }
++                }
++
++                float total = pathCost + DistanceXZ(nodePos, groundedTarget);
+                 int order = graph.GetNodeOrder(tid);
+                 if (total < bestTotal - 1e-5f ||
+                     (Mathf.Abs(total - bestTotal) <= 1e-5f && order < bestTargetOrder))
+@@ -219,12 +373,28 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+             if (bestTargetNodeId == null)
+             {
++                if (firstBlockingCollider != null)
++                {
++                    result = new RemanenciaRoutePlanResult(
++                        false,
++                        RemanenciaRoutePlanFailureReason.PhysicallyBlocked,
++                        $"All candidate ground routes from zone '{startZone.Id}' to '{targetZone.Id}' in '{graph.GraphName}' are physically blocked (blocker='{firstBlockingCollider.name}', carry={isCarry}).",
++                        startZone.Id,
++                        targetZone.Id,
++                        null,
++                        float.PositiveInfinity,
++                        firstBlockingCollider);
++                    return false;
++                }
++
+                 result = new RemanenciaRoutePlanResult(
+                     false,
+                     RemanenciaRoutePlanFailureReason.NoConnectedGraphPath,
+                     $"No connected path from zone '{startZone.Id}' to '{targetZone.Id}' in '{graph.GraphName}' (carry={isCarry}).",
+                     startZone.Id,
+                     targetZone.Id,
++                    null,
++                    float.PositiveInfinity,
+                     null);
+                 return false;
+             }
+@@ -242,6 +412,81 @@ namespace MyVirtualCommunity.Client.Remanencia
+             }
+             nodeChain.Reverse();
+ 
++            List<RemanenciaCreatureWaypoint> waypoints = BuildWaypointsFromChain(
++                nodeChain,
++                startWorldPos,
++                groundedTarget,
++                gait,
++                WaypointDeduplicationEpsilon);
++
++            // Ensure waypoint deduplication never introduces a corner clip when a collision validator is active.
++            if (collisionValidator != null &&
++                !ValidateEmittedWaypoints(
++                    collisionValidator,
++                    startWorldPos,
++                    initialSnoutDir,
++                    waypoints,
++                    includeCargoSphere,
++                    ignoreDynamicBlockers,
++                    followingClimbWaypoint,
++                    out RemanenciaGroundTraversalCheckResult finalCheck))
++            {
++                List<RemanenciaCreatureWaypoint> exactWaypoints = BuildWaypointsFromChain(
++                    nodeChain,
++                    startWorldPos,
++                    groundedTarget,
++                    gait,
++                    ExactDuplicateEpsilon);
++
++                if (ValidateEmittedWaypoints(
++                        collisionValidator,
++                        startWorldPos,
++                        initialSnoutDir,
++                        exactWaypoints,
++                        includeCargoSphere,
++                        ignoreDynamicBlockers,
++                        followingClimbWaypoint,
++                        out finalCheck))
++                {
++                    waypoints = exactWaypoints;
++                }
++                else
++                {
++                    Collider blocker = finalCheck.BlockingCollider != null
++                        ? finalCheck.BlockingCollider
++                        : firstBlockingCollider;
++                    result = new RemanenciaRoutePlanResult(
++                        false,
++                        RemanenciaRoutePlanFailureReason.PhysicallyBlocked,
++                        $"Reconstructed ground route from '{startZone.Id}' to '{targetZone.Id}' failed final PhysX validation (blocker='{(blocker != null ? blocker.name : "unknown")}').",
++                        startZone.Id,
++                        targetZone.Id,
++                        null,
++                        float.PositiveInfinity,
++                        blocker);
++                    return false;
++                }
++            }
++
++            result = new RemanenciaRoutePlanResult(
++                true,
++                RemanenciaRoutePlanFailureReason.None,
++                string.Empty,
++                startZone.Id,
++                targetZone.Id,
++                waypoints,
++                bestTotal,
++                null);
++            return true;
++        }
++
++        private static List<RemanenciaCreatureWaypoint> BuildWaypointsFromChain(
++            List<(RemanenciaFaunaRouteNode node, float maxHeadingDeg)> nodeChain,
++            Vector3 startWorldPos,
++            Vector3 groundedTarget,
++            RemanenciaCreatureGait gait,
++            float dedupEpsilon)
++        {
+             var waypoints = new List<RemanenciaCreatureWaypoint>(nodeChain.Count + 1);
+             for (int i = 0; i < nodeChain.Count; i++)
+             {
+@@ -249,13 +494,13 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 float maxHeading = nodeChain[i].maxHeadingDeg;
+ 
+                 // Skip starting node if creature is already standing on it (unless it carries a strict passage limit)
+-                if (waypoints.Count == 0 && DistanceXZ(startWorldPos, wpPos) <= WaypointDeduplicationEpsilon && maxHeading <= 0f)
++                if (waypoints.Count == 0 && DistanceXZ(startWorldPos, wpPos) <= dedupEpsilon && maxHeading <= 0f)
+                 {
+                     continue;
+                 }
+ 
+                 // Deduplicate consecutive identical positions, preserving stricter heading limit
+-                if (waypoints.Count > 0 && DistanceXZ(waypoints[waypoints.Count - 1].position, wpPos) <= WaypointDeduplicationEpsilon)
++                if (waypoints.Count > 0 && DistanceXZ(waypoints[waypoints.Count - 1].position, wpPos) <= dedupEpsilon)
+                 {
+                     if (maxHeading > 0f)
+                     {
+@@ -272,7 +517,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             }
+ 
+             // Always end with the exact requested final destination
+-            if (waypoints.Count == 0 || DistanceXZ(waypoints[waypoints.Count - 1].position, groundedTarget) > WaypointDeduplicationEpsilon)
++            if (waypoints.Count == 0 || DistanceXZ(waypoints[waypoints.Count - 1].position, groundedTarget) > dedupEpsilon)
+             {
+                 waypoints.Add(RemanenciaCreatureWaypoint.Ground(groundedTarget, gait, 0f));
+             }
+@@ -283,14 +528,40 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 waypoints[waypoints.Count - 1] = last;
+             }
+ 
+-            result = new RemanenciaRoutePlanResult(
+-                true,
+-                RemanenciaRoutePlanFailureReason.None,
+-                string.Empty,
+-                startZone.Id,
+-                targetZone.Id,
+-                waypoints);
+-            return true;
++            return waypoints;
++        }
++
++        private static bool ValidateEmittedWaypoints(
++            RemanenciaCreatureLocomotionMotor collisionValidator,
++            Vector3 startWorldPos,
++            Vector3 initialSnoutDir,
++            List<RemanenciaCreatureWaypoint> waypoints,
++            bool includeCargoSphere,
++            bool ignoreDynamicBlockers,
++            RemanenciaCreatureWaypoint? followingClimbWaypoint,
++            out RemanenciaGroundTraversalCheckResult checkResult)
++        {
++            if (followingClimbWaypoint.HasValue && followingClimbWaypoint.Value.isClimb)
++            {
++                var withClimb = new List<RemanenciaCreatureWaypoint>(waypoints.Count + 1);
++                withClimb.AddRange(waypoints);
++                withClimb.Add(followingClimbWaypoint.Value);
++                return collisionValidator.ValidateGroundRoute(
++                    startWorldPos,
++                    initialSnoutDir,
++                    withClimb,
++                    includeCargoSphere,
++                    ignoreDynamicBlockers,
++                    out checkResult);
++            }
++
++            return collisionValidator.ValidateGroundRoute(
++                startWorldPos,
++                initialSnoutDir,
++                waypoints,
++                includeCargoSphere,
++                ignoreDynamicBlockers,
++                out checkResult);
+         }
+ 
+         private static float DistanceXZ(Vector3 a, Vector3 b)
+diff --git a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleEvasiveBehavior.cs b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleEvasiveBehavior.cs
+index 053ec45..58b0017 100644
+--- a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleEvasiveBehavior.cs
++++ b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleEvasiveBehavior.cs
+@@ -367,6 +367,9 @@ namespace MyVirtualCommunity.Client.Remanencia
+                     _currentState = RemanenciaFemaleBehaviorState.AscendingChase;
+                     _stateTimer = 0f;
+                     var climbRoute = new List<RemanenciaCreatureWaypoint>();
++                    RemanenciaCreatureWaypoint climbWaypoint = RemanenciaCreatureWaypoint.Climb(
++                        _anchors.FemaleChaseTopPosition,
++                        _anchors.FemaleChaseWallFacingDirection);
+                     if (_routeGraph != null)
+                     {
+                         if (!RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+@@ -375,7 +378,9 @@ namespace MyVirtualCommunity.Client.Remanencia
+                                 _anchors.FemaleChaseBottomPosition,
+                                 RemanenciaCreatureGait.Run,
+                                 out RemanenciaRoutePlanResult approachPlan,
+-                                requireCarryCompatible: _motor.IsCarryGaitEnforced))
++                                requireCarryCompatible: _motor.IsCarryGaitEnforced,
++                                collisionValidator: _motor,
++                                followingClimbWaypoint: climbWaypoint))
+                         {
+                             Debug.LogWarning($"[{nameof(RemanenciaFemaleEvasiveBehavior)}] Chase approach route unavailable: {approachPlan.DiagnosticMessage}", this);
+                             _pendingStage = _currentStage;
+@@ -389,7 +394,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+                         climbRoute.Add(RemanenciaCreatureWaypoint.Ground(_anchors.FemaleChaseBottomPosition, RemanenciaCreatureGait.Run));
+                     }
+ 
+-                    climbRoute.Add(RemanenciaCreatureWaypoint.Climb(_anchors.FemaleChaseTopPosition, _anchors.FemaleChaseWallFacingDirection));
++                    climbRoute.Add(climbWaypoint);
+                     climbRoute.Add(RemanenciaCreatureWaypoint.Ground(_anchors.FemaleHideoutRoom201.position, RemanenciaCreatureGait.Run));
+                     _motor.FollowWaypoints(climbRoute, RemanenciaCreatureLocomotionState.IdleAlert);
+                     break;
+@@ -452,10 +457,14 @@ namespace MyVirtualCommunity.Client.Remanencia
+                         targetWorldPos,
+                         gait,
+                         out RemanenciaRoutePlanResult plan,
+-                        requireCarryCompatible: _motor.IsCarryGaitEnforced))
++                        requireCarryCompatible: _motor.IsCarryGaitEnforced,
++                        collisionValidator: _motor))
+                 {
+                     failureReason = plan.DiagnosticMessage;
+-                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++                    if (_motor.IsMoving || !_motor.IsBlocked)
++                    {
++                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++                    }
+                     return false;
+                 }
+ 
+diff --git a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleScavengingBehavior.cs b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleScavengingBehavior.cs
+index 9f9cedc..782e547 100644
+--- a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleScavengingBehavior.cs
++++ b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleScavengingBehavior.cs
+@@ -994,10 +994,14 @@ namespace MyVirtualCommunity.Client.Remanencia
+                         targetWorldPos,
+                         gait,
+                         out RemanenciaRoutePlanResult plan,
+-                        requireCarryCompatible: requireCarryCompatible || _motor.IsCarryGaitEnforced))
++                        requireCarryCompatible: requireCarryCompatible || _motor.IsCarryGaitEnforced,
++                        collisionValidator: _motor))
+                 {
+                     failureReason = plan.DiagnosticMessage;
+-                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++                    if (_motor.IsMoving || !_motor.IsBlocked)
++                    {
++                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++                    }
+                     return false;
+                 }
+ 
+diff --git a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaMaleTerritorialBehavior.cs b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaMaleTerritorialBehavior.cs
+index e7e7ff0..6c7e46e 100644
+--- a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaMaleTerritorialBehavior.cs
++++ b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaMaleTerritorialBehavior.cs
+@@ -77,6 +77,9 @@ namespace MyVirtualCommunity.Client.Remanencia
+         private Vector3 _lastBlockedConfrontTarget;
+         private bool _hasBlockedConfrontTarget;
+         private float _confrontBlockedRetryTimer;
++        private Vector3 _activeConfrontDestination;
++        private Vector3 _activeConfrontObserverAnchor;
++        private bool _hasActiveConfrontDestination;
+         private bool _initialized;
+ 
+         public RemanenciaMaleBehaviorState CurrentState => _currentState;
+@@ -163,6 +166,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             _consecutiveBlockedPatrolAttempts = 0;
+             _hasBlockedConfrontTarget = false;
+             _confrontBlockedRetryTimer = 0f;
++            _hasActiveConfrontDestination = false;
+             StartleCount = 0;
+             ConfrontCount = 0;
+ 
+@@ -180,6 +184,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             _consecutiveBlockedPatrolAttempts = 0;
+             _hasBlockedConfrontTarget = false;
+             _confrontBlockedRetryTimer = 0f;
++            _hasActiveConfrontDestination = false;
+             _motor?.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+         }
+ 
+@@ -440,6 +445,18 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+                     if (!hasActiveThreat)
+                     {
++                        // Preserve active confrontation transit across momentary pillar/corner occlusion
++                        // inside territory before falling back to Investigate or Disengage.
++                        float transitOcclusionGrace = Mathf.Clamp(safeRecoverySeconds - 0.15f, 0.25f, 1.35f);
++                        if (_motor.IsMoving &&
++                            _calmTimer < transitOcclusionGrace &&
++                            _sensor.HasLastKnownPlayerPosition &&
++                            IsPositionInsideTerritory(_sensor.LastKnownPlayerPosition))
++                        {
++                            StepConfrontation(_sensor.LastKnownPlayerPosition, dt);
++                            return;
++                        }
++
+                         if (_calmTimer >= safeRecoverySeconds || _stateTimer >= confrontMaxDuration)
+                         {
+                             EnterState(RemanenciaMaleBehaviorState.Disengage);
+@@ -510,6 +527,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             _currentState = nextState;
+             _stateTimer = 0f;
+             ClearPatrolDwellState();
++            _hasActiveConfrontDestination = false;
+ 
+             switch (nextState)
+             {
+@@ -591,118 +609,239 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+         private void StepConfrontation(Vector3 playerPos, float dt)
+         {
++            if (_confrontBlockedRetryTimer > 0f)
++            {
++                _confrontBlockedRetryTimer = Mathf.Max(0f, _confrontBlockedRetryTimer - dt);
++            }
++
+             Vector3 creatureXZ = new Vector3(transform.position.x, 0f, transform.position.z);
+             Vector3 playerXZ = new Vector3(playerPos.x, 0f, playerPos.z);
+             Vector3 toPlayerXZ = playerXZ - creatureXZ;
+             float distXZ = toPlayerXZ.magnitude;
+ 
++            float minSafeStandoff = confrontMinStopDistance - 0.15f;
++            float maxSafeStandoff = confrontMinStopDistance + 0.65f;
++
+             if (distXZ <= confrontMinStopDistance + 0.12f)
+             {
+                 if (_motor.IsMoving)
+                 {
+                     _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                 }
++                _hasActiveConfrontDestination = false;
+                 RotateSnoutTowardPoint(playerPos, dt);
+                 return;
+             }
+ 
+-            // Candidate 1: MaleTerritory_UnfinishedBay anchor if within safe standoff band of playerPos
+-            if (_anchors != null && _anchors.MaleTerritoryUnfinishedBay != null)
++            // Preserve the current physically validated standoff destination while the intruder has not moved
++            // significantly and the destination remains in the safe standoff band.
++            if (_hasActiveConfrontDestination)
+             {
+-                Vector3 terrPos = ClampToTerritory(_anchors.MaleTerritoryUnfinishedBay.position);
+-                float dTerr = Vector2.Distance(new Vector2(terrPos.x, terrPos.z), new Vector2(playerPos.x, playerPos.z));
+-                if (dTerr >= confrontMinStopDistance - 0.15f && dTerr <= confrontMinStopDistance + 0.65f)
++                float observerDrift = DistanceXZ(_activeConfrontObserverAnchor, playerPos);
++                float destToPlayer = DistanceXZ(_activeConfrontDestination, playerPos);
++                bool destInSafeBand = destToPlayer >= minSafeStandoff && destToPlayer <= maxSafeStandoff;
++
++                if (observerDrift <= 0.35f && destInSafeBand)
+                 {
+-                    if (TryCommandGroundRoute(terrPos, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleAlert, out _))
++                    if (_motor.IsMoving && !_motor.IsBlocked)
+                     {
+-                        _hasBlockedConfrontTarget = false;
++                        return;
++                    }
++
++                    if (!_motor.IsMoving && !_motor.IsBlocked &&
++                        DistanceXZ(transform.position, _activeConfrontDestination) <= 0.25f)
++                    {
++                        RotateSnoutTowardPoint(playerPos, dt);
+                         return;
+                     }
+                 }
+             }
+ 
+-            // Candidate 2+: Radial standoff annulus around playerPos
++            // Respect blocked-route retry cooldown when the intruder has not shifted enough to unlock new paths.
++            if (_hasBlockedConfrontTarget &&
++                _confrontBlockedRetryTimer > 0f &&
++                DistanceXZ(_lastBlockedConfrontTarget, playerPos) <= 0.35f)
++            {
++                RotateSnoutTowardPoint(playerPos, dt);
++                return;
++            }
++
++            // Evaluate all viable standoff candidates (territory anchor + radial annulus around intruder)
++            // using PhysX-validated ground routes and deterministically choose the lowest-cost valid route.
+             Vector3 dirXZ = toPlayerXZ / distXZ;
+             float[] candidateAngles = { 0f, 35f, -35f, 70f, -70f, 105f, -105f, 140f, -140f, 180f };
+-            Vector3 clampedTarget = ClampToTerritory(playerXZ - dirXZ * confrontMinStopDistance);
++
++            bool foundCandidate = false;
++            bool bestAlreadyThere = false;
++            bool bestHasPlan = false;
++            float bestCost = float.PositiveInfinity;
++            Vector3 bestCandidatePos = Vector3.zero;
++            RemanenciaRoutePlanResult bestPlan = default;
++
++            if (_anchors != null && _anchors.MaleTerritoryUnfinishedBay != null)
++            {
++                Vector3 terrCand = ClampToTerritory(_anchors.MaleTerritoryUnfinishedBay.position);
++                EvaluateConfrontationCandidate(
++                    terrCand,
++                    playerPos,
++                    minSafeStandoff,
++                    maxSafeStandoff,
++                    ref foundCandidate,
++                    ref bestAlreadyThere,
++                    ref bestHasPlan,
++                    ref bestCost,
++                    ref bestCandidatePos,
++                    ref bestPlan);
++            }
++
+             for (int a = 0; a < candidateAngles.Length; a++)
+             {
+                 Vector3 candDir = Quaternion.AngleAxis(candidateAngles[a], Vector3.up) * dirXZ;
+                 Vector3 rawCand = playerXZ - candDir * confrontMinStopDistance;
+                 rawCand.y = transform.position.y;
+                 Vector3 candClamped = ClampToTerritory(rawCand);
+-                if (Vector2.Distance(new Vector2(candClamped.x, candClamped.z), new Vector2(playerPos.x, playerPos.z)) < confrontMinStopDistance - 0.15f)
+-                {
+-                    continue;
+-                }
+-                if ((new Vector3(candClamped.x - creatureXZ.x, 0f, candClamped.z - creatureXZ.z)).magnitude <= 0.25f)
++                EvaluateConfrontationCandidate(
++                    candClamped,
++                    playerPos,
++                    minSafeStandoff,
++                    maxSafeStandoff,
++                    ref foundCandidate,
++                    ref bestAlreadyThere,
++                    ref bestHasPlan,
++                    ref bestCost,
++                    ref bestCandidatePos,
++                    ref bestPlan);
++            }
++
++            if (foundCandidate)
++            {
++                _hasBlockedConfrontTarget = false;
++                _confrontBlockedRetryTimer = 0f;
++                _activeConfrontDestination = bestCandidatePos;
++                _activeConfrontObserverAnchor = playerPos;
++                _hasActiveConfrontDestination = true;
++
++                if (bestAlreadyThere)
+                 {
+-                    if (_motor.IsMoving) _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++                    if (_motor.IsMoving)
++                    {
++                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++                    }
+                     RotateSnoutTowardPoint(playerPos, dt);
+                     return;
+                 }
+-                if (!_motor.IsMoving || Vector3.Distance(_motor.CurrentDestination, candClamped) > 0.30f)
++
++                if (bestHasPlan)
+                 {
+-                    if (TryCommandGroundRoute(candClamped, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleAlert, out _))
+-                    {
+-                        _hasBlockedConfrontTarget = false;
+-                        return;
+-                    }
++                    _motor.FollowWaypoints(bestPlan.Waypoints, RemanenciaCreatureLocomotionState.IdleAlert);
+                 }
+                 else
+                 {
+-                    return;
++                    _motor.MoveTo(bestCandidatePos, RemanenciaCreatureGait.Run);
+                 }
++                return;
+             }
+ 
+-            _lastBlockedConfrontTarget = clampedTarget;
++            _hasActiveConfrontDestination = false;
++            _lastBlockedConfrontTarget = playerPos;
+             _hasBlockedConfrontTarget = true;
+             _confrontBlockedRetryTimer = 0.50f;
++            if (_motor.IsMoving)
++            {
++                _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++            }
+             RotateSnoutTowardPoint(playerPos, dt);
+-            return;
++        }
+ 
+-            if (_confrontBlockedRetryTimer > 0f)
++        private void EvaluateConfrontationCandidate(
++            Vector3 candidateWorldPos,
++            Vector3 playerPos,
++            float minSafeStandoff,
++            float maxSafeStandoff,
++            ref bool foundCandidate,
++            ref bool bestAlreadyThere,
++            ref bool bestHasPlan,
++            ref float bestCost,
++            ref Vector3 bestCandidatePos,
++            ref RemanenciaRoutePlanResult bestPlan)
++        {
++            if (!IsPositionInsideTerritory(candidateWorldPos))
+             {
+-                _confrontBlockedRetryTimer -= dt;
++                return;
+             }
+ 
+-            if ((new Vector3(clampedTarget.x - creatureXZ.x, 0f, clampedTarget.z - creatureXZ.z)).magnitude > 0.25f)
++            float distToPlayer = DistanceXZ(candidateWorldPos, playerPos);
++            if (distToPlayer < minSafeStandoff || distToPlayer > maxSafeStandoff)
+             {
+-                if (_motor.IsBlocked)
+-                {
+-                    if (!_hasBlockedConfrontTarget || Vector3.Distance(_lastBlockedConfrontTarget, clampedTarget) > 0.30f)
+-                    {
+-                        _lastBlockedConfrontTarget = clampedTarget;
+-                        _hasBlockedConfrontTarget = true;
+-                        _confrontBlockedRetryTimer = 0.50f;
+-                    }
++                return;
++            }
+ 
+-                    if (_confrontBlockedRetryTimer > 0f)
+-                    {
+-                        RotateSnoutTowardPoint(playerPos, dt);
+-                        return;
+-                    }
++            if (DistanceXZ(transform.position, candidateWorldPos) <= 0.25f)
++            {
++                if (_motor.HasBlockingOverlapAtPose(transform.position, _motor.CurrentSnoutDirXZ, out _, out _))
++                {
++                    return;
+                 }
+ 
+-                if (!_motor.IsMoving || Vector3.Distance(_motor.CurrentDestination, clampedTarget) > 0.30f)
++                if (!foundCandidate || 0f < bestCost - 1e-5f)
+                 {
+-                    _hasBlockedConfrontTarget = false;
+-                    if (!TryCommandGroundRoute(clampedTarget, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleAlert, out _))
+-                    {
+-                        _lastBlockedConfrontTarget = clampedTarget;
+-                        _hasBlockedConfrontTarget = true;
+-                        _confrontBlockedRetryTimer = 0.50f;
+-                        RotateSnoutTowardPoint(playerPos, dt);
+-                    }
++                    foundCandidate = true;
++                    bestAlreadyThere = true;
++                    bestHasPlan = false;
++                    bestCost = 0f;
++                    bestCandidatePos = candidateWorldPos;
++                    bestPlan = default;
+                 }
++                return;
+             }
+-            else
++
++            if (_routeGraph != null)
+             {
+-                if (_motor.IsMoving)
++                if (!RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                        _routeGraph,
++                        transform.position,
++                        candidateWorldPos,
++                        RemanenciaCreatureGait.Run,
++                        out RemanenciaRoutePlanResult plan,
++                        requireCarryCompatible: false,
++                        collisionValidator: _motor))
+                 {
+-                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++                    return;
+                 }
+-                RotateSnoutTowardPoint(playerPos, dt);
++
++                if (!foundCandidate || plan.TotalCost < bestCost - 1e-5f)
++                {
++                    foundCandidate = true;
++                    bestAlreadyThere = false;
++                    bestHasPlan = true;
++                    bestCost = plan.TotalCost;
++                    bestCandidatePos = candidateWorldPos;
++                    bestPlan = plan;
++                }
++                return;
++            }
++
++            if (!_motor.ValidateGroundSegment(
++                    transform.position,
++                    candidateWorldPos,
++                    _motor.CurrentSnoutDirXZ,
++                    0f,
++                    includeCargoSphere: false,
++                    ignoreDynamicBlockers: true,
++                    out _))
++            {
++                return;
++            }
++
++            float directCost = DistanceXZ(transform.position, candidateWorldPos);
++            if (!foundCandidate || directCost < bestCost - 1e-5f)
++            {
++                foundCandidate = true;
++                bestAlreadyThere = false;
++                bestHasPlan = false;
++                bestCost = directCost;
++                bestCandidatePos = candidateWorldPos;
++                bestPlan = default;
+             }
+         }
+ 
+@@ -748,10 +887,15 @@ namespace MyVirtualCommunity.Client.Remanencia
+                         transform.position,
+                         targetWorldPos,
+                         gait,
+-                        out RemanenciaRoutePlanResult plan))
++                        out RemanenciaRoutePlanResult plan,
++                        requireCarryCompatible: false,
++                        collisionValidator: _motor))
+                 {
+                     failureReason = plan.DiagnosticMessage;
+-                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++                    if (_motor.IsMoving || !_motor.IsBlocked)
++                    {
++                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++                    }
+                     return false;
+                 }
+ 
+@@ -792,6 +936,13 @@ namespace MyVirtualCommunity.Client.Remanencia
+             }
+         }
+ 
++        private static float DistanceXZ(Vector3 a, Vector3 b)
++        {
++            float dx = a.x - b.x;
++            float dz = a.z - b.z;
++            return Mathf.Sqrt((dx * dx) + (dz * dz));
++        }
++
+         private void RotateSnoutTowardPoint(Vector3 worldPoint, float dt)
+         {
+             Vector3 dirXZ = new Vector3(worldPoint.x - transform.position.x, 0f, worldPoint.z - transform.position.z);
+diff --git a/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureBehaviorPlayModeTests.cs b/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureBehaviorPlayModeTests.cs
+index 1b92721..700e8ab 100644
+--- a/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureBehaviorPlayModeTests.cs
++++ b/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureBehaviorPlayModeTests.cs
+@@ -880,6 +880,125 @@ namespace MyVirtualCommunity.PlayModeTests
+             }
+         }
+ 
++        [UnityTest]
++        public IEnumerator LocomotionMotor_RequestId_IsStableAcrossIdempotentReissues_IncrementsOnDistinctRequests_AndEmitsReachedDestinationExactlyOnce()
++        {
++            RemanenciaCreatureBehaviorLabHarness harness = null;
++            yield return LoadBehaviorLabHarness(h => harness = h);
++            Assert.IsNotNull(harness);
++
++            RemanenciaCreatureLocomotionMotor motor = harness.MaleBehavior.GetComponent<RemanenciaCreatureLocomotionMotor>();
++            Assert.IsNotNull(motor);
++
++            harness.MaleBehavior.enabled = false;
++            motor.Stop();
++
++            RemanenciaCreatureMovementProfile fastProfile = RemanenciaCreatureMovementProfile.CreateMaleDefault();
++            fastProfile.walkSpeed = 3.0f;
++            fastProfile.runSpeed = 3.5f;
++            fastProfile.climbSpeed = 2.0f;
++            fastProfile.rotationSpeedDeg = 720f;
++            motor.ConfigureProfile(fastProfile);
++            yield return null;
++
++            var records = new System.Collections.Generic.List<RemanenciaMovementTerminationRecord>();
++            System.Action<RemanenciaMovementTerminationRecord> onTerminated = r => records.Add(r);
++            motor.OnMovementTerminated += onTerminated;
++
++            try
++            {
++                Vector3 startPos = motor.transform.position;
++                Vector3 destA = startPos + new Vector3(0.45f, 0f, 0f);
++                Vector3 destB = startPos + new Vector3(0f, 0f, 0.45f);
++
++                // 1. MoveTo increments once, then stays stable across idempotent reissues.
++                int initialId = motor.MovementRequestId;
++                motor.MoveTo(destA, RemanenciaCreatureGait.Walk);
++                int id1 = motor.MovementRequestId;
++                Assert.AreEqual(initialId + 1, id1, "Distinct MoveTo request must increment MovementRequestId.");
++
++                motor.MoveTo(destA, RemanenciaCreatureGait.Run);
++                Assert.AreEqual(id1, motor.MovementRequestId,
++                    "Idempotent MoveTo reissue for the same destination must keep MovementRequestId unchanged.");
++
++                // 2. FollowWaypoints to a distinct destination increments once, then stays stable across idempotent reissues.
++                var routeB = new System.Collections.Generic.List<RemanenciaCreatureWaypoint>
++                {
++                    RemanenciaCreatureWaypoint.Ground(destB, RemanenciaCreatureGait.Walk),
++                };
++                motor.FollowWaypoints(routeB, RemanenciaCreatureLocomotionState.IdleAlert);
++                int id2 = motor.MovementRequestId;
++                Assert.AreEqual(id1 + 1, id2, "Distinct FollowWaypoints request must increment MovementRequestId.");
++
++                motor.FollowWaypoints(routeB, RemanenciaCreatureLocomotionState.IdleRest);
++                Assert.AreEqual(id2, motor.MovementRequestId,
++                    "Idempotent FollowWaypoints reissue for the same final destination must keep MovementRequestId unchanged.");
++
++                float waitArrive = 4.0f;
++                while (motor.IsMoving && waitArrive > 0f)
++                {
++                    waitArrive -= Time.deltaTime;
++                    yield return null;
++                }
++                yield return null;
++                yield return null;
++
++                Assert.IsFalse(motor.IsMoving);
++                Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, motor.MovementOutcome);
++                Assert.AreEqual(1, records.Count, "ReachedDestination must emit OnMovementTerminated exactly once.");
++                Assert.AreEqual(id2, records[0].RequestId);
++                Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, records[0].Outcome);
++                Assert.IsNull(records[0].Blocker);
++                Assert.LessOrEqual(Vector3.Distance(destB, records[0].RequestedFinalDestination), 0.01f);
++                Assert.AreEqual(id2, motor.LastTerminationRecord.RequestId);
++                Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, motor.LastTerminationRecord.Outcome);
++
++                // 3. ClearOutcome and Stop preserve LastTerminationRecord and never emit synthetic terminations.
++                motor.ClearOutcome();
++                motor.Stop();
++                yield return null;
++                Assert.AreEqual(1, records.Count, "ClearOutcome/Stop must not fire OnMovementTerminated.");
++                Assert.AreEqual(id2, motor.LastTerminationRecord.RequestId);
++                Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, motor.LastTerminationRecord.Outcome);
++
++                // 4. Stopping an active request cancels it without emitting ReachedDestination.
++                motor.MoveTo(startPos, RemanenciaCreatureGait.Walk);
++                int id3 = motor.MovementRequestId;
++                Assert.AreEqual(id2 + 1, id3);
++                motor.Stop();
++                yield return null;
++                Assert.AreEqual(1, records.Count, "Manual Stop on an active request must not emit OnMovementTerminated.");
++
++                // 5. ClimbTo increments on a distinct climb, stays stable on identical reissue, and emits ReachedDestination once.
++                Vector3 climbTop = motor.transform.position + new Vector3(0f, 0.30f, 0f);
++                Assert.IsTrue(motor.ClimbTo(climbTop, Vector3.forward));
++                int id4 = motor.MovementRequestId;
++                Assert.AreEqual(id3 + 1, id4, "Distinct ClimbTo request must increment MovementRequestId.");
++                Assert.IsTrue(motor.ClimbTo(climbTop, Vector3.forward));
++                Assert.AreEqual(id4, motor.MovementRequestId,
++                    "Idempotent ClimbTo reissue for the same climb target must keep MovementRequestId unchanged.");
++
++                float waitClimb = 3.0f;
++                while (motor.IsMoving && waitClimb > 0f)
++                {
++                    waitClimb -= Time.deltaTime;
++                    yield return null;
++                }
++                yield return null;
++
++                Assert.IsFalse(motor.IsMoving);
++                Assert.AreEqual(2, records.Count, "Completed ClimbTo must emit ReachedDestination exactly once.");
++                Assert.AreEqual(id4, records[1].RequestId);
++                Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, records[1].Outcome);
++                Assert.IsNull(records[1].Blocker);
++                Assert.LessOrEqual(Vector3.Distance(climbTop, records[1].RequestedFinalDestination), 0.01f);
++            }
++            finally
++            {
++                motor.OnMovementTerminated -= onTerminated;
++            }
++        }
++
+         private static void Assemble4x2ContactSheet(string[] pngPaths, string outPath)
+         {
+             const int tileW = 640, tileH = 360, cols = 4, rows = 2;
+diff --git a/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs b/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs
+index 8a36e01..fa46c76 100644
+--- a/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs
++++ b/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs
+@@ -525,51 +525,132 @@ namespace MyVirtualCommunity.PlayModeTests
+                 scav.DecisionDelaySeconds = 0.08f;
+                 scav.ForagingPointPauseSeconds = 0.08f;
+ 
+-                // Sub-check A: Block F-P1 with a static collider -> foraging movement must halt with BlockedStatic and NOT increment visited count.
+-                Vector3 f1Pos = bootstrap.BoundAnchors.FemalePassageF1.position;
+-                tempFp1Blocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+-                tempFp1Blocker.name = "TempTestStaticBlocker_FP1";
+-                tempFp1Blocker.transform.position = new Vector3(f1Pos.x, f1Pos.y + 0.50f, f1Pos.z);
+-                tempFp1Blocker.transform.localScale = new Vector3(0.30f, 1.00f, 0.90f);
+-
+-                bool sawForagingBlocked = false;
+-                float wForage = 8.0f;
+-                while (!sawForagingBlocked && wForage > 0f)
++                int trackedForagingRequestId = 0;
++                bool sawForagingTermination = false;
++                RemanenciaMovementTerminationRecord foragingRecord = default;
++                bool movingAtForagingTermination = true;
++
++                System.Action<RemanenciaMovementTerminationRecord> onForagingTerminated = record =>
+                 {
+-                    if (motor.MovementOutcome == RemanenciaLocomotionOutcome.BlockedStatic)
++                    if (trackedForagingRequestId > 0 && record.RequestId == trackedForagingRequestId && !sawForagingTermination)
+                     {
+-                        sawForagingBlocked = true;
+-                        Assert.IsTrue(motor.IsBlocked);
+-                        Assert.IsFalse(motor.IsMoving);
++                        sawForagingTermination = true;
++                        foragingRecord = record;
++                        movingAtForagingTermination = motor.IsMoving;
+                     }
+-                    wForage -= Time.deltaTime;
+-                    yield return null;
++                };
++
++                motor.OnMovementTerminated += onForagingTerminated;
++                try
++                {
++                    // Sub-check A: Wait for autonomous foraging leg toward F-P1 to start, then block F-P1 with a static collider.
++                    // The active movement request must terminate with BlockedStatic, preserve its destination, and never count as visited.
++                    float wForageStart = 5.0f;
++                    while (wForageStart > 0f)
++                    {
++                        if (scav.CurrentState == RemanenciaFemaleScavengingState.MovingToForagingPoint &&
++                            motor.IsMoving &&
++                            motor.MovementRequestId > 0)
++                        {
++                            break;
++                        }
++                        wForageStart -= Time.deltaTime;
++                        yield return null;
++                    }
++
++                    Assert.AreEqual(RemanenciaFemaleScavengingState.MovingToForagingPoint, scav.CurrentState,
++                        "Female must begin autonomous foraging movement before placing the F-P1 static blocker.");
++                    trackedForagingRequestId = motor.MovementRequestId;
++                    Assert.Greater(trackedForagingRequestId, 0);
++                    Vector3 expectedForagingDest = motor.CurrentDestination;
++
++                    Vector3 f1Pos = bootstrap.BoundAnchors.FemalePassageF1.position;
++                    tempFp1Blocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
++                    tempFp1Blocker.name = "TempTestStaticBlocker_FP1";
++                    tempFp1Blocker.transform.position = new Vector3(f1Pos.x, f1Pos.y + 0.50f, f1Pos.z);
++                    tempFp1Blocker.transform.localScale = new Vector3(0.30f, 1.00f, 0.90f);
++                    Collider fp1BlockerCol = tempFp1Blocker.GetComponent<Collider>();
++                    Assert.IsNotNull(fp1BlockerCol);
++                    Physics.SyncTransforms();
++
++                    Assert.IsFalse(
++                        RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                            scav.RouteGraph,
++                            motor.transform.position,
++                            expectedForagingDest,
++                            RemanenciaCreatureGait.Walk,
++                            out RemanenciaRoutePlanResult blockedPlan,
++                            requireCarryCompatible: false,
++                            collisionValidator: motor),
++                        "Test precondition failed: F-P1 static blocker must physically block the planned foraging route.");
++                    Assert.AreEqual(RemanenciaRoutePlanFailureReason.PhysicallyBlocked, blockedPlan.FailureReason);
++
++                    float wForage = 8.0f;
++                    while (!sawForagingTermination && wForage > 0f)
++                    {
++                        wForage -= Time.deltaTime;
++                        yield return null;
++                    }
++                    Assert.IsTrue(sawForagingTermination,
++                        $"Static F-P1 blocker must emit OnMovementTerminated for foraging request {trackedForagingRequestId}.");
++                    Assert.AreEqual(trackedForagingRequestId, foragingRecord.RequestId);
++                    Assert.AreEqual(RemanenciaLocomotionOutcome.BlockedStatic, foragingRecord.Outcome,
++                        "Static F-P1 blocker must trigger BlockedStatic during foraging.");
++                    Assert.AreSame(fp1BlockerCol, foragingRecord.Blocker,
++                        "Termination record must identify TempTestStaticBlocker_FP1.");
++                    Assert.IsFalse(movingAtForagingTermination,
++                        "Motor must be halted when BlockedStatic termination is emitted.");
++                    Assert.LessOrEqual(
++                        Vector2.Distance(
++                            new Vector2(expectedForagingDest.x, expectedForagingDest.z),
++                            new Vector2(foragingRecord.RequestedFinalDestination.x, foragingRecord.RequestedFinalDestination.z)),
++                        0.05f,
++                        "Termination record must preserve the requested foraging destination.");
++
++                    // Allow Female to finish returning to den after remaining cross-F-P1 foraging points are rejected at plan time.
++                    float wSettle = 3.0f;
++                    while (motor.IsMoving && wSettle > 0f)
++                    {
++                        wSettle -= Time.deltaTime;
++                        yield return null;
++                    }
++                    Assert.AreEqual(0, scav.ForagingPointsVisitedCount,
++                        "Blocked foraging leg must never increment ForagingPointsVisitedCount.");
++                    Assert.IsFalse(motor.IsMoving,
++                        "Female motor must settle cleanly after returning from a blocked foraging sweep.");
++                }
++                finally
++                {
++                    motor.OnMovementTerminated -= onForagingTerminated;
+                 }
+-                Assert.IsTrue(sawForagingBlocked, "Static F-P1 blocker must trigger BlockedStatic during foraging.");
+-                Assert.AreEqual(0, scav.ForagingPointsVisitedCount,
+-                    "Blocked foraging leg must never increment ForagingPointsVisitedCount.");
+ 
+-                // Sub-check B: Evasive flee through blocked F-P1 must preserve SupplyStorageDen stage and never mark LinenHideout or climb complete.
++                // Sub-check B: Evasive flee through blocked F-P1 must reject the blocked route at plan time,
++                // preserve SupplyStorageDen stage, and never mark LinenHideout or climb complete.
++                int evasionTransitionsBefore = evasive.EvasionTransitionsCount;
+                 Transform activeObserver = observerRoot != null ? observerRoot : isolatedCamGo.transform;
+                 activeObserver.position = bootstrap.BoundAnchors.FemaleDenSupplyStorage.position + new Vector3(-0.60f, 0f, 0f);
+                 sensor.EvaluateNow();
+ 
+                 float wFlee = 4.0f;
+-                while (evasive.CurrentState != RemanenciaFemaleBehaviorState.FleeingToRefuge && wFlee > 0f)
++                while (evasive.EvasionTransitionsCount <= evasionTransitionsBefore && wFlee > 0f)
+                 {
+                     wFlee -= Time.deltaTime;
+                     yield return null;
+                 }
+-                Assert.AreEqual(RemanenciaFemaleBehaviorState.FleeingToRefuge, evasive.CurrentState);
+-                yield return new WaitForSeconds(0.75f);
++                Assert.Greater(evasive.EvasionTransitionsCount, evasionTransitionsBefore,
++                    "Observer threat at SupplyStorageDen must trigger an evasion attempt even when F-P1 is blocked.");
++                yield return new WaitForSeconds(0.50f);
+                 Assert.AreEqual(RemanenciaFemaleRefugeStage.SupplyStorageDen, evasive.CurrentRefugeStage,
+                     "Blocked F-P1 flee must not advance CurrentRefugeStage to LinenHideout.");
+                 Assert.IsFalse(evasive.HasAscendedVerticalChase,
+                     "Blocked ground flee must never set HasAscendedVerticalChase.");
++                Assert.IsFalse(motor.IsMoving,
++                    "Rejected blocked flee route must not leave the Female motor moving into F-P1.");
+ 
+                 // Sub-check C: Blocked approach to ScavengedFragment_01 outside pickup range must enter TargetUnavailable and clear IgnoredCollisionRoot.
+                 Object.DestroyImmediate(tempFp1Blocker);
+                 tempFp1Blocker = null;
++                Physics.SyncTransforms();
+ 
+                 activeObserver.position = farPos;
+                 sensor.EvaluateNow();
+@@ -594,6 +675,7 @@ namespace MyVirtualCommunity.PlayModeTests
+                 tempApproachBlocker.transform.position = new Vector3(midApproach.x, midApproach.y + 0.50f, midApproach.z);
+                 tempApproachBlocker.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
+                 tempApproachBlocker.transform.localScale = new Vector3(3.20f, 1.00f, 0.25f);
++                Physics.SyncTransforms();
+ 
+                 float wUnavail = 8.0f;
+                 while (scav.CurrentState != RemanenciaFemaleScavengingState.TargetUnavailable && wUnavail > 0f)
+@@ -607,11 +689,14 @@ namespace MyVirtualCommunity.PlayModeTests
+                 Assert.AreEqual(0, carry.PickupAttachCount);
+                 Assert.IsNull(motor.IgnoredCollisionRoot,
+                     "ApproachingRemnant collision ignore root must auto-clear on leaving ApproachingRemnant.");
++                Assert.IsFalse(motor.IsMoving,
++                    "TargetUnavailable must leave the Female motor halted.");
+             }
+             finally
+             {
+                 if (tempFp1Blocker != null) Object.DestroyImmediate(tempFp1Blocker);
+                 if (tempApproachBlocker != null) Object.DestroyImmediate(tempApproachBlocker);
++                Physics.SyncTransforms();
+                 if (observerRoot != null)
+                 {
+                     observerRoot.SetPositionAndRotation(savedObserverPos, savedObserverRot);
+diff --git a/unity-client/Assets/Tests/PlayMode/RemanenciaProductionMalePlayModeTests.cs b/unity-client/Assets/Tests/PlayMode/RemanenciaProductionMalePlayModeTests.cs
+index 338e35d..b26c6f0 100644
+--- a/unity-client/Assets/Tests/PlayMode/RemanenciaProductionMalePlayModeTests.cs
++++ b/unity-client/Assets/Tests/PlayMode/RemanenciaProductionMalePlayModeTests.cs
+@@ -347,8 +347,8 @@ namespace MyVirtualCommunity.PlayModeTests
+                 Assert.IsTrue(reachedConfront, $"Male failed to enter TerritorialConfront (state={ctx.MaleBehavior.CurrentState}).");
+                 Assert.AreEqual(1, ctx.MaleBehavior.ConfrontCount);
+ 
+-                // Let Male approach intruder at runSpeed (1.25 m/s across ~4.8 m takes ~2.4 s) and hold standoff
+-                float observeSeconds = 3.6f;
++                // Let Male traverse the ~4.38 m PhysX-validated detour around MidColumn at runSpeed (1.25 m/s, ~4.1 s with turns) and hold standoff
++                float observeSeconds = 4.8f;
+                 while (observeSeconds > 0f)
+                 {
+                     Assert.IsTrue(
+@@ -373,6 +373,7 @@ namespace MyVirtualCommunity.PlayModeTests
+                     $"Male violated safe standoff distance: min={minStandoffXZ:F3} m < {expectedStop - 0.25f:F3} m.");
+                 Assert.LessOrEqual(minStandoffXZ, expectedStop + 0.65f,
+                     $"Male failed to close to confrontation standoff: min={minStandoffXZ:F3} m > {expectedStop + 0.65f:F3} m.");
++                AssertZeroMaleOverlap(ctx.MaleMotor, "territorial-confront-standoff");
+             }
+             finally
+             {
+@@ -1156,9 +1157,28 @@ namespace MyVirtualCommunity.PlayModeTests
+             yield return LoadProductionComposition(ctx);
+ 
+             GameObject tempBlocker = null;
++            int trackedRequestId = 0;
++            bool sawTargetTermination = false;
++            RemanenciaMovementTerminationRecord capturedRecord = default;
++            bool movingAtTermination = true;
++            bool dwellingAtTermination = true;
++            Vector3 haltPosAtTermination = Vector3.zero;
++
++            System.Action<RemanenciaMovementTerminationRecord> onTerminated = record =>
++            {
++                if (trackedRequestId > 0 && record.RequestId == trackedRequestId && !sawTargetTermination)
++                {
++                    sawTargetTermination = true;
++                    capturedRecord = record;
++                    movingAtTermination = ctx.MaleMotor.IsMoving;
++                    dwellingAtTermination = ctx.MaleBehavior.IsDwellingAtPatrolWaypoint;
++                    haltPosAtTermination = ctx.MaleMotor.transform.position;
++                }
++            };
++
++            ctx.MaleMotor.OnMovementTerminated += onTerminated;
+             try
+             {
+-                RemanenciaCreatureHabitatAnchors anchors = ctx.MaleBootstrap.BoundAnchors;
+                 RemanenciaCreatureMovementProfile fastMale = RemanenciaCreatureMovementProfile.CreateMaleDefault();
+                 fastMale.walkSpeed = 2.6f;
+                 fastMale.rotationSpeedDeg = 540f;
+@@ -1168,44 +1188,99 @@ namespace MyVirtualCommunity.PlayModeTests
+                 TeleportObserver(ctx.ObserverRoot, FarSafeObserverPos);
+                 ctx.MaleSensor.EvaluateNow();
+ 
+-                // Block Unfin_WestLane -> Unfin_NorthClear with a temporary static BoxCollider wall.
++                // Wait for patrol movement to begin along a clear planned segment before placing the static blocker.
++                float waitPatrolStart = 5.0f;
++                while (waitPatrolStart > 0f)
++                {
++                    if (ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.Patrol &&
++                        ctx.MaleMotor.IsMoving &&
++                        ctx.MaleMotor.MovementRequestId > 0 &&
++                        DistanceXZ(ctx.MaleMotor.transform.position, ctx.MaleMotor.ActiveSegmentDestination) >= 0.85f)
++                    {
++                        break;
++                    }
++                    waitPatrolStart -= Time.deltaTime;
++                    yield return null;
++                }
++
++                Assert.AreEqual(RemanenciaMaleBehaviorState.Patrol, ctx.MaleBehavior.CurrentState,
++                    "Male must enter Patrol before placing the active-segment static blocker.");
++                Assert.IsTrue(ctx.MaleMotor.IsMoving, "Male motor must be moving on an active patrol leg.");
++                trackedRequestId = ctx.MaleMotor.MovementRequestId;
++                Assert.Greater(trackedRequestId, 0, "Active patrol movement must carry a positive MovementRequestId.");
++
++                Vector3 requestedFinalDest = ctx.MaleMotor.CurrentDestination;
++                Vector3 segStart = ctx.MaleMotor.transform.position;
++                Vector3 segEnd = ctx.MaleMotor.ActiveSegmentDestination;
++                Vector3 segDeltaXZ = new Vector3(segEnd.x - segStart.x, 0f, segEnd.z - segStart.z);
++                float segDistXZ = segDeltaXZ.magnitude;
++                Assert.GreaterOrEqual(segDistXZ, 0.85f, "Active patrol segment must have sufficient clearance ahead of creature.");
++                Vector3 segDirXZ = segDeltaXZ / segDistXZ;
++
++                // Place temporary static blocker directly across the active planned segment ahead of the Male.
++                float blockerOffset = Mathf.Clamp(segDistXZ * 0.55f, 0.60f, Mathf.Max(0.60f, segDistXZ - 0.25f));
++                Vector3 blockerPos = new Vector3(
++                    segStart.x + segDirXZ.x * blockerOffset,
++                    segStart.y + 0.50f,
++                    segStart.z + segDirXZ.z * blockerOffset);
++
+                 tempBlocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+-                tempBlocker.name = "TempTestStaticBlocker_MaleWestLane";
+-                tempBlocker.transform.position = new Vector3(-25.95f, -49.50f, 17.35f);
+-                tempBlocker.transform.localScale = new Vector3(2.20f, 1.00f, 0.30f);
++                tempBlocker.name = "TempTestStaticBlocker_MaleActivePatrolSegment";
++                tempBlocker.transform.position = blockerPos;
++                tempBlocker.transform.rotation = Quaternion.LookRotation(segDirXZ, Vector3.up);
++                tempBlocker.transform.localScale = new Vector3(1.60f, 1.00f, 0.30f);
++                Collider blockerCol = tempBlocker.GetComponent<Collider>();
++                Assert.IsNotNull(blockerCol);
++                Physics.SyncTransforms();
++
++                Assert.IsFalse(
++                    ctx.MaleMotor.ValidateGroundSegment(
++                        segStart,
++                        segEnd,
++                        ctx.MaleMotor.CurrentSnoutDirXZ,
++                        0f,
++                        includeCargoSphere: false,
++                        ignoreDynamicBlockers: true,
++                        out RemanenciaGroundTraversalCheckResult interceptCheck),
++                    "Test precondition failed: placed static blocker must intercept the active patrol segment.");
++                Assert.AreSame(blockerCol, interceptCheck.BlockingCollider,
++                    "Test precondition failed: active patrol segment must be intercepted specifically by the temporary static blocker.");
+ 
+-                bool sawBlockedStatic = false;
+-                Vector3 capturedDest = Vector3.zero;
+                 float waitBlock = 8.0f;
+-                while (!sawBlockedStatic && waitBlock > 0f)
++                while (!sawTargetTermination && waitBlock > 0f)
+                 {
+-                    if (ctx.MaleMotor.MovementOutcome == RemanenciaLocomotionOutcome.BlockedStatic)
+-                    {
+-                        sawBlockedStatic = true;
+-                        capturedDest = ctx.MaleMotor.CurrentDestination;
+-                        Assert.IsTrue(ctx.MaleMotor.IsBlocked);
+-                        Assert.IsFalse(ctx.MaleMotor.IsMoving);
+-                        Assert.IsFalse(ctx.MaleBehavior.IsDwellingAtPatrolWaypoint,
+-                            "Static blockage must never trigger patrol arrival dwell.");
+-                    }
+                     waitBlock -= Time.deltaTime;
+                     yield return null;
+                 }
+ 
+-                Assert.IsTrue(sawBlockedStatic, "Male motor must report BlockedStatic when encountering a static lane blocker.");
++                Assert.IsTrue(sawTargetTermination,
++                    $"Male motor must emit OnMovementTerminated for patrol request {trackedRequestId} when blocked by a static obstacle.");
++                Assert.AreEqual(trackedRequestId, capturedRecord.RequestId);
++                Assert.AreEqual(RemanenciaLocomotionOutcome.BlockedStatic, capturedRecord.Outcome,
++                    "Encountering the temporary static blocker must terminate the active patrol request with BlockedStatic.");
++                Assert.AreSame(blockerCol, capturedRecord.Blocker,
++                    "Termination record must identify the temporary static blocker collider.");
++                Assert.IsFalse(movingAtTermination, "Motor must not be moving when BlockedStatic termination is emitted.");
++                Assert.IsFalse(dwellingAtTermination, "Static blockage must never trigger patrol arrival dwell.");
++                Assert.IsFalse(ctx.MaleBehavior.IsDwellingAtPatrolWaypoint,
++                    "Patrol arrival dwell must remain inactive after static blockage.");
++                Assert.LessOrEqual(
++                    DistanceXZ(requestedFinalDest, capturedRecord.RequestedFinalDestination),
++                    0.05f,
++                    "Termination record must preserve the originally requested patrol final destination.");
+                 Assert.Greater(
+-                    Vector2.Distance(
+-                        new Vector2(ctx.MaleMotor.transform.position.x, ctx.MaleMotor.transform.position.z),
+-                        new Vector2(capturedDest.x, capturedDest.z)),
++                    DistanceXZ(haltPosAtTermination, capturedRecord.RequestedFinalDestination),
+                     0.50f,
+-                    "CurrentDestination must preserve the requested final destination instead of overwriting with halt position.");
++                    "RequestedFinalDestination must remain distinct from the static-block halt position.");
+                 AssertZeroMaleOverlap(ctx.MaleMotor, "post-static-block");
+             }
+             finally
+             {
++                ctx.MaleMotor.OnMovementTerminated -= onTerminated;
+                 if (tempBlocker != null)
+                 {
+                     Object.DestroyImmediate(tempBlocker);
++                    Physics.SyncTransforms();
+                 }
+                 ctx.MaleBehavior.SetTerritorialMode(false);
+                 TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
