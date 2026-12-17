@@ -34,6 +34,10 @@ namespace MyVirtualCommunity.Client.Remanencia
     [DisallowMultipleComponent]
     public sealed class RemanenciaCreatureAnimationDriver : MonoBehaviour
     {
+        public const string BaseLayerName = "Base Layer";
+        public const int BaseLayerIndex = 0;
+
+        // Short-name hashes preserved for AnimatorStateInfo.shortNameHash comparisons
         public static readonly int IdleRestHash = Animator.StringToHash("RC_Idle_Rest_Loop");
         public static readonly int IdleAlertHash = Animator.StringToHash("RC_Idle_Alert_Loop");
         public static readonly int WalkHash = Animator.StringToHash("RC_Walk_Loop");
@@ -48,6 +52,21 @@ namespace MyVirtualCommunity.Client.Remanencia
         public static readonly int DropRemnantHash = Animator.StringToHash("RC_Drop_Remnant");
         public static readonly int CarryClimbLoopHash = Animator.StringToHash("RC_Carry_Climb_Loop");
 
+        // Full-path hashes used for Animator.Play / Animator.CrossFadeInFixedTime / Animator.HasState
+        public static readonly int IdleRestFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Idle_Rest_Loop");
+        public static readonly int IdleAlertFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Idle_Alert_Loop");
+        public static readonly int WalkFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Walk_Loop");
+        public static readonly int CreepFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Creep_Loop");
+        public static readonly int RunFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Run_Loop");
+        public static readonly int ClimbUpFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Climb_Up_Loop");
+        public static readonly int TurnLeft90FullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Turn_Left_90");
+        public static readonly int TurnRight90FullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Turn_Right_90");
+        public static readonly int StartleRecoilFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Startle_Recoil");
+        public static readonly int PickupRemnantFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Pickup_Remnant");
+        public static readonly int CarryLoopFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Carry_Loop");
+        public static readonly int DropRemnantFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Drop_Remnant");
+        public static readonly int CarryClimbLoopFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Carry_Climb_Loop");
+
         [SerializeField] private Animator targetAnimator;
         [SerializeField, Min(0.05f)] private float playbackSpeed = 1.0f;
         [SerializeField, Range(0f, 0.25f)] private float defaultCrossFadeSeconds = 0.08f;
@@ -59,6 +78,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         private RemanenciaCreatureLocomotionState _currentLocomotion = RemanenciaCreatureLocomotionState.IdleRest;
         private RemanenciaCreatureLocomotionState _returnLocomotion = RemanenciaCreatureLocomotionState.IdleRest;
         private RemanenciaCreatureOneShotAction _activeOneShot = RemanenciaCreatureOneShotAction.None;
+        private RemanenciaCreatureLocomotionMotor _locomotionMotor;
+        private bool _carryPosePaused;
         private int _activeOneShotHash;
         private bool _oneShotStateEntered;
         private float _oneShotSpeedMultiplier = 1f;
@@ -105,6 +126,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public void Initialize()
         {
             EnsureAnimatorReference();
+            if (_locomotionMotor == null) _locomotionMotor = GetComponent<RemanenciaCreatureLocomotionMotor>();
             if (targetAnimator != null)
             {
                 // Single-authority root policy: locomotion & root rotation are committed explicitly
@@ -112,6 +134,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 targetAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 targetAnimator.speed = playbackSpeed;
             }
+            _carryPosePaused = false;
             CacheRootBoneAxis();
         }
 
@@ -144,12 +167,72 @@ namespace MyVirtualCommunity.Client.Remanencia
             };
         }
 
+        public static int GetStateFullPathHash(RemanenciaCreatureLocomotionState state)
+        {
+            return state switch
+            {
+                RemanenciaCreatureLocomotionState.IdleRest => IdleRestFullPathHash,
+                RemanenciaCreatureLocomotionState.IdleAlert => IdleAlertFullPathHash,
+                RemanenciaCreatureLocomotionState.Walk => WalkFullPathHash,
+                RemanenciaCreatureLocomotionState.Creep => CreepFullPathHash,
+                RemanenciaCreatureLocomotionState.Run => RunFullPathHash,
+                RemanenciaCreatureLocomotionState.ClimbUp => ClimbUpFullPathHash,
+                RemanenciaCreatureLocomotionState.CarryMove => CarryLoopFullPathHash,
+                RemanenciaCreatureLocomotionState.CarryClimb => CarryClimbLoopFullPathHash,
+                _ => IdleRestFullPathHash,
+            };
+        }
+
+        public static int GetOneShotFullPathHash(RemanenciaCreatureOneShotAction action)
+        {
+            return action switch
+            {
+                RemanenciaCreatureOneShotAction.TurnLeft90 => TurnLeft90FullPathHash,
+                RemanenciaCreatureOneShotAction.TurnRight90 => TurnRight90FullPathHash,
+                RemanenciaCreatureOneShotAction.StartleRecoil => StartleRecoilFullPathHash,
+                RemanenciaCreatureOneShotAction.PickupRemnant => PickupRemnantFullPathHash,
+                RemanenciaCreatureOneShotAction.DropRemnant => DropRemnantFullPathHash,
+                _ => 0,
+            };
+        }
+
+        public static string GetStateFullPathName(RemanenciaCreatureLocomotionState state)
+        {
+            return state switch
+            {
+                RemanenciaCreatureLocomotionState.IdleRest => BaseLayerName + ".RC_Idle_Rest_Loop",
+                RemanenciaCreatureLocomotionState.IdleAlert => BaseLayerName + ".RC_Idle_Alert_Loop",
+                RemanenciaCreatureLocomotionState.Walk => BaseLayerName + ".RC_Walk_Loop",
+                RemanenciaCreatureLocomotionState.Creep => BaseLayerName + ".RC_Creep_Loop",
+                RemanenciaCreatureLocomotionState.Run => BaseLayerName + ".RC_Run_Loop",
+                RemanenciaCreatureLocomotionState.ClimbUp => BaseLayerName + ".RC_Climb_Up_Loop",
+                RemanenciaCreatureLocomotionState.CarryMove => BaseLayerName + ".RC_Carry_Loop",
+                RemanenciaCreatureLocomotionState.CarryClimb => BaseLayerName + ".RC_Carry_Climb_Loop",
+                _ => BaseLayerName + ".RC_Idle_Rest_Loop",
+            };
+        }
+
+        public static string GetOneShotFullPathName(RemanenciaCreatureOneShotAction action)
+        {
+            return action switch
+            {
+                RemanenciaCreatureOneShotAction.TurnLeft90 => BaseLayerName + ".RC_Turn_Left_90",
+                RemanenciaCreatureOneShotAction.TurnRight90 => BaseLayerName + ".RC_Turn_Right_90",
+                RemanenciaCreatureOneShotAction.StartleRecoil => BaseLayerName + ".RC_Startle_Recoil",
+                RemanenciaCreatureOneShotAction.PickupRemnant => BaseLayerName + ".RC_Pickup_Remnant",
+                RemanenciaCreatureOneShotAction.DropRemnant => BaseLayerName + ".RC_Drop_Remnant",
+                _ => string.Empty,
+            };
+        }
+
         public void SetPlaybackSpeed(float speed)
         {
             playbackSpeed = Mathf.Clamp(speed, 0.05f, 4.0f);
             if (targetAnimator != null)
             {
-                targetAnimator.speed = EffectivePlaybackSpeed;
+                targetAnimator.speed = _carryPosePaused && _activeOneShot == RemanenciaCreatureOneShotAction.None
+                    ? 0f
+                    : EffectivePlaybackSpeed;
             }
         }
 
@@ -166,18 +249,97 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             if (!CheckUsableAnimator()) return;
 
-            int desiredHash = GetStateHash(state);
-            AnimatorStateInfo info = targetAnimator.GetCurrentAnimatorStateInfo(0);
+            int desiredShortHash = GetStateHash(state);
+            int desiredFullPathHash = GetStateFullPathHash(state);
+            AnimatorStateInfo info = targetAnimator.GetCurrentAnimatorStateInfo(BaseLayerIndex);
             bool alreadyPlaying = _currentLocomotion == state &&
-                                  (info.shortNameHash == desiredHash ||
-                                   (targetAnimator.IsInTransition(0) && targetAnimator.GetNextAnimatorStateInfo(0).shortNameHash == desiredHash));
+                                  (info.shortNameHash == desiredShortHash ||
+                                   (targetAnimator.IsInTransition(BaseLayerIndex) &&
+                                    targetAnimator.GetNextAnimatorStateInfo(BaseLayerIndex).shortNameHash == desiredShortHash));
 
             _currentLocomotion = state;
+            _carryPosePaused = false;
+            targetAnimator.speed = playbackSpeed;
             if (alreadyPlaying) return;
 
             float fade = crossFadeSeconds >= 0f ? crossFadeSeconds : defaultCrossFadeSeconds;
-            targetAnimator.speed = playbackSpeed;
-            targetAnimator.CrossFadeInFixedTime(desiredHash, fade, 0);
+            targetAnimator.CrossFadeInFixedTime(desiredFullPathHash, fade, BaseLayerIndex);
+        }
+
+        /// <summary>
+        /// Holds a physically safe stationary pose while the Female keeps a remnant attached.
+        /// Ground carry uses RC_Carry_Loop at its first authored frame (four-paw support and
+        /// stabilized jaw grip). If a carry climb was interrupted, preserve and pause the current
+        /// CarryClimb pose instead of switching to the ground-carry pose.
+        /// </summary>
+        public void SetCarrySafeIdlePose(bool preserveCurrentClimbPose = false)
+        {
+            EnsureAnimatorReference();
+            if (_activeOneShot != RemanenciaCreatureOneShotAction.None) return;
+            if (!CheckUsableAnimator()) return;
+
+            AnimatorStateInfo current = targetAnimator.GetCurrentAnimatorStateInfo(BaseLayerIndex);
+            if (preserveCurrentClimbPose)
+            {
+                float climbNormalizedTime = 0f;
+                bool hasSelectedClimbPose = false;
+                if (current.shortNameHash == CarryClimbLoopHash)
+                {
+                    climbNormalizedTime = current.normalizedTime;
+                    hasSelectedClimbPose = true;
+                }
+                else if (targetAnimator.IsInTransition(BaseLayerIndex))
+                {
+                    AnimatorStateInfo next = targetAnimator.GetNextAnimatorStateInfo(BaseLayerIndex);
+                    if (next.shortNameHash == CarryClimbLoopHash)
+                    {
+                        climbNormalizedTime = next.normalizedTime;
+                        hasSelectedClimbPose = true;
+                    }
+                    else if (_currentLocomotion == RemanenciaCreatureLocomotionState.CarryClimb)
+                    {
+                        hasSelectedClimbPose = true;
+                    }
+                }
+                else if (_currentLocomotion == RemanenciaCreatureLocomotionState.CarryClimb)
+                {
+                    hasSelectedClimbPose = true;
+                }
+
+                if (hasSelectedClimbPose)
+                {
+                    // Resolve any in-flight entry/exit crossfade to the selected CarryClimb pose
+                    // before freezing; otherwise the paused Animator could retain a blended pose
+                    // halfway between ground carry and vertical climbing.
+                    targetAnimator.speed = playbackSpeed;
+                    targetAnimator.Play(CarryClimbLoopFullPathHash, BaseLayerIndex, climbNormalizedTime);
+                    targetAnimator.Update(0f);
+                    _currentLocomotion = RemanenciaCreatureLocomotionState.CarryClimb;
+                    _returnLocomotion = RemanenciaCreatureLocomotionState.CarryClimb;
+                    targetAnimator.speed = 0f;
+                    _carryPosePaused = true;
+                    return;
+                }
+            }
+
+            bool alreadyHoldingGroundCarryPose =
+                _carryPosePaused &&
+                Mathf.Approximately(targetAnimator.speed, 0f) &&
+                !targetAnimator.IsInTransition(BaseLayerIndex) &&
+                current.shortNameHash == CarryLoopHash;
+
+            _currentLocomotion = RemanenciaCreatureLocomotionState.CarryMove;
+            _returnLocomotion = RemanenciaCreatureLocomotionState.CarryMove;
+
+            if (!alreadyHoldingGroundCarryPose)
+            {
+                targetAnimator.speed = playbackSpeed;
+                targetAnimator.Play(CarryLoopFullPathHash, BaseLayerIndex, 0f);
+                targetAnimator.Update(0f);
+            }
+
+            targetAnimator.speed = 0f;
+            _carryPosePaused = true;
         }
 
         public bool PlayTurnLeft90(float speedMultiplier = 1f) => PlayOneShot(RemanenciaCreatureOneShotAction.TurnLeft90, speedMultiplier);
@@ -187,8 +349,18 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool PlayPickupRemnant(float speedMultiplier = 1f, Action onContact = null, float contactNormalizedTime = 0.48f) =>
             PlayOneShot(RemanenciaCreatureOneShotAction.PickupRemnant, speedMultiplier, onContact, contactNormalizedTime);
 
-        public bool PlayDropRemnant(float speedMultiplier = 1f, Action onContact = null, float contactNormalizedTime = 0.50f) =>
-            PlayOneShot(RemanenciaCreatureOneShotAction.DropRemnant, speedMultiplier, onContact, contactNormalizedTime);
+        public bool PlayDropRemnant(float speedMultiplier = 1f, Action onContact = null, float contactNormalizedTime = 0.50f)
+        {
+            if (!PlayOneShot(RemanenciaCreatureOneShotAction.DropRemnant, speedMultiplier, onContact, contactNormalizedTime))
+            {
+                return false;
+            }
+
+            // Drop completes with the fragment detached. Preserve the pre-carry neutral return state,
+            // rather than resuming the CarryLoop that was used as the stationary held pose.
+            _returnLocomotion = RemanenciaCreatureLocomotionState.IdleAlert;
+            return true;
+        }
 
         public bool PlayOneShot(
             RemanenciaCreatureOneShotAction action,
@@ -199,6 +371,18 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (action == RemanenciaCreatureOneShotAction.None) return false;
             EnsureAnimatorReference();
             if (!CheckUsableAnimator()) return false;
+
+            if (_locomotionMotor == null) _locomotionMotor = GetComponent<RemanenciaCreatureLocomotionMotor>();
+            if (_locomotionMotor != null && _locomotionMotor.IsCarryGaitEnforced &&
+                (action == RemanenciaCreatureOneShotAction.StartleRecoil ||
+                 action == RemanenciaCreatureOneShotAction.TurnLeft90 ||
+                 action == RemanenciaCreatureOneShotAction.TurnRight90))
+            {
+                // Carry turns are handled by the locomotion motor rotating the root while the
+                // stabilized CarryLoop continues. Head-leading turn clips and startle recoil would
+                // move the mouth socket independently of the root-local cargo collision sphere.
+                return false;
+            }
 
             if (_activeOneShot != RemanenciaCreatureOneShotAction.None)
             {
@@ -216,8 +400,10 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
 
             CacheRootBoneAxis();
+            _carryPosePaused = false;
             _activeOneShot = action;
             _activeOneShotHash = GetOneShotHash(action);
+            int oneShotFullPathHash = GetOneShotFullPathHash(action);
             _oneShotStateEntered = false;
             _oneShotSpeedMultiplier = Mathf.Clamp(speedMultiplier, 0.1f, 4.0f);
             _oneShotClipDuration = ResolveOneShotClipDuration(action);
@@ -228,7 +414,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             _oneShotContactFired = false;
 
             targetAnimator.speed = EffectivePlaybackSpeed;
-            targetAnimator.Play(_activeOneShotHash, 0, 0f);
+            targetAnimator.Play(oneShotFullPathHash, BaseLayerIndex, 0f);
             targetAnimator.Update(0f);
             return true;
         }
@@ -255,6 +441,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             _oneShotContactNormalizedTime = -1f;
             _oneShotContactFired = false;
             _currentLocomotion = targetReturn;
+            _carryPosePaused = false;
 
             if (targetAnimator != null)
             {
@@ -263,7 +450,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             if (CheckUsableAnimator())
             {
-                targetAnimator.Play(GetStateHash(targetReturn), 0, 0f);
+                targetAnimator.Play(GetStateFullPathHash(targetReturn), BaseLayerIndex, 0f);
                 targetAnimator.Update(0f);
             }
 
@@ -288,6 +475,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 _oneShotContactNormalizedTime = -1f;
                 _oneShotContactFired = false;
                 _currentLocomotion = _returnLocomotion;
+                _carryPosePaused = false;
                 if (targetAnimator != null)
                 {
                     targetAnimator.speed = playbackSpeed;
@@ -302,7 +490,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             _oneShotElapsed += Time.deltaTime;
             _oneShotEffectivePlayTime += Time.deltaTime * effectiveSpeed;
 
-            AnimatorStateInfo info = targetAnimator.GetCurrentAnimatorStateInfo(0);
+            AnimatorStateInfo info = targetAnimator.GetCurrentAnimatorStateInfo(BaseLayerIndex);
             if (info.shortNameHash == _activeOneShotHash)
             {
                 _oneShotStateEntered = true;
@@ -327,7 +515,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             // Duration-aware watchdog measured in clip-playback time so slow multipliers never abort valid clips
             float watchdogClipSeconds = Mathf.Max(_oneShotClipDuration * 2.5f + 0.5f, 1.5f);
             bool finishedByClip = _oneShotStateEntered && info.shortNameHash == _activeOneShotHash && info.normalizedTime >= 0.99f;
-            bool finishedByExit = _oneShotStateEntered && info.shortNameHash != _activeOneShotHash && !targetAnimator.IsInTransition(0);
+            bool finishedByExit = _oneShotStateEntered && info.shortNameHash != _activeOneShotHash && !targetAnimator.IsInTransition(BaseLayerIndex);
             bool finishedByTimeout = !finishedByClip && !finishedByExit && _oneShotEffectivePlayTime > watchdogClipSeconds;
 
             if (finishedByClip || finishedByExit || finishedByTimeout)
@@ -352,9 +540,10 @@ namespace MyVirtualCommunity.Client.Remanencia
                 _oneShotContactNormalizedTime = -1f;
                 _oneShotContactFired = false;
                 _currentLocomotion = _returnLocomotion;
+                _carryPosePaused = false;
 
                 targetAnimator.speed = playbackSpeed;
-                targetAnimator.Play(GetStateHash(_returnLocomotion), 0, 0f);
+                targetAnimator.Play(GetStateFullPathHash(_returnLocomotion), BaseLayerIndex, 0f);
                 targetAnimator.Update(0f);
 
                 OnOneShotCompleted?.Invoke(completed);

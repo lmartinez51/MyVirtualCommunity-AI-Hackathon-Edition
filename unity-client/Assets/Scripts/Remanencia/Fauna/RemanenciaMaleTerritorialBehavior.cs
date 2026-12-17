@@ -77,6 +77,9 @@ namespace MyVirtualCommunity.Client.Remanencia
         private Vector3 _lastBlockedConfrontTarget;
         private bool _hasBlockedConfrontTarget;
         private float _confrontBlockedRetryTimer;
+        private Vector3 _activeConfrontDestination;
+        private Vector3 _activeConfrontObserverAnchor;
+        private bool _hasActiveConfrontDestination;
         private bool _initialized;
 
         public RemanenciaMaleBehaviorState CurrentState => _currentState;
@@ -163,6 +166,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             _consecutiveBlockedPatrolAttempts = 0;
             _hasBlockedConfrontTarget = false;
             _confrontBlockedRetryTimer = 0f;
+            _hasActiveConfrontDestination = false;
             StartleCount = 0;
             ConfrontCount = 0;
 
@@ -180,6 +184,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             _consecutiveBlockedPatrolAttempts = 0;
             _hasBlockedConfrontTarget = false;
             _confrontBlockedRetryTimer = 0f;
+            _hasActiveConfrontDestination = false;
             _motor?.Stop(RemanenciaCreatureLocomotionState.IdleRest);
         }
 
@@ -440,6 +445,22 @@ namespace MyVirtualCommunity.Client.Remanencia
 
                     if (!hasActiveThreat)
                     {
+                        // Preserve active confrontation transit across momentary obstacle occlusion and
+                        // detour-heading FOV blind spots inside territory (e.g. rounding MidColumn along
+                        // Unfin_WestLane -> Unfin_NorthClear, where LOS occlusion + 55 deg half-FOV spans
+                        // ~1.87s before the east turn restores sight) before falling back to Investigate/Disengage.
+                        float transitOcclusionGrace = Mathf.Clamp(safeRecoverySeconds + 0.65f, 0.75f, 2.25f);
+                        if (_motor.IsMoving &&
+                            _motor.MovementRequestId > 0 &&
+                            _hasActiveConfrontDestination &&
+                            _calmTimer < transitOcclusionGrace &&
+                            _sensor.HasLastKnownPlayerPosition &&
+                            IsPositionInsideTerritory(_sensor.LastKnownPlayerPosition))
+                        {
+                            StepConfrontation(_sensor.LastKnownPlayerPosition, dt);
+                            return;
+                        }
+
                         if (_calmTimer >= safeRecoverySeconds || _stateTimer >= confrontMaxDuration)
                         {
                             EnterState(RemanenciaMaleBehaviorState.Disengage);
@@ -510,6 +531,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             _currentState = nextState;
             _stateTimer = 0f;
             ClearPatrolDwellState();
+            _hasActiveConfrontDestination = false;
 
             switch (nextState)
             {
@@ -591,10 +613,18 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void StepConfrontation(Vector3 playerPos, float dt)
         {
+            if (_confrontBlockedRetryTimer > 0f)
+            {
+                _confrontBlockedRetryTimer = Mathf.Max(0f, _confrontBlockedRetryTimer - dt);
+            }
+
             Vector3 creatureXZ = new Vector3(transform.position.x, 0f, transform.position.z);
             Vector3 playerXZ = new Vector3(playerPos.x, 0f, playerPos.z);
             Vector3 toPlayerXZ = playerXZ - creatureXZ;
             float distXZ = toPlayerXZ.magnitude;
+
+            float minSafeStandoff = confrontMinStopDistance - 0.15f;
+            float maxSafeStandoff = confrontMinStopDistance + 0.65f;
 
             if (distXZ <= confrontMinStopDistance + 0.12f)
             {
@@ -602,107 +632,220 @@ namespace MyVirtualCommunity.Client.Remanencia
                 {
                     _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
                 }
+                _hasActiveConfrontDestination = false;
                 RotateSnoutTowardPoint(playerPos, dt);
                 return;
             }
 
-            // Candidate 1: MaleTerritory_UnfinishedBay anchor if within safe standoff band of playerPos
-            if (_anchors != null && _anchors.MaleTerritoryUnfinishedBay != null)
+            // Preserve the current physically validated standoff destination while the intruder has not moved
+            // significantly and the destination remains in the safe standoff band.
+            if (_hasActiveConfrontDestination)
             {
-                Vector3 terrPos = ClampToTerritory(_anchors.MaleTerritoryUnfinishedBay.position);
-                float dTerr = Vector2.Distance(new Vector2(terrPos.x, terrPos.z), new Vector2(playerPos.x, playerPos.z));
-                if (dTerr >= confrontMinStopDistance - 0.15f && dTerr <= confrontMinStopDistance + 0.65f)
+                float observerDrift = DistanceXZ(_activeConfrontObserverAnchor, playerPos);
+                float destToPlayer = DistanceXZ(_activeConfrontDestination, playerPos);
+                bool destInSafeBand = destToPlayer >= minSafeStandoff && destToPlayer <= maxSafeStandoff;
+
+                if (observerDrift <= 0.35f && destInSafeBand)
                 {
-                    if (TryCommandGroundRoute(terrPos, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleAlert, out _))
+                    if (_motor.IsMoving && !_motor.IsBlocked)
                     {
-                        _hasBlockedConfrontTarget = false;
+                        return;
+                    }
+
+                    if (!_motor.IsMoving && !_motor.IsBlocked &&
+                        DistanceXZ(transform.position, _activeConfrontDestination) <= 0.25f)
+                    {
+                        RotateSnoutTowardPoint(playerPos, dt);
                         return;
                     }
                 }
             }
 
-            // Candidate 2+: Radial standoff annulus around playerPos
+            // Respect blocked-route retry cooldown when the intruder has not shifted enough to unlock new paths.
+            if (_hasBlockedConfrontTarget &&
+                _confrontBlockedRetryTimer > 0f &&
+                DistanceXZ(_lastBlockedConfrontTarget, playerPos) <= 0.35f)
+            {
+                RotateSnoutTowardPoint(playerPos, dt);
+                return;
+            }
+
+            // Evaluate all viable standoff candidates (territory anchor + radial annulus around intruder)
+            // using PhysX-validated ground routes and deterministically choose the lowest-cost valid route.
             Vector3 dirXZ = toPlayerXZ / distXZ;
             float[] candidateAngles = { 0f, 35f, -35f, 70f, -70f, 105f, -105f, 140f, -140f, 180f };
-            Vector3 clampedTarget = ClampToTerritory(playerXZ - dirXZ * confrontMinStopDistance);
+
+            bool foundCandidate = false;
+            bool bestAlreadyThere = false;
+            bool bestHasPlan = false;
+            float bestCost = float.PositiveInfinity;
+            Vector3 bestCandidatePos = Vector3.zero;
+            RemanenciaRoutePlanResult bestPlan = default;
+
+            if (_anchors != null && _anchors.MaleTerritoryUnfinishedBay != null)
+            {
+                Vector3 terrCand = ClampToTerritory(_anchors.MaleTerritoryUnfinishedBay.position);
+                EvaluateConfrontationCandidate(
+                    terrCand,
+                    playerPos,
+                    minSafeStandoff,
+                    maxSafeStandoff,
+                    ref foundCandidate,
+                    ref bestAlreadyThere,
+                    ref bestHasPlan,
+                    ref bestCost,
+                    ref bestCandidatePos,
+                    ref bestPlan);
+            }
+
             for (int a = 0; a < candidateAngles.Length; a++)
             {
                 Vector3 candDir = Quaternion.AngleAxis(candidateAngles[a], Vector3.up) * dirXZ;
                 Vector3 rawCand = playerXZ - candDir * confrontMinStopDistance;
                 rawCand.y = transform.position.y;
                 Vector3 candClamped = ClampToTerritory(rawCand);
-                if (Vector2.Distance(new Vector2(candClamped.x, candClamped.z), new Vector2(playerPos.x, playerPos.z)) < confrontMinStopDistance - 0.15f)
+                EvaluateConfrontationCandidate(
+                    candClamped,
+                    playerPos,
+                    minSafeStandoff,
+                    maxSafeStandoff,
+                    ref foundCandidate,
+                    ref bestAlreadyThere,
+                    ref bestHasPlan,
+                    ref bestCost,
+                    ref bestCandidatePos,
+                    ref bestPlan);
+            }
+
+            if (foundCandidate)
+            {
+                _hasBlockedConfrontTarget = false;
+                _confrontBlockedRetryTimer = 0f;
+                _activeConfrontDestination = bestCandidatePos;
+                _activeConfrontObserverAnchor = playerPos;
+                _hasActiveConfrontDestination = true;
+
+                if (bestAlreadyThere)
                 {
-                    continue;
-                }
-                if ((new Vector3(candClamped.x - creatureXZ.x, 0f, candClamped.z - creatureXZ.z)).magnitude <= 0.25f)
-                {
-                    if (_motor.IsMoving) _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    if (_motor.IsMoving)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    }
                     RotateSnoutTowardPoint(playerPos, dt);
                     return;
                 }
-                if (!_motor.IsMoving || Vector3.Distance(_motor.CurrentDestination, candClamped) > 0.30f)
+
+                if (bestHasPlan)
                 {
-                    if (TryCommandGroundRoute(candClamped, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleAlert, out _))
-                    {
-                        _hasBlockedConfrontTarget = false;
-                        return;
-                    }
+                    _motor.FollowWaypoints(bestPlan.Waypoints, RemanenciaCreatureLocomotionState.IdleAlert);
                 }
                 else
                 {
-                    return;
+                    _motor.MoveTo(bestCandidatePos, RemanenciaCreatureGait.Run);
                 }
+                return;
             }
 
-            _lastBlockedConfrontTarget = clampedTarget;
+            _hasActiveConfrontDestination = false;
+            _lastBlockedConfrontTarget = playerPos;
             _hasBlockedConfrontTarget = true;
             _confrontBlockedRetryTimer = 0.50f;
+            if (_motor.IsMoving)
+            {
+                _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+            }
             RotateSnoutTowardPoint(playerPos, dt);
-            return;
+        }
 
-            if (_confrontBlockedRetryTimer > 0f)
+        private void EvaluateConfrontationCandidate(
+            Vector3 candidateWorldPos,
+            Vector3 playerPos,
+            float minSafeStandoff,
+            float maxSafeStandoff,
+            ref bool foundCandidate,
+            ref bool bestAlreadyThere,
+            ref bool bestHasPlan,
+            ref float bestCost,
+            ref Vector3 bestCandidatePos,
+            ref RemanenciaRoutePlanResult bestPlan)
+        {
+            if (!IsPositionInsideTerritory(candidateWorldPos))
             {
-                _confrontBlockedRetryTimer -= dt;
+                return;
             }
 
-            if ((new Vector3(clampedTarget.x - creatureXZ.x, 0f, clampedTarget.z - creatureXZ.z)).magnitude > 0.25f)
+            float distToPlayer = DistanceXZ(candidateWorldPos, playerPos);
+            if (distToPlayer < minSafeStandoff || distToPlayer > maxSafeStandoff)
             {
-                if (_motor.IsBlocked)
-                {
-                    if (!_hasBlockedConfrontTarget || Vector3.Distance(_lastBlockedConfrontTarget, clampedTarget) > 0.30f)
-                    {
-                        _lastBlockedConfrontTarget = clampedTarget;
-                        _hasBlockedConfrontTarget = true;
-                        _confrontBlockedRetryTimer = 0.50f;
-                    }
-
-                    if (_confrontBlockedRetryTimer > 0f)
-                    {
-                        RotateSnoutTowardPoint(playerPos, dt);
-                        return;
-                    }
-                }
-
-                if (!_motor.IsMoving || Vector3.Distance(_motor.CurrentDestination, clampedTarget) > 0.30f)
-                {
-                    _hasBlockedConfrontTarget = false;
-                    if (!TryCommandGroundRoute(clampedTarget, RemanenciaCreatureGait.Run, RemanenciaCreatureLocomotionState.IdleAlert, out _))
-                    {
-                        _lastBlockedConfrontTarget = clampedTarget;
-                        _hasBlockedConfrontTarget = true;
-                        _confrontBlockedRetryTimer = 0.50f;
-                        RotateSnoutTowardPoint(playerPos, dt);
-                    }
-                }
+                return;
             }
-            else
+
+            if (DistanceXZ(transform.position, candidateWorldPos) <= 0.25f)
             {
-                if (_motor.IsMoving)
+                if (_motor.HasBlockingOverlapAtPose(transform.position, _motor.CurrentSnoutDirXZ, out _, out _))
                 {
-                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    return;
                 }
-                RotateSnoutTowardPoint(playerPos, dt);
+
+                if (!foundCandidate || 0f < bestCost - 1e-5f)
+                {
+                    foundCandidate = true;
+                    bestAlreadyThere = true;
+                    bestHasPlan = false;
+                    bestCost = 0f;
+                    bestCandidatePos = candidateWorldPos;
+                    bestPlan = default;
+                }
+                return;
+            }
+
+            if (_routeGraph != null)
+            {
+                if (!RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                        _routeGraph,
+                        transform.position,
+                        candidateWorldPos,
+                        RemanenciaCreatureGait.Run,
+                        out RemanenciaRoutePlanResult plan,
+                        requireCarryCompatible: false,
+                        collisionValidator: _motor))
+                {
+                    return;
+                }
+
+                if (!foundCandidate || plan.TotalCost < bestCost - 1e-5f)
+                {
+                    foundCandidate = true;
+                    bestAlreadyThere = false;
+                    bestHasPlan = true;
+                    bestCost = plan.TotalCost;
+                    bestCandidatePos = candidateWorldPos;
+                    bestPlan = plan;
+                }
+                return;
+            }
+
+            if (!_motor.ValidateGroundSegment(
+                    transform.position,
+                    candidateWorldPos,
+                    _motor.CurrentSnoutDirXZ,
+                    0f,
+                    includeCargoSphere: false,
+                    ignoreDynamicBlockers: true,
+                    out _))
+            {
+                return;
+            }
+
+            float directCost = DistanceXZ(transform.position, candidateWorldPos);
+            if (!foundCandidate || directCost < bestCost - 1e-5f)
+            {
+                foundCandidate = true;
+                bestAlreadyThere = false;
+                bestHasPlan = false;
+                bestCost = directCost;
+                bestCandidatePos = candidateWorldPos;
+                bestPlan = default;
             }
         }
 
@@ -748,10 +891,15 @@ namespace MyVirtualCommunity.Client.Remanencia
                         transform.position,
                         targetWorldPos,
                         gait,
-                        out RemanenciaRoutePlanResult plan))
+                        out RemanenciaRoutePlanResult plan,
+                        requireCarryCompatible: false,
+                        collisionValidator: _motor))
                 {
                     failureReason = plan.DiagnosticMessage;
-                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    if (_motor.IsMoving || !_motor.IsBlocked)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    }
                     return false;
                 }
 
@@ -790,6 +938,13 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 StartleCount++;
             }
+        }
+
+        private static float DistanceXZ(Vector3 a, Vector3 b)
+        {
+            float dx = a.x - b.x;
+            float dz = a.z - b.z;
+            return Mathf.Sqrt((dx * dx) + (dz * dz));
         }
 
         private void RotateSnoutTowardPoint(Vector3 worldPoint, float dt)

@@ -12,6 +12,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         TargetOutsideMappedZones = 3,
         FloorElevationMismatch = 4,
         NoConnectedGraphPath = 5,
+        PhysicallyBlocked = 6,
     }
 
     public readonly struct RemanenciaRoutePlanResult
@@ -22,6 +23,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         public string StartZoneId { get; }
         public string TargetZoneId { get; }
         public List<RemanenciaCreatureWaypoint> Waypoints { get; }
+        public float TotalCost { get; }
+        public Collider BlockingCollider { get; }
 
         public RemanenciaRoutePlanResult(
             bool success,
@@ -30,6 +33,27 @@ namespace MyVirtualCommunity.Client.Remanencia
             string startZoneId,
             string targetZoneId,
             List<RemanenciaCreatureWaypoint> waypoints)
+            : this(
+                success,
+                failureReason,
+                diagnosticMessage,
+                startZoneId,
+                targetZoneId,
+                waypoints,
+                float.PositiveInfinity,
+                null)
+        {
+        }
+
+        public RemanenciaRoutePlanResult(
+            bool success,
+            RemanenciaRoutePlanFailureReason failureReason,
+            string diagnosticMessage,
+            string startZoneId,
+            string targetZoneId,
+            List<RemanenciaCreatureWaypoint> waypoints,
+            float totalCost,
+            Collider blockingCollider)
         {
             Success = success;
             FailureReason = failureReason;
@@ -37,17 +61,22 @@ namespace MyVirtualCommunity.Client.Remanencia
             StartZoneId = startZoneId ?? string.Empty;
             TargetZoneId = targetZoneId ?? string.Empty;
             Waypoints = waypoints;
+            TotalCost = totalCost;
+            BlockingCollider = blockingCollider;
         }
     }
 
     /// <summary>
     /// Stateless, deterministic ground route planner over a composition-injected RemanenciaFaunaRouteGraph.
-    /// Explicitly resolves zone membership and refuses to fabricate wall-crossing direct routes
-    /// when start or target lies outside mapped zones or in disconnected regions.
+    /// Explicitly resolves zone membership, refuses to fabricate wall-crossing direct routes when start
+    /// or target lies outside mapped zones or in disconnected regions, and when supplied a
+    /// RemanenciaCreatureLocomotionMotor validates every direct leg, start connector, graph edge,
+    /// intermediate turn, and final connector against live PhysX collision geometry without mutating motor state.
     /// </summary>
     public static class RemanenciaFaunaRoutePlanner
     {
         private const float WaypointDeduplicationEpsilon = 0.08f;
+        private const float ExactDuplicateEpsilon = 0.005f;
         private const float MaxFloorMismatchTolerance = 0.75f;
 
         public static bool TryBuildGroundRoute(
@@ -56,7 +85,10 @@ namespace MyVirtualCommunity.Client.Remanencia
             Vector3 targetWorldPos,
             RemanenciaCreatureGait gait,
             out RemanenciaRoutePlanResult result,
-            bool requireCarryCompatible = false)
+            bool requireCarryCompatible = false,
+            RemanenciaCreatureLocomotionMotor collisionValidator = null,
+            bool ignoreDynamicBlockers = true,
+            RemanenciaCreatureWaypoint? followingClimbWaypoint = null)
         {
             if (graph == null)
             {
@@ -109,41 +141,95 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
 
             Vector3 groundedTarget = new Vector3(targetWorldPos.x, startWorldPos.y, targetWorldPos.z);
+            bool isCarry = requireCarryCompatible || gait == RemanenciaCreatureGait.Carry;
+            bool includeCargoSphere = collisionValidator != null && (collisionValidator.IsCarryGaitEnforced || isCarry);
+            Vector3 initialSnoutDir = collisionValidator != null ? collisionValidator.CurrentSnoutDirXZ : Vector3.back;
+            Collider firstBlockingCollider = null;
 
-            // Same convex/unobstructed non-portal room zone: direct ground segment is valid.
+            // Same convex/unobstructed non-portal room zone: check direct ground segment first.
+            // If physically blocked, record the blocker and fall through to Dijkstra so an alternate
+            // physically clear graph path can still be selected when one exists.
             if (string.Equals(startZone.Id, targetZone.Id, StringComparison.Ordinal) && !startZone.IsPortalThreshold)
             {
-                var direct = new List<RemanenciaCreatureWaypoint>(1)
+                bool directClear = true;
+                if (collisionValidator != null)
                 {
-                    RemanenciaCreatureWaypoint.Ground(groundedTarget, gait, 0f),
-                };
-                result = new RemanenciaRoutePlanResult(
-                    true,
-                    RemanenciaRoutePlanFailureReason.None,
-                    string.Empty,
-                    startZone.Id,
-                    targetZone.Id,
-                    direct);
-                return true;
+                    directClear = collisionValidator.ValidateGroundSegment(
+                        startWorldPos,
+                        groundedTarget,
+                        initialSnoutDir,
+                        0f,
+                        includeCargoSphere,
+                        ignoreDynamicBlockers,
+                        out RemanenciaGroundTraversalCheckResult directCheck,
+                        followingClimbWaypoint);
+                    if (!directClear && firstBlockingCollider == null)
+                    {
+                        firstBlockingCollider = directCheck.BlockingCollider;
+                    }
+                }
+
+                if (directClear)
+                {
+                    float directCost = DistanceXZ(startWorldPos, groundedTarget);
+                    var direct = new List<RemanenciaCreatureWaypoint>(1)
+                    {
+                        RemanenciaCreatureWaypoint.Ground(groundedTarget, gait, 0f),
+                    };
+                    result = new RemanenciaRoutePlanResult(
+                        true,
+                        RemanenciaRoutePlanFailureReason.None,
+                        string.Empty,
+                        startZone.Id,
+                        targetZone.Id,
+                        direct,
+                        directCost,
+                        null);
+                    return true;
+                }
             }
 
-            bool isCarry = requireCarryCompatible || gait == RemanenciaCreatureGait.Carry;
-
-            // Deterministic Dijkstra across all nodes in startZone to all nodes in targetZone,
-            // weighted by entry distance + graph edge distances + exit distance.
+            // Deterministic Dijkstra across all physically reachable nodes in startZone to all
+            // physically reachable exit nodes in targetZone, weighted by entry + graph edges + exit.
             var dist = new Dictionary<string, float>(StringComparer.Ordinal);
             var prevNode = new Dictionary<string, string>(StringComparer.Ordinal);
             var prevEdge = new Dictionary<string, RemanenciaFaunaRouteEdge>(StringComparer.Ordinal);
+            var nodeHeading = new Dictionary<string, Vector3>(StringComparer.Ordinal);
             var visited = new HashSet<string>(StringComparer.Ordinal);
 
             for (int i = 0; i < startZone.NodeIds.Count; i++)
             {
                 string startNodeId = startZone.NodeIds[i];
                 if (!graph.TryGetNode(startNodeId, out RemanenciaFaunaRouteNode node)) continue;
-                float entryDist = DistanceXZ(startWorldPos, node.Position);
+
+                Vector3 nodePos = new Vector3(node.Position.x, startWorldPos.y, node.Position.z);
+                Vector3 entryHeading = initialSnoutDir;
+                if (collisionValidator != null)
+                {
+                    if (!collisionValidator.ValidateGroundSegment(
+                            startWorldPos,
+                            nodePos,
+                            initialSnoutDir,
+                            0f,
+                            includeCargoSphere,
+                            ignoreDynamicBlockers,
+                            out RemanenciaGroundTraversalCheckResult startCheck))
+                    {
+                        if (firstBlockingCollider == null)
+                        {
+                            firstBlockingCollider = startCheck.BlockingCollider;
+                        }
+                        continue;
+                    }
+
+                    entryHeading = startCheck.ExitSnoutDirXZ;
+                }
+
+                float entryDist = DistanceXZ(startWorldPos, nodePos);
                 if (!dist.TryGetValue(startNodeId, out float existing) || entryDist < existing)
                 {
                     dist[startNodeId] = entryDist;
+                    nodeHeading[startNodeId] = entryHeading;
                 }
             }
 
@@ -173,6 +259,16 @@ namespace MyVirtualCommunity.Client.Remanencia
 
                 visited.Add(currentId);
 
+                if (!graph.TryGetNode(currentId, out RemanenciaFaunaRouteNode currentNode))
+                {
+                    continue;
+                }
+
+                Vector3 currentPos = new Vector3(currentNode.Position.x, startWorldPos.y, currentNode.Position.z);
+                Vector3 currentHeading = nodeHeading.TryGetValue(currentId, out Vector3 curHeadingVal)
+                    ? curHeadingVal
+                    : initialSnoutDir;
+
                 IReadOnlyList<RemanenciaFaunaRouteEdge> edges = graph.GetOutgoingEdges(currentId);
                 for (int i = 0; i < edges.Count; i++)
                 {
@@ -185,18 +281,51 @@ namespace MyVirtualCommunity.Client.Remanencia
                     {
                         continue;
                     }
+                    if (!graph.TryGetNode(edge.ToNodeId, out RemanenciaFaunaRouteNode toNode))
+                    {
+                        continue;
+                    }
+
+                    Vector3 toPos = new Vector3(toNode.Position.x, startWorldPos.y, toNode.Position.z);
+                    Vector3 arrivalHeading = currentHeading;
+                    if (collisionValidator != null)
+                    {
+                        if (!collisionValidator.ValidateGroundSegment(
+                                currentPos,
+                                toPos,
+                                currentHeading,
+                                edge.MaxHeadingErrorDeg,
+                                includeCargoSphere,
+                                ignoreDynamicBlockers,
+                                out RemanenciaGroundTraversalCheckResult edgeCheck))
+                        {
+                            if (firstBlockingCollider == null)
+                            {
+                                firstBlockingCollider = edgeCheck.BlockingCollider;
+                            }
+                            continue;
+                        }
+
+                        arrivalHeading = edgeCheck.ExitSnoutDirXZ;
+                    }
 
                     float candidate = bestCost + edge.Cost;
-                    if (!dist.TryGetValue(edge.ToNodeId, out float existing) || candidate < existing - 1e-5f)
+                    bool isBetter = !dist.TryGetValue(edge.ToNodeId, out float existing) ||
+                                    candidate < existing - 1e-5f ||
+                                    (Mathf.Abs(candidate - existing) <= 1e-5f &&
+                                     prevNode.TryGetValue(edge.ToNodeId, out string existingPrev) &&
+                                     graph.GetNodeOrder(currentId) < graph.GetNodeOrder(existingPrev));
+                    if (isBetter)
                     {
                         dist[edge.ToNodeId] = candidate;
                         prevNode[edge.ToNodeId] = currentId;
                         prevEdge[edge.ToNodeId] = edge;
+                        nodeHeading[edge.ToNodeId] = arrivalHeading;
                     }
                 }
             }
 
-            // Pick best reachable exit node in targetZone
+            // Pick best physically reachable exit node in targetZone
             string bestTargetNodeId = null;
             float bestTotal = float.PositiveInfinity;
             int bestTargetOrder = int.MaxValue;
@@ -206,7 +335,32 @@ namespace MyVirtualCommunity.Client.Remanencia
                 string tid = targetZone.NodeIds[i];
                 if (!dist.TryGetValue(tid, out float pathCost)) continue;
                 if (!graph.TryGetNode(tid, out RemanenciaFaunaRouteNode node)) continue;
-                float total = pathCost + DistanceXZ(node.Position, groundedTarget);
+
+                Vector3 nodePos = new Vector3(node.Position.x, startWorldPos.y, node.Position.z);
+                if (collisionValidator != null)
+                {
+                    Vector3 entryHeading = nodeHeading.TryGetValue(tid, out Vector3 exitH)
+                        ? exitH
+                        : initialSnoutDir;
+                    if (!collisionValidator.ValidateGroundSegment(
+                            nodePos,
+                            groundedTarget,
+                            entryHeading,
+                            0f,
+                            includeCargoSphere,
+                            ignoreDynamicBlockers,
+                            out RemanenciaGroundTraversalCheckResult exitCheck,
+                            followingClimbWaypoint))
+                    {
+                        if (firstBlockingCollider == null)
+                        {
+                            firstBlockingCollider = exitCheck.BlockingCollider;
+                        }
+                        continue;
+                    }
+                }
+
+                float total = pathCost + DistanceXZ(nodePos, groundedTarget);
                 int order = graph.GetNodeOrder(tid);
                 if (total < bestTotal - 1e-5f ||
                     (Mathf.Abs(total - bestTotal) <= 1e-5f && order < bestTargetOrder))
@@ -219,12 +373,28 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             if (bestTargetNodeId == null)
             {
+                if (firstBlockingCollider != null)
+                {
+                    result = new RemanenciaRoutePlanResult(
+                        false,
+                        RemanenciaRoutePlanFailureReason.PhysicallyBlocked,
+                        $"All candidate ground routes from zone '{startZone.Id}' to '{targetZone.Id}' in '{graph.GraphName}' are physically blocked (blocker='{firstBlockingCollider.name}', carry={isCarry}).",
+                        startZone.Id,
+                        targetZone.Id,
+                        null,
+                        float.PositiveInfinity,
+                        firstBlockingCollider);
+                    return false;
+                }
+
                 result = new RemanenciaRoutePlanResult(
                     false,
                     RemanenciaRoutePlanFailureReason.NoConnectedGraphPath,
                     $"No connected path from zone '{startZone.Id}' to '{targetZone.Id}' in '{graph.GraphName}' (carry={isCarry}).",
                     startZone.Id,
                     targetZone.Id,
+                    null,
+                    float.PositiveInfinity,
                     null);
                 return false;
             }
@@ -242,6 +412,81 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
             nodeChain.Reverse();
 
+            List<RemanenciaCreatureWaypoint> waypoints = BuildWaypointsFromChain(
+                nodeChain,
+                startWorldPos,
+                groundedTarget,
+                gait,
+                WaypointDeduplicationEpsilon);
+
+            // Ensure waypoint deduplication never introduces a corner clip when a collision validator is active.
+            if (collisionValidator != null &&
+                !ValidateEmittedWaypoints(
+                    collisionValidator,
+                    startWorldPos,
+                    initialSnoutDir,
+                    waypoints,
+                    includeCargoSphere,
+                    ignoreDynamicBlockers,
+                    followingClimbWaypoint,
+                    out RemanenciaGroundTraversalCheckResult finalCheck))
+            {
+                List<RemanenciaCreatureWaypoint> exactWaypoints = BuildWaypointsFromChain(
+                    nodeChain,
+                    startWorldPos,
+                    groundedTarget,
+                    gait,
+                    ExactDuplicateEpsilon);
+
+                if (ValidateEmittedWaypoints(
+                        collisionValidator,
+                        startWorldPos,
+                        initialSnoutDir,
+                        exactWaypoints,
+                        includeCargoSphere,
+                        ignoreDynamicBlockers,
+                        followingClimbWaypoint,
+                        out finalCheck))
+                {
+                    waypoints = exactWaypoints;
+                }
+                else
+                {
+                    Collider blocker = finalCheck.BlockingCollider != null
+                        ? finalCheck.BlockingCollider
+                        : firstBlockingCollider;
+                    result = new RemanenciaRoutePlanResult(
+                        false,
+                        RemanenciaRoutePlanFailureReason.PhysicallyBlocked,
+                        $"Reconstructed ground route from '{startZone.Id}' to '{targetZone.Id}' failed final PhysX validation (blocker='{(blocker != null ? blocker.name : "unknown")}').",
+                        startZone.Id,
+                        targetZone.Id,
+                        null,
+                        float.PositiveInfinity,
+                        blocker);
+                    return false;
+                }
+            }
+
+            result = new RemanenciaRoutePlanResult(
+                true,
+                RemanenciaRoutePlanFailureReason.None,
+                string.Empty,
+                startZone.Id,
+                targetZone.Id,
+                waypoints,
+                bestTotal,
+                null);
+            return true;
+        }
+
+        private static List<RemanenciaCreatureWaypoint> BuildWaypointsFromChain(
+            List<(RemanenciaFaunaRouteNode node, float maxHeadingDeg)> nodeChain,
+            Vector3 startWorldPos,
+            Vector3 groundedTarget,
+            RemanenciaCreatureGait gait,
+            float dedupEpsilon)
+        {
             var waypoints = new List<RemanenciaCreatureWaypoint>(nodeChain.Count + 1);
             for (int i = 0; i < nodeChain.Count; i++)
             {
@@ -249,13 +494,13 @@ namespace MyVirtualCommunity.Client.Remanencia
                 float maxHeading = nodeChain[i].maxHeadingDeg;
 
                 // Skip starting node if creature is already standing on it (unless it carries a strict passage limit)
-                if (waypoints.Count == 0 && DistanceXZ(startWorldPos, wpPos) <= WaypointDeduplicationEpsilon && maxHeading <= 0f)
+                if (waypoints.Count == 0 && DistanceXZ(startWorldPos, wpPos) <= dedupEpsilon && maxHeading <= 0f)
                 {
                     continue;
                 }
 
                 // Deduplicate consecutive identical positions, preserving stricter heading limit
-                if (waypoints.Count > 0 && DistanceXZ(waypoints[waypoints.Count - 1].position, wpPos) <= WaypointDeduplicationEpsilon)
+                if (waypoints.Count > 0 && DistanceXZ(waypoints[waypoints.Count - 1].position, wpPos) <= dedupEpsilon)
                 {
                     if (maxHeading > 0f)
                     {
@@ -272,7 +517,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
 
             // Always end with the exact requested final destination
-            if (waypoints.Count == 0 || DistanceXZ(waypoints[waypoints.Count - 1].position, groundedTarget) > WaypointDeduplicationEpsilon)
+            if (waypoints.Count == 0 || DistanceXZ(waypoints[waypoints.Count - 1].position, groundedTarget) > dedupEpsilon)
             {
                 waypoints.Add(RemanenciaCreatureWaypoint.Ground(groundedTarget, gait, 0f));
             }
@@ -283,14 +528,40 @@ namespace MyVirtualCommunity.Client.Remanencia
                 waypoints[waypoints.Count - 1] = last;
             }
 
-            result = new RemanenciaRoutePlanResult(
-                true,
-                RemanenciaRoutePlanFailureReason.None,
-                string.Empty,
-                startZone.Id,
-                targetZone.Id,
-                waypoints);
-            return true;
+            return waypoints;
+        }
+
+        private static bool ValidateEmittedWaypoints(
+            RemanenciaCreatureLocomotionMotor collisionValidator,
+            Vector3 startWorldPos,
+            Vector3 initialSnoutDir,
+            List<RemanenciaCreatureWaypoint> waypoints,
+            bool includeCargoSphere,
+            bool ignoreDynamicBlockers,
+            RemanenciaCreatureWaypoint? followingClimbWaypoint,
+            out RemanenciaGroundTraversalCheckResult checkResult)
+        {
+            if (followingClimbWaypoint.HasValue && followingClimbWaypoint.Value.isClimb)
+            {
+                var withClimb = new List<RemanenciaCreatureWaypoint>(waypoints.Count + 1);
+                withClimb.AddRange(waypoints);
+                withClimb.Add(followingClimbWaypoint.Value);
+                return collisionValidator.ValidateGroundRoute(
+                    startWorldPos,
+                    initialSnoutDir,
+                    withClimb,
+                    includeCargoSphere,
+                    ignoreDynamicBlockers,
+                    out checkResult);
+            }
+
+            return collisionValidator.ValidateGroundRoute(
+                startWorldPos,
+                initialSnoutDir,
+                waypoints,
+                includeCargoSphere,
+                ignoreDynamicBlockers,
+                out checkResult);
         }
 
         private static float DistanceXZ(Vector3 a, Vector3 b)

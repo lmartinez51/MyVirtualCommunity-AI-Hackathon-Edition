@@ -609,6 +609,15 @@ namespace MyVirtualCommunity.Client.Remanencia
                 _pendingRemnant = null;
                 _transactionPhase = CarryTransactionPhase.None;
             }
+
+            // Pickup completion and pre-contact drop cancellation can both leave a remnant
+            // attached after the one-shot returns to its snapshot locomotion state (IdleAlert).
+            // Reassert the carry-safe stationary pose after transaction reconciliation so the
+            // attached fragment never remains in the lateral head-scanning IdleAlert animation.
+            if (_isCarrying && _motor != null && _motor.IsCarryGaitEnforced)
+            {
+                _driver?.SetCarrySafeIdlePose();
+            }
         }
 
         private void SubscribeDriverEvents()

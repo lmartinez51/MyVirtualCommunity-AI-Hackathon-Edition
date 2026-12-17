@@ -18,6 +18,331 @@ namespace MyVirtualCommunity.PlayModeTests
     {
         private const string BehaviorLabScenePath = "Assets/Scenes/Dev/RemanenciaCreatureBehaviorLab.unity";
 
+        [UnityTest]
+        public IEnumerator CarryEnvelope_Diagnostic_SamplesFullCarryLoopAndFitsSphere()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
+            Animator anim = carry.GetComponent<Animator>();
+            GameObject remnant = harness.LabRemnant;
+            MeshFilter[] meshFilters = remnant.GetComponentsInChildren<MeshFilter>(includeInactive: false);
+            RemanenciaCreatureMovementProfile originalProfile = motor.Profile.Clone();
+
+            try
+            {
+                RemanenciaCreatureMovementProfile sampleProfile = motor.Profile.Clone();
+                sampleProfile.carryCargoLocalOffset = new Vector3(0f, 0.240f, -0.336f);
+                sampleProfile.carryCargoRadius = 0.180f;
+                motor.ConfigureProfile(sampleProfile);
+
+                carry.transform.position = remnant.transform.position + new Vector3(0f, 0f, 0.42f);
+                carry.transform.rotation = Quaternion.identity;
+                motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                Assert.IsTrue(carry.TryBeginPickup(remnant), "Pickup must begin before sampling the carry envelope.");
+
+                float pickupTimeout = 4.0f;
+                while ((carry.IsPickingUp || driver.IsPlayingOneShot) && pickupTimeout > 0f)
+                {
+                    pickupTimeout -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.IsTrue(carry.IsCarrying, "The remnant must be attached before sampling CarryLoop.");
+                Assert.AreSame(carry.MouthCarrySocket, remnant.transform.parent);
+                driver.SetCarrySafeIdlePose();
+                Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash,
+                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash);
+                Assert.AreEqual(0f, anim.speed, 1e-5f);
+
+                const int sampleIntervals = 80;
+                var rootLocalPoints = new List<Vector3>(Mathf.Max(1, meshFilters.Length) * 2048 * (sampleIntervals + 1));
+                Vector3 min = new Vector3(float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity);
+                Vector3 max = new Vector3(float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity);
+                Vector3 snoutDir = -motor.transform.forward;
+                snoutDir.y = 0f;
+                snoutDir.Normalize();
+                Vector3 currentCenterWorld = RemanenciaCreatureLocomotionMotor.ComputeCargoSphereWorld(
+                    motor.transform.position, snoutDir, motor.Profile);
+                Vector3 currentCenterLocal = motor.transform.InverseTransformPoint(currentCenterWorld);
+                float currentCenterMaxDistance = 0f;
+                float baseFrameMaxDistance = 0f;
+                float maxDistanceTime = 0f;
+                Vector3 farthestRootLocal = Vector3.zero;
+                int farthestVertexIndex = -1;
+                int totalVertexCount = 0;
+
+                for (int sample = 0; sample <= sampleIntervals; sample++)
+                {
+                    float normalizedTime = sample / (float)sampleIntervals;
+                    anim.Play(RemanenciaCreatureAnimationDriver.CarryLoopFullPathHash,
+                        RemanenciaCreatureAnimationDriver.BaseLayerIndex, normalizedTime);
+                    anim.Update(0f);
+                    yield return null;
+
+                    AnimatorStateInfo sampledState = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
+                    Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash, sampledState.shortNameHash,
+                        $"CarryLoop state was not sampled at normalized time {normalizedTime:F3}.");
+
+                    int sampleVertexIndex = 0;
+                    for (int meshIndex = 0; meshIndex < meshFilters.Length; meshIndex++)
+                    {
+                        MeshFilter meshFilter = meshFilters[meshIndex];
+                        if (meshFilter == null || meshFilter.sharedMesh == null || !meshFilter.sharedMesh.isReadable) continue;
+                        Vector3[] vertices = meshFilter.sharedMesh.vertices;
+                        for (int vertexIndex = 0; vertexIndex < vertices.Length; vertexIndex++)
+                        {
+                            Vector3 world = meshFilter.transform.TransformPoint(vertices[vertexIndex]);
+                            Vector3 rootLocal = motor.transform.InverseTransformPoint(world);
+                            rootLocalPoints.Add(rootLocal);
+                            min = Vector3.Min(min, rootLocal);
+                            max = Vector3.Max(max, rootLocal);
+
+                            float currentDistance = Vector3.Distance(rootLocal, currentCenterLocal);
+                            if (currentDistance > currentCenterMaxDistance)
+                            {
+                                currentCenterMaxDistance = currentDistance;
+                                maxDistanceTime = normalizedTime;
+                                farthestRootLocal = rootLocal;
+                                farthestVertexIndex = sampleVertexIndex;
+                            }
+                            if (sample == 0) baseFrameMaxDistance = Mathf.Max(baseFrameMaxDistance, currentDistance);
+                            sampleVertexIndex++;
+                            totalVertexCount++;
+                        }
+                    }
+                }
+
+                Assert.Greater(totalVertexCount, 0, "Expected readable remnant mesh vertices across the carry cycle.");
+
+                Vector3 aabbCenter = (min + max) * 0.5f;
+                float aabbRadius = 0f;
+                float ritterRadius = 0f;
+                Vector3 ritterCenter = ComputeRitterEnclosingSphere(rootLocalPoints, out ritterRadius);
+                Vector3 candidateCenter = new Vector3(-0.090f, 0.261f, -0.309f);
+                float candidateMaxDistance = 0f;
+                foreach (Vector3 point in rootLocalPoints)
+                {
+                    aabbRadius = Mathf.Max(aabbRadius, Vector3.Distance(point, aabbCenter));
+                    candidateMaxDistance = Mathf.Max(candidateMaxDistance, Vector3.Distance(point, candidateCenter));
+                }
+
+                TestContext.WriteLine($"CarryLoop samples: {sampleIntervals + 1}; vertices sampled: {totalVertexCount}; unique mesh vertices per frame: {totalVertexCount / (sampleIntervals + 1)}");
+                TestContext.WriteLine($"Current profile center in root-local coordinates: {currentCenterLocal:F6}; configured radius: {motor.Profile.carryCargoRadius:F6} m");
+                TestContext.WriteLine($"Frozen first frame max distance: {baseFrameMaxDistance:F6} m");
+                TestContext.WriteLine($"Full cycle max distance from current center: {currentCenterMaxDistance:F6} m at normalizedTime={maxDistanceTime:F3}; vertexIndex={farthestVertexIndex}; farthestRootLocal={farthestRootLocal:F6}");
+                TestContext.WriteLine($"Root-local AABB min={min:F6}; max={max:F6}; AABB center={aabbCenter:F6}; enclosing radius from AABB center={aabbRadius:F6} m");
+                TestContext.WriteLine($"Ritter enclosing sphere center={ritterCenter:F6}; radius={ritterRadius:F6} m");
+                TestContext.WriteLine($"Candidate fixed center={candidateCenter:F6}; full-cycle max distance={candidateMaxDistance:F6} m; radius=0.180000 m; clearance={0.180f - candidateMaxDistance:F6} m");
+                TestContext.WriteLine($"Current center delta from AABB center: {currentCenterLocal - aabbCenter:F6}");
+
+                Assert.Greater(currentCenterMaxDistance, motor.Profile.carryCargoRadius,
+                    "Diagnostic did not reproduce the known full-cycle envelope underfit; compare the sampling state and original focused-test failure.");
+                Assert.LessOrEqual(candidateMaxDistance, 0.180f,
+                    "Candidate root-local cargo sphere must contain every sampled CarryLoop fragment vertex before it is used by the live turn test.");
+            }
+            finally
+            {
+                if (carry != null) carry.ResetCarryState();
+                if (motor != null && originalProfile != null) motor.ConfigureProfile(originalProfile);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CarrySafeIdlePose_RemainsStableDuringLongWait_ResumesMovement_AndKeepsCargoRootAlignedDuringTurn()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadLab(h => harness = h);
+
+            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
+            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
+            Animator anim = carry.GetComponent<Animator>();
+            GameObject remnant = harness.LabRemnant;
+            MeshFilter[] meshFilters = remnant.GetComponentsInChildren<MeshFilter>(includeInactive: false);
+
+            Assert.IsNotNull(carry);
+            Assert.IsNotNull(motor);
+            Assert.IsNotNull(driver);
+            Assert.IsNotNull(anim);
+            Assert.IsNotNull(remnant);
+            Assert.Greater(meshFilters.Length, 0, "Lab remnant must expose readable mesh geometry for cargo-pose stability checks.");
+            RemanenciaCreatureMovementProfile originalProfile = motor.Profile.Clone();
+
+            try
+            {
+                // Use the fixed root-local center measured by the full CarryLoop envelope diagnostic.
+                // This remains test-only until the production collision profile is separately calibrated.
+                RemanenciaCreatureMovementProfile carryProfile = motor.Profile.Clone();
+                carryProfile.carryCargoLocalOffset = new Vector3(-0.090f, 0.261f, -0.309f);
+                carryProfile.carryCargoRadius = 0.180f;
+                motor.ConfigureProfile(carryProfile);
+
+                carry.transform.position = remnant.transform.position + new Vector3(0f, 0f, 0.42f);
+                carry.transform.rotation = Quaternion.identity;
+                motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+
+                Assert.IsTrue(carry.TryBeginPickup(remnant), "Pickup must begin before validating the carry-safe idle pose.");
+                float pickupTimeout = 4.0f;
+                while ((carry.IsPickingUp || driver.IsPlayingOneShot) && pickupTimeout > 0f)
+                {
+                    pickupTimeout -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.IsFalse(carry.IsPickingUp, "Pickup one-shot must finish before stationary carry validation.");
+                Assert.IsTrue(carry.IsCarrying);
+                Assert.AreSame(carry.MouthCarrySocket, remnant.transform.parent);
+                Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState);
+                Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash,
+                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash,
+                    "Pickup completion must resolve directly to the carry-safe RC_Carry_Loop pose.");
+                Assert.AreEqual(0f, anim.speed, 1e-5f,
+                    "Animator must be paused while carrying and stationary.");
+
+                AnimatorStateInfo idleStart = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
+                float baselineCargoDistance = ComputeCargoSphereMaxVertexDistance(motor, meshFilters);
+                Assert.Greater(baselineCargoDistance, 0f);
+
+                // Wait longer than the three-second authored IdleAlert cycle and the motor's
+                // dynamic-blocker grace period. The attached fragment must remain on the same
+                // stable CarryLoop frame indefinitely rather than entering IdleAlert scanning.
+                float stationaryWait = 3.35f;
+                int stationarySamples = 0;
+                while (stationaryWait > 0f)
+                {
+                    AnimatorStateInfo current = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
+                    Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash, current.shortNameHash,
+                        "A stationary carried remnant must never fall back to RC_Idle_Alert_Loop.");
+                    Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState);
+                    Assert.AreEqual(0f, anim.speed, 1e-5f);
+                    Assert.AreEqual(idleStart.normalizedTime, current.normalizedTime, 1e-4f,
+                        "Carry-safe idle animation time must remain frozen during prolonged waits.");
+                    Assert.AreSame(carry.MouthCarrySocket, remnant.transform.parent);
+                    Assert.Less(Vector3.Distance(remnant.transform.localPosition, carry.CalibratedLocalPosition), 0.002f);
+                    Assert.LessOrEqual(
+                        Mathf.Abs(ComputeCargoSphereMaxVertexDistance(motor, meshFilters) - baselineCargoDistance),
+                        1e-4f,
+                        "Stationary carry geometry must remain unchanged relative to the root-local cargo sphere.");
+
+                    stationarySamples++;
+                    stationaryWait -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.Greater(stationarySamples, 30, "Expected continuous carry-safe stationary samples over the prolonged wait.");
+
+                // A startle/head-recoil one-shot is unsafe while the remnant is attached.
+                Assert.IsFalse(motor.TriggerStartle(1.0f));
+                Assert.IsFalse(driver.PlayStartle(1.0f));
+                Assert.IsFalse(driver.PlayTurnLeft90(1.0f));
+                Assert.IsFalse(driver.PlayTurnRight90(1.0f));
+
+                // Reissuing ground movement must resume the existing CarryLoop from the paused pose.
+                Vector3 shortDestination = carry.transform.position - carry.transform.forward * 0.65f;
+                motor.MoveTo(shortDestination, RemanenciaCreatureGait.Walk);
+                Assert.IsTrue(motor.IsMoving);
+                Assert.Greater(anim.speed, 0f, "CarryLoop must resume when ground movement is commanded.");
+                Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState);
+
+                motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                Assert.IsFalse(motor.IsMoving);
+                Assert.AreEqual(0f, anim.speed, 1e-5f,
+                    "Stopping ground carry must return to the paused carry-safe pose.");
+                Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash,
+                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash);
+
+                // Carry turns rotate the creature root, not the head-leading turn clip. This keeps
+                // the socket, carried mesh, and root-local cargo-sphere center aligned together.
+                float turnBaselineDistance = ComputeCargoSphereMaxVertexDistance(motor, meshFilters);
+                Vector3 snoutBeforeTurn = -carry.transform.forward;
+                Assert.IsTrue(motor.TriggerTurnLeft90(1.0f));
+                Assert.IsTrue(motor.IsCarryTurning);
+                Assert.IsFalse(driver.IsPlayingOneShot,
+                    "A carried turn must not dispatch the head-leading RC_Turn_Left_90 one-shot.");
+
+                float turnTimeout = 3.0f;
+                int turnSamples = 0;
+                float turnAnimationStart = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).normalizedTime;
+                float turnAnimationMaxNormalizedTime = turnAnimationStart;
+                float turnAnimationMaxDistance = 0f;
+                while (motor.IsCarryTurning && turnTimeout > 0f)
+                {
+                    Assert.Greater(anim.speed, 0f,
+                        "Stabilized CarryLoop should keep the paws stepping during a carried root turn.");
+                    AnimatorStateInfo turnState = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
+                    // The motor deliberately resets CarryLoop to normalizedTime 0 when the root turn
+                    // completes and the safe stationary pose is restored. Capture advancement while
+                    // the turn is active rather than inspecting the reset state after completion.
+                    turnAnimationMaxNormalizedTime = Mathf.Max(turnAnimationMaxNormalizedTime, turnState.normalizedTime);
+                    Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash, turnState.shortNameHash);
+                    Assert.AreSame(carry.MouthCarrySocket, remnant.transform.parent);
+                    Assert.Less(Vector3.Distance(remnant.transform.localPosition, carry.CalibratedLocalPosition), 0.002f);
+                    float currentCargoDistance = ComputeCargoSphereMaxVertexDistance(motor, meshFilters);
+                    turnAnimationMaxDistance = Mathf.Max(turnAnimationMaxDistance, currentCargoDistance);
+                    Assert.LessOrEqual(currentCargoDistance, motor.Profile.carryCargoRadius,
+                        "Animated carry vertices must remain inside the physical cargo sphere throughout the root turn.");
+
+                    turnSamples++;
+                    turnTimeout -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.IsFalse(motor.IsCarryTurning, "Carry root turn must finish before timeout.");
+                Assert.Greater(turnSamples, 5, "Expected frame-by-frame samples during the carried root turn.");
+                float signedTurn = Vector3.SignedAngle(snoutBeforeTurn, -carry.transform.forward, Vector3.up);
+                Assert.AreEqual(90f, signedTurn, 1.0f,
+                    "Carry-safe root turn must preserve the established left-turn direction and angle.");
+                Assert.IsTrue(carry.IsCarrying);
+                Assert.Greater(turnAnimationMaxNormalizedTime, turnAnimationStart + 0.001f,
+                    "CarryLoop should advance while the body performs its collision-validated root turn, before completion restores the frame-zero safe pose.");
+                Assert.Greater(turnAnimationMaxDistance, 0f);
+                Assert.LessOrEqual(turnAnimationMaxDistance, motor.Profile.carryCargoRadius,
+                    "The maximum animated turn pose must remain within the physical cargo sphere.");
+                Assert.AreEqual(0f, anim.speed, 1e-5f,
+                    "Carry animation must pause again after the root turn finishes.");
+                Assert.AreEqual(0f,
+                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).normalizedTime,
+                    1e-3f,
+                    "After the turn, the stationary carry-safe pose must be restored to its stable first frame.");
+
+                // The same stationary pose must remain stable after rotation as well.
+                yield return new WaitForSeconds(0.35f);
+                Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash,
+                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash);
+                Assert.AreEqual(0f, anim.speed, 1e-5f);
+                Assert.LessOrEqual(
+                    Mathf.Abs(ComputeCargoSphereMaxVertexDistance(motor, meshFilters) - turnBaselineDistance),
+                    1e-4f);
+
+                Assert.IsTrue(carry.ReleaseRemnant(), "Drop must remain available after the carry-safe root turn.");
+                float dropTimeout = 4.0f;
+                while ((carry.IsDropping || driver.IsPlayingOneShot) && dropTimeout > 0f)
+                {
+                    dropTimeout -= Time.deltaTime;
+                    yield return null;
+                }
+                Assert.IsFalse(carry.IsDropping, "Drop one-shot must finish within timeout.");
+                Assert.IsFalse(carry.IsCarrying, "The remnant must detach at the normal drop contact point.");
+                Assert.AreEqual(RemanenciaCreatureAnimationDriver.IdleAlertHash,
+                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash,
+                    "A completed drop must return to neutral IdleAlert, not resume the carry locomotion state.");
+            }
+            finally
+            {
+                if (carry != null)
+                {
+                    carry.ResetCarryState();
+                }
+                if (motor != null && originalProfile != null)
+                {
+                    motor.ConfigureProfile(originalProfile);
+                }
+            }
+        }
+
         private static string GetCaptureDir()
         {
             return Path.GetFullPath(Path.Combine(Application.dataPath, "..", "scratch", "creature_0746d1_verify", "playmode_captures"));
@@ -209,7 +534,7 @@ namespace MyVirtualCommunity.PlayModeTests
             Vector3 fwdBeforeTurn = -carry.transform.forward;
             Assert.IsTrue(motor.TriggerTurnLeft90(1.25f));
             float tTurn = 4.0f;
-            while (driver.IsPlayingOneShot && tTurn > 0f)
+            while (motor.IsCarryTurning && tTurn > 0f)
             {
                 Assert.IsTrue(carry.IsCarrying);
                 Assert.AreEqual(carry.MouthCarrySocket, remnant.transform.parent);
@@ -220,6 +545,7 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.Greater(Mathf.Abs(Vector3.SignedAngle(fwdBeforeTurn, -carry.transform.forward, Vector3.up)), 75f,
                 "Female should complete 90-degree turn while holding remnant.");
             Assert.IsTrue(carry.IsCarrying);
+            Assert.IsFalse(motor.IsCarryTurning, "Carry root turn must finish before the carried remnant is released.");
 
             // Release remnant -> detaches once at contact time, preserves world location & restores physics/colliders
             Assert.IsTrue(harness.TryReleaseLabRemnant(out string relErr), relErr);
@@ -425,7 +751,7 @@ namespace MyVirtualCommunity.PlayModeTests
                 CaptureShot("06_female_turning_while_carrying.png",
                     carry.transform.position + new Vector3(-0.95f, 0.68f, -1.10f),
                     carry.transform.position + Vector3.up * 0.22f);
-                while (driver.IsPlayingOneShot) yield return null;
+                while (motor.IsCarryTurning) yield return null;
 
                 // 7. Releasing remnant (close-up during RC_Drop_Remnant right as jaw opens & detaches t ~ 0.54)
                 Assert.IsTrue(carry.ReleaseRemnant());
@@ -646,18 +972,32 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.IsFalse(driver.IsPlayingOneShot, "Pickup one-shot timed out before scenario B evasion.");
             Assert.IsTrue(carry.IsCarrying);
 
-            motor.FollowWaypoints(new List<RemanenciaCreatureWaypoint>
-            {
-                RemanenciaCreatureWaypoint.Ground(harness.Anchors.FemaleChaseBottomPosition, RemanenciaCreatureGait.Walk),
-                RemanenciaCreatureWaypoint.Climb(harness.Anchors.FemaleChaseTopPosition, harness.Anchors.FemaleChaseWallFacingDirection),
-                RemanenciaCreatureWaypoint.Ground(harness.Anchors.FemaleHideoutRoom201.position, RemanenciaCreatureGait.Walk),
-            }, RemanenciaCreatureLocomotionState.IdleAlert);
+            RemanenciaCreatureWaypoint climbWaypoint = RemanenciaCreatureWaypoint.Climb(
+                harness.Anchors.FemaleChaseTopPosition,
+                harness.Anchors.FemaleChaseWallFacingDirection);
+            Assert.IsTrue(
+                RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                    harness.FemaleRouteGraph,
+                    carry.transform.position,
+                    harness.Anchors.FemaleChaseBottomPosition,
+                    RemanenciaCreatureGait.Walk,
+                    out RemanenciaRoutePlanResult approachPlan,
+                    requireCarryCompatible: true,
+                    collisionValidator: motor,
+                    followingClimbWaypoint: climbWaypoint),
+                $"Carry climb approach route to F-R1 must be physically valid through F-P1: {approachPlan.DiagnosticMessage}");
+
+            var climbRoute = new List<RemanenciaCreatureWaypoint>(approachPlan.Waypoints);
+            climbRoute.Add(climbWaypoint);
+            climbRoute.Add(RemanenciaCreatureWaypoint.Ground(harness.Anchors.FemaleHideoutRoom201.position, RemanenciaCreatureGait.Walk));
+            motor.FollowWaypoints(climbRoute, RemanenciaCreatureLocomotionState.IdleAlert);
 
             bool observedCarryClimb = false;
             bool everSelectedPlainClimb = false;
+            bool interruptedCarryClimbPose = false;
             float prevY = carry.transform.position.y;
             Vector3 prevPos = carry.transform.position;
-            float timeout = 12.0f;
+            float timeout = 20.0f;
 
             while (motor.IsMoving && timeout > 0f)
             {
@@ -668,9 +1008,34 @@ namespace MyVirtualCommunity.PlayModeTests
                 if (motor.IsClimbing)
                 {
                     Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryClimb, driver.CurrentLocomotionState);
-                    if (anim.GetCurrentAnimatorStateInfo(0).shortNameHash == RemanenciaCreatureAnimationDriver.CarryClimbLoopHash)
+                    AnimatorStateInfo climbState = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
+                    if (climbState.shortNameHash == RemanenciaCreatureAnimationDriver.CarryClimbLoopHash &&
+                        climbState.fullPathHash == RemanenciaCreatureAnimationDriver.CarryClimbLoopFullPathHash)
+                    {
                         observedCarryClimb = true;
-                    if (anim.GetCurrentAnimatorStateInfo(0).shortNameHash == RemanenciaCreatureAnimationDriver.ClimbUpHash)
+                        if (!interruptedCarryClimbPose)
+                        {
+                            // Interrupt a live climb once. The motor must freeze the selected
+                            // CarryClimb pose, not switch to the ground CarryLoop idle pose.
+                            motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                            Assert.IsFalse(motor.IsMoving);
+                            Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryClimb, driver.CurrentLocomotionState);
+                            Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryClimbLoopHash,
+                                anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash);
+                            Assert.AreEqual(0f, anim.speed, 1e-5f,
+                                "An interrupted vertical carry must hold its selected CarryClimb pose.");
+
+                            motor.FollowWaypoints(new List<RemanenciaCreatureWaypoint>
+                            {
+                                climbWaypoint,
+                                RemanenciaCreatureWaypoint.Ground(harness.Anchors.FemaleHideoutRoom201.position, RemanenciaCreatureGait.Walk),
+                            }, RemanenciaCreatureLocomotionState.IdleAlert);
+                            Assert.IsTrue(motor.IsMoving, "Reissuing the climb route must resume the interrupted CarryClimb pose.");
+                            Assert.Greater(anim.speed, 0f, "CarryClimb animation must resume after the interruption is cleared.");
+                            interruptedCarryClimbPose = true;
+                        }
+                    }
+                    if (climbState.shortNameHash == RemanenciaCreatureAnimationDriver.ClimbUpHash)
                         everSelectedPlainClimb = true;
                     Assert.GreaterOrEqual(carry.transform.position.y, prevY - 0.02f, "Y must not decrease during upward climb.");
                     prevY = Mathf.Max(prevY, carry.transform.position.y);
@@ -683,7 +1048,10 @@ namespace MyVirtualCommunity.PlayModeTests
                 yield return null;
             }
 
+            Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, motor.MovementOutcome,
+                $"Carry climb route must reach Room201 without blockage (outcome={motor.MovementOutcome}, blocker={motor.LastBlockingCollider?.name}).");
             Assert.IsTrue(observedCarryClimb, "Animator must play RC_Carry_Climb_Loop during F-R1 carry ascent.");
+            Assert.IsTrue(interruptedCarryClimbPose, "The test must verify interruption and resumption of the CarryClimb pose.");
             Assert.IsFalse(everSelectedPlainClimb, "Ordinary RC_Climb_Up_Loop must NOT be selected while carrying.");
             Assert.GreaterOrEqual(carry.transform.position.y, 3.45f);
             Assert.IsTrue(carry.IsCarrying);
@@ -3163,6 +3531,98 @@ namespace MyVirtualCommunity.PlayModeTests
             sheet.Apply();
             File.WriteAllBytes(outPath, sheet.EncodeToPNG());
             Object.DestroyImmediate(sheet);
+        }
+
+        private static Vector3 ComputeRitterEnclosingSphere(List<Vector3> points, out float radius)
+        {
+            Assert.IsNotNull(points);
+            Assert.Greater(points.Count, 0);
+
+            int minX = 0, maxX = 0, minY = 0, maxY = 0, minZ = 0, maxZ = 0;
+            for (int i = 1; i < points.Count; i++)
+            {
+                if (points[i].x < points[minX].x) minX = i;
+                if (points[i].x > points[maxX].x) maxX = i;
+                if (points[i].y < points[minY].y) minY = i;
+                if (points[i].y > points[maxY].y) maxY = i;
+                if (points[i].z < points[minZ].z) minZ = i;
+                if (points[i].z > points[maxZ].z) maxZ = i;
+            }
+
+            int[] extremes = { minX, maxX, minY, maxY, minZ, maxZ };
+            Vector3 pairA = points[extremes[0]];
+            Vector3 pairB = points[extremes[1]];
+            float farthestPairSqr = (pairB - pairA).sqrMagnitude;
+            for (int i = 0; i < extremes.Length; i++)
+            {
+                for (int j = i + 1; j < extremes.Length; j++)
+                {
+                    float candidateSqr = (points[extremes[j]] - points[extremes[i]]).sqrMagnitude;
+                    if (candidateSqr > farthestPairSqr)
+                    {
+                        farthestPairSqr = candidateSqr;
+                        pairA = points[extremes[i]];
+                        pairB = points[extremes[j]];
+                    }
+                }
+            }
+
+            Vector3 center = (pairA + pairB) * 0.5f;
+            radius = Mathf.Sqrt(farthestPairSqr) * 0.5f;
+            for (int pass = 0; pass < 3; pass++)
+            {
+                bool reverse = (pass & 1) != 0;
+                for (int step = 0; step < points.Count; step++)
+                {
+                    int index = reverse ? points.Count - 1 - step : step;
+                    Vector3 delta = points[index] - center;
+                    float distance = delta.magnitude;
+                    if (distance <= radius || distance < 1e-7f) continue;
+                    float expandedRadius = (radius + distance) * 0.5f;
+                    center += delta * ((expandedRadius - radius) / distance);
+                    radius = expandedRadius;
+                }
+            }
+
+            for (int i = 0; i < points.Count; i++)
+            {
+                radius = Mathf.Max(radius, Vector3.Distance(points[i], center));
+            }
+            return center;
+        }
+
+        private static float ComputeCargoSphereMaxVertexDistance(
+            RemanenciaCreatureLocomotionMotor motor,
+            MeshFilter[] meshFilters)
+        {
+            Vector3 snoutDir = -motor.transform.forward;
+            snoutDir.y = 0f;
+            if (snoutDir.sqrMagnitude < 1e-6f) snoutDir = Vector3.back;
+            snoutDir.Normalize();
+
+            Vector3 cargoCenter = RemanenciaCreatureLocomotionMotor.ComputeCargoSphereWorld(
+                motor.transform.position,
+                snoutDir,
+                motor.Profile);
+
+            float maxDistance = 0f;
+            int vertexCount = 0;
+            for (int i = 0; i < meshFilters.Length; i++)
+            {
+                MeshFilter mf = meshFilters[i];
+                if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
+
+                Vector3[] vertices = mf.sharedMesh.vertices;
+                for (int v = 0; v < vertices.Length; v++)
+                {
+                    float distance = Vector3.Distance(mf.transform.TransformPoint(vertices[v]), cargoCenter);
+                    if (distance > maxDistance) maxDistance = distance;
+                    vertexCount++;
+                }
+            }
+
+            Assert.Greater(vertexCount, 0, "Expected readable carried-remnant mesh vertices.");
+            return maxDistance;
         }
     }
 }

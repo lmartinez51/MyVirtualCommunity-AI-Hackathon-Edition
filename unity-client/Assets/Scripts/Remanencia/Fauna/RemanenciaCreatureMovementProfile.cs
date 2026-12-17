@@ -46,7 +46,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         [Min(0.0f)] public float capsuleRearPoleOffset = 0.210f;
         [Min(0.002f)] public float collisionSkinWidth = DefaultCollisionSkinWidth;
 
-        [Header("Compound Carried-Fragment Envelope (Female Carry)")]
+        [Header("Carried-Fragment Geometry (Female Carry)")]
+        [Tooltip("Legacy serialized migration flag retained for prefab compatibility. It does not enable cargo collision during ground navigation; cargo offset/radius are retained for carried-mesh envelope validation.")]
         public bool useCargoCollisionSphereWhenCarrying = false;
         public Vector3 carryCargoLocalOffset = new Vector3(0f, 0.210f, -0.362f);
         [Min(0.02f)] public float carryCargoRadius = 0.100f;
@@ -84,8 +85,11 @@ namespace MyVirtualCommunity.Client.Remanencia
                 if (collisionMask.value == 0) collisionMask = DefaultCollisionMask;
                 if (useCargoCollisionSphereWhenCarrying && carryCargoRadius <= 0.01f)
                 {
-                    carryCargoLocalOffset = new Vector3(0f, 0.210f, -0.362f);
-                    carryCargoRadius = 0.100f;
+                    RemanenciaCreatureMovementProfile cargoDefaults = isFemaleVariant
+                        ? CreateFemaleDefault()
+                        : CreateMaleDefault();
+                    carryCargoLocalOffset = cargoDefaults.carryCargoLocalOffset;
+                    carryCargoRadius = cargoDefaults.carryCargoRadius;
                 }
                 return;
             }
@@ -154,8 +158,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             capsuleRearPoleOffset = 0.220f,
             collisionSkinWidth = DefaultCollisionSkinWidth,
             useCargoCollisionSphereWhenCarrying = true,
-            carryCargoLocalOffset = new Vector3(0f, 0.210f, -0.362f),
-            carryCargoRadius = 0.100f,
+            carryCargoLocalOffset = new Vector3(-0.090f, 0.261f, -0.309f),
+            carryCargoRadius = 0.180f,
             defaultTranslationHeadingToleranceDeg = 20f,
             rotationSweepStepDeg = DefaultRotationSweepStepDeg,
             dynamicBlockGraceSeconds = DefaultDynamicBlockGraceSeconds,

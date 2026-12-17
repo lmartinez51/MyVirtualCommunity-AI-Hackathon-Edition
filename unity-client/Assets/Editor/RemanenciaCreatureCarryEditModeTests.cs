@@ -205,5 +205,74 @@ namespace MyVirtualCommunity.Editor.Tests
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             }
         }
+
+        [Test]
+        public void AnimationDriver_FullPathAndShortNameHashes_MatchSerializedControllerStatesAndMotions()
+        {
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(
+                RemanenciaCreatureRuntimeBuilder.AnimatorControllerPath);
+            Assert.IsNotNull(controller, "Shared AC_Remanencia_Creature.controller is missing.");
+            Assert.Greater(controller.layers.Length, RemanenciaCreatureAnimationDriver.BaseLayerIndex);
+
+            AnimatorControllerLayer baseLayer = controller.layers[RemanenciaCreatureAnimationDriver.BaseLayerIndex];
+            Assert.AreEqual(RemanenciaCreatureAnimationDriver.BaseLayerName, baseLayer.name,
+                "Layer 0 name must match RemanenciaCreatureAnimationDriver.BaseLayerName.");
+            Assert.AreEqual(0, baseLayer.stateMachine.stateMachines.Length,
+                "AC_Remanencia_Creature Base Layer is expected to have no sub-state machines.");
+
+            var serializedStatesByFullPath = new Dictionary<string, AnimatorState>(StringComparer.Ordinal);
+            foreach (ChildAnimatorState child in baseLayer.stateMachine.states)
+            {
+                string fullPath = baseLayer.name + "." + child.state.name;
+                serializedStatesByFullPath[fullPath] = child.state;
+            }
+            Assert.AreEqual(13, serializedStatesByFullPath.Count,
+                "AC_Remanencia_Creature must expose all 13 root states on Base Layer.");
+
+            foreach (RemanenciaCreatureLocomotionState loc in Enum.GetValues(typeof(RemanenciaCreatureLocomotionState)))
+            {
+                string fullPath = RemanenciaCreatureAnimationDriver.GetStateFullPathName(loc);
+                Assert.IsTrue(serializedStatesByFullPath.TryGetValue(fullPath, out AnimatorState state),
+                    $"Locomotion state '{loc}' full path '{fullPath}' does not exist in AC_Remanencia_Creature.");
+                Assert.IsNotNull(state.motion,
+                    $"Locomotion state '{fullPath}' must reference a valid Motion asset.");
+
+                int expectedShortHash = Animator.StringToHash(state.name);
+                int expectedFullPathHash = Animator.StringToHash(fullPath);
+                Assert.AreEqual(expectedShortHash, RemanenciaCreatureAnimationDriver.GetStateHash(loc),
+                    $"Short-name hash mismatch for locomotion state '{loc}'.");
+                Assert.AreEqual(expectedFullPathHash, RemanenciaCreatureAnimationDriver.GetStateFullPathHash(loc),
+                    $"Full-path hash mismatch for locomotion state '{loc}'.");
+                Assert.AreNotEqual(expectedShortHash, expectedFullPathHash,
+                    $"Full-path hash and short-name hash must remain distinct for '{fullPath}'.");
+            }
+
+            foreach (RemanenciaCreatureOneShotAction action in Enum.GetValues(typeof(RemanenciaCreatureOneShotAction)))
+            {
+                if (action == RemanenciaCreatureOneShotAction.None) continue;
+
+                string fullPath = RemanenciaCreatureAnimationDriver.GetOneShotFullPathName(action);
+                Assert.IsTrue(serializedStatesByFullPath.TryGetValue(fullPath, out AnimatorState state),
+                    $"One-shot action '{action}' full path '{fullPath}' does not exist in AC_Remanencia_Creature.");
+                Assert.IsNotNull(state.motion,
+                    $"One-shot state '{fullPath}' must reference a valid Motion asset.");
+
+                int expectedShortHash = Animator.StringToHash(state.name);
+                int expectedFullPathHash = Animator.StringToHash(fullPath);
+                Assert.AreEqual(expectedShortHash, RemanenciaCreatureAnimationDriver.GetOneShotHash(action),
+                    $"Short-name hash mismatch for one-shot action '{action}'.");
+                Assert.AreEqual(expectedFullPathHash, RemanenciaCreatureAnimationDriver.GetOneShotFullPathHash(action),
+                    $"Full-path hash mismatch for one-shot action '{action}'.");
+                Assert.AreNotEqual(expectedShortHash, expectedFullPathHash,
+                    $"Full-path hash and short-name hash must remain distinct for '{fullPath}'.");
+            }
+
+            Assert.AreEqual(
+                Animator.StringToHash("Base Layer.RC_Carry_Climb_Loop"),
+                RemanenciaCreatureAnimationDriver.CarryClimbLoopFullPathHash);
+            Assert.AreEqual(
+                Animator.StringToHash("RC_Carry_Climb_Loop"),
+                RemanenciaCreatureAnimationDriver.CarryClimbLoopHash);
+        }
     }
 }

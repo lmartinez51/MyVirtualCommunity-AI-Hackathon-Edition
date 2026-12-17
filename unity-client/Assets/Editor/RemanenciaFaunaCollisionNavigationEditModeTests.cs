@@ -39,10 +39,19 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.AreEqual(0.735f, female.TotalCapsuleLength, 1e-4f);
             Assert.AreEqual(0.015f, female.collisionSkinWidth, 1e-4f);
             Assert.IsTrue(female.useCargoCollisionSphereWhenCarrying);
-            Assert.AreEqual(0.000f, female.carryCargoLocalOffset.x, 1e-4f);
-            Assert.AreEqual(0.210f, female.carryCargoLocalOffset.y, 1e-4f);
-            Assert.AreEqual(-0.362f, female.carryCargoLocalOffset.z, 1e-4f);
-            Assert.AreEqual(0.100f, female.carryCargoRadius, 1e-4f);
+            Assert.AreEqual(-0.090f, female.carryCargoLocalOffset.x, 1e-4f);
+            Assert.AreEqual(0.261f, female.carryCargoLocalOffset.y, 1e-4f);
+            Assert.AreEqual(-0.309f, female.carryCargoLocalOffset.z, 1e-4f);
+            Assert.AreEqual(0.180f, female.carryCargoRadius, 1e-4f);
+
+            // Current-version female profiles with an invalid cargo radius must repair to the
+            // measured full-cycle envelope, not the retired pre-G.3C cargo sphere.
+            RemanenciaCreatureMovementProfile invalidCurrentFemaleCargo = female.Clone();
+            invalidCurrentFemaleCargo.carryCargoLocalOffset = Vector3.zero;
+            invalidCurrentFemaleCargo.carryCargoRadius = 0f;
+            invalidCurrentFemaleCargo.EnsureValidCollisionDefaults(isFemaleVariant: true);
+            Assert.AreEqual(new Vector3(-0.090f, 0.261f, -0.309f), invalidCurrentFemaleCargo.carryCargoLocalOffset);
+            Assert.AreEqual(0.180f, invalidCurrentFemaleCargo.carryCargoRadius, 1e-4f);
             Assert.AreEqual(Physics.DefaultRaycastLayers, female.collisionMask.value);
 
             // Simulate corrupted/zeroed collision fields on a legacy profile.
@@ -103,7 +112,7 @@ namespace MyVirtualCommunity.Editor.Tests
 
             Assert.AreEqual(RemanenciaCreatureMovementProfile.LegacyCollisionProfileVersion, legacyFemalePrefab.collisionProfileVersion);
             Assert.AreEqual(0.165f, legacyFemalePrefab.capsuleRadius, 1e-4f, "Precondition: code field initializer supplies Male radius.");
-            Assert.IsFalse(legacyFemalePrefab.useCargoCollisionSphereWhenCarrying, "Precondition: code field initializer disables cargo sphere.");
+            Assert.IsFalse(legacyFemalePrefab.useCargoCollisionSphereWhenCarrying, "Precondition: legacy cargo migration flag field initializer is disabled.");
 
             legacyFemalePrefab.EnsureValidCollisionDefaults(isFemaleVariant: true);
 
@@ -116,10 +125,10 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.AreEqual(0.735f, legacyFemalePrefab.TotalCapsuleLength, 1e-4f);
             Assert.AreEqual(0.015f, legacyFemalePrefab.collisionSkinWidth, 1e-4f);
             Assert.IsTrue(legacyFemalePrefab.useCargoCollisionSphereWhenCarrying);
-            Assert.AreEqual(0.100f, legacyFemalePrefab.carryCargoRadius, 1e-4f);
-            Assert.AreEqual(0.000f, legacyFemalePrefab.carryCargoLocalOffset.x, 1e-4f);
-            Assert.AreEqual(0.210f, legacyFemalePrefab.carryCargoLocalOffset.y, 1e-4f);
-            Assert.AreEqual(-0.362f, legacyFemalePrefab.carryCargoLocalOffset.z, 1e-4f);
+            Assert.AreEqual(0.180f, legacyFemalePrefab.carryCargoRadius, 1e-4f);
+            Assert.AreEqual(-0.090f, legacyFemalePrefab.carryCargoLocalOffset.x, 1e-4f);
+            Assert.AreEqual(0.261f, legacyFemalePrefab.carryCargoLocalOffset.y, 1e-4f);
+            Assert.AreEqual(-0.309f, legacyFemalePrefab.carryCargoLocalOffset.z, 1e-4f);
             Assert.AreEqual(20f, legacyFemalePrefab.defaultTranslationHeadingToleranceDeg, 1e-4f);
             Assert.AreEqual(2.0f, legacyFemalePrefab.rotationSweepStepDeg, 1e-4f);
             Assert.AreEqual(3.0f, legacyFemalePrefab.dynamicBlockGraceSeconds, 1e-4f);
@@ -233,7 +242,7 @@ namespace MyVirtualCommunity.Editor.Tests
             RemanenciaCreatureMovementProfile female = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
             Vector3 rootPos = new Vector3(-16.0f, -50.0f, 26.75f);
 
-            // Facing +X (snoutDir = (1, 0, 0)): front pole must lie at +X, rear pole at -X, cargo sphere ahead at +X.
+            // Facing +X (snoutDir = (1, 0, 0)): capsule poles remain aligned to +X/-X; the calibrated cargo center preserves its root-local lateral and vertical offsets.
             RemanenciaCreatureLocomotionMotor.ComputeBodyCapsuleWorld(
                 rootPos,
                 Vector3.right,
@@ -250,15 +259,116 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.AreEqual(rootPos.z, rearPole.z, 1e-4f);
 
             Vector3 cargoEast = RemanenciaCreatureLocomotionMotor.ComputeCargoSphereWorld(rootPos, Vector3.right, female);
-            Assert.AreEqual(rootPos.x + 0.362f, cargoEast.x, 1e-4f);
-            Assert.AreEqual(rootPos.y + 0.210f, cargoEast.y, 1e-4f);
-            Assert.AreEqual(rootPos.z, cargoEast.z, 1e-4f);
+            Assert.AreEqual(rootPos.x + 0.309f, cargoEast.x, 1e-4f);
+            Assert.AreEqual(rootPos.y + 0.261f, cargoEast.y, 1e-4f);
+            Assert.AreEqual(rootPos.z - 0.090f, cargoEast.z, 1e-4f);
 
-            // Facing -Z (local forward = -Z snout): cargo sphere must project to -Z by 0.362 m.
+            // Facing -Z (local forward = -Z snout): preserve the same calibrated local offsets in world space.
             Vector3 cargoSouth = RemanenciaCreatureLocomotionMotor.ComputeCargoSphereWorld(rootPos, Vector3.back, female);
-            Assert.AreEqual(rootPos.x, cargoSouth.x, 1e-4f);
-            Assert.AreEqual(rootPos.y + 0.210f, cargoSouth.y, 1e-4f);
-            Assert.AreEqual(rootPos.z - 0.362f, cargoSouth.z, 1e-4f);
+            Assert.AreEqual(rootPos.x - 0.090f, cargoSouth.x, 1e-4f);
+            Assert.AreEqual(rootPos.y + 0.261f, cargoSouth.y, 1e-4f);
+            Assert.AreEqual(rootPos.z - 0.309f, cargoSouth.z, 1e-4f);
+        }
+
+        [Test]
+        public void GroundNavigation_UsesBodyCapsuleOnlyWhileCarrying_AndStillRejectsBodyBlockers()
+        {
+            UnityEditor.SceneManagement.SceneSetup[] previousSetup = EditorSceneManager.GetSceneManagerSetup();
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            GameObject cargoOnlyBlocker = null;
+            GameObject bodyBlocker = null;
+            try
+            {
+                Vector3 rootPos = Vector3.zero;
+                RemanenciaCreatureLocomotionMotor motor = CreatePhysXValidationMotor(
+                    "PhysXCarryBodyAuthority_Motor",
+                    rootPos,
+                    Vector3.right,
+                    isFemale: true);
+                motor.IsCarryGaitEnforced = true;
+
+                RemanenciaCreatureMovementProfile profile = motor.Profile;
+                Vector3 cargoCenter = RemanenciaCreatureLocomotionMotor.ComputeCargoSphereWorld(
+                    rootPos,
+                    Vector3.right,
+                    profile);
+                RemanenciaCreatureLocomotionMotor.ComputeBodyCapsuleWorld(
+                    rootPos,
+                    Vector3.right,
+                    profile,
+                    out Vector3 frontPole,
+                    out Vector3 rearPole);
+
+                cargoOnlyBlocker = new GameObject("CargoOnlyBlocker");
+                cargoOnlyBlocker.transform.position = cargoCenter + new Vector3(0f, 0f, -0.15f);
+                SphereCollider cargoCollider = cargoOnlyBlocker.AddComponent<SphereCollider>();
+                cargoCollider.radius = 0.005f;
+                Physics.SyncTransforms();
+
+                Vector3 bodyAxis = frontPole - rearPole;
+                float bodyAxisT = Mathf.Clamp01(Vector3.Dot(cargoOnlyBlocker.transform.position - rearPole, bodyAxis) / bodyAxis.sqrMagnitude);
+                Vector3 nearestBodyAxisPoint = rearPole + bodyAxis * bodyAxisT;
+                Assert.Less(Vector3.Distance(cargoOnlyBlocker.transform.position, cargoCenter) + cargoCollider.radius, profile.carryCargoRadius,
+                    "The test blocker must lie inside the calibrated cargo envelope.");
+                Assert.Greater(Vector3.Distance(cargoOnlyBlocker.transform.position, nearestBodyAxisPoint), profile.capsuleRadius + cargoCollider.radius,
+                    "The test blocker must remain outside the body capsule at the starting pose.");
+
+                Vector3 closestRootPos = rootPos + Vector3.right * (cargoOnlyBlocker.transform.position.x - frontPole.x);
+                RemanenciaCreatureLocomotionMotor.ComputeBodyCapsuleWorld(
+                    closestRootPos,
+                    Vector3.right,
+                    profile,
+                    out Vector3 closestFrontPole,
+                    out Vector3 closestRearPole);
+                Vector3 closestAxis = closestFrontPole - closestRearPole;
+                float closestAxisT = Mathf.Clamp01(Vector3.Dot(cargoOnlyBlocker.transform.position - closestRearPole, closestAxis) / closestAxis.sqrMagnitude);
+                Vector3 closestAxisPoint = closestRearPole + closestAxis * closestAxisT;
+                Assert.Greater(Vector3.Distance(cargoOnlyBlocker.transform.position, closestAxisPoint), profile.capsuleRadius + cargoCollider.radius,
+                    "The test blocker must remain outside the body capsule at the closest point along the tested route.");
+
+                bool cargoOnlyOverlap = motor.HasBlockingOverlapAtPose(rootPos, Vector3.right, out Collider cargoReportedBlocker, out _);
+                Assert.IsFalse(cargoOnlyOverlap,
+                    $"A cargo-only overlap must not block live ground movement (reported {cargoReportedBlocker}).");
+                bool cargoOnlySegmentValid = motor.ValidateGroundSegment(
+                    rootPos,
+                    rootPos + Vector3.right * 0.5f,
+                    Vector3.right,
+                    0f,
+                    true,
+                    false,
+                    out RemanenciaGroundTraversalCheckResult cargoSegmentResult);
+                Assert.IsTrue(cargoOnlySegmentValid,
+                    $"Legacy includeCargoSphere=true must not make a body-clear ground segment fail: {cargoSegmentResult.BlockingCollider}.");
+
+                Object.DestroyImmediate(cargoOnlyBlocker);
+                cargoOnlyBlocker = null;
+                Physics.SyncTransforms();
+
+                bodyBlocker = new GameObject("BodyCapsuleBlocker");
+                bodyBlocker.transform.position = frontPole;
+                SphereCollider bodyCollider = bodyBlocker.AddComponent<SphereCollider>();
+                bodyCollider.radius = 0.01f;
+                Physics.SyncTransforms();
+
+                Assert.IsTrue(motor.HasBlockingOverlapAtPose(rootPos, Vector3.right, out Collider reportedBodyBlocker, out _));
+                Assert.AreSame(bodyCollider, reportedBodyBlocker,
+                    "Body-capsule collisions must remain authoritative while carrying.");
+                Assert.IsFalse(motor.ValidateGroundSegment(
+                    rootPos,
+                    rootPos,
+                    Vector3.right,
+                    0f,
+                    true,
+                    false,
+                    out RemanenciaGroundTraversalCheckResult bodySegmentResult));
+                Assert.AreSame(bodyCollider, bodySegmentResult.BlockingCollider);
+            }
+            finally
+            {
+                if (cargoOnlyBlocker != null) Object.DestroyImmediate(cargoOnlyBlocker);
+                if (bodyBlocker != null) Object.DestroyImmediate(bodyBlocker);
+                RestoreEditorSceneSetup(previousSetup);
+            }
         }
 
         [Test]
@@ -543,6 +653,300 @@ namespace MyVirtualCommunity.Editor.Tests
             {
                 RestoreEditorSceneSetup(previousSetup);
             }
+        }
+
+        [Test]
+        public void RoutePlanner_PhysXValidation_RejectsBlockedDirectStartEdgeAndFinalConnectors()
+        {
+            UnityEditor.SceneManagement.SceneSetup[] previousSetup = EditorSceneManager.GetSceneManagerSetup();
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            try
+            {
+                RemanenciaCreatureLocomotionMotor motor = CreatePhysXValidationMotor(
+                    "PhysXRouteTest_Motor",
+                    new Vector3(-2.0f, 0f, 0f),
+                    Vector3.right);
+
+                // 1. Same-zone direct route rejected when blocked.
+                var sameZoneGraph = new RemanenciaFaunaRouteGraph("Test_SameZone", RemanenciaFaunaVariantKind.Male);
+                sameZoneGraph.AddZone("Zone_Open", -4.0f, 4.0f, -3.0f, 3.0f, 0f);
+                sameZoneGraph.AddNode("Open_Start", "Zone_Open", new Vector3(-2.0f, 0f, 0f));
+
+                Assert.IsTrue(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                    sameZoneGraph,
+                    new Vector3(-2.0f, 0f, 0f),
+                    new Vector3(2.0f, 0f, 0f),
+                    RemanenciaCreatureGait.Walk,
+                    out RemanenciaRoutePlanResult clearDirect,
+                    collisionValidator: motor),
+                    $"Clear same-zone route must succeed: {clearDirect.DiagnosticMessage}");
+                Assert.AreEqual(1, clearDirect.Waypoints.Count);
+                Assert.AreEqual(4.0f, clearDirect.TotalCost, 0.01f);
+
+                GameObject directWall = CreateStaticBlockerBox("Wall_Direct", new Vector3(0f, 0.5f, 0f), new Vector3(0.30f, 1.0f, 2.0f));
+                Collider directWallCol = directWall.GetComponent<Collider>();
+                Physics.SyncTransforms();
+
+                Assert.IsFalse(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                    sameZoneGraph,
+                    new Vector3(-2.0f, 0f, 0f),
+                    new Vector3(2.0f, 0f, 0f),
+                    RemanenciaCreatureGait.Walk,
+                    out RemanenciaRoutePlanResult blockedDirect,
+                    collisionValidator: motor));
+                Assert.AreEqual(RemanenciaRoutePlanFailureReason.PhysicallyBlocked, blockedDirect.FailureReason);
+                Assert.AreSame(directWallCol, blockedDirect.BlockingCollider);
+                UnityEngine.Object.DestroyImmediate(directWall);
+                Physics.SyncTransforms();
+
+                // 2-4. Multi-zone graph testing start connector, graph edge, and final connector.
+                var linearGraph = new RemanenciaFaunaRouteGraph("Test_Linear", RemanenciaFaunaVariantKind.Male);
+                linearGraph.AddZone("Zone_Start", -4.0f, 1.0f, -2.0f, 2.0f, 0f);
+                linearGraph.AddZone("Zone_Target", 3.0f, 7.0f, -2.0f, 2.0f, 0f);
+                linearGraph.AddNode("N_Start", "Zone_Start", new Vector3(0f, 0f, 0f));
+                linearGraph.AddNode("N_Target", "Zone_Target", new Vector3(4.0f, 0f, 0f));
+                linearGraph.AddBidirectionalEdge("N_Start", "N_Target");
+
+                Vector3 startPos = new Vector3(-2.0f, 0f, 0f);
+                Vector3 targetPos = new Vector3(6.0f, 0f, 0f);
+
+                Assert.IsTrue(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                    linearGraph,
+                    startPos,
+                    targetPos,
+                    RemanenciaCreatureGait.Walk,
+                    out RemanenciaRoutePlanResult clearLinear,
+                    collisionValidator: motor),
+                    $"Clear multi-zone route must succeed: {clearLinear.DiagnosticMessage}");
+                Assert.AreEqual(8.0f, clearLinear.TotalCost, 0.01f);
+
+                // 2. Start connector blocked (-2 -> 0).
+                GameObject startWall = CreateStaticBlockerBox("Wall_StartConnector", new Vector3(-1.0f, 0.5f, 0f), new Vector3(0.30f, 1.0f, 2.0f));
+                Collider startWallCol = startWall.GetComponent<Collider>();
+                Physics.SyncTransforms();
+
+                Assert.IsFalse(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                    linearGraph,
+                    startPos,
+                    targetPos,
+                    RemanenciaCreatureGait.Walk,
+                    out RemanenciaRoutePlanResult blockedStart,
+                    collisionValidator: motor));
+                Assert.AreEqual(RemanenciaRoutePlanFailureReason.PhysicallyBlocked, blockedStart.FailureReason);
+                Assert.AreSame(startWallCol, blockedStart.BlockingCollider);
+                UnityEngine.Object.DestroyImmediate(startWall);
+                Physics.SyncTransforms();
+
+                // 3. Graph edge blocked (0 -> 4).
+                GameObject edgeWall = CreateStaticBlockerBox("Wall_GraphEdge", new Vector3(2.0f, 0.5f, 0f), new Vector3(0.30f, 1.0f, 2.0f));
+                Collider edgeWallCol = edgeWall.GetComponent<Collider>();
+                Physics.SyncTransforms();
+
+                Assert.IsFalse(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                    linearGraph,
+                    startPos,
+                    targetPos,
+                    RemanenciaCreatureGait.Walk,
+                    out RemanenciaRoutePlanResult blockedEdge,
+                    collisionValidator: motor));
+                Assert.AreEqual(RemanenciaRoutePlanFailureReason.PhysicallyBlocked, blockedEdge.FailureReason);
+                Assert.AreSame(edgeWallCol, blockedEdge.BlockingCollider);
+                UnityEngine.Object.DestroyImmediate(edgeWall);
+                Physics.SyncTransforms();
+
+                // 4. Final connector blocked (4 -> 6).
+                GameObject finalWall = CreateStaticBlockerBox("Wall_FinalConnector", new Vector3(5.0f, 0.5f, 0f), new Vector3(0.30f, 1.0f, 2.0f));
+                Collider finalWallCol = finalWall.GetComponent<Collider>();
+                Physics.SyncTransforms();
+
+                Assert.IsFalse(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                    linearGraph,
+                    startPos,
+                    targetPos,
+                    RemanenciaCreatureGait.Walk,
+                    out RemanenciaRoutePlanResult blockedFinal,
+                    collisionValidator: motor));
+                Assert.AreEqual(RemanenciaRoutePlanFailureReason.PhysicallyBlocked, blockedFinal.FailureReason);
+                Assert.AreSame(finalWallCol, blockedFinal.BlockingCollider);
+
+                // Verify motor state remained completely untouched by all non-mutating validation calls.
+                Assert.AreEqual(0, motor.MovementRequestId);
+                Assert.AreEqual(RemanenciaLocomotionOutcome.None, motor.MovementOutcome);
+                Assert.IsFalse(motor.IsMoving);
+                Assert.LessOrEqual(Vector3.Distance(new Vector3(-2.0f, 0f, 0f), motor.transform.position), 0.0001f);
+            }
+            finally
+            {
+                RestoreEditorSceneSetup(previousSetup);
+            }
+        }
+
+        [Test]
+        public void RoutePlanner_PhysXValidation_SelectsClearAlternative_FailsWhenAllBlocked_AndTieBreaksDeterministically()
+        {
+            UnityEditor.SceneManagement.SceneSetup[] previousSetup = EditorSceneManager.GetSceneManagerSetup();
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            try
+            {
+                Vector3 startPos = new Vector3(0f, 0f, 0f);
+                Vector3 goalPos = new Vector3(6.0f, 0f, 0f);
+                RemanenciaCreatureLocomotionMotor motor = CreatePhysXValidationMotor(
+                    "PhysXDiamond_Motor",
+                    startPos,
+                    Vector3.right);
+
+                // Asymmetric diamond: ShortMid (3, 0, +0.6) is shorter than AltMid (3, 0, -2.5).
+                var diamondGraph = new RemanenciaFaunaRouteGraph("Test_AsymmetricDiamond", RemanenciaFaunaVariantKind.Male);
+                diamondGraph.AddZone("Z_Start", -1.0f, 1.0f, -1.0f, 1.0f, 0f);
+                diamondGraph.AddZone("Z_Short", 2.0f, 4.0f, -0.5f, 1.5f, 0f);
+                diamondGraph.AddZone("Z_Alt", 2.0f, 4.0f, -3.5f, -1.5f, 0f);
+                diamondGraph.AddZone("Z_Goal", 5.0f, 7.0f, -1.0f, 1.0f, 0f);
+
+                diamondGraph.AddNode("N_Start", "Z_Start", startPos);
+                diamondGraph.AddNode("N_Short", "Z_Short", new Vector3(3.0f, 0f, 0.6f));
+                diamondGraph.AddNode("N_Alt", "Z_Alt", new Vector3(3.0f, 0f, -2.5f));
+                diamondGraph.AddNode("N_Goal", "Z_Goal", goalPos);
+
+                diamondGraph.AddBidirectionalEdge("N_Start", "N_Short");
+                diamondGraph.AddBidirectionalEdge("N_Short", "N_Goal");
+                diamondGraph.AddBidirectionalEdge("N_Start", "N_Alt");
+                diamondGraph.AddBidirectionalEdge("N_Alt", "N_Goal");
+
+                // Unblocked: picks shorter N_Short route.
+                Assert.IsTrue(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                    diamondGraph,
+                    startPos,
+                    goalPos,
+                    RemanenciaCreatureGait.Walk,
+                    out RemanenciaRoutePlanResult unblockedPlan,
+                    collisionValidator: motor));
+                Assert.IsTrue(HasWaypointNear(unblockedPlan.Waypoints, new Vector3(3.0f, 0f, 0.6f), 0.10f),
+                    "Unblocked diamond graph must pick the shorter N_Short branch.");
+
+                // 5. Block shorter branch -> planner must select clear alternative N_Alt.
+                GameObject shortWall = CreateStaticBlockerBox("Wall_ShortBranch", new Vector3(1.5f, 0.5f, 0.30f), new Vector3(0.30f, 1.0f, 1.2f));
+                Physics.SyncTransforms();
+
+                Assert.IsTrue(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                    diamondGraph,
+                    startPos,
+                    goalPos,
+                    RemanenciaCreatureGait.Walk,
+                    out RemanenciaRoutePlanResult altPlan,
+                    collisionValidator: motor),
+                    $"Planner must select clear alternative branch when shorter branch is blocked: {altPlan.DiagnosticMessage}");
+                Assert.IsTrue(HasWaypointNear(altPlan.Waypoints, new Vector3(3.0f, 0f, -2.5f), 0.10f),
+                    "Alternative route must pass through N_Alt.");
+                Assert.IsFalse(HasWaypointNear(altPlan.Waypoints, new Vector3(3.0f, 0f, 0.6f), 0.10f),
+                    "Blocked N_Short branch must be excluded.");
+                Assert.Greater(altPlan.TotalCost, unblockedPlan.TotalCost);
+                Assert.IsTrue(motor.ValidateGroundRoute(
+                    startPos,
+                    motor.CurrentSnoutDirXZ,
+                    altPlan.Waypoints,
+                    includeCargoSphere: false,
+                    ignoreDynamicBlockers: true,
+                    out _),
+                    "Selected alternative route must pass full ValidateGroundRoute verification.");
+
+                // 6. Block alternative branch as well -> no route returned (PhysicallyBlocked).
+                GameObject altWall = CreateStaticBlockerBox("Wall_AltBranch", new Vector3(1.5f, 0.5f, -1.25f), new Vector3(0.30f, 1.0f, 1.4f));
+                Physics.SyncTransforms();
+
+                Assert.IsFalse(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                    diamondGraph,
+                    startPos,
+                    goalPos,
+                    RemanenciaCreatureGait.Walk,
+                    out RemanenciaRoutePlanResult allBlockedPlan,
+                    collisionValidator: motor));
+                Assert.AreEqual(RemanenciaRoutePlanFailureReason.PhysicallyBlocked, allBlockedPlan.FailureReason);
+                Assert.IsNull(allBlockedPlan.Waypoints);
+                Assert.IsNotNull(allBlockedPlan.BlockingCollider);
+
+                UnityEngine.Object.DestroyImmediate(shortWall);
+                UnityEngine.Object.DestroyImmediate(altWall);
+                Physics.SyncTransforms();
+
+                // 7. Equal-cost symmetric routes -> deterministic tie-break selects lower node-order branch every time.
+                var equalGraph = new RemanenciaFaunaRouteGraph("Test_SymmetricEqualCost", RemanenciaFaunaVariantKind.Male);
+                equalGraph.AddZone("Z_Start", -1.0f, 1.0f, -1.0f, 1.0f, 0f);
+                equalGraph.AddZone("Z_Upper", 2.0f, 4.0f, 1.0f, 3.0f, 0f);
+                equalGraph.AddZone("Z_Lower", 2.0f, 4.0f, -3.0f, -1.0f, 0f);
+                equalGraph.AddZone("Z_Goal", 5.0f, 7.0f, -1.0f, 1.0f, 0f);
+
+                equalGraph.AddNode("N_Start", "Z_Start", startPos);
+                equalGraph.AddNode("N_UpperFirst", "Z_Upper", new Vector3(3.0f, 0f, 2.0f));
+                equalGraph.AddNode("N_LowerSecond", "Z_Lower", new Vector3(3.0f, 0f, -2.0f));
+                equalGraph.AddNode("N_Goal", "Z_Goal", goalPos);
+
+                equalGraph.AddBidirectionalEdge("N_Start", "N_UpperFirst");
+                equalGraph.AddBidirectionalEdge("N_UpperFirst", "N_Goal");
+                equalGraph.AddBidirectionalEdge("N_Start", "N_LowerSecond");
+                equalGraph.AddBidirectionalEdge("N_LowerSecond", "N_Goal");
+
+                for (int run = 0; run < 3; run++)
+                {
+                    Assert.IsTrue(RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                        equalGraph,
+                        startPos,
+                        goalPos,
+                        RemanenciaCreatureGait.Walk,
+                        out RemanenciaRoutePlanResult tiePlan,
+                        collisionValidator: motor));
+                    Assert.IsTrue(HasWaypointNear(tiePlan.Waypoints, new Vector3(3.0f, 0f, 2.0f), 0.10f),
+                        "Equal-cost tie-break must deterministically select N_UpperFirst (lower graph node order).");
+                    Assert.IsFalse(HasWaypointNear(tiePlan.Waypoints, new Vector3(3.0f, 0f, -2.0f), 0.10f));
+                }
+            }
+            finally
+            {
+                RestoreEditorSceneSetup(previousSetup);
+            }
+        }
+
+        private static RemanenciaCreatureLocomotionMotor CreatePhysXValidationMotor(
+            string name,
+            Vector3 position,
+            Vector3 snoutDirXZ,
+            bool isFemale = false)
+        {
+            var go = new GameObject(name);
+            go.transform.position = position;
+            Vector3 flat = new Vector3(snoutDirXZ.x, 0f, snoutDirXZ.z);
+            if (flat.sqrMagnitude < 1e-6f) flat = Vector3.back;
+            go.transform.rotation = Quaternion.LookRotation(-flat.normalized, Vector3.up);
+            go.AddComponent<RemanenciaCreatureAnimationDriver>();
+            var motor = go.AddComponent<RemanenciaCreatureLocomotionMotor>();
+            motor.ConfigureProfile(isFemale
+                ? RemanenciaCreatureMovementProfile.CreateFemaleDefault()
+                : RemanenciaCreatureMovementProfile.CreateMaleDefault());
+            return motor;
+        }
+
+        private static GameObject CreateStaticBlockerBox(string name, Vector3 center, Vector3 size)
+        {
+            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = name;
+            box.layer = 0;
+            box.transform.position = center;
+            box.transform.localScale = size;
+            return box;
+        }
+
+        private static bool HasWaypointNear(IReadOnlyList<RemanenciaCreatureWaypoint> waypoints, Vector3 target, float tolerance)
+        {
+            if (waypoints == null) return false;
+            for (int i = 0; i < waypoints.Count; i++)
+            {
+                if (Vector2.Distance(
+                        new Vector2(waypoints[i].position.x, waypoints[i].position.z),
+                        new Vector2(target.x, target.z)) <= tolerance)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private static void RestoreEditorSceneSetup(UnityEditor.SceneManagement.SceneSetup[] previousSetup)

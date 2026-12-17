@@ -367,6 +367,9 @@ namespace MyVirtualCommunity.Client.Remanencia
                     _currentState = RemanenciaFemaleBehaviorState.AscendingChase;
                     _stateTimer = 0f;
                     var climbRoute = new List<RemanenciaCreatureWaypoint>();
+                    RemanenciaCreatureWaypoint climbWaypoint = RemanenciaCreatureWaypoint.Climb(
+                        _anchors.FemaleChaseTopPosition,
+                        _anchors.FemaleChaseWallFacingDirection);
                     if (_routeGraph != null)
                     {
                         if (!RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
@@ -375,7 +378,9 @@ namespace MyVirtualCommunity.Client.Remanencia
                                 _anchors.FemaleChaseBottomPosition,
                                 RemanenciaCreatureGait.Run,
                                 out RemanenciaRoutePlanResult approachPlan,
-                                requireCarryCompatible: _motor.IsCarryGaitEnforced))
+                                requireCarryCompatible: _motor.IsCarryGaitEnforced,
+                                collisionValidator: _motor,
+                                followingClimbWaypoint: climbWaypoint))
                         {
                             Debug.LogWarning($"[{nameof(RemanenciaFemaleEvasiveBehavior)}] Chase approach route unavailable: {approachPlan.DiagnosticMessage}", this);
                             _pendingStage = _currentStage;
@@ -389,7 +394,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                         climbRoute.Add(RemanenciaCreatureWaypoint.Ground(_anchors.FemaleChaseBottomPosition, RemanenciaCreatureGait.Run));
                     }
 
-                    climbRoute.Add(RemanenciaCreatureWaypoint.Climb(_anchors.FemaleChaseTopPosition, _anchors.FemaleChaseWallFacingDirection));
+                    climbRoute.Add(climbWaypoint);
                     climbRoute.Add(RemanenciaCreatureWaypoint.Ground(_anchors.FemaleHideoutRoom201.position, RemanenciaCreatureGait.Run));
                     _motor.FollowWaypoints(climbRoute, RemanenciaCreatureLocomotionState.IdleAlert);
                     break;
@@ -452,10 +457,14 @@ namespace MyVirtualCommunity.Client.Remanencia
                         targetWorldPos,
                         gait,
                         out RemanenciaRoutePlanResult plan,
-                        requireCarryCompatible: _motor.IsCarryGaitEnforced))
+                        requireCarryCompatible: _motor.IsCarryGaitEnforced,
+                        collisionValidator: _motor))
                 {
                     failureReason = plan.DiagnosticMessage;
-                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    if (_motor.IsMoving || !_motor.IsBlocked)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    }
                     return false;
                 }
 
@@ -527,6 +536,11 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void RotateSnoutTowardPoint(Vector3 worldPoint, float dt)
         {
+            // Observer-facing is cosmetic. While carrying, rotating the root here would bypass
+            // the motor's swept cargo-sphere turn validation and invalidate the attached pose.
+            // Carry movement and explicit carry turns remain motor-owned.
+            if (_motor != null && _motor.IsCarryGaitEnforced) return;
+
             Vector3 dirXZ = new Vector3(worldPoint.x - transform.position.x, 0f, worldPoint.z - transform.position.z);
             if (dirXZ.sqrMagnitude < 1e-5f) return;
             Quaternion targetRot = Quaternion.LookRotation(-dirXZ.normalized, Vector3.up);

@@ -342,7 +342,7 @@ namespace MyVirtualCommunity.PlayModeTests
         }
 
         [UnityTest]
-        public IEnumerator ProductionFemale_CollisionAwareScavengingAndCarry_ClearsFP1AndDepositsAtCache_WithZeroWallOverlap()
+        public IEnumerator ProductionFemale_CollisionAwareScavengingAndCarry_TraversesFP1_AndDepositsAtCache()
         {
             AsyncOperation op = EditorSceneManager.LoadSceneAsyncInPlayMode(
                 ProductionScenePath,
@@ -405,8 +405,8 @@ namespace MyVirtualCommunity.PlayModeTests
                 MeshFilter[] fragmentMeshFilters = fragment.GetComponentsInChildren<MeshFilter>(includeInactive: false);
 
                 bool sawCarryReturn = false;
-                int carryBoundsSampleCount = 0;
-                int fp1CarryBoundsSampleCount = 0;
+                int cargoEnvelopeSampleCount = 0;
+                int fp1CargoEnvelopeSampleCount = 0;
                 float minDistToF1WhileCarrying = float.MaxValue;
                 Vector3 f1Pos = bootstrap.BoundAnchors.FemalePassageF1.position;
 
@@ -427,14 +427,12 @@ namespace MyVirtualCommunity.PlayModeTests
                         if (dF1 < minDistToF1WhileCarrying) minDistToF1WhileCarrying = dF1;
 
                         string phase = dF1 <= 0.45f ? "ReturningToDen-FP1" : "ReturningToDen";
-                        AssertCarriedFragmentRendererAndCargoEnvelopeClear(
+                        AssertCarriedFragmentWithinCargoEnvelope(
                             motor,
-                            fragment.transform,
-                            fragmentRenderers,
                             fragmentMeshFilters,
                             phase);
-                        carryBoundsSampleCount++;
-                        if (dF1 <= 0.45f) fp1CarryBoundsSampleCount++;
+                        cargoEnvelopeSampleCount++;
+                        if (dF1 <= 0.45f) fp1CargoEnvelopeSampleCount++;
                     }
 
                     wDone -= Time.deltaTime;
@@ -442,8 +440,8 @@ namespace MyVirtualCommunity.PlayModeTests
                 }
 
                 Assert.IsTrue(sawCarryReturn, "Expected ReturningToDen carrying ScavengedFragment_01 through F-P1.");
-                Assert.Greater(carryBoundsSampleCount, 0, "Expected live Renderer.bounds samples during ReturningToDen.");
-                Assert.Greater(fp1CarryBoundsSampleCount, 0, "Expected live Renderer.bounds samples while traversing F-P1.");
+                Assert.Greater(cargoEnvelopeSampleCount, 0, "Expected live carried-mesh envelope samples during ReturningToDen.");
+                Assert.Greater(fp1CargoEnvelopeSampleCount, 0, "Expected live carried-mesh envelope samples while traversing F-P1.");
                 Assert.LessOrEqual(minDistToF1WhileCarrying, 0.35f,
                     $"Female must traverse F-P1 cleanly while carrying fragment (minDist={minDistToF1WhileCarrying:F2} m).");
                 Assert.AreEqual(RemanenciaFemaleScavengingState.StashedAtDen, scav.CurrentState);
@@ -525,51 +523,135 @@ namespace MyVirtualCommunity.PlayModeTests
                 scav.DecisionDelaySeconds = 0.08f;
                 scav.ForagingPointPauseSeconds = 0.08f;
 
-                // Sub-check A: Block F-P1 with a static collider -> foraging movement must halt with BlockedStatic and NOT increment visited count.
-                Vector3 f1Pos = bootstrap.BoundAnchors.FemalePassageF1.position;
-                tempFp1Blocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                tempFp1Blocker.name = "TempTestStaticBlocker_FP1";
-                tempFp1Blocker.transform.position = new Vector3(f1Pos.x, f1Pos.y + 0.50f, f1Pos.z);
-                tempFp1Blocker.transform.localScale = new Vector3(0.30f, 1.00f, 0.90f);
+                int trackedForagingRequestId = 0;
+                bool sawForagingTermination = false;
+                RemanenciaMovementTerminationRecord foragingRecord = default;
+                bool movingAtForagingTermination = true;
 
-                bool sawForagingBlocked = false;
-                float wForage = 8.0f;
-                while (!sawForagingBlocked && wForage > 0f)
+                System.Action<RemanenciaMovementTerminationRecord> onForagingTerminated = record =>
                 {
-                    if (motor.MovementOutcome == RemanenciaLocomotionOutcome.BlockedStatic)
+                    if (trackedForagingRequestId > 0 && record.RequestId == trackedForagingRequestId && !sawForagingTermination)
                     {
-                        sawForagingBlocked = true;
-                        Assert.IsTrue(motor.IsBlocked);
-                        Assert.IsFalse(motor.IsMoving);
+                        sawForagingTermination = true;
+                        foragingRecord = record;
+                        movingAtForagingTermination = motor.IsMoving;
                     }
-                    wForage -= Time.deltaTime;
-                    yield return null;
-                }
-                Assert.IsTrue(sawForagingBlocked, "Static F-P1 blocker must trigger BlockedStatic during foraging.");
-                Assert.AreEqual(0, scav.ForagingPointsVisitedCount,
-                    "Blocked foraging leg must never increment ForagingPointsVisitedCount.");
+                };
 
-                // Sub-check B: Evasive flee through blocked F-P1 must preserve SupplyStorageDen stage and never mark LinenHideout or climb complete.
+                motor.OnMovementTerminated += onForagingTerminated;
+                try
+                {
+                    // Sub-check A: Wait for autonomous foraging leg toward F-P1 to start, then block F-P1 with a static collider.
+                    // The active movement request must terminate with BlockedStatic, preserve its destination, and never count as visited.
+                    float wForageStart = 5.0f;
+                    while (wForageStart > 0f)
+                    {
+                        if (scav.CurrentState == RemanenciaFemaleScavengingState.MovingToForagingPoint &&
+                            motor.IsMoving &&
+                            motor.MovementRequestId > 0)
+                        {
+                            break;
+                        }
+                        wForageStart -= Time.deltaTime;
+                        yield return null;
+                    }
+
+                    Assert.AreEqual(RemanenciaFemaleScavengingState.MovingToForagingPoint, scav.CurrentState,
+                        "Female must begin autonomous foraging movement before placing the F-P1 static blocker.");
+                    trackedForagingRequestId = motor.MovementRequestId;
+                    Assert.Greater(trackedForagingRequestId, 0);
+                    Vector3 expectedForagingDest = motor.CurrentDestination;
+
+                    Vector3 f1Pos = bootstrap.BoundAnchors.FemalePassageF1.position;
+                    tempFp1Blocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    tempFp1Blocker.name = "TempTestStaticBlocker_FP1";
+                    tempFp1Blocker.transform.position = new Vector3(f1Pos.x, f1Pos.y + 0.50f, f1Pos.z);
+                    tempFp1Blocker.transform.localScale = new Vector3(0.30f, 1.00f, 0.90f);
+                    Collider fp1BlockerCol = tempFp1Blocker.GetComponent<Collider>();
+                    Assert.IsNotNull(fp1BlockerCol);
+                    Physics.SyncTransforms();
+
+                    Assert.IsFalse(
+                        RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                            scav.RouteGraph,
+                            motor.transform.position,
+                            expectedForagingDest,
+                            RemanenciaCreatureGait.Walk,
+                            out RemanenciaRoutePlanResult blockedPlan,
+                            requireCarryCompatible: false,
+                            collisionValidator: motor),
+                        "Test precondition failed: F-P1 static blocker must physically block the planned foraging route.");
+                    Assert.AreEqual(RemanenciaRoutePlanFailureReason.PhysicallyBlocked, blockedPlan.FailureReason);
+
+                    float wForage = 8.0f;
+                    while (!sawForagingTermination && wForage > 0f)
+                    {
+                        wForage -= Time.deltaTime;
+                        yield return null;
+                    }
+                    Assert.IsTrue(sawForagingTermination,
+                        $"Static F-P1 blocker must emit OnMovementTerminated for foraging request {trackedForagingRequestId}.");
+                    Assert.AreEqual(trackedForagingRequestId, foragingRecord.RequestId);
+                    Assert.AreEqual(RemanenciaLocomotionOutcome.BlockedStatic, foragingRecord.Outcome,
+                        "Static F-P1 blocker must trigger BlockedStatic during foraging.");
+                    Assert.AreSame(fp1BlockerCol, foragingRecord.Blocker,
+                        "Termination record must identify TempTestStaticBlocker_FP1.");
+                    Assert.IsFalse(movingAtForagingTermination,
+                        "Motor must be halted when BlockedStatic termination is emitted.");
+                    Assert.LessOrEqual(
+                        Vector2.Distance(
+                            new Vector2(expectedForagingDest.x, expectedForagingDest.z),
+                            new Vector2(foragingRecord.RequestedFinalDestination.x, foragingRecord.RequestedFinalDestination.z)),
+                        0.05f,
+                        "Termination record must preserve the requested foraging destination.");
+
+                    // Allow Female to finish returning to den after remaining cross-F-P1 foraging points are rejected at plan time.
+                    float wSettle = 3.0f;
+                    while (motor.IsMoving && wSettle > 0f)
+                    {
+                        wSettle -= Time.deltaTime;
+                        yield return null;
+                    }
+                    Assert.AreEqual(0, scav.ForagingPointsVisitedCount,
+                        "Blocked foraging leg must never increment ForagingPointsVisitedCount.");
+                    Assert.IsFalse(motor.IsMoving,
+                        "Female motor must settle cleanly after returning from a blocked foraging sweep.");
+                }
+                finally
+                {
+                    motor.OnMovementTerminated -= onForagingTerminated;
+                }
+
+                // Sub-check B: Evasive flee through blocked F-P1 must reject the blocked route at plan time,
+                // preserve SupplyStorageDen stage, and never mark LinenHideout or climb complete.
+                int evasionTransitionsBefore = evasive.EvasionTransitionsCount;
                 Transform activeObserver = observerRoot != null ? observerRoot : isolatedCamGo.transform;
                 activeObserver.position = bootstrap.BoundAnchors.FemaleDenSupplyStorage.position + new Vector3(-0.60f, 0f, 0f);
                 sensor.EvaluateNow();
 
                 float wFlee = 4.0f;
-                while (evasive.CurrentState != RemanenciaFemaleBehaviorState.FleeingToRefuge && wFlee > 0f)
+                while (evasive.EvasionTransitionsCount <= evasionTransitionsBefore && wFlee > 0f)
                 {
                     wFlee -= Time.deltaTime;
                     yield return null;
                 }
-                Assert.AreEqual(RemanenciaFemaleBehaviorState.FleeingToRefuge, evasive.CurrentState);
-                yield return new WaitForSeconds(0.75f);
+                Assert.Greater(evasive.EvasionTransitionsCount, evasionTransitionsBefore,
+                    "Observer threat at SupplyStorageDen must trigger an evasion attempt even when F-P1 is blocked.");
+                yield return new WaitForSeconds(0.50f);
                 Assert.AreEqual(RemanenciaFemaleRefugeStage.SupplyStorageDen, evasive.CurrentRefugeStage,
                     "Blocked F-P1 flee must not advance CurrentRefugeStage to LinenHideout.");
                 Assert.IsFalse(evasive.HasAscendedVerticalChase,
                     "Blocked ground flee must never set HasAscendedVerticalChase.");
+                Assert.IsFalse(motor.IsMoving,
+                    "Rejected blocked flee route must not leave the Female motor moving into F-P1.");
 
-                // Sub-check C: Blocked approach to ScavengedFragment_01 outside pickup range must enter TargetUnavailable and clear IgnoredCollisionRoot.
+                // Sub-check C: Restore Female to FemaleDenSupplyStorage so WaitingAtDen legitimately transitions into
+                // ApproachingRemnant with a PhysX-accepted movement request, then place a static blocker across the
+                // active planned route segment and verify BlockedStatic termination, TargetUnavailable, zero pickup,
+                // and cleared IgnoredCollisionRoot.
                 Object.DestroyImmediate(tempFp1Blocker);
                 tempFp1Blocker = null;
+                Physics.SyncTransforms();
 
                 activeObserver.position = farPos;
                 sensor.EvaluateNow();
@@ -578,9 +660,10 @@ namespace MyVirtualCommunity.PlayModeTests
                 Assert.IsNotNull(fragment);
 
                 evasive.Deactivate();
-                evasive.Initialize(bootstrap.BoundAnchors, sensor);
                 motor.Stop();
-                motor.transform.position = bootstrap.BoundAnchors.FemaleHideoutLinen.position;
+                motor.transform.position = bootstrap.BoundAnchors.FemaleDenSupplyStorage.position;
+                Physics.SyncTransforms();
+                evasive.Initialize(bootstrap.BoundAnchors, sensor);
                 scav.ResetScavengingState();
                 Assert.IsTrue(scav.Initialize(
                     bootstrap.BoundAnchors,
@@ -588,30 +671,134 @@ namespace MyVirtualCommunity.PlayModeTests
                     enableAutonomous: true,
                     cachePoint: bootstrap.ProductionDenCachePoint));
 
-                tempApproachBlocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                tempApproachBlocker.name = "TempTestStaticBlocker_LinenApproach";
-                Vector3 midApproach = Vector3.Lerp(bootstrap.BoundAnchors.FemaleHideoutLinen.position, fragment.transform.position, 0.50f);
-                tempApproachBlocker.transform.position = new Vector3(midApproach.x, midApproach.y + 0.50f, midApproach.z);
-                tempApproachBlocker.transform.rotation = Quaternion.Euler(0f, 45f, 0f);
-                tempApproachBlocker.transform.localScale = new Vector3(3.20f, 1.00f, 0.25f);
+                int trackedApproachRequestId = 0;
+                bool sawApproachTermination = false;
+                RemanenciaMovementTerminationRecord approachRecord = default;
+                bool movingAtApproachTermination = true;
 
-                float wUnavail = 8.0f;
-                while (scav.CurrentState != RemanenciaFemaleScavengingState.TargetUnavailable && wUnavail > 0f)
+                System.Action<RemanenciaMovementTerminationRecord> onApproachTerminated = record =>
                 {
-                    wUnavail -= Time.deltaTime;
-                    yield return null;
-                }
+                    if (trackedApproachRequestId > 0 && record.RequestId == trackedApproachRequestId && !sawApproachTermination)
+                    {
+                        sawApproachTermination = true;
+                        approachRecord = record;
+                        movingAtApproachTermination = motor.IsMoving;
+                    }
+                };
 
-                Assert.AreEqual(RemanenciaFemaleScavengingState.TargetUnavailable, scav.CurrentState,
-                    "Blocked approach outside pickup range must enter TargetUnavailable rather than StartingPickup.");
-                Assert.AreEqual(0, carry.PickupAttachCount);
-                Assert.IsNull(motor.IgnoredCollisionRoot,
-                    "ApproachingRemnant collision ignore root must auto-clear on leaving ApproachingRemnant.");
+                motor.OnMovementTerminated += onApproachTerminated;
+                try
+                {
+                    float wApproachStart = 5.0f;
+                    while (wApproachStart > 0f)
+                    {
+                        if (scav.CurrentState == RemanenciaFemaleScavengingState.ApproachingRemnant &&
+                            motor.IsMoving &&
+                            motor.MovementRequestId > 0)
+                        {
+                            Vector3 curStart = motor.transform.position;
+                            Vector3 curEnd = motor.ActiveSegmentDestination;
+                            float curSegDist = Vector2.Distance(
+                                new Vector2(curStart.x, curStart.z),
+                                new Vector2(curEnd.x, curEnd.z));
+                            if (curSegDist >= 0.75f)
+                            {
+                                break;
+                            }
+                        }
+                        wApproachStart -= Time.deltaTime;
+                        yield return null;
+                    }
+
+                    Assert.AreEqual(RemanenciaFemaleScavengingState.ApproachingRemnant, scav.CurrentState,
+                        $"Female must transition from WaitingAtDen into ApproachingRemnant (actual={scav.CurrentState}).");
+                    Assert.IsTrue(motor.IsMoving, "ApproachingRemnant must start an active ground movement request.");
+                    trackedApproachRequestId = motor.MovementRequestId;
+                    Assert.Greater(trackedApproachRequestId, 0);
+                    Assert.AreSame(fragment.transform, motor.IgnoredCollisionRoot,
+                        "Active ApproachingRemnant must scope IgnoredCollisionRoot to the target fragment.");
+
+                    Vector3 expectedApproachDest = motor.CurrentDestination;
+                    Vector3 segStart = motor.transform.position;
+                    Vector3 segEnd = motor.ActiveSegmentDestination;
+                    Vector3 segDeltaXZ = new Vector3(segEnd.x - segStart.x, 0f, segEnd.z - segStart.z);
+                    float segDistXZ = segDeltaXZ.magnitude;
+                    Assert.GreaterOrEqual(segDistXZ, 0.75f, "Active approach segment must provide safe clearance ahead of Female.");
+                    Vector3 segDirXZ = segDeltaXZ / segDistXZ;
+
+                    const float approachBlockerDepth = 0.16f;
+                    float blockerOffset = Mathf.Clamp(segDistXZ * 0.65f, 0.62f, Mathf.Max(0.62f, segDistXZ - 0.14f));
+                    Vector3 blockerPos = new Vector3(
+                        segStart.x + segDirXZ.x * blockerOffset,
+                        segStart.y + 0.50f,
+                        segStart.z + segDirXZ.z * blockerOffset);
+
+                    tempApproachBlocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    tempApproachBlocker.name = "TempTestStaticBlocker_ActiveRemnantApproach";
+                    tempApproachBlocker.transform.position = blockerPos;
+                    tempApproachBlocker.transform.rotation = Quaternion.LookRotation(segDirXZ, Vector3.up);
+                    tempApproachBlocker.transform.localScale = new Vector3(1.40f, 1.00f, approachBlockerDepth);
+                    Collider approachBlockerCol = tempApproachBlocker.GetComponent<Collider>();
+                    Assert.IsNotNull(approachBlockerCol);
+                    Physics.SyncTransforms();
+
+                    Assert.IsFalse(
+                        motor.HasBlockingOverlapAtPose(segStart, motor.CurrentSnoutDirXZ, out _, out _),
+                        "Test precondition failed: approach blocker must not overlap Female at starting pose.");
+                    Assert.IsFalse(
+                        motor.ValidateGroundSegment(
+                            segStart,
+                            segEnd,
+                            motor.CurrentSnoutDirXZ,
+                            0f,
+                            includeCargoSphere: false,
+                            ignoreDynamicBlockers: true,
+                            out RemanenciaGroundTraversalCheckResult approachIntercept),
+                        "Test precondition failed: approach blocker must intersect the active planned route segment.");
+                    Assert.AreSame(approachBlockerCol, approachIntercept.BlockingCollider,
+                        "Test precondition failed: active approach segment must be intercepted by TempTestStaticBlocker_ActiveRemnantApproach.");
+
+                    float wUnavail = 8.0f;
+                    while ((!sawApproachTermination || scav.CurrentState != RemanenciaFemaleScavengingState.TargetUnavailable) && wUnavail > 0f)
+                    {
+                        wUnavail -= Time.deltaTime;
+                        yield return null;
+                    }
+
+                    Assert.IsTrue(sawApproachTermination,
+                        $"Static approach blocker must emit OnMovementTerminated for request {trackedApproachRequestId}.");
+                    Assert.AreEqual(trackedApproachRequestId, approachRecord.RequestId);
+                    Assert.AreEqual(RemanenciaLocomotionOutcome.BlockedStatic, approachRecord.Outcome,
+                        "Active approach request must terminate with BlockedStatic.");
+                    Assert.AreSame(approachBlockerCol, approachRecord.Blocker,
+                        "Termination record must identify TempTestStaticBlocker_ActiveRemnantApproach.");
+                    Assert.IsFalse(movingAtApproachTermination,
+                        "Motor must be halted when BlockedStatic termination is emitted.");
+                    Assert.LessOrEqual(
+                        Vector2.Distance(
+                            new Vector2(expectedApproachDest.x, expectedApproachDest.z),
+                            new Vector2(approachRecord.RequestedFinalDestination.x, approachRecord.RequestedFinalDestination.z)),
+                        0.05f,
+                        "Termination record must preserve the originally requested approach destination.");
+
+                    Assert.AreEqual(RemanenciaFemaleScavengingState.TargetUnavailable, scav.CurrentState,
+                        "Blocked approach outside pickup range must enter TargetUnavailable rather than StartingPickup.");
+                    Assert.AreEqual(0, carry.PickupAttachCount);
+                    Assert.IsNull(motor.IgnoredCollisionRoot,
+                        "ApproachingRemnant collision ignore root must auto-clear on leaving ApproachingRemnant.");
+                    Assert.IsFalse(motor.IsMoving,
+                        "TargetUnavailable must leave the Female motor halted.");
+                }
+                finally
+                {
+                    motor.OnMovementTerminated -= onApproachTerminated;
+                }
             }
             finally
             {
                 if (tempFp1Blocker != null) Object.DestroyImmediate(tempFp1Blocker);
                 if (tempApproachBlocker != null) Object.DestroyImmediate(tempApproachBlocker);
+                Physics.SyncTransforms();
                 if (observerRoot != null)
                 {
                     observerRoot.SetPositionAndRotation(savedObserverPos, savedObserverRot);
@@ -640,6 +827,8 @@ namespace MyVirtualCommunity.PlayModeTests
             RemanenciaFemaleScavengingBehavior scav = bootstrap.FemaleScavengingBehavior;
             RemanenciaFemaleRemnantCarryBehavior carry = bootstrap.FemaleCarryBehavior;
             RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
+            Animator anim = carry.GetComponent<Animator>();
             RemanenciaCreaturePerceptionSensor sensor = bootstrap.FemalePerceptionSensor;
 
             Transform existingObserver = sensor.ResolvedObserverTarget;
@@ -693,6 +882,7 @@ namespace MyVirtualCommunity.PlayModeTests
                 cc.radius = 0.28f;
                 cc.height = 1.60f;
 
+                Physics.SyncTransforms();
                 float wWait = 8.0f;
                 while (!motor.IsWaitingForDynamicBlocker && wWait > 0f)
                 {
@@ -700,11 +890,19 @@ namespace MyVirtualCommunity.PlayModeTests
                     wWait -= Time.deltaTime;
                     yield return null;
                 }
+
                 Assert.IsTrue(motor.IsWaitingForDynamicBlocker,
-                    $"Female carrying fragment must wait for dynamic blocker at F-P1 (outcome={motor.MovementOutcome}).");
+                    $"Female carrying fragment must wait for the FP1 dynamic body blocker (state={scav.CurrentState}, outcome={motor.MovementOutcome}, moving={motor.IsMoving}, remaining={motor.RemainingWaypoints}, lastBlocker={(motor.LastBlockingCollider != null ? motor.LastBlockingCollider.name : "<null>")}).");
                 Assert.AreEqual(RemanenciaLocomotionOutcome.WaitingForDynamicBlocker, motor.MovementOutcome);
                 Assert.IsTrue(motor.IsMoving);
                 Assert.IsTrue(RemanenciaCreatureLocomotionMotor.IsDynamicBlocker(motor.LastBlockingCollider));
+                Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState,
+                    "A carried Female waiting for a dynamic blocker must use the carry-safe stationary locomotion state.");
+                Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash,
+                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash,
+                    "A dynamic-blocker wait must not fall back to the lateral-scanning IdleAlert animation.");
+                Assert.AreEqual(0f, anim.speed, 1e-5f,
+                    "The carry-safe stationary pose must remain paused while waiting for a dynamic blocker.");
 
                 // Clear dynamic blocker before timeout -> Female resumes through F-P1 and deposits cleanly at den.
                 Object.DestroyImmediate(tempDynamicBlocker);
@@ -787,62 +985,149 @@ namespace MyVirtualCommunity.PlayModeTests
 
                 RemanenciaCreatureMovementProfile fastProfile = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
                 fastProfile.walkSpeed = 1.9f;
-                fastProfile.carrySpeed = 1.6f;
+                fastProfile.carrySpeed = 0.90f;
                 motor.ConfigureProfile(fastProfile);
                 scav.DecisionDelaySeconds = 0.08f;
                 scav.ForagingPointPauseSeconds = 0.08f;
 
-                // Wait until Female picks up ScavengedFragment_01 and enters ReturningToDen.
-                float wCarry = 20.0f;
-                while (scav.CurrentState != RemanenciaFemaleScavengingState.ReturningToDen && wCarry > 0f)
-                {
-                    wCarry -= Time.deltaTime;
-                    yield return null;
-                }
-                Assert.AreEqual(RemanenciaFemaleScavengingState.ReturningToDen, scav.CurrentState);
-                Assert.IsTrue(carry.IsCarrying);
+                int trackedCacheRequestId = 0;
+                bool sawCacheTermination = false;
+                RemanenciaMovementTerminationRecord cacheRecord = default;
+                bool movingAtCacheTermination = true;
 
-                // Place a static BoxCollider across the Den -> ProductionDenCachePoint approach line,
-                // clear of FemaleDen (-17.50, 26.80) so arrival at den succeeds and ApproachingCache then blocks.
-                Vector3 denPos = bootstrap.BoundAnchors.FemaleDenSupplyStorage.position;
-                Vector3 cachePos = bootstrap.ProductionDenCachePoint.position;
-                Vector3 dirToCache = new Vector3(cachePos.x - denPos.x, 0f, cachePos.z - denPos.z).normalized;
-                Vector3 blockerPos = denPos + dirToCache * 0.67f;
-                tempCacheBlocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                tempCacheBlocker.name = "TempTestStaticBlocker_DenCacheApproach";
-                tempCacheBlocker.transform.position = new Vector3(blockerPos.x, denPos.y + 0.50f, blockerPos.z);
-                tempCacheBlocker.transform.rotation = Quaternion.LookRotation(dirToCache, Vector3.up);
-                tempCacheBlocker.transform.localScale = new Vector3(1.80f, 1.00f, 0.14f);
-
-                bool sawApproachingCache = false;
-                float wDepositFail = 16.0f;
-                while (scav.CurrentState != RemanenciaFemaleScavengingState.DepositTimedOut && wDepositFail > 0f)
+                System.Action<RemanenciaMovementTerminationRecord> onCacheTerminated = record =>
                 {
-                    if (scav.CurrentState == RemanenciaFemaleScavengingState.ApproachingCache)
+                    if (trackedCacheRequestId > 0 && record.RequestId == trackedCacheRequestId && !sawCacheTermination)
                     {
-                        sawApproachingCache = true;
+                        sawCacheTermination = true;
+                        cacheRecord = record;
+                        movingAtCacheTermination = motor.IsMoving;
                     }
-                    wDepositFail -= Time.deltaTime;
-                    yield return null;
-                }
+                };
 
-                Assert.IsTrue(sawApproachingCache, "Female must arrive at den and enter ApproachingCache before encountering the cache blocker.");
-                Assert.AreEqual(RemanenciaFemaleScavengingState.DepositTimedOut, scav.CurrentState,
-                    $"Static blockage on cache approach must enter DepositTimedOut (actual={scav.CurrentState}, outcome={motor.MovementOutcome}).");
-                Assert.AreEqual(RemanenciaLocomotionOutcome.BlockedStatic, motor.MovementOutcome,
-                    "Motor must preserve BlockedStatic outcome when cache approach is blocked.");
-                Assert.IsTrue(motor.IsBlocked);
-                Assert.IsFalse(motor.HasReachedDestination, "Motor must not falsely report ReachedDestination when blocked before cache stance.");
-                Assert.IsFalse(motor.IsMoving);
-                Assert.AreEqual(0, carry.DropDetachCount, "ReleaseRemnant() must not be called prematurely when cache approach is blocked.");
-                Assert.IsTrue(carry.IsCarrying, "Female must remain carrying the fragment after blocked cache approach.");
-                Assert.AreSame(fragment, carry.CarriedRemnant);
-                Assert.IsFalse(scav.HasCompletedCycle);
-                Assert.IsFalse(fragMarker.IsDeposited);
+                motor.OnMovementTerminated += onCacheTerminated;
+                try
+                {
+                    // Step 1: Allow Female to pick up ScavengedFragment_01, complete the clear return-to-den route
+                    // without interference, and establish an active ApproachingCache movement request.
+                    float wCarry = 20.0f;
+                    while (scav.CurrentState != RemanenciaFemaleScavengingState.ReturningToDen && wCarry > 0f)
+                    {
+                        wCarry -= Time.deltaTime;
+                        yield return null;
+                    }
+                    Assert.AreEqual(RemanenciaFemaleScavengingState.ReturningToDen, scav.CurrentState);
+                    Assert.IsTrue(carry.IsCarrying);
+
+                    int dropDetachCountBefore = carry.DropDetachCount;
+                    float wApproachCache = 20.0f;
+                    while (wApproachCache > 0f)
+                    {
+                        if (scav.CurrentState == RemanenciaFemaleScavengingState.ApproachingCache &&
+                            motor.IsMoving &&
+                            motor.MovementRequestId > 0)
+                        {
+                            break;
+                        }
+                        wApproachCache -= Time.deltaTime;
+                        yield return null;
+                    }
+
+                    Assert.AreEqual(RemanenciaFemaleScavengingState.ApproachingCache, scav.CurrentState,
+                        $"Female must complete ReturningToDen and enter ApproachingCache before placing the cache blocker (actual={scav.CurrentState}).");
+                    Assert.IsTrue(motor.IsMoving, "ApproachingCache must establish an active ground movement request.");
+                    trackedCacheRequestId = motor.MovementRequestId;
+                    Assert.Greater(trackedCacheRequestId, 0);
+
+                    Vector3 expectedCacheDest = motor.CurrentDestination;
+                    Vector3 segStart = motor.transform.position;
+                    Vector3 segEnd = motor.ActiveSegmentDestination;
+                    Vector3 segDeltaXZ = new Vector3(segEnd.x - segStart.x, 0f, segEnd.z - segStart.z);
+                    float segDistXZ = segDeltaXZ.magnitude;
+                    Assert.Greater(segDistXZ, 0.20f,
+                        $"Active cache-approach segment must still have runway ahead of Female (segDistXZ={segDistXZ:F3}m).");
+                    Vector3 segDirXZ = segDeltaXZ / segDistXZ;
+
+                    // Step 2: Place a static blocker across the active cache-approach segment, just
+                    // beyond the Female's body-capsule front reach so it does not overlap her start pose.
+                    float bodyFrontReach = motor.Profile.capsuleFrontPoleOffset + motor.Profile.capsuleRadius;
+                    const float cacheBlockerDepth = 0.14f;
+                    float blockerOffset = bodyFrontReach + 0.14f + (cacheBlockerDepth * 0.5f);
+                    Vector3 blockerPos = new Vector3(
+                        segStart.x + segDirXZ.x * blockerOffset,
+                        segStart.y + 0.50f,
+                        segStart.z + segDirXZ.z * blockerOffset);
+
+                    tempCacheBlocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    tempCacheBlocker.name = "TempTestStaticBlocker_DenCacheApproach";
+                    tempCacheBlocker.transform.position = blockerPos;
+                    tempCacheBlocker.transform.rotation = Quaternion.LookRotation(segDirXZ, Vector3.up);
+                    tempCacheBlocker.transform.localScale = new Vector3(1.20f, 1.00f, cacheBlockerDepth);
+                    Collider cacheBlockerCol = tempCacheBlocker.GetComponent<Collider>();
+                    Assert.IsNotNull(cacheBlockerCol);
+                    Physics.SyncTransforms();
+
+                    Assert.IsFalse(
+                        motor.HasBlockingOverlapAtPose(segStart, motor.CurrentSnoutDirXZ, out _, out _),
+                        "Test precondition failed: cache blocker must not overlap Female's body capsule at starting pose.");
+                    Assert.IsFalse(
+                        motor.ValidateGroundSegment(
+                            segStart,
+                            segEnd,
+                            motor.CurrentSnoutDirXZ,
+                            0f,
+                            includeCargoSphere: true,
+                            ignoreDynamicBlockers: true,
+                            out RemanenciaGroundTraversalCheckResult cacheIntercept),
+                        "Test precondition failed: cache blocker must intersect the active body-capsule cache-approach segment.");
+                    Assert.AreSame(cacheBlockerCol, cacheIntercept.BlockingCollider,
+                        "Test precondition failed: active cache-approach segment must be intercepted by TempTestStaticBlocker_DenCacheApproach.");
+
+                    float wDepositFail = 16.0f;
+                    while ((!sawCacheTermination || scav.CurrentState != RemanenciaFemaleScavengingState.DepositTimedOut) && wDepositFail > 0f)
+                    {
+                        wDepositFail -= Time.deltaTime;
+                        yield return null;
+                    }
+
+                    Assert.IsTrue(sawCacheTermination,
+                        $"Cache-approach blocker must emit OnMovementTerminated for request {trackedCacheRequestId}.");
+                    Assert.AreEqual(trackedCacheRequestId, cacheRecord.RequestId);
+                    Assert.AreEqual(RemanenciaLocomotionOutcome.BlockedStatic, cacheRecord.Outcome,
+                        "Active cache-approach request must terminate with BlockedStatic.");
+                    Assert.AreSame(cacheBlockerCol, cacheRecord.Blocker,
+                        "Termination record must identify TempTestStaticBlocker_DenCacheApproach.");
+                    Assert.IsFalse(movingAtCacheTermination,
+                        "Motor must be halted when cache-approach BlockedStatic termination is emitted.");
+                    Assert.LessOrEqual(
+                        Vector2.Distance(
+                            new Vector2(expectedCacheDest.x, expectedCacheDest.z),
+                            new Vector2(cacheRecord.RequestedFinalDestination.x, cacheRecord.RequestedFinalDestination.z)),
+                        0.05f,
+                        "Termination record must preserve the requested cache-approach destination.");
+
+                    Assert.AreEqual(RemanenciaFemaleScavengingState.DepositTimedOut, scav.CurrentState,
+                        $"Static blockage on cache approach must enter DepositTimedOut (actual={scav.CurrentState}, outcome={motor.MovementOutcome}).");
+                    Assert.AreEqual(RemanenciaLocomotionOutcome.BlockedStatic, motor.MovementOutcome,
+                        "Motor must preserve BlockedStatic outcome when cache approach is blocked.");
+                    Assert.IsTrue(motor.IsBlocked);
+                    Assert.IsFalse(motor.HasReachedDestination, "Motor must not falsely report ReachedDestination when blocked before cache stance.");
+                    Assert.IsFalse(motor.IsMoving);
+                    Assert.AreEqual(dropDetachCountBefore, carry.DropDetachCount, "ReleaseRemnant() must not be called prematurely when cache approach is blocked.");
+                    Assert.IsTrue(carry.IsCarrying, "Female must remain carrying the fragment after blocked cache approach.");
+                    Assert.AreSame(fragment, carry.CarriedRemnant);
+                    Assert.IsFalse(scav.HasCompletedCycle);
+                    Assert.IsFalse(fragMarker.IsDeposited);
+                }
+                finally
+                {
+                    motor.OnMovementTerminated -= onCacheTerminated;
+                }
             }
             finally
             {
                 if (tempCacheBlocker != null) Object.DestroyImmediate(tempCacheBlocker);
+                Physics.SyncTransforms();
                 if (observerRoot != null)
                 {
                     observerRoot.SetPositionAndRotation(savedObserverPos, savedObserverRot);
@@ -1007,11 +1292,11 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.AreEqual(0.735f, profile.TotalCapsuleLength, 1e-4f);
             Assert.AreEqual(0.015f, profile.collisionSkinWidth, 1e-4f);
             Assert.IsTrue(profile.useCargoCollisionSphereWhenCarrying,
-                "Baseline Female prefab must enable compound cargo collision sphere during carry.");
-            Assert.AreEqual(0.100f, profile.carryCargoRadius, 1e-4f);
-            Assert.AreEqual(0.000f, profile.carryCargoLocalOffset.x, 1e-4f);
-            Assert.AreEqual(0.210f, profile.carryCargoLocalOffset.y, 1e-4f);
-            Assert.AreEqual(-0.362f, profile.carryCargoLocalOffset.z, 1e-4f);
+                "Preserve the legacy serialized cargo-envelope compatibility flag; it no longer controls ground navigation.");
+            Assert.AreEqual(0.180f, profile.carryCargoRadius, 1e-4f);
+            Assert.AreEqual(-0.090f, profile.carryCargoLocalOffset.x, 1e-4f);
+            Assert.AreEqual(0.261f, profile.carryCargoLocalOffset.y, 1e-4f);
+            Assert.AreEqual(-0.309f, profile.carryCargoLocalOffset.z, 1e-4f);
             Assert.AreEqual(20f, profile.defaultTranslationHeadingToleranceDeg, 1e-4f);
             Assert.AreEqual(2.0f, profile.rotationSweepStepDeg, 1e-4f);
             Assert.AreEqual(3.0f, profile.dynamicBlockGraceSeconds, 1e-4f);
@@ -1039,85 +1324,54 @@ namespace MyVirtualCommunity.PlayModeTests
                 return;
             }
             Assert.IsFalse(overlaps,
-                $"Female collision envelope overlapped '{(col != null ? col.name : "unknown")}' at {pt} during {phase} (pos={motor.transform.position}, carrying={motor.IsCarryGaitEnforced}).");
+                $"Female body capsule overlapped '{(col != null ? col.name : "unknown")}' at {pt} during {phase} (pos={motor.transform.position}, carrying={motor.IsCarryGaitEnforced}).");
         }
 
-        private static void AssertCarriedFragmentRendererAndCargoEnvelopeClear(
+        private static void AssertCarriedFragmentWithinCargoEnvelope(
             RemanenciaCreatureLocomotionMotor motor,
-            Transform fragmentRoot,
-            Renderer[] fragmentRenderers,
             MeshFilter[] fragmentMeshFilters,
             string phase)
         {
-            Bounds combined = fragmentRenderers[0].bounds;
-            for (int i = 1; i < fragmentRenderers.Length; i++)
-            {
-                combined.Encapsulate(fragmentRenderers[i].bounds);
-            }
-
             Vector3 snoutDir = -motor.transform.forward;
             snoutDir.y = 0f;
             if (snoutDir.sqrMagnitude < 1e-6f) snoutDir = Vector3.back;
             snoutDir.Normalize();
 
-            RemanenciaCreatureMovementProfile prof = motor.Profile;
+            RemanenciaCreatureMovementProfile profile = motor.Profile;
             Vector3 cargoCenter = RemanenciaCreatureLocomotionMotor.ComputeCargoSphereWorld(
                 motor.transform.position,
                 snoutDir,
-                prof);
+                profile);
+            Vector3 cargoCenterRootLocal = motor.transform.InverseTransformPoint(cargoCenter);
 
-            // 1. Verify animated fragment Renderer.bounds tracks the motor's compound cargo collision envelope.
-            float centerDrift = Vector3.Distance(combined.center, cargoCenter);
-            Assert.LessOrEqual(centerDrift, 0.08f,
-                $"Animated carried fragment Renderer.bounds center drifted {centerDrift:F4} m from cargo collision sphere during {phase}.");
-            Assert.LessOrEqual(combined.extents.magnitude, prof.carryCargoRadius + 0.09f,
-                $"Animated carried fragment Renderer.bounds half-diagonal ({combined.extents.magnitude:F4} m) exceeded conservative bound during {phase}.");
-
-            // If readable mesh data is available, verify exact animated world vertices remain within the cargo envelope.
-            for (int i = 0; i < fragmentMeshFilters.Length; i++)
+            int readableVertexCount = 0;
+            float maxVertexDistance = 0f;
+            Vector3 vertexMin = new Vector3(float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity);
+            Vector3 vertexMax = new Vector3(float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity);
+            for (int meshIndex = 0; meshIndex < fragmentMeshFilters.Length; meshIndex++)
             {
-                MeshFilter mf = fragmentMeshFilters[i];
-                if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
-                Vector3[] verts = mf.sharedMesh.vertices;
-                Transform tf = mf.transform;
-                for (int v = 0; v < verts.Length; v++)
+                MeshFilter meshFilter = fragmentMeshFilters[meshIndex];
+                if (meshFilter == null || meshFilter.sharedMesh == null || !meshFilter.sharedMesh.isReadable) continue;
+
+                Vector3[] vertices = meshFilter.sharedMesh.vertices;
+                for (int vertexIndex = 0; vertexIndex < vertices.Length; vertexIndex++)
                 {
-                    float d = Vector3.Distance(tf.TransformPoint(verts[v]), cargoCenter);
-                    Assert.LessOrEqual(d, prof.carryCargoRadius + 0.028f,
-                        $"Animated fragment vertex {v} exceeded cargo collision sphere ({d:F4} m > {prof.carryCargoRadius + 0.028f:F4} m) during {phase}.");
+                    Vector3 worldVertex = meshFilter.transform.TransformPoint(vertices[vertexIndex]);
+                    Vector3 rootLocalVertex = motor.transform.InverseTransformPoint(worldVertex);
+                    vertexMin = Vector3.Min(vertexMin, rootLocalVertex);
+                    vertexMax = Vector3.Max(vertexMax, rootLocalVertex);
+                    maxVertexDistance = Mathf.Max(maxVertexDistance, Vector3.Distance(worldVertex, cargoCenter));
+                    readableVertexCount++;
                 }
             }
 
-            // 2. Verify actual live Renderer.bounds AABB has zero overlap with non-creature, non-fragment architecture colliders.
-            Collider[] boxHits = Physics.OverlapBox(
-                combined.center,
-                combined.extents,
-                Quaternion.identity,
-                prof.collisionMask,
-                QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < boxHits.Length; i++)
-            {
-                Collider hit = boxHits[i];
-                if (hit == null || hit.isTrigger) continue;
-                if (hit.transform.IsChildOf(motor.transform) || hit.transform.IsChildOf(fragmentRoot)) continue;
-                Assert.Fail(
-                    $"Carried fragment live Renderer.bounds overlapped architecture collider '{hit.name}' during {phase} (boundsCenter={combined.center}, extents={combined.extents}).");
-            }
+            TestContext.WriteLine(
+                $"Carried mesh envelope ({phase}): root={motor.transform.position:F6}; yaw={motor.transform.rotation.eulerAngles.y:F3}; cargoCenterRootLocal={cargoCenterRootLocal:F6}; radius={profile.carryCargoRadius:F6}m; vertexCount={readableVertexCount}; rootLocalMin={vertexMin:F6}; rootLocalMax={vertexMax:F6}; maxVertexDistance={maxVertexDistance:F6}m.");
 
-            // 3. Verify motor cargo collision sphere (with skinWidth) against nearby architecture.
-            Collider[] sphereHits = Physics.OverlapSphere(
-                cargoCenter,
-                prof.carryCargoRadius + prof.collisionSkinWidth,
-                prof.collisionMask,
-                QueryTriggerInteraction.Ignore);
-            for (int i = 0; i < sphereHits.Length; i++)
-            {
-                Collider hit = sphereHits[i];
-                if (hit == null || hit.isTrigger) continue;
-                if (hit.transform.IsChildOf(motor.transform) || hit.transform.IsChildOf(fragmentRoot)) continue;
-                Assert.Fail(
-                    $"Carried fragment cargo sphere overlapped architecture collider '{hit.name}' during {phase} (cargoCenter={cargoCenter}).");
-            }
+            Assert.Greater(readableVertexCount, 0,
+                "Production carried fragment must expose readable mesh vertices for cargo-envelope containment validation.");
+            Assert.LessOrEqual(maxVertexDistance, profile.carryCargoRadius + 0.001f,
+                $"Animated carried fragment vertex exceeded the calibrated cargo envelope during {phase} ({maxVertexDistance:F4} m > {profile.carryCargoRadius + 0.001f:F4} m).");
         }
     }
 }

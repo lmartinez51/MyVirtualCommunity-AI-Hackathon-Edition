@@ -880,6 +880,125 @@ namespace MyVirtualCommunity.PlayModeTests
             }
         }
 
+        [UnityTest]
+        public IEnumerator LocomotionMotor_RequestId_IsStableAcrossIdempotentReissues_IncrementsOnDistinctRequests_AndEmitsReachedDestinationExactlyOnce()
+        {
+            RemanenciaCreatureBehaviorLabHarness harness = null;
+            yield return LoadBehaviorLabHarness(h => harness = h);
+            Assert.IsNotNull(harness);
+
+            RemanenciaCreatureLocomotionMotor motor = harness.MaleBehavior.GetComponent<RemanenciaCreatureLocomotionMotor>();
+            Assert.IsNotNull(motor);
+
+            harness.MaleBehavior.enabled = false;
+            motor.Stop();
+
+            RemanenciaCreatureMovementProfile fastProfile = RemanenciaCreatureMovementProfile.CreateMaleDefault();
+            fastProfile.walkSpeed = 3.0f;
+            fastProfile.runSpeed = 3.5f;
+            fastProfile.climbSpeed = 2.0f;
+            fastProfile.rotationSpeedDeg = 720f;
+            motor.ConfigureProfile(fastProfile);
+            yield return null;
+
+            var records = new System.Collections.Generic.List<RemanenciaMovementTerminationRecord>();
+            System.Action<RemanenciaMovementTerminationRecord> onTerminated = r => records.Add(r);
+            motor.OnMovementTerminated += onTerminated;
+
+            try
+            {
+                Vector3 startPos = motor.transform.position;
+                Vector3 destA = startPos + new Vector3(0.45f, 0f, 0f);
+                Vector3 destB = startPos + new Vector3(0f, 0f, 0.45f);
+
+                // 1. MoveTo increments once, then stays stable across idempotent reissues.
+                int initialId = motor.MovementRequestId;
+                motor.MoveTo(destA, RemanenciaCreatureGait.Walk);
+                int id1 = motor.MovementRequestId;
+                Assert.AreEqual(initialId + 1, id1, "Distinct MoveTo request must increment MovementRequestId.");
+
+                motor.MoveTo(destA, RemanenciaCreatureGait.Run);
+                Assert.AreEqual(id1, motor.MovementRequestId,
+                    "Idempotent MoveTo reissue for the same destination must keep MovementRequestId unchanged.");
+
+                // 2. FollowWaypoints to a distinct destination increments once, then stays stable across idempotent reissues.
+                var routeB = new System.Collections.Generic.List<RemanenciaCreatureWaypoint>
+                {
+                    RemanenciaCreatureWaypoint.Ground(destB, RemanenciaCreatureGait.Walk),
+                };
+                motor.FollowWaypoints(routeB, RemanenciaCreatureLocomotionState.IdleAlert);
+                int id2 = motor.MovementRequestId;
+                Assert.AreEqual(id1 + 1, id2, "Distinct FollowWaypoints request must increment MovementRequestId.");
+
+                motor.FollowWaypoints(routeB, RemanenciaCreatureLocomotionState.IdleRest);
+                Assert.AreEqual(id2, motor.MovementRequestId,
+                    "Idempotent FollowWaypoints reissue for the same final destination must keep MovementRequestId unchanged.");
+
+                float waitArrive = 4.0f;
+                while (motor.IsMoving && waitArrive > 0f)
+                {
+                    waitArrive -= Time.deltaTime;
+                    yield return null;
+                }
+                yield return null;
+                yield return null;
+
+                Assert.IsFalse(motor.IsMoving);
+                Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, motor.MovementOutcome);
+                Assert.AreEqual(1, records.Count, "ReachedDestination must emit OnMovementTerminated exactly once.");
+                Assert.AreEqual(id2, records[0].RequestId);
+                Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, records[0].Outcome);
+                Assert.IsNull(records[0].Blocker);
+                Assert.LessOrEqual(Vector3.Distance(destB, records[0].RequestedFinalDestination), 0.01f);
+                Assert.AreEqual(id2, motor.LastTerminationRecord.RequestId);
+                Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, motor.LastTerminationRecord.Outcome);
+
+                // 3. ClearOutcome and Stop preserve LastTerminationRecord and never emit synthetic terminations.
+                motor.ClearOutcome();
+                motor.Stop();
+                yield return null;
+                Assert.AreEqual(1, records.Count, "ClearOutcome/Stop must not fire OnMovementTerminated.");
+                Assert.AreEqual(id2, motor.LastTerminationRecord.RequestId);
+                Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, motor.LastTerminationRecord.Outcome);
+
+                // 4. Stopping an active request cancels it without emitting ReachedDestination.
+                motor.MoveTo(startPos, RemanenciaCreatureGait.Walk);
+                int id3 = motor.MovementRequestId;
+                Assert.AreEqual(id2 + 1, id3);
+                motor.Stop();
+                yield return null;
+                Assert.AreEqual(1, records.Count, "Manual Stop on an active request must not emit OnMovementTerminated.");
+
+                // 5. ClimbTo increments on a distinct climb, stays stable on identical reissue, and emits ReachedDestination once.
+                Vector3 climbTop = motor.transform.position + new Vector3(0f, 0.30f, 0f);
+                Assert.IsTrue(motor.ClimbTo(climbTop, Vector3.forward));
+                int id4 = motor.MovementRequestId;
+                Assert.AreEqual(id3 + 1, id4, "Distinct ClimbTo request must increment MovementRequestId.");
+                Assert.IsTrue(motor.ClimbTo(climbTop, Vector3.forward));
+                Assert.AreEqual(id4, motor.MovementRequestId,
+                    "Idempotent ClimbTo reissue for the same climb target must keep MovementRequestId unchanged.");
+
+                float waitClimb = 3.0f;
+                while (motor.IsMoving && waitClimb > 0f)
+                {
+                    waitClimb -= Time.deltaTime;
+                    yield return null;
+                }
+                yield return null;
+
+                Assert.IsFalse(motor.IsMoving);
+                Assert.AreEqual(2, records.Count, "Completed ClimbTo must emit ReachedDestination exactly once.");
+                Assert.AreEqual(id4, records[1].RequestId);
+                Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, records[1].Outcome);
+                Assert.IsNull(records[1].Blocker);
+                Assert.LessOrEqual(Vector3.Distance(climbTop, records[1].RequestedFinalDestination), 0.01f);
+            }
+            finally
+            {
+                motor.OnMovementTerminated -= onTerminated;
+            }
+        }
+
         private static void Assemble4x2ContactSheet(string[] pngPaths, string outPath)
         {
             const int tileW = 640, tileH = 360, cols = 4, rows = 2;

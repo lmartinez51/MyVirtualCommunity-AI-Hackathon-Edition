@@ -994,10 +994,14 @@ namespace MyVirtualCommunity.Client.Remanencia
                         targetWorldPos,
                         gait,
                         out RemanenciaRoutePlanResult plan,
-                        requireCarryCompatible: requireCarryCompatible || _motor.IsCarryGaitEnforced))
+                        requireCarryCompatible: requireCarryCompatible || _motor.IsCarryGaitEnforced,
+                        collisionValidator: _motor))
                 {
                     failureReason = plan.DiagnosticMessage;
-                    _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    if (_motor.IsMoving || !_motor.IsBlocked)
+                    {
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+                    }
                     return false;
                 }
 

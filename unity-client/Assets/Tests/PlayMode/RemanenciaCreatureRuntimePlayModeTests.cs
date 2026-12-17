@@ -503,6 +503,118 @@ namespace MyVirtualCommunity.PlayModeTests
             }
         }
 
+        [UnityTest]
+        public IEnumerator AnimationDriver_FullPathHashDispatch_EntersCarryClimbAndAllControllerStates_WithoutRegression()
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FemalePrefabPath);
+            Assert.IsNotNull(prefab);
+            GameObject inst = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity);
+            try
+            {
+                var anim = inst.GetComponent<Animator>();
+                var driver = inst.GetComponent<RemanenciaCreatureAnimationDriver>();
+                Assert.IsNotNull(anim);
+                Assert.IsNotNull(driver);
+                Assert.IsTrue(driver.HasValidAnimator);
+
+                yield return null;
+
+                // 1. Every locomotion and one-shot full-path hash must exist on Base Layer (index 0)
+                foreach (RemanenciaCreatureLocomotionState state in Enum.GetValues(typeof(RemanenciaCreatureLocomotionState)))
+                {
+                    int fullHash = RemanenciaCreatureAnimationDriver.GetStateFullPathHash(state);
+                    Assert.IsTrue(
+                        anim.HasState(RemanenciaCreatureAnimationDriver.BaseLayerIndex, fullHash),
+                        $"Animator must contain locomotion state '{RemanenciaCreatureAnimationDriver.GetStateFullPathName(state)}'.");
+                }
+
+                foreach (RemanenciaCreatureOneShotAction action in Enum.GetValues(typeof(RemanenciaCreatureOneShotAction)))
+                {
+                    if (action == RemanenciaCreatureOneShotAction.None) continue;
+                    int fullHash = RemanenciaCreatureAnimationDriver.GetOneShotFullPathHash(action);
+                    Assert.IsTrue(
+                        anim.HasState(RemanenciaCreatureAnimationDriver.BaseLayerIndex, fullHash),
+                        $"Animator must contain one-shot state '{RemanenciaCreatureAnimationDriver.GetOneShotFullPathName(action)}'.");
+                }
+
+                // 2. Direct locomotion dispatch enters every state and matches both fullPathHash and shortNameHash
+                foreach (RemanenciaCreatureLocomotionState state in Enum.GetValues(typeof(RemanenciaCreatureLocomotionState)))
+                {
+                    driver.SetLocomotionState(state, 0f);
+                    yield return null;
+
+                    AnimatorStateInfo info = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
+                    Assert.AreEqual(state, driver.CurrentLocomotionState);
+                    Assert.AreEqual(
+                        RemanenciaCreatureAnimationDriver.GetStateFullPathHash(state),
+                        info.fullPathHash,
+                        $"Animator fullPathHash mismatch after commanding '{state}'.");
+                    Assert.AreEqual(
+                        RemanenciaCreatureAnimationDriver.GetStateHash(state),
+                        info.shortNameHash,
+                        $"Animator shortNameHash mismatch after commanding '{state}'.");
+                }
+
+                // 3. Default cross-fade transition CarryMove -> CarryClimb reaches Base Layer.RC_Carry_Climb_Loop
+                driver.SetLocomotionState(RemanenciaCreatureLocomotionState.CarryMove, 0f);
+                yield return null;
+                Assert.AreEqual(
+                    RemanenciaCreatureAnimationDriver.CarryLoopFullPathHash,
+                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).fullPathHash);
+
+                driver.SetLocomotionState(RemanenciaCreatureLocomotionState.CarryClimb);
+                yield return new WaitForSeconds(0.20f);
+                AnimatorStateInfo carryClimbInfo = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
+                Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryClimb, driver.CurrentLocomotionState);
+                Assert.AreEqual(
+                    RemanenciaCreatureAnimationDriver.CarryClimbLoopFullPathHash,
+                    carryClimbInfo.fullPathHash,
+                    "Cross-fading into CarryClimb must reach Base Layer.RC_Carry_Climb_Loop.");
+                Assert.AreEqual(
+                    RemanenciaCreatureAnimationDriver.CarryClimbLoopHash,
+                    carryClimbInfo.shortNameHash,
+                    "CarryClimb shortNameHash must match RC_Carry_Climb_Loop.");
+                Assert.AreNotEqual(
+                    RemanenciaCreatureAnimationDriver.ClimbUpHash,
+                    carryClimbInfo.shortNameHash,
+                    "CarryClimb must not resolve to plain RC_Climb_Up_Loop.");
+
+                // 4. One-shot dispatch uses full-path hash and CancelOneShotAndReturn restores CarryClimb via full-path hash
+                foreach (RemanenciaCreatureOneShotAction action in new[]
+                {
+                    RemanenciaCreatureOneShotAction.PickupRemnant,
+                    RemanenciaCreatureOneShotAction.DropRemnant,
+                    RemanenciaCreatureOneShotAction.StartleRecoil,
+                })
+                {
+                    Assert.IsTrue(driver.PlayOneShot(action, 1.5f), $"PlayOneShot({action}) should start.");
+                    AnimatorStateInfo oneShotInfo = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
+                    Assert.AreEqual(
+                        RemanenciaCreatureAnimationDriver.GetOneShotFullPathHash(action),
+                        oneShotInfo.fullPathHash,
+                        $"One-shot '{action}' must enter its full-path state immediately.");
+                    Assert.AreEqual(
+                        RemanenciaCreatureAnimationDriver.GetOneShotHash(action),
+                        oneShotInfo.shortNameHash,
+                        $"One-shot '{action}' shortNameHash must match its state.");
+
+                    driver.CancelOneShotAndReturn(commitPartialTurnYaw: false);
+                    AnimatorStateInfo returnedInfo = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
+                    Assert.AreEqual(
+                        RemanenciaCreatureAnimationDriver.CarryClimbLoopFullPathHash,
+                        returnedInfo.fullPathHash,
+                        $"CancelOneShotAndReturn after '{action}' must return to Base Layer.RC_Carry_Climb_Loop.");
+                    Assert.AreEqual(
+                        RemanenciaCreatureAnimationDriver.CarryClimbLoopHash,
+                        returnedInfo.shortNameHash);
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(inst);
+            }
+        }
+
         private static void Assemble3x3Sheet(string[] pngPaths, string outPath)
         {
             const int tileW = 640, tileH = 400, cols = 3, rows = 3;

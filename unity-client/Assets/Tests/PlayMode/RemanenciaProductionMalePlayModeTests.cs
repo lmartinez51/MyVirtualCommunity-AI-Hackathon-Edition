@@ -347,22 +347,38 @@ namespace MyVirtualCommunity.PlayModeTests
                 Assert.IsTrue(reachedConfront, $"Male failed to enter TerritorialConfront (state={ctx.MaleBehavior.CurrentState}).");
                 Assert.AreEqual(1, ctx.MaleBehavior.ConfrontCount);
 
-                // Let Male approach intruder at runSpeed (1.25 m/s across ~4.8 m takes ~2.4 s) and hold standoff
-                float observeSeconds = 3.6f;
+                // Let Male traverse the ~4.38 m PhysX-validated detour around MidColumn at runSpeed (1.25 m/s, ~4.1 s with turns) and hold standoff.
+                // Track per-frame state continuity to distinguish a single uninterrupted confrontation from one that exits and re-enters.
+                bool exitedConfrontAfterEntry = false;
+                RemanenciaMaleBehaviorState firstNonConfrontState = RemanenciaMaleBehaviorState.TerritorialConfront;
+                float firstExitElapsed = -1f;
+                float elapsedObserve = 0f;
+                float observeSeconds = 4.8f;
                 while (observeSeconds > 0f)
                 {
                     Assert.IsTrue(
                         IsWithinBoundsWithTolerance(ctx.MaleBehavior.TerritoryBounds, ctx.MaleBehavior.transform.position, 0.08f),
                         $"Male drifted outside TerritoryBounds {ctx.MaleBehavior.TerritoryBounds} during confrontation.");
 
+                    if (!exitedConfrontAfterEntry && ctx.MaleBehavior.CurrentState != RemanenciaMaleBehaviorState.TerritorialConfront)
+                    {
+                        exitedConfrontAfterEntry = true;
+                        firstNonConfrontState = ctx.MaleBehavior.CurrentState;
+                        firstExitElapsed = elapsedObserve;
+                    }
+
                     float dXZ = DistanceXZ(ctx.MaleBehavior.transform.position, ctx.MaleSensor.ResolvedObserverTarget.position);
                     if (dXZ < minStandoffXZ) minStandoffXZ = dXZ;
 
+                    elapsedObserve += Time.deltaTime;
                     observeSeconds -= Time.deltaTime;
                     yield return null;
                 }
 
-                // Assert active TerritorialConfront (never substitute Investigate for active confrontation)
+                // Assert single continuous TerritorialConfront (never exit into Investigate/Disengage and re-enter)
+                Assert.IsFalse(
+                    exitedConfrontAfterEntry,
+                    $"Male exited TerritorialConfront into {firstNonConfrontState} at t={firstExitElapsed:F2}s (finalState={ctx.MaleBehavior.CurrentState}, ConfrontCount={ctx.MaleBehavior.ConfrontCount}); confrontation must remain a single continuous engagement.");
                 Assert.AreEqual(RemanenciaMaleBehaviorState.TerritorialConfront, ctx.MaleBehavior.CurrentState);
                 Assert.AreEqual(1, ctx.MaleBehavior.ConfrontCount);
 
@@ -373,6 +389,7 @@ namespace MyVirtualCommunity.PlayModeTests
                     $"Male violated safe standoff distance: min={minStandoffXZ:F3} m < {expectedStop - 0.25f:F3} m.");
                 Assert.LessOrEqual(minStandoffXZ, expectedStop + 0.65f,
                     $"Male failed to close to confrontation standoff: min={minStandoffXZ:F3} m > {expectedStop + 0.65f:F3} m.");
+                AssertZeroMaleOverlap(ctx.MaleMotor, "territorial-confront-standoff");
             }
             finally
             {
@@ -1156,9 +1173,28 @@ namespace MyVirtualCommunity.PlayModeTests
             yield return LoadProductionComposition(ctx);
 
             GameObject tempBlocker = null;
+            int trackedRequestId = 0;
+            bool sawTargetTermination = false;
+            RemanenciaMovementTerminationRecord capturedRecord = default;
+            bool movingAtTermination = true;
+            bool dwellingAtTermination = true;
+            Vector3 haltPosAtTermination = Vector3.zero;
+
+            System.Action<RemanenciaMovementTerminationRecord> onTerminated = record =>
+            {
+                if (trackedRequestId > 0 && record.RequestId == trackedRequestId && !sawTargetTermination)
+                {
+                    sawTargetTermination = true;
+                    capturedRecord = record;
+                    movingAtTermination = ctx.MaleMotor.IsMoving;
+                    dwellingAtTermination = ctx.MaleBehavior.IsDwellingAtPatrolWaypoint;
+                    haltPosAtTermination = ctx.MaleMotor.transform.position;
+                }
+            };
+
+            ctx.MaleMotor.OnMovementTerminated += onTerminated;
             try
             {
-                RemanenciaCreatureHabitatAnchors anchors = ctx.MaleBootstrap.BoundAnchors;
                 RemanenciaCreatureMovementProfile fastMale = RemanenciaCreatureMovementProfile.CreateMaleDefault();
                 fastMale.walkSpeed = 2.6f;
                 fastMale.rotationSpeedDeg = 540f;
@@ -1168,44 +1204,99 @@ namespace MyVirtualCommunity.PlayModeTests
                 TeleportObserver(ctx.ObserverRoot, FarSafeObserverPos);
                 ctx.MaleSensor.EvaluateNow();
 
-                // Block Unfin_WestLane -> Unfin_NorthClear with a temporary static BoxCollider wall.
-                tempBlocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                tempBlocker.name = "TempTestStaticBlocker_MaleWestLane";
-                tempBlocker.transform.position = new Vector3(-25.95f, -49.50f, 17.35f);
-                tempBlocker.transform.localScale = new Vector3(2.20f, 1.00f, 0.30f);
-
-                bool sawBlockedStatic = false;
-                Vector3 capturedDest = Vector3.zero;
-                float waitBlock = 8.0f;
-                while (!sawBlockedStatic && waitBlock > 0f)
+                // Wait for patrol movement to begin along a clear planned segment before placing the static blocker.
+                float waitPatrolStart = 5.0f;
+                while (waitPatrolStart > 0f)
                 {
-                    if (ctx.MaleMotor.MovementOutcome == RemanenciaLocomotionOutcome.BlockedStatic)
+                    if (ctx.MaleBehavior.CurrentState == RemanenciaMaleBehaviorState.Patrol &&
+                        ctx.MaleMotor.IsMoving &&
+                        ctx.MaleMotor.MovementRequestId > 0 &&
+                        DistanceXZ(ctx.MaleMotor.transform.position, ctx.MaleMotor.ActiveSegmentDestination) >= 0.85f)
                     {
-                        sawBlockedStatic = true;
-                        capturedDest = ctx.MaleMotor.CurrentDestination;
-                        Assert.IsTrue(ctx.MaleMotor.IsBlocked);
-                        Assert.IsFalse(ctx.MaleMotor.IsMoving);
-                        Assert.IsFalse(ctx.MaleBehavior.IsDwellingAtPatrolWaypoint,
-                            "Static blockage must never trigger patrol arrival dwell.");
+                        break;
                     }
+                    waitPatrolStart -= Time.deltaTime;
+                    yield return null;
+                }
+
+                Assert.AreEqual(RemanenciaMaleBehaviorState.Patrol, ctx.MaleBehavior.CurrentState,
+                    "Male must enter Patrol before placing the active-segment static blocker.");
+                Assert.IsTrue(ctx.MaleMotor.IsMoving, "Male motor must be moving on an active patrol leg.");
+                trackedRequestId = ctx.MaleMotor.MovementRequestId;
+                Assert.Greater(trackedRequestId, 0, "Active patrol movement must carry a positive MovementRequestId.");
+
+                Vector3 requestedFinalDest = ctx.MaleMotor.CurrentDestination;
+                Vector3 segStart = ctx.MaleMotor.transform.position;
+                Vector3 segEnd = ctx.MaleMotor.ActiveSegmentDestination;
+                Vector3 segDeltaXZ = new Vector3(segEnd.x - segStart.x, 0f, segEnd.z - segStart.z);
+                float segDistXZ = segDeltaXZ.magnitude;
+                Assert.GreaterOrEqual(segDistXZ, 0.85f, "Active patrol segment must have sufficient clearance ahead of creature.");
+                Vector3 segDirXZ = segDeltaXZ / segDistXZ;
+
+                // Place temporary static blocker directly across the active planned segment ahead of the Male.
+                float blockerOffset = Mathf.Clamp(segDistXZ * 0.55f, 0.60f, Mathf.Max(0.60f, segDistXZ - 0.25f));
+                Vector3 blockerPos = new Vector3(
+                    segStart.x + segDirXZ.x * blockerOffset,
+                    segStart.y + 0.50f,
+                    segStart.z + segDirXZ.z * blockerOffset);
+
+                tempBlocker = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                tempBlocker.name = "TempTestStaticBlocker_MaleActivePatrolSegment";
+                tempBlocker.transform.position = blockerPos;
+                tempBlocker.transform.rotation = Quaternion.LookRotation(segDirXZ, Vector3.up);
+                tempBlocker.transform.localScale = new Vector3(1.60f, 1.00f, 0.30f);
+                Collider blockerCol = tempBlocker.GetComponent<Collider>();
+                Assert.IsNotNull(blockerCol);
+                Physics.SyncTransforms();
+
+                Assert.IsFalse(
+                    ctx.MaleMotor.ValidateGroundSegment(
+                        segStart,
+                        segEnd,
+                        ctx.MaleMotor.CurrentSnoutDirXZ,
+                        0f,
+                        includeCargoSphere: false,
+                        ignoreDynamicBlockers: true,
+                        out RemanenciaGroundTraversalCheckResult interceptCheck),
+                    "Test precondition failed: placed static blocker must intercept the active patrol segment.");
+                Assert.AreSame(blockerCol, interceptCheck.BlockingCollider,
+                    "Test precondition failed: active patrol segment must be intercepted specifically by the temporary static blocker.");
+
+                float waitBlock = 8.0f;
+                while (!sawTargetTermination && waitBlock > 0f)
+                {
                     waitBlock -= Time.deltaTime;
                     yield return null;
                 }
 
-                Assert.IsTrue(sawBlockedStatic, "Male motor must report BlockedStatic when encountering a static lane blocker.");
+                Assert.IsTrue(sawTargetTermination,
+                    $"Male motor must emit OnMovementTerminated for patrol request {trackedRequestId} when blocked by a static obstacle.");
+                Assert.AreEqual(trackedRequestId, capturedRecord.RequestId);
+                Assert.AreEqual(RemanenciaLocomotionOutcome.BlockedStatic, capturedRecord.Outcome,
+                    "Encountering the temporary static blocker must terminate the active patrol request with BlockedStatic.");
+                Assert.AreSame(blockerCol, capturedRecord.Blocker,
+                    "Termination record must identify the temporary static blocker collider.");
+                Assert.IsFalse(movingAtTermination, "Motor must not be moving when BlockedStatic termination is emitted.");
+                Assert.IsFalse(dwellingAtTermination, "Static blockage must never trigger patrol arrival dwell.");
+                Assert.IsFalse(ctx.MaleBehavior.IsDwellingAtPatrolWaypoint,
+                    "Patrol arrival dwell must remain inactive after static blockage.");
+                Assert.LessOrEqual(
+                    DistanceXZ(requestedFinalDest, capturedRecord.RequestedFinalDestination),
+                    0.05f,
+                    "Termination record must preserve the originally requested patrol final destination.");
                 Assert.Greater(
-                    Vector2.Distance(
-                        new Vector2(ctx.MaleMotor.transform.position.x, ctx.MaleMotor.transform.position.z),
-                        new Vector2(capturedDest.x, capturedDest.z)),
+                    DistanceXZ(haltPosAtTermination, capturedRecord.RequestedFinalDestination),
                     0.50f,
-                    "CurrentDestination must preserve the requested final destination instead of overwriting with halt position.");
+                    "RequestedFinalDestination must remain distinct from the static-block halt position.");
                 AssertZeroMaleOverlap(ctx.MaleMotor, "post-static-block");
             }
             finally
             {
+                ctx.MaleMotor.OnMovementTerminated -= onTerminated;
                 if (tempBlocker != null)
                 {
                     Object.DestroyImmediate(tempBlocker);
+                    Physics.SyncTransforms();
                 }
                 ctx.MaleBehavior.SetTerritorialMode(false);
                 TeleportObserver(ctx.ObserverRoot, ctx.SavedObserverPos, ctx.SavedObserverRot);
