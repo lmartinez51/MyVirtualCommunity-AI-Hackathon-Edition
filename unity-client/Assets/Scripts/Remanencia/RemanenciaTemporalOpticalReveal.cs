@@ -1,5 +1,6 @@
 using System;
 using MyVirtualCommunity.Client.Api;
+using MyVirtualCommunity.Client.Progression;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
@@ -47,6 +48,10 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private bool autoStartOnLoad = true;
         [SerializeField] private string messagePayload = "111-B";
 
+        [Header("Progression Gate (Pista 2 -> Pista 3)")]
+        [SerializeField] private bool gateOnRequiredEvidence = false;
+        [SerializeField] private string requiredEvidenceId = ProgressionIds.ClueRemanenciaHotelRiemannRemains06;
+
         [Header("ORE-03 Validated Temporal Configuration")]
         [Range(MinValidatedDepthM, MaxValidatedDepthM)]
         [SerializeField] private float modulationDepthM = DefaultValidatedDepthM;
@@ -72,7 +77,10 @@ namespace MyVirtualCommunity.Client.Remanencia
         private Material originalSharedMaterial;
         private bool hasCapturedOriginalMaterial;
         private Material runtimeMaterial;
+        private Material poweredOffStandbyMaterial;
         private Texture2D runtimeMaskTexture;
+        private PlayerProgressionService subscribedProgressionService;
+        private bool hasStarted;
         private string appliedMessagePayload;
 
         private bool initialized;
@@ -180,6 +188,11 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool IsInitialized => initialized;
         public bool HasRuntimeShaderAndMask => runtimeMaterial != null && runtimeMaskTexture != null;
         public bool IsRevealActive => revealActive;
+        public bool IsEvidenceGated => ShouldEnforceEvidenceGate();
+        public bool IsAwaitingRequiredEvidence => ShouldEnforceEvidenceGate() && !IsRequiredEvidenceRecorded();
+        public string RequiredEvidenceId => string.IsNullOrEmpty(requiredEvidenceId)
+            ? ProgressionIds.ClueRemanenciaHotelRiemannRemains06
+            : requiredEvidenceId;
         public bool IsModulationRunning => revealActive;
         public bool IsMovementSuppressed => isMovementSuppressed;
         public float StationaryQuietTimerSeconds => stationaryQuietTimerSeconds;
@@ -290,10 +303,163 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void Start()
         {
-            if (autoStartOnLoad)
+            hasStarted = true;
+            if (!autoStartOnLoad) return;
+
+            if (ShouldEnforceEvidenceGate())
+            {
+                SubscribeToProgressionGate();
+                EvaluateEvidenceGateAndActivateIfReady();
+            }
+            else
             {
                 BeginReveal();
             }
+        }
+
+        private void OnEnable()
+        {
+            if (hasStarted && autoStartOnLoad && ShouldEnforceEvidenceGate())
+            {
+                SubscribeToProgressionGate();
+                EvaluateEvidenceGateAndActivateIfReady();
+            }
+        }
+
+        private bool ShouldEnforceEvidenceGate()
+        {
+            if (gateOnRequiredEvidence) return true;
+            // Authoritative surveillance monitor in Hotel de las Palomas (CctvFrame_Feed) is gated on Pista 2
+            // without requiring scene YAML modifications.
+            return autoStartOnLoad && string.Equals(gameObject.name, "CctvFrame_Feed", StringComparison.Ordinal);
+        }
+
+        private bool IsRequiredEvidenceRecorded()
+        {
+            if (!Application.isPlaying) return false;
+            return PlayerProgressionService.Shared.HasDiscoveredEvidence(RequiredEvidenceId);
+        }
+
+        private void SubscribeToProgressionGate()
+        {
+            if (!Application.isPlaying) return;
+            PlayerProgressionService service = PlayerProgressionService.Shared;
+            if (subscribedProgressionService == service) return;
+            UnsubscribeFromProgressionGate();
+            subscribedProgressionService = service;
+            subscribedProgressionService.OnProgressionChanged += HandleProgressionChanged;
+        }
+
+        private void UnsubscribeFromProgressionGate()
+        {
+            if (subscribedProgressionService != null)
+            {
+                subscribedProgressionService.OnProgressionChanged -= HandleProgressionChanged;
+                subscribedProgressionService = null;
+            }
+        }
+
+        private void HandleProgressionChanged(ProgressionSaveData _)
+        {
+            EvaluateEvidenceGateAndActivateIfReady();
+        }
+
+        public void EvaluateEvidenceGateAndActivateIfReady()
+        {
+            if (!isActiveAndEnabled || !ShouldEnforceEvidenceGate()) return;
+
+            if (IsRequiredEvidenceRecorded())
+            {
+                if (!revealActive)
+                {
+                    BeginReveal();
+                }
+            }
+            else
+            {
+                if (revealActive)
+                {
+                    EndReveal();
+                }
+                ApplyPoweredOffStandbyAppearance();
+            }
+        }
+
+        private void ApplyPoweredOffStandbyAppearance()
+        {
+            if (targetScreenRenderer == null)
+            {
+                targetScreenRenderer = GetComponent<MeshRenderer>();
+            }
+            if (targetScreenRenderer == null) return;
+
+            CaptureOriginalMaterialIfNeeded();
+            if (poweredOffStandbyMaterial == null)
+            {
+                // Prefer cloning the scene-referenced original material so the URP shader variant
+                // is guaranteed present in standalone builds without relying on Shader.Find.
+                if (originalSharedMaterial != null)
+                {
+                    poweredOffStandbyMaterial = new Material(originalSharedMaterial)
+                    {
+                        name = "Remanencia_CctvStandbyOff_RuntimeMat"
+                    };
+                }
+                else
+                {
+                    Shader sh = Shader.Find("Universal Render Pipeline/Lit")
+                                ?? Shader.Find("Universal Render Pipeline/Unlit")
+                                ?? Shader.Find("Unlit/Color")
+                                ?? Shader.Find("Standard");
+                    if (sh != null)
+                    {
+                        poweredOffStandbyMaterial = new Material(sh)
+                        {
+                            name = "Remanencia_CctvStandbyOff_RuntimeMat"
+                        };
+                    }
+                }
+
+                if (poweredOffStandbyMaterial != null)
+                {
+                    Color darkScreen = new Color(0.025f, 0.028f, 0.032f, 1f);
+                    if (poweredOffStandbyMaterial.HasProperty("_BaseMap"))
+                    {
+                        poweredOffStandbyMaterial.SetTexture("_BaseMap", null);
+                    }
+                    if (poweredOffStandbyMaterial.HasProperty("_MainTex"))
+                    {
+                        poweredOffStandbyMaterial.SetTexture("_MainTex", null);
+                    }
+                    if (poweredOffStandbyMaterial.HasProperty("_EmissionMap"))
+                    {
+                        poweredOffStandbyMaterial.SetTexture("_EmissionMap", null);
+                    }
+                    if (poweredOffStandbyMaterial.HasProperty("_BaseColor"))
+                    {
+                        poweredOffStandbyMaterial.SetColor("_BaseColor", darkScreen);
+                    }
+                    if (poweredOffStandbyMaterial.HasProperty("_Color"))
+                    {
+                        poweredOffStandbyMaterial.SetColor("_Color", darkScreen);
+                    }
+                    if (poweredOffStandbyMaterial.HasProperty("_EmissionColor"))
+                    {
+                        poweredOffStandbyMaterial.SetColor("_EmissionColor", Color.black);
+                    }
+                    if (poweredOffStandbyMaterial.HasProperty("_Smoothness"))
+                    {
+                        poweredOffStandbyMaterial.SetFloat("_Smoothness", 0.15f);
+                    }
+                    poweredOffStandbyMaterial.DisableKeyword("_EMISSION");
+                }
+            }
+
+            if (poweredOffStandbyMaterial != null)
+            {
+                targetScreenRenderer.sharedMaterial = poweredOffStandbyMaterial;
+            }
+            statusReason = $"Inactive (awaiting {RequiredEvidenceId})";
         }
 
         public bool BeginReveal()
@@ -948,17 +1114,25 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void OnDisable()
         {
+            UnsubscribeFromProgressionGate();
             if (revealActive) EndReveal();
         }
 
         private void OnDestroy()
         {
+            UnsubscribeFromProgressionGate();
             EndReveal();
             if (runtimeMaterial != null)
             {
                 if (Application.isPlaying) Destroy(runtimeMaterial);
                 else DestroyImmediate(runtimeMaterial);
                 runtimeMaterial = null;
+            }
+            if (poweredOffStandbyMaterial != null)
+            {
+                if (Application.isPlaying) Destroy(poweredOffStandbyMaterial);
+                else DestroyImmediate(poweredOffStandbyMaterial);
+                poweredOffStandbyMaterial = null;
             }
             if (runtimeMaskTexture != null)
             {

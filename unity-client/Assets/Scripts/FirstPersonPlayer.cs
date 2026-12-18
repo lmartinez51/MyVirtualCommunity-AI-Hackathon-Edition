@@ -90,8 +90,10 @@ namespace MyVirtualCommunity.Client.World
         private float keypadStatusUntilTime = -1f;
         private float keypadModalMeasuredHeight = 528f;
         private SecretContainmentArtifactDescriptor currentAimedArtifact = null;
+        private RemanenciaPrimaryClueInteractable[] cachedPrimaryClues = null;
         private RemanenciaPrimaryClueInteractable currentAimedPrimaryClue = null;
         private RemanenciaPrimaryClueInteractable activePrimaryClueModal = null;
+        private RemanenciaHotelSurvivalTimer hotelSurvivalTimer = null;
         private RemanenciaLaptopChatController currentAimedLaptopChat = null;
         private RemanenciaLaptopChatController activeLaptopChat = null;
         private Vector3 laptopCamPrevLocalPos;
@@ -845,6 +847,75 @@ namespace MyVirtualCommunity.Client.World
             RefreshNpcRosterActivity();
             EnsureEnvironmentController();
             EnsureMovementController();
+            EnsureHotelSurvivalTimer();
+        }
+
+        private void EnsureHotelSurvivalTimer()
+        {
+            if (hotelSurvivalTimer == null)
+            {
+                hotelSurvivalTimer = GetComponent<RemanenciaHotelSurvivalTimer>();
+                if (hotelSurvivalTimer == null)
+                {
+                    hotelSurvivalTimer = gameObject.AddComponent<RemanenciaHotelSurvivalTimer>();
+                }
+            }
+            hotelSurvivalTimer.Initialize(this, cachedBackroomsTransition);
+        }
+
+        public void HandleHotelSurvivalEliminated()
+        {
+            if (activePrimaryClueModal != null)
+            {
+                activePrimaryClueModal.CancelOrClose();
+                activePrimaryClueModal = null;
+            }
+            if (activeLaptopChat != null)
+            {
+                CloseLaptopChatSession();
+            }
+            activeKeypadDoor = null;
+            activeModalPoint = null;
+            isEnlargedPhotoViewerOpen = false;
+            isSettingsDrawerOpen = false;
+            currentAimedPrimaryClue = null;
+            currentAimedLaptopChat = null;
+            currentAimedArtifact = null;
+            currentState = PrimaryUIState.Exploration;
+            LockCursor(false);
+        }
+
+        public void RespawnAtHotelEntranceForRetry(Vector3 targetPosition, Quaternion targetRotation)
+        {
+            if (activePrimaryClueModal != null)
+            {
+                activePrimaryClueModal.CancelOrClose();
+                activePrimaryClueModal = null;
+            }
+            if (activeLaptopChat != null)
+            {
+                CloseLaptopChatSession();
+            }
+            activeKeypadDoor = null;
+            activeModalPoint = null;
+            currentAimedPrimaryClue = null;
+            currentAimedLaptopChat = null;
+            currentAimedArtifact = null;
+            verticalVelocity = 0f;
+            verticalRotation = 0f;
+
+            if (characterController != null) characterController.enabled = false;
+            transform.SetPositionAndRotation(targetPosition, targetRotation);
+            if (playerCamera != null)
+            {
+                playerCamera.localPosition = new Vector3(0f, 1.60f, 0f);
+                playerCamera.localRotation = Quaternion.identity;
+            }
+            Physics.SyncTransforms();
+            if (characterController != null) characterController.enabled = true;
+
+            currentState = PrimaryUIState.Exploration;
+            LockCursor(true);
         }
 
         private void InitializeLocalProgression()
@@ -1000,6 +1071,15 @@ namespace MyVirtualCommunity.Client.World
                 TogglePlayerDisplayMode();
             }
 
+            if (hotelSurvivalTimer != null && hotelSurvivalTimer.ShouldLockPlayerControls)
+            {
+                if (isCursorLocked)
+                {
+                    LockCursor(false);
+                }
+                return;
+            }
+
             switch (currentState)
             {
                 case PrimaryUIState.Dialogue:
@@ -1061,8 +1141,26 @@ namespace MyVirtualCommunity.Client.World
                 default:
                     if (activePrimaryClueModal != null)
                     {
-                        DrawModalScrim();
-                        DrawPrimaryClueModal(activePrimaryClueModal);
+                        if (!activePrimaryClueModal.IsActiveGameplayInteractable || WasEscapePressed() || WasKeyPressed(KeyCode.Tab))
+                        {
+                            activePrimaryClueModal.CancelOrClose();
+                            activePrimaryClueModal = null;
+                            LockCursor(true);
+                        }
+                        else if (activePrimaryClueModal.ClueKind == PrimaryClueKind.RiemannRemains && WasInteractPressed())
+                        {
+                            if (activePrimaryClueModal.State == PrimaryClueScanState.Inspecting)
+                            {
+                                activePrimaryClueModal.CompleteLegExamination();
+                            }
+                            else if (activePrimaryClueModal.State == PrimaryClueScanState.Completed)
+                            {
+                                activePrimaryClueModal.CancelOrClose();
+                                activePrimaryClueModal = null;
+                                LockCursor(true);
+                            }
+                        }
+                        return;
                     }
                     else if (activeKeypadDoor != null)
                     {
@@ -1107,6 +1205,7 @@ namespace MyVirtualCommunity.Client.World
                     {
                         lastKnownInBackrooms = inBackroomsNow;
                         cachedKeypadDoors = null;
+                        cachedPrimaryClues = null;
                         currentAimedArtifact = null;
                         currentAimedPrimaryClue = null;
                         currentAimedLaptopChat = null;
@@ -1115,6 +1214,11 @@ namespace MyVirtualCommunity.Client.World
                         activePassengerElevator = null;
                         if (!inBackroomsNow)
                         {
+                            if (activePrimaryClueModal != null)
+                            {
+                                activePrimaryClueModal.CancelOrClose();
+                                activePrimaryClueModal = null;
+                            }
                             if (activeLaptopChat != null)
                             {
                                 CloseLaptopChatSession();
@@ -1207,21 +1311,6 @@ namespace MyVirtualCommunity.Client.World
                                 LockCursor(true);
                             }
                         }
-                    }
-
-                    if (activePrimaryClueModal != null)
-                    {
-                        if (!activePrimaryClueModal.IsActiveGameplayInteractable || WasKeyPressed(KeyCode.Escape) || WasKeyPressed(KeyCode.Tab))
-                        {
-                            activePrimaryClueModal.CancelOrClose();
-                            activePrimaryClueModal = null;
-                            LockCursor(true);
-                        }
-                        else if (activePrimaryClueModal.ClueKind == PrimaryClueKind.RiemannRemains && WasInteractPressed())
-                        {
-                            activePrimaryClueModal.CompleteLegExamination();
-                        }
-                        break;
                     }
 
                     bool isBackroomsTrans = cachedBackroomsTransition != null && cachedBackroomsTransition.IsTransitioning;
@@ -1590,6 +1679,56 @@ namespace MyVirtualCommunity.Client.World
                     }
                 }
             }
+            // Wall-safe proximity + look-cone assist for small floor-level Remanencia primary clues (e.g. Hotel_Evidence_RiemannRemains)
+            if (isInsideSecretRoom && currentAimedPrimaryClue == null && playerCamera != null)
+            {
+                if (cachedPrimaryClues == null)
+                {
+                    cachedPrimaryClues = FindObjectsByType<RemanenciaPrimaryClueInteractable>(FindObjectsSortMode.None);
+                }
+                if (cachedPrimaryClues != null && cachedPrimaryClues.Length > 0)
+                {
+                    Vector3 camOrigin = playerCamera.position;
+                    Vector3 camForward = playerCamera.forward;
+                    float bestScore = float.MaxValue;
+                    for (int i = 0; i < cachedPrimaryClues.Length; i++)
+                    {
+                        RemanenciaPrimaryClueInteractable pc = cachedPrimaryClues[i];
+                        if (pc == null || !pc.isActiveAndEnabled || !pc.IsActiveGameplayInteractable) continue;
+                        if (!pc.IsWithinInteractionRange(playerPos)) continue;
+
+                        Vector3 targetPoint = pc.transform.position + Vector3.up * 0.14f;
+                        Vector3 toTarget = targetPoint - camOrigin;
+                        float dist = toTarget.magnitude;
+                        if (dist < 0.05f || dist > 3.10f) continue;
+
+                        float lookDot = Vector3.Dot(camForward, toTarget / dist);
+                        if (lookDot < 0.80f) continue;
+
+                        // Confirm no solid wall/furniture blocks line of sight to the remains
+                        bool occluded = false;
+                        if (Physics.Linecast(camOrigin, targetPoint, out RaycastHit losHit, ~0, QueryTriggerInteraction.Ignore))
+                        {
+                            if (losHit.collider != null &&
+                                !losHit.collider.transform.IsChildOf(transform) &&
+                                !losHit.collider.transform.IsChildOf(pc.transform) &&
+                                Vector3.Distance(losHit.point, targetPoint) > 0.25f)
+                            {
+                                occluded = true;
+                            }
+                        }
+                        if (occluded) continue;
+
+                        float score = dist * (1.5f - lookDot);
+                        if (score < bestScore)
+                        {
+                            bestScore = score;
+                            currentAimedPrimaryClue = pc;
+                        }
+                    }
+                }
+            }
+
             currentAimedKeypadDoor = aimedDoor;
             currentAimedInteractionPoint = aimedPoint;
 
@@ -3445,6 +3584,11 @@ namespace MyVirtualCommunity.Client.World
             if (WasKeyPressed(KeyCode.F11))
             {
                 TogglePlayerDisplayMode();
+            }
+
+            if (hotelSurvivalTimer != null && hotelSurvivalTimer.ShouldLockPlayerControls)
+            {
+                return;
             }
 
             switch (currentState)
@@ -9327,7 +9471,7 @@ namespace MyVirtualCommunity.Client.World
             if (clue == null || !clue.IsActiveGameplayInteractable) return;
             bool isEs = currentLanguage == "es";
             float width = 560f;
-            float height = 270f;
+            float height = 286f;
             float x = (Screen.width - width) * 0.5f;
             float y = (Screen.height - height) * 0.5f;
 
@@ -9377,6 +9521,18 @@ namespace MyVirtualCommunity.Client.World
                         ? "El pie esquelético izquierdo coincide en proporción con el calzado izquierdo abandonado en el corredor del ala norte. Los extremos superiores de la tibia y el peroné muestran fracturas recientes y desgaste por mordedura."
                         : "The left skeletal foot matches the proportions of the abandoned left shoe found in the north wing corridor. The proximal ends of the tibia and fibula show fresh irregular fractures and gnaw wear.",
                     bodyStyle);
+                GUILayout.Space(8);
+                GUIStyle recordedStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 11,
+                    fontStyle = FontStyle.Bold,
+                    normal = { textColor = new Color(0.54f, 0.88f, 0.64f) }
+                };
+                GUILayout.Label(
+                    isEs
+                        ? "Evidencia registrada en el diario."
+                        : "Evidence recorded in the journal.",
+                    recordedStyle);
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button(isEs ? "Cerrar [Esc]" : "Close [Esc]", GUILayout.Width(120), GUILayout.Height(30)))
                 {
