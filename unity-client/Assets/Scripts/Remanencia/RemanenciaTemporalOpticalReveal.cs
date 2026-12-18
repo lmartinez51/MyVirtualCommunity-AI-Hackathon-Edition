@@ -81,6 +81,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private Texture2D runtimeMaskTexture;
         private PlayerProgressionService subscribedProgressionService;
         private bool hasStarted;
+        private bool isEvidenceUnlockedActivated;
         private string appliedMessagePayload;
 
         private bool initialized;
@@ -189,6 +190,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool HasRuntimeShaderAndMask => runtimeMaterial != null && runtimeMaskTexture != null;
         public bool IsRevealActive => revealActive;
         public bool IsEvidenceGated => ShouldEnforceEvidenceGate();
+        public bool IsEvidenceUnlockedActivated => isEvidenceUnlockedActivated;
         public bool IsAwaitingRequiredEvidence => ShouldEnforceEvidenceGate() && !IsRequiredEvidenceRecorded();
         public string RequiredEvidenceId => string.IsNullOrEmpty(requiredEvidenceId)
             ? ProgressionIds.ClueRemanenciaHotelRiemannRemains06
@@ -374,15 +376,22 @@ namespace MyVirtualCommunity.Client.Remanencia
                 {
                     BeginReveal();
                 }
+                isEvidenceUnlockedActivated = revealActive;
             }
             else
             {
+                isEvidenceUnlockedActivated = false;
                 if (revealActive)
                 {
                     EndReveal();
                 }
                 ApplyPoweredOffStandbyAppearance();
             }
+        }
+
+        public void SetEvidenceUnlockedActivatedForTest(bool activated)
+        {
+            isEvidenceUnlockedActivated = activated;
         }
 
         private void ApplyPoweredOffStandbyAppearance()
@@ -1115,12 +1124,14 @@ namespace MyVirtualCommunity.Client.Remanencia
         private void OnDisable()
         {
             UnsubscribeFromProgressionGate();
+            isEvidenceUnlockedActivated = false;
             if (revealActive) EndReveal();
         }
 
         private void OnDestroy()
         {
             UnsubscribeFromProgressionGate();
+            isEvidenceUnlockedActivated = false;
             EndReveal();
             if (runtimeMaterial != null)
             {

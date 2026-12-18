@@ -885,7 +885,7 @@ namespace MyVirtualCommunity.Client.World
             LockCursor(false);
         }
 
-        public void RespawnAtHotelEntranceForRetry(Vector3 targetPosition, Quaternion targetRotation)
+        public void RestoreExplorationAfterSurfaceReturn()
         {
             if (activePrimaryClueModal != null)
             {
@@ -898,24 +898,25 @@ namespace MyVirtualCommunity.Client.World
             }
             activeKeypadDoor = null;
             activeModalPoint = null;
+            isEnlargedPhotoViewerOpen = false;
+            isSettingsDrawerOpen = false;
             currentAimedPrimaryClue = null;
             currentAimedLaptopChat = null;
             currentAimedArtifact = null;
             verticalVelocity = 0f;
             verticalRotation = 0f;
 
-            if (characterController != null) characterController.enabled = false;
-            transform.SetPositionAndRotation(targetPosition, targetRotation);
             if (playerCamera != null)
             {
                 playerCamera.localPosition = new Vector3(0f, 1.60f, 0f);
                 playerCamera.localRotation = Quaternion.identity;
             }
-            Physics.SyncTransforms();
-            if (characterController != null) characterController.enabled = true;
 
             currentState = PrimaryUIState.Exploration;
-            LockCursor(true);
+            if (Application.isPlaying)
+            {
+                LockCursor(true);
+            }
         }
 
         private void InitializeLocalProgression()

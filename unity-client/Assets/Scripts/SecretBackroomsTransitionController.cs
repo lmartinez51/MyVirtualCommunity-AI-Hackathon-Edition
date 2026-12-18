@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using MyVirtualCommunity.Client.Api;
 using MyVirtualCommunity.Client.Progression;
+using MyVirtualCommunity.Client.Remanencia;
 
 namespace MyVirtualCommunity.Client.World
 {
@@ -91,6 +92,16 @@ namespace MyVirtualCommunity.Client.World
         private int completedExitCount = 0;
 
         public const string LegacyInteriorDoorExitSource = "exit-door-to-street";
+        public const string SurvivalTimeoutExitSource = "survival-timeout-return";
+
+        // Authoritative BorderCorridorScene initial player spawn (CorridorSceneSetup.cs lines 28-29, 567-568
+        // and BorderCorridorScene.unity GO "FirstPersonPlayer": centered on Av. Juarez Digital Arch facing North).
+        public static readonly Vector3 DefaultSurfaceStartPosition = new Vector3(2.10f, 1.0f, -42.50f);
+        public const float DefaultSurfaceStartYaw = 0f;
+
+        private Vector3 initialSurfaceStartPosition = DefaultSurfaceStartPosition;
+        private float initialSurfaceStartYaw = DefaultSurfaceStartYaw;
+        private bool hasCapturedInitialSurfaceStart = false;
 
         public bool IsPlayerInBackrooms => isPlayerInBackrooms;
         public bool IsTransitioning => isTransitioning;
@@ -99,6 +110,8 @@ namespace MyVirtualCommunity.Client.World
         public string LastExitSource => lastExitSource;
         public int CompletedExitCount => completedExitCount;
         public RenderTexture ActiveExteriorObservationSnapshot => exteriorObservationSnapshot;
+        public Vector3 InitialSurfaceStartPosition => initialSurfaceStartPosition;
+        public float InitialSurfaceStartYaw => initialSurfaceStartYaw;
 
         /// <summary>
         /// Implementation 07.13 centralized exit-source authorization.
@@ -137,7 +150,20 @@ namespace MyVirtualCommunity.Client.World
                 if (doorGo != null) outerStreetDoor = doorGo.GetComponent<SecretKeypadDoorController>();
             }
             cachedApiClient = FindFirstObjectByType<ApiClient>();
+            CaptureInitialSurfaceStartIfNeeded();
             RefreshThresholdVeilVisibility();
+        }
+
+        private void CaptureInitialSurfaceStartIfNeeded()
+        {
+            if (hasCapturedInitialSurfaceStart || isPlayerInBackrooms) return;
+            FirstPersonPlayer player = FindFirstObjectByType<FirstPersonPlayer>();
+            if (player != null && player.transform.position.y > -5f)
+            {
+                initialSurfaceStartPosition = player.transform.position;
+                initialSurfaceStartYaw = player.transform.eulerAngles.y;
+                hasCapturedInitialSurfaceStart = true;
+            }
         }
 
         private void Update()
@@ -358,8 +384,44 @@ namespace MyVirtualCommunity.Client.World
             lastExitSource = exitSource;
             Vector3 returnPos = customReturnPosition ?? streetExitReturnPosition;
             float returnYaw = customReturnYaw ?? streetExitReturnYaw;
-            StartCoroutine(ExitBackroomsRoutine(returnPos, returnYaw));
+            StartCoroutine(ExitBackroomsRoutine(returnPos, returnYaw, recordNormalReturnMilestone: true));
             return true;
+        }
+
+        /// <summary>
+        /// Narrowly scoped system-authorized timeout return path (07.50).
+        /// Available strictly when the survival timer has reached 00:00 (IsEliminated == true)
+        /// and the player is actively inside Remanencia (no duplicate/overlapping transitions).
+        /// Reuses the exact ExitBackroomsRoutine cleanup pipeline and returns the player to
+        /// the initial BorderCorridorScene start location while preserving all registered progression.
+        /// </summary>
+        public bool RequestSurvivalTimeoutReturnToSurface(RemanenciaHotelSurvivalTimer survivalTimer)
+        {
+            if (survivalTimer == null || !survivalTimer.IsEliminated) return false;
+            if (!IsPlayerActivelyInRemanencia) return false;
+
+            lastExitSource = SurvivalTimeoutExitSource;
+            StartCoroutine(ExitBackroomsRoutine(
+                initialSurfaceStartPosition,
+                initialSurfaceStartYaw,
+                recordNormalReturnMilestone: false));
+            return true;
+        }
+
+        /// <summary>
+        /// Exposes the actual timeout return coroutine for focused verification tests while enforcing
+        /// the exact same elimination and active-Remanencia guards as runtime.
+        /// </summary>
+        public IEnumerator CreateSurvivalTimeoutReturnRoutineForTest(RemanenciaHotelSurvivalTimer survivalTimer)
+        {
+            if (survivalTimer == null || !survivalTimer.IsEliminated) return EmptyRoutine();
+            if (!IsPlayerActivelyInRemanencia) return EmptyRoutine();
+
+            lastExitSource = SurvivalTimeoutExitSource;
+            return ExitBackroomsRoutine(
+                initialSurfaceStartPosition,
+                initialSurfaceStartYaw,
+                recordNormalReturnMilestone: false);
         }
 
         /// <summary>
@@ -373,7 +435,7 @@ namespace MyVirtualCommunity.Client.World
             lastExitSource = exitSource;
             Vector3 returnPos = customReturnPosition ?? streetExitReturnPosition;
             float returnYaw = customReturnYaw ?? streetExitReturnYaw;
-            return ExitBackroomsRoutine(returnPos, returnYaw);
+            return ExitBackroomsRoutine(returnPos, returnYaw, recordNormalReturnMilestone: true);
         }
 
         private static IEnumerator EmptyRoutine()
@@ -776,16 +838,25 @@ namespace MyVirtualCommunity.Client.World
             isTransitioning = false;
         }
 
-        private IEnumerator ExitBackroomsRoutine(Vector3 returnPos, float returnYaw)
+        private IEnumerator ExitBackroomsRoutine(Vector3 returnPos, float returnYaw, bool recordNormalReturnMilestone = true)
         {
             isTransitioning = true;
 
             // 1. Fade to black
             yield return FadeTo(1f, 0.26f);
 
-            // 2. Release single-shot observation texture, restore corridor sky/sun/fog & teleport player cleanly back onto Av. Benito Juárez sidewalk
+            // 2. Release single-shot observation texture, restore corridor sky/sun/fog & teleport player cleanly back to surface
             ReleaseExteriorObservationSnapshot();
             RestoreOutdoorAtmosphere();
+            if (cachedPlayerTransform == null)
+            {
+                CharacterController cc = FindFirstObjectByType<CharacterController>();
+                if (cc != null)
+                {
+                    cachedPlayerCC = cc;
+                    cachedPlayerTransform = cc.transform;
+                }
+            }
             TeleportPlayer(returnPos, Quaternion.Euler(0f, returnYaw, 0f));
 
             // Keep exterior door locked behind player
@@ -816,11 +887,23 @@ namespace MyVirtualCommunity.Client.World
 
             isPlayerInBackrooms = false;
             occupiedByOtherPlayer = false;
-            completedExitCount++;
+            if (recordNormalReturnMilestone)
+            {
+                completedExitCount++;
+            }
             RefreshThresholdVeilVisibility();
-            if (Application.isPlaying)
+            if (Application.isPlaying && recordNormalReturnMilestone)
             {
                 PlayerProgressionService.Shared.RecordReturnedFromBackroomsToCorridor();
+            }
+
+            if (cachedPlayerTransform != null)
+            {
+                FirstPersonPlayer fp = cachedPlayerTransform.GetComponent<FirstPersonPlayer>();
+                if (fp != null)
+                {
+                    fp.RestoreExplorationAfterSurfaceReturn();
+                }
             }
 
             yield return new WaitForSecondsRealtime(0.08f);

@@ -25,8 +25,6 @@ namespace MyVirtualCommunity.Client.Remanencia
         public const float CriticalThresholdSeconds = 60f;
 
         private const string BackroomsSceneName = "BackroomsLevel1Scene";
-        private static readonly Vector3 FallbackHotelSpawnPosition = new Vector3(17.80f, -49.94f, 8.80f);
-        private static readonly Quaternion FallbackHotelSpawnRotation = Quaternion.Euler(0f, -90f, 0f);
 
         private FirstPersonPlayer ownerPlayer;
         private SecretBackroomsTransitionController transitionController;
@@ -35,6 +33,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private float remainingSeconds = DefaultDurationSeconds;
         private bool isSessionActive = false;
         private bool isEliminated = false;
+        private bool hasRequestedSurfaceReturn = false;
 
         // Cached OnGUI resources (created lazily and disposed in OnDestroy)
         private Texture2D solidWhiteTex;
@@ -52,6 +51,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             : 0f;
         public bool IsSessionActive => isSessionActive;
         public bool IsEliminated => isEliminated;
+        public bool HasRequestedSurfaceReturn => hasRequestedSurfaceReturn;
         public bool ShouldLockPlayerControls => isEliminated;
         public bool IsPaused => isSessionActive && !isEliminated && EvaluatePauseState();
 
@@ -130,13 +130,50 @@ namespace MyVirtualCommunity.Client.Remanencia
             remainingSeconds = totalDurationSeconds;
             isSessionActive = true;
             isEliminated = false;
+            hasRequestedSurfaceReturn = false;
         }
 
         public void StopAndClearSession()
         {
             isSessionActive = false;
             isEliminated = false;
+            hasRequestedSurfaceReturn = false;
             remainingSeconds = totalDurationSeconds;
+        }
+
+        /// <summary>
+        /// Deterministic countdown step for focused EditMode/PlayMode unit tests.
+        /// </summary>
+        public void AdvanceCountdownForTest(float deltaSeconds, bool activelyInsideHotel, bool isPaused)
+        {
+            if (!activelyInsideHotel)
+            {
+                if (isSessionActive || isEliminated)
+                {
+                    StopAndClearSession();
+                }
+                return;
+            }
+
+            if (!isSessionActive && !isEliminated)
+            {
+                StartFreshVisit(DefaultDurationSeconds);
+            }
+
+            if (!isSessionActive || isEliminated || isPaused || deltaSeconds <= 0f) return;
+
+            remainingSeconds = Mathf.Max(0f, remainingSeconds - deltaSeconds);
+            if (remainingSeconds <= 0f)
+            {
+                remainingSeconds = 0f;
+                isSessionActive = false;
+                isEliminated = true;
+                hasRequestedSurfaceReturn = false;
+                if (ownerPlayer != null)
+                {
+                    ownerPlayer.HandleHotelSurvivalEliminated();
+                }
+            }
         }
 
         private bool EvaluateActiveHotelPresence()
@@ -182,6 +219,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             remainingSeconds = 0f;
             isSessionActive = false;
             isEliminated = true;
+            hasRequestedSurfaceReturn = false;
 
             if (ownerPlayer != null)
             {
@@ -194,35 +232,26 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
         }
 
-        private void RetryCurrentHotelVisit()
+        public bool RequestReturnToSurfaceStart()
         {
-            if (!EvaluateActiveHotelPresence())
+            if (!isEliminated || hasRequestedSurfaceReturn) return false;
+
+            if (transitionController == null)
             {
-                StopAndClearSession();
-                return;
+                transitionController = FindFirstObjectByType<SecretBackroomsTransitionController>();
+            }
+            if (transitionController == null)
+            {
+                Debug.LogWarning("[Remanencia 07.50] Cannot return to surface start: SecretBackroomsTransitionController not found.");
+                return false;
             }
 
-            GameObject spawnMarker = GameObject.Find("Backrooms_SpawnPoint");
-            Vector3 targetPos = spawnMarker != null ? spawnMarker.transform.position : FallbackHotelSpawnPosition;
-            Quaternion targetRot = spawnMarker != null ? spawnMarker.transform.rotation : FallbackHotelSpawnRotation;
-
-            isEliminated = false;
-            StartFreshVisit(DefaultDurationSeconds);
-
-            if (ownerPlayer != null)
+            bool started = transitionController.RequestSurvivalTimeoutReturnToSurface(this);
+            if (started)
             {
-                ownerPlayer.RespawnAtHotelEntranceForRetry(targetPos, targetRot);
+                hasRequestedSurfaceReturn = true;
             }
-            else
-            {
-                CharacterController cc = GetComponent<CharacterController>();
-                if (cc != null) cc.enabled = false;
-                transform.SetPositionAndRotation(targetPos, targetRot);
-                Physics.SyncTransforms();
-                if (cc != null) cc.enabled = true;
-                Cursor.lockState = CursorLockMode.Locked;
-                Cursor.visible = false;
-            }
+            return started;
         }
 
         private bool IsSpanishLanguage()
@@ -432,19 +461,22 @@ namespace MyVirtualCommunity.Client.Remanencia
             string body = isEs
                 ? "El tiempo dentro del Hotel de las Palomas se ha agotado antes de alcanzar la salida."
                 : "Your time inside Hotel de las Palomas ran out before you could reach the exit.";
-            string retryLabel = isEs ? "Reintentar" : "Retry";
+            string returnLabel = isEs ? "VOLVER AL INICIO" : "RETURN TO START";
 
             GUI.Label(new Rect(cardX + 24f, cardY + 26f, cardW - 48f, 42f), title, overlayTitleStyle);
             GUI.Label(new Rect(cardX + 24f, cardY + 72f, cardW - 48f, 26f), subtitle, overlaySubtitleStyle);
             GUI.Label(new Rect(cardX + 36f, cardY + 108f, cardW - 72f, 48f), body, overlayBodyStyle);
 
-            float btnW = 190f;
+            float btnW = 220f;
             float btnH = 38f;
             Rect btnRect = new Rect(cardX + (cardW - btnW) * 0.5f, cardY + cardH - 64f, btnW, btnH);
-            if (GUI.Button(btnRect, retryLabel, retryButtonStyle))
+            bool prevEnabled = GUI.enabled;
+            GUI.enabled = !hasRequestedSurfaceReturn;
+            if (GUI.Button(btnRect, returnLabel, retryButtonStyle))
             {
-                RetryCurrentHotelVisit();
+                RequestReturnToSurfaceStart();
             }
+            GUI.enabled = prevEnabled;
         }
 
         private void OnDestroy()
