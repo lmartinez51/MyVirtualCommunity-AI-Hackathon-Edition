@@ -134,9 +134,9 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsTrue(cctvReveal.enabled);
             Assert.AreSame(feedMr, cctvReveal.TargetScreenRenderer);
             Assert.IsTrue(cctvReveal.AutoStartOnLoad);
-            // Validated surveillance station optical settings (0a67866): the CCTV was
-            // re-validated to payload "108-B" and depth 0.150 with no horizontal flip.
-            Assert.AreEqual("108-B", cctvReveal.MessagePayload);
+            // Validated surveillance station optical settings (07.51 narrative alignment):
+            // payload "111-B" with depth 0.150 and no horizontal flip.
+            Assert.AreEqual("111-B", cctvReveal.MessagePayload);
             Assert.AreEqual(0.150f, cctvReveal.ModulationDepthM, 1e-4f);
             Assert.AreEqual(1.0f, cctvReveal.FrontFaceNormalSign, 1e-4f, "CctvFrame_Feed front face is local +Z.");
             Assert.AreEqual(0.58f / 0.36f, cctvReveal.ScreenAspect, 1e-3f);

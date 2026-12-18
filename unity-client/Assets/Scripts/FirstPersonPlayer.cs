@@ -1025,10 +1025,19 @@ namespace MyVirtualCommunity.Client.World
             SecretKeypadDoorController[] doors = FindObjectsByType<SecretKeypadDoorController>(FindObjectsSortMode.None);
             for (int i = 0; i < doors.Length; i++)
             {
-                if (doors[i] != null && (doors[i].IsOpen || doors[i].IsUnlocked))
+                if (doors[i] == null) continue;
+                doors[i].SetSessionEntryDisabled(false);
+                if (doors[i].IsOpen || doors[i].IsUnlocked)
                 {
                     doors[i].CloseAndRelock();
                 }
+            }
+            SecretBackroomsTransitionController backroomsCtrl = cachedBackroomsTransition != null
+                ? cachedBackroomsTransition
+                : FindFirstObjectByType<SecretBackroomsTransitionController>();
+            if (backroomsCtrl != null)
+            {
+                backroomsCtrl.ResetSessionEscapeLockout();
             }
             SewerOutflowGateController gate = FindFirstObjectByType<SewerOutflowGateController>();
             if (gate != null)
@@ -9850,6 +9859,7 @@ namespace MyVirtualCommunity.Client.World
         private void InteractWithKeypadDoor(SecretKeypadDoorController door)
         {
             if (door == null) return;
+            if (door.IsSessionEntryDisabled && !door.IsPlayerInsideRoom(transform.position)) return;
             bool isEs = currentLanguage == "es";
 
             if (door.IsOpen)
@@ -9882,7 +9892,7 @@ namespace MyVirtualCommunity.Client.World
 
         private void OpenKeypadModal(SecretKeypadDoorController door)
         {
-            if (door == null) return;
+            if (door == null || door.IsSessionEntryDisabled) return;
             activeKeypadDoor = door;
             keypadEnteredDigits = "";
             keypadStatusMessage = "";

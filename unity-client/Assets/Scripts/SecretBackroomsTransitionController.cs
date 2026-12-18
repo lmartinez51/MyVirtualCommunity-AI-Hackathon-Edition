@@ -57,6 +57,7 @@ namespace MyVirtualCommunity.Client.World
         [SerializeField] private bool isPlayerInBackrooms = false;
         [SerializeField] private bool isTransitioning = false;
         [SerializeField] private bool occupiedByOtherPlayer = false;
+        [SerializeField] private bool hasCompletedSuccessfulEscape = false;
         [SerializeField, Range(0f, 1f)] private float fadeAlpha = 0f;
 
         private ApiClient cachedApiClient;
@@ -106,6 +107,7 @@ namespace MyVirtualCommunity.Client.World
         public bool IsPlayerInBackrooms => isPlayerInBackrooms;
         public bool IsTransitioning => isTransitioning;
         public bool IsOccupiedByOtherPlayer => occupiedByOtherPlayer;
+        public bool HasCompletedSuccessfulEscape => hasCompletedSuccessfulEscape;
         public float TransitionFadeAlpha => fadeAlpha;
         public string LastExitSource => lastExitSource;
         public int CompletedExitCount => completedExitCount;
@@ -190,7 +192,7 @@ namespace MyVirtualCommunity.Client.World
             RefreshThresholdVeilVisibility();
 
             // Trigger seamless entry into Backrooms Level 1 as soon as player steps into the open Threshold Veil
-            if (!isPlayerInBackrooms && !isTransitioning && !occupiedByOtherPlayer && cachedPlayerTransform != null)
+            if (!isPlayerInBackrooms && !isTransitioning && !occupiedByOtherPlayer && !hasCompletedSuccessfulEscape && cachedPlayerTransform != null)
             {
                 Vector3 p = cachedPlayerTransform.position;
                 bool doorIsOpen = outerStreetDoor == null || (outerStreetDoor.IsOpen && outerStreetDoor.OpenProgress > 0.55f);
@@ -270,10 +272,23 @@ namespace MyVirtualCommunity.Client.World
                 });
         }
 
+        /// <summary>
+        /// Clears the session-scoped post-escape doorway lockout (e.g. when starting a new game/session).
+        /// </summary>
+        public void ResetSessionEscapeLockout()
+        {
+            hasCompletedSuccessfulEscape = false;
+            if (outerStreetDoor != null)
+            {
+                outerStreetDoor.SetSessionEntryDisabled(false);
+            }
+            RefreshThresholdVeilVisibility();
+        }
+
         private void RefreshThresholdVeilVisibility()
         {
             if (thresholdVeilObject == null) return;
-            bool shouldShowVeil = !isPlayerInBackrooms && !occupiedByOtherPlayer;
+            bool shouldShowVeil = !isPlayerInBackrooms && !occupiedByOtherPlayer && !hasCompletedSuccessfulEscape;
             if (thresholdVeilObject.activeSelf != shouldShowVeil)
             {
                 thresholdVeilObject.SetActive(shouldShowVeil);
@@ -890,6 +905,16 @@ namespace MyVirtualCommunity.Client.World
             if (recordNormalReturnMilestone)
             {
                 completedExitCount++;
+                hasCompletedSuccessfulEscape = true;
+                if (outerStreetDoor == null)
+                {
+                    GameObject doorGo = GameObject.Find("BuildingA_SouthBay_StorageDoor");
+                    if (doorGo != null) outerStreetDoor = doorGo.GetComponent<SecretKeypadDoorController>();
+                }
+                if (outerStreetDoor != null)
+                {
+                    outerStreetDoor.SetSessionEntryDisabled(true);
+                }
             }
             RefreshThresholdVeilVisibility();
             if (Application.isPlaying && recordNormalReturnMilestone)

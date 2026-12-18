@@ -56,7 +56,7 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsTrue(reveal.enabled);
             Assert.IsTrue(reveal.AutoStartOnLoad);
             Assert.AreEqual(0.150f, reveal.ModulationDepthM, 1e-4f);
-            Assert.AreEqual("108-B", reveal.MessagePayload);
+            Assert.AreEqual("111-B", reveal.MessagePayload);
             Assert.IsFalse(reveal.FlipHorizontalUv, "flipHorizontalUv must remain 0.");
             Assert.AreEqual(0.50f, reveal.BackgroundLumaSrgb, 1e-4f);
             Assert.IsTrue(reveal.LinearAverage);

@@ -67,6 +67,7 @@ namespace MyVirtualCommunity.Client.World
         [SerializeField] private bool isUnlocked = false;
         [SerializeField] private bool isOpen = false;
         [SerializeField, Range(0f, 1f)] private float openProgress = 0f;
+        [SerializeField] private bool isSessionEntryDisabled = false;
 
         private float errorFlashUntilTime = -1f;
         private Material runtimeLedMat;
@@ -79,6 +80,20 @@ namespace MyVirtualCommunity.Client.World
         public bool IsUnlocked => isUnlocked;
         public bool IsOpen => isOpen;
         public float OpenProgress => openProgress;
+        public bool IsSessionEntryDisabled => isSessionEntryDisabled;
+
+        /// <summary>
+        /// Session-scoped entry lockout (07.51): disables exterior keypad interaction and code
+        /// submission without altering the door/keypad visuals or interior safety exit behavior.
+        /// </summary>
+        public void SetSessionEntryDisabled(bool disabled)
+        {
+            isSessionEntryDisabled = disabled;
+            if (disabled && (isOpen || isUnlocked))
+            {
+                CloseAndRelock();
+            }
+        }
         public int RequiredCodeLength => Mathf.Clamp(requiredCodeLength, 4, 8);
 
         public void SetProgressionServiceForTesting(PlayerProgressionService service)
@@ -156,6 +171,10 @@ namespace MyVirtualCommunity.Client.World
 
         public bool IsWithinInteractionRange(Vector3 playerWorldPos)
         {
+            if (isSessionEntryDisabled && !IsPlayerInsideRoom(playerWorldPos))
+            {
+                return false;
+            }
             Vector2 pXZ = new Vector2(playerWorldPos.x, playerWorldPos.z);
             Vector2 aXZ = new Vector2(keypadInteractionAnchor.x, keypadInteractionAnchor.z);
             return Vector2.Distance(pXZ, aXZ) <= interactionRadius;
@@ -185,6 +204,11 @@ namespace MyVirtualCommunity.Client.World
         /// </summary>
         public bool TrySubmitCode(string enteredCode)
         {
+            if (isSessionEntryDisabled)
+            {
+                return false;
+            }
+
             string expected = string.IsNullOrEmpty(activeAccessCode) ? ProgressionIds.DefaultBuildingASouthAccessCode : activeAccessCode.Trim();
             string candidate = string.IsNullOrEmpty(enteredCode) ? "" : enteredCode.Trim();
 
@@ -225,7 +249,7 @@ namespace MyVirtualCommunity.Client.World
                 CloseAndRelock();
                 return;
             }
-            if (!isUnlocked) return;
+            if (isSessionEntryDisabled || !isUnlocked) return;
             isOpen = true;
             UpdateLedVisuals();
         }
