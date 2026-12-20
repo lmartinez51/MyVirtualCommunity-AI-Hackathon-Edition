@@ -56,14 +56,28 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField, Min(0.75f)] private float stashConfrontStandoff = 1.85f;
         [SerializeField, Min(0.1f)] private float stashAlertDuration = 0.65f;
         [SerializeField, Min(0.2f)] private float stashDisengageDelay = 1.5f;
+        [SerializeField, Min(0.1f)] private float stashBlockedRetryCooldown = 0.9f;
+
+        private float _stashConfrontRetryTimer;
+        private float _stashGuardReturnRetryTimer;
+        private Vector3 _lastBlockedStashTarget;
+        private bool _hasBlockedStashTarget;
 
         public bool IsLocalizedStashDefenseEnabled => localizedStashDefenseEnabled && stashAnchor != null;
         public Transform StashAnchor => stashAnchor;
         public float StashIntrusionRadius => stashIntrusionRadius;
         public float StashLeashRadius => stashLeashRadius;
+        public RemanenciaLocomotionOutcome LastLocalizedRetreatOutcome { get; private set; } = RemanenciaLocomotionOutcome.None;
+        public bool LastLocalizedRetreatReachedDen { get; private set; }
 
         public void ConfigureLocalizedStashDefense(Transform anchor, bool enable = true)
         {
+            _stashConfrontRetryTimer = 0f;
+            _stashGuardReturnRetryTimer = 0f;
+            _hasBlockedStashTarget = false;
+            LastLocalizedRetreatOutcome = RemanenciaLocomotionOutcome.None;
+            LastLocalizedRetreatReachedDen = false;
+
             if (enable && anchor == null)
             {
                 localizedStashDefenseEnabled = false;
@@ -227,6 +241,11 @@ namespace MyVirtualCommunity.Client.Remanencia
             _hasBlockedConfrontTarget = false;
             _confrontBlockedRetryTimer = 0f;
             _hasActiveConfrontDestination = false;
+            _stashConfrontRetryTimer = 0f;
+            _stashGuardReturnRetryTimer = 0f;
+            _hasBlockedStashTarget = false;
+            LastLocalizedRetreatOutcome = RemanenciaLocomotionOutcome.None;
+            LastLocalizedRetreatReachedDen = false;
             StartleCount = 0;
             ConfrontCount = 0;
 
@@ -304,16 +323,43 @@ namespace MyVirtualCommunity.Client.Remanencia
                 {
                     if (IsPlayerIntrudingStash())
                     {
-                        _motor.Stop();
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
                         _currentState = RemanenciaMaleBehaviorState.StashDefenseAlert;
                         _stateTimer = 0f;
                         return;
                     }
                     bool hasThreat = _sensor.CanSeePlayer || _sensor.IsPlayerNear || _sensor.IsIlluminated;
-                    if (!hasThreat && !_motor.IsMoving && _stateTimer >= stashDisengageDelay)
+                    if (!_motor.IsMoving)
                     {
-                        _currentState = RemanenciaMaleBehaviorState.StashGuardIdle;
-                        _stateTimer = 0f;
+                        RemanenciaLocomotionOutcome outcome = _motor.MovementOutcome;
+                        if (outcome != RemanenciaLocomotionOutcome.None &&
+                            outcome != RemanenciaLocomotionOutcome.Moving)
+                        {
+                            LastLocalizedRetreatOutcome = outcome;
+                        }
+
+                        bool arrivedAtDen =
+                            (outcome == RemanenciaLocomotionOutcome.ReachedDestination ||
+                             LastLocalizedRetreatOutcome == RemanenciaLocomotionOutcome.ReachedDestination) &&
+                            _anchors.MaleDenUnfinishedBay != null &&
+                            DistanceXZ(transform.position, _anchors.MaleDenUnfinishedBay.position) <= denArrivalTolerance;
+
+                        bool blockedFallback =
+                            outcome == RemanenciaLocomotionOutcome.BlockedStatic ||
+                            outcome == RemanenciaLocomotionOutcome.BlockedDynamicTimeout ||
+                            LastLocalizedRetreatOutcome == RemanenciaLocomotionOutcome.BlockedStatic ||
+                            LastLocalizedRetreatOutcome == RemanenciaLocomotionOutcome.BlockedDynamicTimeout;
+
+                        if (!hasThreat && _stateTimer >= stashDisengageDelay &&
+                            (arrivedAtDen || blockedFallback || _anchors.MaleDenUnfinishedBay == null))
+                        {
+                            LastLocalizedRetreatReachedDen = arrivedAtDen;
+                            _retreatStartleFired = false;
+                            _stashGuardReturnRetryTimer = blockedFallback ? stashBlockedRetryCooldown : 0f;
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+                            _currentState = RemanenciaMaleBehaviorState.StashGuardIdle;
+                            _stateTimer = 0f;
+                        }
                     }
                     return;
                 }
@@ -1030,6 +1076,12 @@ namespace MyVirtualCommunity.Client.Remanencia
             return Mathf.Sqrt((dx * dx) + (dz * dz));
         }
 
+        private void IssueLocalizedWalk(Vector3 targetWorldPos, RemanenciaCreatureLocomotionState finalIdle)
+        {
+            var waypoint = RemanenciaCreatureWaypoint.Ground(targetWorldPos, RemanenciaCreatureGait.Walk, 0f);
+            _motor.FollowWaypoints(new[] { waypoint }, finalIdle);
+        }
+
         private void StepLocalizedStashDefense(float dt)
         {
             bool intruding = IsPlayerIntrudingStash();
@@ -1041,9 +1093,15 @@ namespace MyVirtualCommunity.Client.Remanencia
             switch (_currentState)
             {
                 case RemanenciaMaleBehaviorState.StashGuardIdle:
+                    if (_stashGuardReturnRetryTimer > 0f)
+                    {
+                        _stashGuardReturnRetryTimer = Mathf.Max(0f, _stashGuardReturnRetryTimer - dt);
+                    }
                     if (intruding)
                     {
-                        _motor.Stop();
+                        _hasBlockedStashTarget = false;
+                        _stashConfrontRetryTimer = 0f;
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
                         _currentState = RemanenciaMaleBehaviorState.StashDefenseAlert;
                         _stateTimer = 0f;
                         return;
@@ -1056,11 +1114,14 @@ namespace MyVirtualCommunity.Client.Remanencia
                         float distToCreature = DistanceXZ(transform.position, playerRef.position);
                         if (_sensor.IsIlluminated || _sensor.IsPlayerNear || distToCreature <= cautiousStartleDistance)
                         {
+                            LastLocalizedRetreatOutcome = RemanenciaLocomotionOutcome.None;
+                            LastLocalizedRetreatReachedDen = false;
+                            TriggerStartleOnce();
                             _currentState = RemanenciaMaleBehaviorState.CautiousRetreat;
                             _stateTimer = 0f;
                             if (_anchors.MaleDenUnfinishedBay != null && IsInsideStashLeash(_anchors.MaleDenUnfinishedBay.position))
                             {
-                                _motor.MoveTo(_anchors.MaleDenUnfinishedBay.position, RemanenciaCreatureGait.Walk);
+                                IssueLocalizedWalk(_anchors.MaleDenUnfinishedBay.position, RemanenciaCreatureLocomotionState.IdleRest);
                             }
                             return;
                         }
@@ -1071,7 +1132,17 @@ namespace MyVirtualCommunity.Client.Remanencia
                         Vector3 denPos = _anchors.MaleDenUnfinishedBay.position;
                         if (DistanceXZ(transform.position, denPos) > 0.65f && IsInsideStashLeash(denPos))
                         {
-                            _motor.MoveTo(denPos, RemanenciaCreatureGait.Walk);
+                            bool returnBlocked = _motor.MovementOutcome == RemanenciaLocomotionOutcome.BlockedStatic ||
+                                                 _motor.MovementOutcome == RemanenciaLocomotionOutcome.BlockedDynamicTimeout;
+                            if (returnBlocked && _stashGuardReturnRetryTimer > 0f)
+                            {
+                                return;
+                            }
+                            if (returnBlocked)
+                            {
+                                _stashGuardReturnRetryTimer = stashBlockedRetryCooldown;
+                            }
+                            IssueLocalizedWalk(denPos, RemanenciaCreatureLocomotionState.IdleRest);
                         }
                     }
                     break;
@@ -1097,10 +1168,16 @@ namespace MyVirtualCommunity.Client.Remanencia
                 case RemanenciaMaleBehaviorState.StashDefenseConfront:
                     if (!intruding)
                     {
-                        _motor.Stop();
+                        _hasBlockedStashTarget = false;
+                        _stashConfrontRetryTimer = 0f;
+                        _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
                         _currentState = RemanenciaMaleBehaviorState.StashDefenseDisengage;
                         _stateTimer = 0f;
                         return;
+                    }
+                    if (_stashConfrontRetryTimer > 0f)
+                    {
+                        _stashConfrontRetryTimer = Mathf.Max(0f, _stashConfrontRetryTimer - dt);
                     }
                     if (playerRef != null)
                     {
@@ -1115,12 +1192,35 @@ namespace MyVirtualCommunity.Client.Remanencia
                             standoffPos.y = anchorPos.y;
                             if (IsInsideStashLeash(standoffPos) && !_motor.IsMoving)
                             {
-                                _motor.MoveTo(standoffPos, RemanenciaCreatureGait.Walk);
+                                bool isBlocked = _motor.MovementOutcome == RemanenciaLocomotionOutcome.BlockedStatic ||
+                                                 _motor.MovementOutcome == RemanenciaLocomotionOutcome.BlockedDynamicTimeout;
+                                if (isBlocked && (!_hasBlockedStashTarget || DistanceXZ(standoffPos, _lastBlockedStashTarget) <= 0.5f))
+                                {
+                                    if (!_hasBlockedStashTarget)
+                                    {
+                                        _hasBlockedStashTarget = true;
+                                        _lastBlockedStashTarget = standoffPos;
+                                        _stashConfrontRetryTimer = stashBlockedRetryCooldown;
+                                    }
+                                    if (_stashConfrontRetryTimer > 0f)
+                                    {
+                                        // Preserve blocked diagnostics and avoid per-frame MoveTo() spam.
+                                        return;
+                                    }
+                                    _stashConfrontRetryTimer = stashBlockedRetryCooldown;
+                                }
+                                else if (_hasBlockedStashTarget && DistanceXZ(standoffPos, _lastBlockedStashTarget) > 0.5f)
+                                {
+                                    _hasBlockedStashTarget = false;
+                                    _stashConfrontRetryTimer = 0f;
+                                }
+                                IssueLocalizedWalk(standoffPos, RemanenciaCreatureLocomotionState.IdleAlert);
                             }
                         }
                         else if (_motor.IsMoving)
                         {
-                            _motor.Stop();
+                            _hasBlockedStashTarget = false;
+                            _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
                         }
                     }
                     break;
