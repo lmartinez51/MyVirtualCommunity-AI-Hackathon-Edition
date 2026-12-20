@@ -93,6 +93,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             : float.PositiveInfinity;
         public float DistanceToPlayer => _distanceToPlayer;
         public Transform ResolvedObserverTarget => _observerTarget;
+        public Transform ResolvedObserverRoot => _observerRoot;
 
         public Vector3 EyeWorldPosition
         {

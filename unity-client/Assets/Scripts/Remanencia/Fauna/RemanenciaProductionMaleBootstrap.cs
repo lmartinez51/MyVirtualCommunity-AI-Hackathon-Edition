@@ -98,6 +98,11 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return false;
             }
 
+            // 07.53B.2: Bind independent Male Stash Anchor (NOT part of the 13 protected habitat anchors).
+            GameObject stashAnchorGo = GameObject.Find("Remanencia_Fauna_MaleStashAnchor");
+            Transform stashAnchor = stashAnchorGo != null ? stashAnchorGo.transform : null;
+            _territorial.ConfigureLocalizedStashDefense(stashAnchor, enable: stashAnchor != null);
+
             _initialized = true;
             _initializationCount++;
             return true;

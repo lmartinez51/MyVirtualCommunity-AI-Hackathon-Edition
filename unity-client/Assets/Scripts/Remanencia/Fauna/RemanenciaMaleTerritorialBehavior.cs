@@ -15,6 +15,10 @@ namespace MyVirtualCommunity.Client.Remanencia
         Disengage = 7,
         ReturnToDen = 8,
         ReturnToDenFailed = 9,
+        StashGuardIdle = 10,
+        StashDefenseAlert = 11,
+        StashDefenseConfront = 12,
+        StashDefenseDisengage = 13,
     }
 
     /// <summary>
@@ -42,6 +46,62 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         [Header("Territorial & Confrontation Tuning")]
         [SerializeField, Min(0.1f)] private float alertHoldDuration = 0.45f;
+
+        [Header("Localized Stash Defense (07.53B.2)")]
+        [SerializeField] private bool localizedStashDefenseEnabled = false;
+        [SerializeField] private Transform stashAnchor;
+        [SerializeField, Min(0.5f)] private float stashIntrusionRadius = 2.4f;
+        [SerializeField, Min(1.0f)] private float stashLeashRadius = 3.5f;
+        [SerializeField, Min(0.25f)] private float stashSameFloorTolerance = 1.25f;
+        [SerializeField, Min(0.75f)] private float stashConfrontStandoff = 1.85f;
+        [SerializeField, Min(0.1f)] private float stashAlertDuration = 0.65f;
+        [SerializeField, Min(0.2f)] private float stashDisengageDelay = 1.5f;
+
+        public bool IsLocalizedStashDefenseEnabled => localizedStashDefenseEnabled && stashAnchor != null;
+        public Transform StashAnchor => stashAnchor;
+        public float StashIntrusionRadius => stashIntrusionRadius;
+        public float StashLeashRadius => stashLeashRadius;
+
+        public void ConfigureLocalizedStashDefense(Transform anchor, bool enable = true)
+        {
+            if (enable && anchor == null)
+            {
+                localizedStashDefenseEnabled = false;
+                stashAnchor = null;
+                Debug.LogWarning("[07.53B.2] Stash anchor missing; localized stash defense disabled (cautious behavior preserved).");
+                return;
+            }
+            stashAnchor = anchor;
+            localizedStashDefenseEnabled = enable && anchor != null;
+            if (localizedStashDefenseEnabled && _initialized && !territorialModeEnabled)
+            {
+                _currentState = RemanenciaMaleBehaviorState.StashGuardIdle;
+                _stateTimer = 0f;
+            }
+        }
+
+        public bool IsPlayerIntrudingStash()
+        {
+            if (!IsLocalizedStashDefenseEnabled || _sensor == null) return false;
+            bool perceived = _sensor.CanSeePlayer || _sensor.IsPlayerNear || _sensor.IsIlluminated;
+            if (!perceived) return false;
+
+            Transform playerRef = _sensor.ResolvedObserverRoot != null
+                ? _sensor.ResolvedObserverRoot
+                : _sensor.ResolvedObserverTarget;
+            if (playerRef == null) return false;
+
+            Vector3 p = playerRef.position;
+            Vector3 s = stashAnchor.position;
+            if (Mathf.Abs(p.y - s.y) > stashSameFloorTolerance) return false;
+            return DistanceXZ(p, s) <= stashIntrusionRadius;
+        }
+
+        public bool IsInsideStashLeash(Vector3 worldPos)
+        {
+            if (stashAnchor == null) return false;
+            return DistanceXZ(worldPos, stashAnchor.position) <= stashLeashRadius;
+        }
         [SerializeField, Min(0.3f)] private float investigateDuration = 1.1f;
         [SerializeField, Min(1.2f)] private float confrontMinStopDistance = 1.85f;
         [SerializeField, Min(0.5f)] private float confrontMaxDuration = 3.5f;
@@ -237,6 +297,29 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (dt < 0f) dt = 0f;
 
             _stateTimer += dt;
+
+            if (IsLocalizedStashDefenseEnabled && !territorialModeEnabled)
+            {
+                if (_currentState == RemanenciaMaleBehaviorState.CautiousRetreat)
+                {
+                    if (IsPlayerIntrudingStash())
+                    {
+                        _motor.Stop();
+                        _currentState = RemanenciaMaleBehaviorState.StashDefenseAlert;
+                        _stateTimer = 0f;
+                        return;
+                    }
+                    bool hasThreat = _sensor.CanSeePlayer || _sensor.IsPlayerNear || _sensor.IsIlluminated;
+                    if (!hasThreat && !_motor.IsMoving && _stateTimer >= stashDisengageDelay)
+                    {
+                        _currentState = RemanenciaMaleBehaviorState.StashGuardIdle;
+                        _stateTimer = 0f;
+                    }
+                    return;
+                }
+                StepLocalizedStashDefense(dt);
+                return;
+            }
 
             bool hasActiveThreat = _sensor.CanSeePlayer || _sensor.IsPlayerNear || _sensor.IsIlluminated;
             if (hasActiveThreat) _calmTimer = 0f;
@@ -945,6 +1028,122 @@ namespace MyVirtualCommunity.Client.Remanencia
             float dx = a.x - b.x;
             float dz = a.z - b.z;
             return Mathf.Sqrt((dx * dx) + (dz * dz));
+        }
+
+        private void StepLocalizedStashDefense(float dt)
+        {
+            bool intruding = IsPlayerIntrudingStash();
+            Transform playerRef = _sensor.ResolvedObserverRoot != null
+                ? _sensor.ResolvedObserverRoot
+                : _sensor.ResolvedObserverTarget;
+            Vector3 anchorPos = stashAnchor.position;
+
+            switch (_currentState)
+            {
+                case RemanenciaMaleBehaviorState.StashGuardIdle:
+                    if (intruding)
+                    {
+                        _motor.Stop();
+                        _currentState = RemanenciaMaleBehaviorState.StashDefenseAlert;
+                        _stateTimer = 0f;
+                        return;
+                    }
+                    // 07.53B.2: Preserve original CautiousRetreat when player is OUTSIDE the stash intrusion
+                    // radius (> 2.4m) while keeping localized stash defense enabled and territorialModeEnabled false.
+                    bool hasOuterThreat = _sensor.CanSeePlayer || _sensor.IsPlayerNear || _sensor.IsIlluminated;
+                    if (hasOuterThreat && playerRef != null)
+                    {
+                        float distToCreature = DistanceXZ(transform.position, playerRef.position);
+                        if (_sensor.IsIlluminated || _sensor.IsPlayerNear || distToCreature <= cautiousStartleDistance)
+                        {
+                            _currentState = RemanenciaMaleBehaviorState.CautiousRetreat;
+                            _stateTimer = 0f;
+                            if (_anchors.MaleDenUnfinishedBay != null && IsInsideStashLeash(_anchors.MaleDenUnfinishedBay.position))
+                            {
+                                _motor.MoveTo(_anchors.MaleDenUnfinishedBay.position, RemanenciaCreatureGait.Walk);
+                            }
+                            return;
+                        }
+                    }
+                    // Stay near den/stash; do NOT run the broad 4-anchor patrol.
+                    if (!_motor.IsMoving && _anchors.MaleDenUnfinishedBay != null)
+                    {
+                        Vector3 denPos = _anchors.MaleDenUnfinishedBay.position;
+                        if (DistanceXZ(transform.position, denPos) > 0.65f && IsInsideStashLeash(denPos))
+                        {
+                            _motor.MoveTo(denPos, RemanenciaCreatureGait.Walk);
+                        }
+                    }
+                    break;
+
+                case RemanenciaMaleBehaviorState.StashDefenseAlert:
+                    if (!intruding)
+                    {
+                        _currentState = RemanenciaMaleBehaviorState.StashDefenseDisengage;
+                        _stateTimer = 0f;
+                        return;
+                    }
+                    if (playerRef != null)
+                    {
+                        RotateSnoutTowardPoint(playerRef.position, dt);
+                    }
+                    if (_stateTimer >= stashAlertDuration)
+                    {
+                        _currentState = RemanenciaMaleBehaviorState.StashDefenseConfront;
+                        _stateTimer = 0f;
+                    }
+                    break;
+
+                case RemanenciaMaleBehaviorState.StashDefenseConfront:
+                    if (!intruding)
+                    {
+                        _motor.Stop();
+                        _currentState = RemanenciaMaleBehaviorState.StashDefenseDisengage;
+                        _stateTimer = 0f;
+                        return;
+                    }
+                    if (playerRef != null)
+                    {
+                        RotateSnoutTowardPoint(playerRef.position, dt);
+                        Vector3 toCreature = transform.position - playerRef.position;
+                        toCreature.y = 0f;
+                        float dist = toCreature.magnitude;
+                        if (dist > stashConfrontStandoff + 0.25f)
+                        {
+                            Vector3 dir = toCreature.sqrMagnitude > 1e-4f ? toCreature.normalized : Vector3.forward;
+                            Vector3 standoffPos = playerRef.position + dir * stashConfrontStandoff;
+                            standoffPos.y = anchorPos.y;
+                            if (IsInsideStashLeash(standoffPos) && !_motor.IsMoving)
+                            {
+                                _motor.MoveTo(standoffPos, RemanenciaCreatureGait.Walk);
+                            }
+                        }
+                        else if (_motor.IsMoving)
+                        {
+                            _motor.Stop();
+                        }
+                    }
+                    break;
+
+                case RemanenciaMaleBehaviorState.StashDefenseDisengage:
+                    if (intruding)
+                    {
+                        _currentState = RemanenciaMaleBehaviorState.StashDefenseAlert;
+                        _stateTimer = 0f;
+                        return;
+                    }
+                    if (_stateTimer >= stashDisengageDelay)
+                    {
+                        _currentState = RemanenciaMaleBehaviorState.StashGuardIdle;
+                        _stateTimer = 0f;
+                    }
+                    break;
+
+                default:
+                    _currentState = RemanenciaMaleBehaviorState.StashGuardIdle;
+                    _stateTimer = 0f;
+                    break;
+            }
         }
 
         private void RotateSnoutTowardPoint(Vector3 worldPoint, float dt)

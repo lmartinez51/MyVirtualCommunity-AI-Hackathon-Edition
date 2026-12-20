@@ -186,3 +186,9 @@ See [docs/fellowship/unity-2027/BUILD_DELIVERY.md](docs/fellowship/unity-2027/BU
 - **Location & ownership:** `BackroomsLevel1_Root/Remanencia_MaleTerritorialStash` anchored at `(-26.15, -50.00, 14.35)` in the southwest floor pocket of the Unfinished Construction Bay (independent of `Remanencia_Fauna_MaleRuntime`).
 - **Builder:** `RemanenciaMaleTerritorialStashBuilder` (idempotent, preserves all male/female habitat anchors and keeps `territorialModeEnabled = false`).
 - **Objects:** `Stash_RiemannBadge` (`Jorge Bernardo Riemann` with partially worn `e`, no underscore, no `EvidenceId`), relocated original `ElRiman_AbandonedLeftShoe` (moved from Room 111-B without duplication), `Stash_JMASBadge` (blue initials `JMAS` only, non-interactive), and 5 subordinate construction-bay debris pieces without colliders.
+
+### Latest Milestone (07.53B.2) — Localized Male Stash Defense
+- **Architecture:** Extended `RemanenciaMaleTerritorialBehavior` (no second MonoBehaviour) with `StashGuardIdle`, `StashDefenseAlert`, `StashDefenseConfront`, and `StashDefenseDisengage`; `territorialModeEnabled` remains `false`.
+- **Observer root:** Exposed `RemanenciaCreaturePerceptionSensor.ResolvedObserverRoot` so floor-level and intrusion checks use the player root rather than camera height.
+- **Bootstrap binding:** `RemanenciaProductionMaleBootstrap` resolves `Remanencia_Fauna_MaleStashAnchor` independently of the 13 protected habitat anchors and disables localized defense safely if missing.
+- **Tuning & leash:** `stashIntrusionRadius = 2.4m`, `stashLeashRadius = 3.5m` (measured from stash anchor), `stashSameFloorTolerance = 1.25m`, `stashConfrontStandoff = 1.85m`, `Walk` gait only, no broad patrol, no attack/damage, and ignores stale `LastKnownPlayerPosition`.
