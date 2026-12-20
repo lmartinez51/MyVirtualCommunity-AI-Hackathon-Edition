@@ -954,6 +954,9 @@ namespace MyVirtualCommunity.Editor
             // Suppress outdoor skybox IBL reflections inside the enclosed hotel scene as well.
             RenderSettings.reflectionIntensity = SecretBackroomsTransitionController.RemanenciaLevel0ReflectionIntensity;
 
+            // 07.53B.1: Ensure independent Male Territorial Stash survives canonical scene rebuilds.
+            RemanenciaMaleTerritorialStashBuilder.BuildIntoActiveScene();
+
             // Save BackroomsLevel1Scene cleanly and ensure it is registered in EditorBuildSettings
             EditorSceneManager.SaveScene(scene, ScenePath);
             EnsureSceneInBuildSettings(ScenePath);
@@ -4555,7 +4558,7 @@ namespace MyVirtualCommunity.Editor
             BuildOrUpdateRoom111BGuestInterior(root.transform);
         }
 
-        private static void BuildOrUpdateElRimanAbandonedLeftShoe(Transform dirGroup)
+        internal static void BuildOrUpdateElRimanAbandonedLeftShoe(Transform dirGroup)
         {
             if (dirGroup == null) return;
 

@@ -181,3 +181,8 @@ See [docs/fellowship/unity-2027/BUILD_DELIVERY.md](docs/fellowship/unity-2027/BU
 - **Intermediate phase:** Added `RemanenciaNarrativeCarryPhase.Abandoning` (`CarryingToRefuge -> Abandoning -> Abandoned`).
 - **Protected arbitration:** `RemanenciaFemaleEvasiveBehavior.PreemptCarryTransactionIfActive()` and `BeginEvasionFromCurrentStage()` defer preemption while `IsAbandoning == true` so `RC_Drop_Remnant` completes physical detachment cleanly before non-cargo evasion resumes.
 - **Completion semantics:** `HasAbandonedRemains = true` and `Abandoned` are set only after `!_carry.IsCarrying && !_carry.IsDropping` is verified. If interrupted before contact, the controller retries `ReleaseRemnant(...)`.
+
+### Latest Milestone (07.53B.1) — Male Territorial Stash Composition
+- **Location & ownership:** `BackroomsLevel1_Root/Remanencia_MaleTerritorialStash` anchored at `(-26.15, -50.00, 14.35)` in the southwest floor pocket of the Unfinished Construction Bay (independent of `Remanencia_Fauna_MaleRuntime`).
+- **Builder:** `RemanenciaMaleTerritorialStashBuilder` (idempotent, preserves all male/female habitat anchors and keeps `territorialModeEnabled = false`).
+- **Objects:** `Stash_RiemannBadge` (`Jorge Bernardo Riemann` with partially worn `e`, no underscore, no `EvidenceId`), relocated original `ElRiman_AbandonedLeftShoe` (moved from Room 111-B without duplication), `Stash_JMASBadge` (blue initials `JMAS` only, non-interactive), and 5 subordinate construction-bay debris pieces without colliders.
