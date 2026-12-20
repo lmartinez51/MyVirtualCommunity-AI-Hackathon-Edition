@@ -17,6 +17,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private Transform productionDenCachePoint;
         [SerializeField] private Transform[] productionForagingPoints;
         [SerializeField] private bool autonomousScavengingEnabled = false;
+        [SerializeField] private bool narrativeAutoAcquireEnabled = true;
         [SerializeField] private bool initializeOnStart = true;
 
         private readonly RemanenciaCreatureHabitatAnchors _anchors = new RemanenciaCreatureHabitatAnchors();
@@ -24,6 +25,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private RemanenciaFemaleEvasiveBehavior _evasive;
         private RemanenciaFemaleRemnantCarryBehavior _carry;
         private RemanenciaFemaleScavengingBehavior _scavenging;
+        private RemanenciaFemaleNarrativeCarryController _narrativeCarry;
         private RemanenciaFaunaRouteGraph _routeGraph;
         private bool _initialized;
         private int _initializationCount;
@@ -38,6 +40,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public RemanenciaFemaleEvasiveBehavior FemaleEvasiveBehavior => _evasive;
         public RemanenciaFemaleRemnantCarryBehavior FemaleCarryBehavior => _carry;
         public RemanenciaFemaleScavengingBehavior FemaleScavengingBehavior => _scavenging;
+        public RemanenciaFemaleNarrativeCarryController FemaleNarrativeCarryController => _narrativeCarry;
         public RemanenciaFaunaRouteGraph FemaleRouteGraph => _routeGraph;
         public bool IsInitialized => _initialized;
         public int InitializationCount => _initializationCount;
@@ -145,6 +148,25 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 Debug.LogWarning($"[{nameof(RemanenciaProductionFemaleBootstrap)}] Failed to initialize FemaleScavengingBehavior.", this);
                 return false;
+            }
+
+            // Production 07.52A: bind existing original narrative remains without duplicating or auto-discovering it.
+            _narrativeCarry = femaleCreatureInstance.GetComponent<RemanenciaFemaleNarrativeCarryController>();
+            if (_narrativeCarry == null)
+            {
+                _narrativeCarry = femaleCreatureInstance.AddComponent<RemanenciaFemaleNarrativeCarryController>();
+            }
+            GameObject remainsGo = GameObject.Find("Hotel_Evidence_RiemannRemains");
+            if (remainsGo != null && productionDenCachePoint != null)
+            {
+                _narrativeCarry.ConfigureRouteGraph(_routeGraph);
+                _narrativeCarry.ConfigurePerceptionSensor(_sensor);
+                _narrativeCarry.ConfigureRefugeSequence(new[]
+                {
+                    productionDenCachePoint.position,
+                    _anchors.FemaleHideoutLinen.position,
+                });
+                _narrativeCarry.Initialize(remainsGo, productionDenCachePoint, enableAutoAcquire: narrativeAutoAcquireEnabled);
             }
 
             _initialized = true;

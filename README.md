@@ -163,3 +163,21 @@ See [docs/fellowship/unity-2027/BUILD_DELIVERY.md](docs/fellowship/unity-2027/BU
 - [docs/IP_AND_ASSET_PROVENANCE.md](docs/IP_AND_ASSET_PROVENANCE.md) — Commercial asset provenance & clearance register
 - [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md) — Unity, npm, vendored library, map, and API licensing inventory
 - [docs/archive/ai-hackathon-2026/INDEX.md](docs/archive/ai-hackathon-2026/INDEX.md) — Preserved 2026 AI Hackathon documentation, increment reports, and evaluator evidence
+
+### Latest Milestone (07.52B.2) — Player Discovery Integration & Narrative Recovery Lock
+- **Canonical event:** `PlayerProgressionService.Shared.OnNewDiscoveryRecorded` (`ProgressionDiscoveryNotification` with `Kind == DiscoveryNotificationKind.Evidence` and `EntryId == "clue:remanencia-hotel-riemann-remains-06"`).
+- **Controller integration:** `RemanenciaFemaleNarrativeCarryController` subscribes on enable/initialize (deduplicated) and unsubscribes on disable/destroy, calling `NotifyPlayerDiscoveredEvidence(true)`.
+- **Authoritative persistence:** `PlayerProgressionService.CurrentData.permanent.discoveredEvidenceIds` remains the single source of truth; `Initialize(...)` checks `HasDiscoveredEvidence(ExpectedEvidenceId)` so already-discovered remains stay locked across sessions.
+- **Post-discovery lock:** Cancels pending `ApproachingRemains` movement safely, clears `_stashDefenseArmed`/`_isRelocating`, prevents new autonomous acquisition/relocation, and rejects `TryBeginNarrativePickup(...)`.
+- **AI/player separation:** AI perception, pickup, carry, concealment, recovery, and relocation never mutate `discoveredEvidenceIds`; unrelated clues do not trigger the lock.
+
+### Latest Milestone (07.52C) — Spatial Cornering & Forced Abandonment
+- **Spatial cornering evaluation:** `RemanenciaFaunaRoutePlanner.EvaluatePlayerCornering(...)` and `IsPointBlockingSegmentXZ(...)` verify (1) a valid cargo-compatible baseline route exists (static failure is never cornering) and (2) the player's actual collider/CharacterController radius + `cargoClearancePadding` physically occupies a passage leg along that route.
+- **Confirmation & hysteresis:** `RemanenciaFemaleNarrativeCarryController` requires sustained blocking for `corneringConfirmSeconds` (default `1.25s`) while actively threatened in `CarryingToRefuge`; timer resets when threat clears or the passage opens.
+- **Forced abandonment (exactly-once):** Releases the original `Hotel_Evidence_RiemannRemains` via `_carry.ReleaseRemnant(...)`, stops cargo navigation, sets the session-level `HasAbandonedRemains` latch (separate from persistent `discoveredEvidenceIds`), and enters `RemanenciaNarrativeCarryPhase.Abandoned` so non-cargo evasive behavior can escape.
+- **Topology note:** On the ground floor, `CreateProductionFemaleGraph()` forms a chain (`SupplyStorage <-> F1 <-> Linen <-> LinenEast <-> MaintenanceCorridor`), with `F1` and `LinenEast` as single cargo-compatible chokepoints. Upper refuges (Room 201 / Room 203) remain out of scope for cargo-compatible routes.
+
+### Latest Milestone (07.52C.4) — Protected Physical Abandonment Transaction
+- **Intermediate phase:** Added `RemanenciaNarrativeCarryPhase.Abandoning` (`CarryingToRefuge -> Abandoning -> Abandoned`).
+- **Protected arbitration:** `RemanenciaFemaleEvasiveBehavior.PreemptCarryTransactionIfActive()` and `BeginEvasionFromCurrentStage()` defer preemption while `IsAbandoning == true` so `RC_Drop_Remnant` completes physical detachment cleanly before non-cargo evasion resumes.
+- **Completion semantics:** `HasAbandonedRemains = true` and `Abandoned` are set only after `!_carry.IsCarrying && !_carry.IsDropping` is verified. If interrupted before contact, the controller retries `ReleaseRemnant(...)`.

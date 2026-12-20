@@ -374,6 +374,10 @@ namespace MyVirtualCommunity.Client.Remanencia
             //   LinenWing: east of F-P1 divider (X >= -15.87), west of LinenWallE (X <= -12.11), north of UtilityLinenPass (Z >= 23.51)
             //   Includes FemaleHideout_Linen (-14.50, 26.10), ChaseBase (-15.30, 25.10), LinenForagingPoint (-13.45, 24.85), ScavengedFragment_01 (-12.75, 24.30)
             g.AddZone("Female_LinenWing", origin.x + 4.13f, origin.x + 7.89f, origin.z + 3.51f, origin.z + 8.69f, gy);
+            //   07.52A.3: Linen Room East doorway threshold (X = -12.00, Z = 26.10) connecting to North Wing Maintenance Corridor
+            g.AddZone("Female_Portal_LinenEast", origin.x + 7.65f, origin.x + 8.35f, origin.z + 5.50f, origin.z + 6.70f, gy, isPortalThreshold: true);
+            //   North Wing Maintenance Corridor containing Hotel_Evidence_RiemannRemains (-10.10, -50.00, 22.10)
+            g.AddZone("Female_MaintenanceCorridor", origin.x + 8.11f, origin.x + 11.40f, origin.z - 1.00f, origin.z + 8.69f, gy);
 
             // Upper floor zones (Y = -46.40)
             //   Room 201 west of BathSidePier (X <= -13.60), north of F-P2 (Z >= 24.30)
@@ -391,6 +395,12 @@ namespace MyVirtualCommunity.Client.Remanencia
             g.AddNode("F1_East", "Female_LinenWing", new Vector3(f1.x + FemaleBreachStagingOffset, gy, f1.z));
             g.AddNode("LinenHideout", "Female_LinenWing", linen);
             g.AddNode("ChaseBase", "Female_LinenWing", new Vector3(chaseBase.x, gy, chaseBase.z));
+            // 07.52A.3: Linen Room East doorway -> North Wing Maintenance Corridor nodes
+            g.AddNode("LinenEast_West", "Female_LinenWing", new Vector3(origin.x + 7.35f, gy, origin.z + 6.10f));
+            g.AddNode("LinenEast_Mid", "Female_Portal_LinenEast", new Vector3(origin.x + 8.00f, gy, origin.z + 6.10f));
+            g.AddNode("LinenEast_East", "Female_MaintenanceCorridor", new Vector3(origin.x + 8.70f, gy, origin.z + 6.10f));
+            g.AddNode("MaintCorr_North", "Female_MaintenanceCorridor", new Vector3(origin.x + 9.90f, gy, origin.z + 6.10f));
+            g.AddNode("MaintCorr_RemainsApproach", "Female_MaintenanceCorridor", new Vector3(origin.x + 9.90f, gy, origin.z + 2.10f));
 
             // Ground edges (F-P1 requires strict 5.0 deg alignment for both empty and carrying envelopes)
             g.AddBidirectionalEdge("FemaleDen", "Storage_SouthClear");
@@ -400,6 +410,11 @@ namespace MyVirtualCommunity.Client.Remanencia
             g.AddBidirectionalEdge("F1_East", "LinenHideout");
             g.AddBidirectionalEdge("F1_East", "ChaseBase");
             g.AddBidirectionalEdge("LinenHideout", "ChaseBase");
+            g.AddBidirectionalEdge("LinenHideout", "LinenEast_West");
+            g.AddBidirectionalEdge("LinenEast_West", "LinenEast_Mid", StandardDoorwayMaxHeadingErrorDeg, allowsCarryGait: true);
+            g.AddBidirectionalEdge("LinenEast_Mid", "LinenEast_East", StandardDoorwayMaxHeadingErrorDeg, allowsCarryGait: true);
+            g.AddBidirectionalEdge("LinenEast_East", "MaintCorr_North");
+            g.AddBidirectionalEdge("MaintCorr_North", "MaintCorr_RemainsApproach");
 
             // Upper floor nodes
             g.AddNode("ChaseTop", "Female_Upper_Room201", new Vector3(chaseTop.x, uy, chaseTop.z));

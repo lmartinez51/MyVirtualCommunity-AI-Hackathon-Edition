@@ -570,5 +570,125 @@ namespace MyVirtualCommunity.Client.Remanencia
             float dz = a.z - b.z;
             return Mathf.Sqrt((dx * dx) + (dz * dz));
         }
+
+        /// <summary>
+        /// Returns true if the XZ projection of <paramref name="point"/> lies within
+        /// <paramref name="blockingRadius"/> of the segment [<paramref name="a"/>, <paramref name="b"/>].
+        /// </summary>
+        public static bool IsPointBlockingSegmentXZ(Vector3 point, Vector3 a, Vector3 b, float blockingRadius)
+        {
+            float abx = b.x - a.x;
+            float abz = b.z - a.z;
+            float abLenSq = (abx * abx) + (abz * abz);
+            float t = abLenSq > 1e-6f
+                ? Mathf.Clamp01((((point.x - a.x) * abx) + ((point.z - a.z) * abz)) / abLenSq)
+                : 0f;
+            float cx = a.x + (abx * t);
+            float cz = a.z + (abz * t);
+            float dx = point.x - cx;
+            float dz = point.z - cz;
+            return ((dx * dx) + (dz * dz)) <= (blockingRadius * blockingRadius);
+        }
+
+        /// <summary>
+        /// Evaluates 3D passage occupancy using the player's actual collider world Bounds.
+        /// Rejects players on vertically separated floors (no vertical overlap with the passage).
+        /// </summary>
+        public static bool IsBoundsBlockingSegment3D(
+            Bounds playerBounds,
+            Vector3 a,
+            Vector3 b,
+            float clearancePadding,
+            float passageHeight = 1.85f)
+        {
+            float segMinY = Mathf.Min(a.y, b.y);
+            float segMaxY = Mathf.Max(a.y, b.y) + passageHeight;
+            if (playerBounds.max.y < segMinY || playerBounds.min.y > segMaxY)
+            {
+                return false;
+            }
+
+            float playerHorizontalRadius = Mathf.Max(playerBounds.extents.x, playerBounds.extents.z);
+            return IsPointBlockingSegmentXZ(playerBounds.center, a, b, playerHorizontalRadius + clearancePadding);
+        }
+
+        /// <summary>
+        /// Evaluates genuine player-caused spatial cornering (07.52C / 07.52C.2) on the given route graph.
+        /// Returns true ONLY when a valid cargo-compatible baseline route exists AND the player's
+        /// physical collider bounds occupy a passage segment along that route on the same floor level.
+        /// Static navigation failure (missing graph, unreachable target, cargo mismatch) returns false.
+        /// </summary>
+        public static bool EvaluatePlayerCornering(
+            RemanenciaFaunaRouteGraph graph,
+            Vector3 startWorldPos,
+            Vector3 targetWorldPos,
+            Bounds playerBounds,
+            float clearancePadding,
+            bool requireCarryCompatible,
+            out string diagnostic)
+        {
+            diagnostic = string.Empty;
+            if (graph == null)
+            {
+                diagnostic = "Missing route graph (static failure, not cornering).";
+                return false;
+            }
+
+            if (!TryBuildGroundRoute(
+                    graph,
+                    startWorldPos,
+                    targetWorldPos,
+                    requireCarryCompatible ? RemanenciaCreatureGait.Carry : RemanenciaCreatureGait.Walk,
+                    out RemanenciaRoutePlanResult baseline,
+                    requireCarryCompatible: requireCarryCompatible) ||
+                !baseline.Success ||
+                baseline.Waypoints == null ||
+                baseline.Waypoints.Count == 0)
+            {
+                diagnostic = $"No baseline cargo-compatible route ({baseline.FailureReason}). Static failure, not cornering.";
+                return false;
+            }
+
+            Vector3 prev = startWorldPos;
+            for (int i = 0; i < baseline.Waypoints.Count; i++)
+            {
+                Vector3 next = baseline.Waypoints[i].position;
+                if (IsBoundsBlockingSegment3D(playerBounds, prev, next, clearancePadding))
+                {
+                    diagnostic = $"Player collider physically blocks escape leg {i} ({prev.x:F2},{prev.y:F2},{prev.z:F2} -> {next.x:F2},{next.y:F2},{next.z:F2}).";
+                    return true;
+                }
+                prev = next;
+            }
+
+            diagnostic = "Baseline cargo-compatible route remains physically unblocked by player.";
+            return false;
+        }
+
+        /// <summary>
+        /// Point-radius compatibility overload (07.52C). Constructs a vertical bounds centered at
+        /// <paramref name="playerWorldPos"/> so vertical separation is still enforced.
+        /// </summary>
+        public static bool EvaluatePlayerCornering(
+            RemanenciaFaunaRouteGraph graph,
+            Vector3 startWorldPos,
+            Vector3 targetWorldPos,
+            Vector3 playerWorldPos,
+            float blockingRadius,
+            bool requireCarryCompatible,
+            out string diagnostic)
+        {
+            var syntheticBounds = new Bounds(
+                playerWorldPos + Vector3.up * 0.9f,
+                new Vector3(blockingRadius * 2f, 1.8f, blockingRadius * 2f));
+            return EvaluatePlayerCornering(
+                graph,
+                startWorldPos,
+                targetWorldPos,
+                syntheticBounds,
+                clearancePadding: 0f,
+                requireCarryCompatible: requireCarryCompatible,
+                out diagnostic);
+        }
     }
 }

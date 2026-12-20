@@ -383,6 +383,12 @@ namespace MyVirtualCommunity.Client.Remanencia
             target.transform.localPosition = calibratedLocalPosition;
             target.transform.localRotation = Quaternion.Euler(calibratedLocalEulerAngles);
 
+            var clue = target.GetComponent<RemanenciaPrimaryClueInteractable>();
+            if (clue != null)
+            {
+                clue.SetTemporarilyUnavailableWhileCarried(true);
+            }
+
             _isCarrying = true;
             _transactionPhase = CarryTransactionPhase.PickupAfterContact;
             _motor.IsCarryGaitEnforced = true;
@@ -419,6 +425,11 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
 
             Transform remnantTr = _carriedRemnant.transform;
+            var clue = _carriedRemnant.GetComponent<RemanenciaPrimaryClueInteractable>();
+            if (clue != null)
+            {
+                clue.SetTemporarilyUnavailableWhileCarried(false);
+            }
             remnantTr.SetParent(_originalParent, worldPositionStays: true);
 
             if (_remnantColliders != null && _savedColliderStates != null)

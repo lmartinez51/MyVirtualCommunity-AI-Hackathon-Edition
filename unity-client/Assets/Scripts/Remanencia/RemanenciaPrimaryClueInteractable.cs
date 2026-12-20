@@ -36,9 +36,21 @@ namespace MyVirtualCommunity.Client.Remanencia
         private PrimaryClueScanState state = PrimaryClueScanState.Idle;
         private float scanProgress;
         private bool legExamined;
+        private bool isTemporarilyUnavailableWhileCarried;
 
         public PrimaryClueKind ClueKind => clueKind;
-        public bool IsActiveGameplayInteractable => clueKind == PrimaryClueKind.RiemannRemains;
+        public bool IsTemporarilyUnavailableWhileCarried => isTemporarilyUnavailableWhileCarried;
+        public bool IsActiveGameplayInteractable => clueKind == PrimaryClueKind.RiemannRemains && !isTemporarilyUnavailableWhileCarried;
+
+        public void SetTemporarilyUnavailableWhileCarried(bool unavailable)
+        {
+            isTemporarilyUnavailableWhileCarried = unavailable;
+            if (unavailable && state != PrimaryClueScanState.Idle)
+            {
+                state = PrimaryClueScanState.Idle;
+                scanProgress = 0f;
+            }
+        }
         public PrimaryClueScanState State => state;
         public float ScanProgress => scanProgress;
         public bool IsOpen => state != PrimaryClueScanState.Idle;

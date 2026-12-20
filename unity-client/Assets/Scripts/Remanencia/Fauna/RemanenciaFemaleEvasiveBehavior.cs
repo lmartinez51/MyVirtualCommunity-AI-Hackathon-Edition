@@ -312,6 +312,11 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void PreemptCarryTransactionIfActive()
         {
+            var navCtrl = GetComponent<RemanenciaFemaleNarrativeCarryController>();
+            if (navCtrl != null && navCtrl.IsAbandoning)
+            {
+                return;
+            }
             if (IsCarryTransactionActive)
             {
                 _carryBehavior.CancelActiveTransaction();
@@ -320,6 +325,11 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void BeginEvasionFromCurrentStage()
         {
+            var navCtrl = GetComponent<RemanenciaFemaleNarrativeCarryController>();
+            if (navCtrl != null && navCtrl.IsAbandoning)
+            {
+                return;
+            }
             _scavengingBehavior?.AbortByThreat();
             PreemptCarryTransactionIfActive();
 
