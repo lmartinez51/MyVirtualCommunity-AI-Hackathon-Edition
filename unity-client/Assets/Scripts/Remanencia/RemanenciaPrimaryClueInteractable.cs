@@ -119,7 +119,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (clueKind == PrimaryClueKind.RiemannBadge)
             {
                 return isEs
-                    ? "Presiona [E] — Leer placa de identificación"
+                    ? "Presiona [E] — Leer gafete de identificación"
                     : "Press [E] — Read identification badge";
             }
             return isEs

@@ -889,18 +889,67 @@ namespace MyVirtualCommunity.Client.Progression
         }
 
         /// <summary>
-        /// Records the first valid Riemann badge reading after Camila's missing-leg disclosure (07.53D).
+        /// Records the first valid Riemann badge reading after Camila's missing-leg disclosure (07.53D / 07.53D.1).
         /// Requires HasDisclosedRemanenciaLaptopLegMemory(). Records ClueRemanenciaHotelRiemannBadge07
         /// idempotently and sets FlagRemanenciaRiemannBadgeReadAfterCamila exactly once in a single save.
-        /// Returns true ONLY on the first valid post-disclosure reading.
+        /// Transactional: if autoSave is enabled and durable persistence fails, rolls back only the newly
+        /// added badge evidence and flag and returns false without emitting the one-time cue.
         /// </summary>
         public bool RecordRemanenciaRiemannBadgeReadAfterCamila(bool autoSave = true)
         {
             if (!HasDisclosedRemanenciaLaptopLegMemory()) return false;
             if (HasReadRemanenciaRiemannBadgeAfterCamila()) return false;
 
-            RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelRiemannBadge07, autoSave: false);
-            return SetEvolvingFlag(ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila, "true", autoSave);
+            EnsureInitialized();
+            bool hadBadge = HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelRiemannBadge07);
+            string prevFlag = GetEvolvingFlag(ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila);
+
+            if (!hadBadge)
+            {
+                currentData.permanent.discoveredEvidenceIds.Add(ProgressionIds.ClueRemanenciaHotelRiemannBadge07);
+            }
+            SetEvolvingFlagInternal(ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila, "true");
+            hasUnsavedChanges = true;
+
+            if (autoSave)
+            {
+                ProgressionSaveResult saveResult = SaveNow();
+                if (!saveResult.Success)
+                {
+                    if (!hadBadge)
+                    {
+                        currentData.permanent.discoveredEvidenceIds.Remove(ProgressionIds.ClueRemanenciaHotelRiemannBadge07);
+                    }
+                    if (string.IsNullOrEmpty(prevFlag))
+                    {
+                        currentData.evolving.flags.RemoveAll(f => f.key == ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila);
+                    }
+                    else
+                    {
+                        SetEvolvingFlagInternal(ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila, prevFlag);
+                    }
+                    return false;
+                }
+            }
+
+            OnProgressionChanged?.Invoke(currentData);
+            return true;
+        }
+
+        private void SetEvolvingFlagInternal(string key, string value)
+        {
+            string nowIso = ProgressionSaveData.FormatUtc(utcNowProvider());
+            var flags = currentData.evolving.flags;
+            for (int i = 0; i < flags.Count; i++)
+            {
+                if (flags[i].key == key)
+                {
+                    flags[i].value = value;
+                    flags[i].updatedAtUtc = nowIso;
+                    return;
+                }
+            }
+            flags.Add(new NarrativeStateEntry { key = key, value = value, updatedAtUtc = nowIso });
         }
 
         public bool RecordOjoDelUmbralAcquired(bool autoSave = true)
