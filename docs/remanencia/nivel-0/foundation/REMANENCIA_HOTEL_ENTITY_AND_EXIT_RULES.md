@@ -146,3 +146,12 @@ Los temporizadores, si se usan, deben avanzar únicamente durante juego activo y
 
 - La entidad central del Nivel 0 sigue siendo **el Hotel**; los dos seres de Remanencia operan en producción como **fauna ambiental** (`RemanenciaAmbientFaunaBehavior`), sin transporte de evidencia ni defensa territorial activa.
 - Las reglas de salida y el umbral de 3 evidencias primarias permanecen intactos; `07.54` (secuencia telefónica del Hotel) permanece diferido.
+
+
+---
+
+## 07.53D — Immediate Cue Trigger Correction
+
+- The immediate auxiliary desk telephone ring and blank surveillance monitor power-on **no longer wait for all three evidence records** and **do not activate on `Hotel_Evidence_RiemannRemains` alone**.
+- They trigger **once** on the first valid post-Camila reading of `Stash_RiemannBadge` (`FlagRemanenciaRiemannBadgeReadAfterCamila`).
+- The monitor powers on **blank** (no optical payload / `111-B`). Telephone answering, full Hotel response, player retention, and exit conditions remain deferred.

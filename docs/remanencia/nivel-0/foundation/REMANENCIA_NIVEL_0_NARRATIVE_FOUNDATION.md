@@ -154,3 +154,20 @@ La Habitación 111-B y el `Threshold of Trust` pertenecen a la continuidad y a i
 
 - **Fauna ambiental:** En la línea base de producción aceptada (`07.53C.8`), ambos seres son fauna ambiental que deambula y evade al jugador (`RemanenciaAmbientFaunaBehavior`). No transportan los restos de Riemann, no recolectan fragmentos, no defienden el alijo ni participan en la progresión de pistas.
 - **Insignia de Riemann:** `clue:remanencia-hotel-riemann-badge-07` (`ProgressionIds.ClueRemanenciaHotelRiemannBadge07`) ya está implementada en `DiscoveryJournalCatalog.cs` y `RemanenciaPrimaryClueInteractable.cs` (`PrimaryClueKind.RiemannBadge`), con verificación de inspección en `AcceptanceF`. Lo que permanece abierto es el diseño creativo de cómo el jugador descubre la 2.ª y 3.ª evidencia sin depender de las criaturas.
+
+
+---
+
+## 07.53D — Authoritative Evidence Sequence & First Hotel Response Cue
+
+- **Evidence 1 (Preserved unchanged):** Newspaper *El Umbral Fronterizo* + QR, laptop activation and article verification, and **Camila** conversation (missing-leg disclosure sets `FlagRemanenciaLaptopMemoryLegDisclosed`).
+- **Evidence 2 (Relocated to Male Den):**
+  - `Hotel_Evidence_RiemannRemains` (`clue:remanencia-hotel-riemann-remains-06`) relocated into `Remanencia_MaleTerritorialStash` at `(-26.42, -50.00, 14.68)` alongside `Stash_RiemannBadge`, `ElRiman_AbandonedLeftShoe`, `Stash_JMASBadge`, and all `Stash_CollectedDebris`.
+  - Both creatures remain ambient fauna only (`07.53C.8` / `17b08cf`).
+  - `Stash_RiemannBadge` (`clue:remanencia-hotel-riemann-badge-07`) is visible before Camila's disclosure but **strictly gated** on `HasDisclosedRemanenciaLaptopLegMemory()`.
+  - After Camila's disclosure, reading the badge displays a horizontal 1990s UACJ investigator ID card for **Jorge Bernardo Riemann** (configurable fields, empty portrait slot for future photo) and records `FlagRemanenciaRiemannBadgeReadAfterCamila` once.
+- **Immediate post-read transition (one-time):**
+  - Existing `Hotel_AuxDeskPhone` plays its procedural vintage dual-tone ring once.
+  - Existing `CctvFrame_Feed` monitor powers on to a **blank phosphor-glow display** (no image, text, or `111-B` optical payload; `IsRevealActive == false`).
+  - On subsequent scene loads with `FlagRemanenciaRiemannBadgeReadAfterCamila == true`, the blank powered-on monitor restores without replaying the ring.
+- **Evidence 3 & full Hotel response:** Deferred to a later milestone.

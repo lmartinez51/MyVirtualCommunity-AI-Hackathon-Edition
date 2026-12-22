@@ -143,6 +143,23 @@ namespace MyVirtualCommunity.Editor
             EnsureDebrisPiece(debrisGroup, "Debris_LooseWireSegment",
                 new Vector3(-26.11f, -49.994f, 14.28f), Quaternion.Euler(0f, 71f, 0f),
                 new Vector3(0.28f, 0.010f, 0.014f), new Color(0.18f, 0.19f, 0.20f));
+
+            // 5. 07.53D: Ensure the exact existing Hotel_Evidence_RiemannRemains is relocated into the den
+            // without duplicating, recreating, or altering its EvidenceId/mesh/collider/interactable.
+            GameObject remains = GameObject.Find("Hotel_Evidence_RiemannRemains");
+            if (remains != null)
+            {
+                if (remains.transform.parent != stashRoot.transform)
+                {
+                    remains.transform.SetParent(stashRoot.transform, worldPositionStays: true);
+                }
+                remains.transform.position = new Vector3(-26.42f, -50.00f, 14.68f);
+                remains.transform.rotation = Quaternion.Euler(0f, 32f, 0f);
+            }
+            else
+            {
+                Debug.LogWarning("[07.53D] 'Hotel_Evidence_RiemannRemains' not found during stash build; PrimaryHotelEvidenceMigration will create it in the den if missing.");
+            }
         }
 
         private static GameObject FindDirectOrScene(Transform parent, string name)

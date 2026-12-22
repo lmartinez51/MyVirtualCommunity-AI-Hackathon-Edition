@@ -52,6 +52,9 @@ namespace MyVirtualCommunity.Client.Progression
         // Remanencia Nivel 0 — Simulated laptop battery depletion (Implementation 07.46)
         public const string FlagRemanenciaLaptopBatteryDepleted = "remanencia_laptop_battery_depleted";
 
+        // Remanencia Nivel 0 — First valid Riemann badge reading after Camila disclosure (Implementation 07.53D)
+        public const string FlagRemanenciaRiemannBadgeReadAfterCamila = "remanencia_riemann_badge_read_after_camila";
+
         public static bool IsRemanenciaHotelNarrativeClue(string evidenceId)
         {
             if (string.IsNullOrWhiteSpace(evidenceId)) return false;

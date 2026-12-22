@@ -48995,6 +48995,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MyVirtualCommunity.Client.Remanencia.RemanenciaPrimaryClueInteractable
   clueKind: 2
   qrPayloadText: 
+  badgeInstitution: "UNIVERSIDAD AUT\xD3NOMA DE CIUDAD JU\xC1REZ"
+  badgeDocumentType: "IDENTIFICACI\xD3N INSTITUCIONAL"
+  badgeRole: INVESTIGADOR
+  badgeFullName: JORGE BERNARDO RIEMANN
+  badgeIssueDate: 1994
+  badgeExpirationDate: 1998
+  badgePortraitTexture: {fileID: 0}
 --- !u!1 &397978457
 GameObject:
   m_ObjectHideFlags: 0
@@ -74593,6 +74600,7 @@ Transform:
   - {fileID: 691750486}
   - {fileID: 1789343792}
   - {fileID: 774380078}
+  - {fileID: 859202058}
   m_Father: {fileID: 2030692485}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &649332944
@@ -96469,12 +96477,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 859202057}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.19080901, z: -0, w: 0.9816272}
-  m_LocalPosition: {x: -10.1, y: -50, z: 22.1}
+  m_LocalRotation: {x: -0, y: 0.27563736, z: -0, w: 0.9612617}
+  m_LocalPosition: {x: -0.27000046, y: 0, z: 0.32999992}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2134282996}
+  m_Father: {fileID: 648595932}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &859202059
 MonoBehaviour:
@@ -96490,6 +96498,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MyVirtualCommunity.Client.Remanencia.RemanenciaPrimaryClueInteractable
   clueKind: 1
   qrPayloadText: 
+  badgeInstitution: "UNIVERSIDAD AUT\xD3NOMA DE CIUDAD JU\xC1REZ"
+  badgeDocumentType: "IDENTIFICACI\xD3N INSTITUCIONAL"
+  badgeRole: INVESTIGADOR
+  badgeFullName: JORGE BERNARDO RIEMANN
+  badgeIssueDate: 1994
+  badgeExpirationDate: 1998
+  badgePortraitTexture: {fileID: 0}
 --- !u!65 &859202060
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -226779,8 +226794,7 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 859202058}
+  m_Children: []
   m_Father: {fileID: 2030692485}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2134874836

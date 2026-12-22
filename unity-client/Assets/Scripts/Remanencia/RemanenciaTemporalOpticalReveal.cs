@@ -78,6 +78,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         private bool hasCapturedOriginalMaterial;
         private Material runtimeMaterial;
         private Material poweredOffStandbyMaterial;
+        private Material blankPoweredOnMaterial;
+        private bool isBlankPoweredOn;
         private Texture2D runtimeMaskTexture;
         private PlayerProgressionService subscribedProgressionService;
         private bool hasStarted;
@@ -189,6 +191,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool IsInitialized => initialized;
         public bool HasRuntimeShaderAndMask => runtimeMaterial != null && runtimeMaskTexture != null;
         public bool IsRevealActive => revealActive;
+        public bool IsBlankPoweredOn => isBlankPoweredOn;
         public bool IsEvidenceGated => ShouldEnforceEvidenceGate();
         public bool IsEvidenceUnlockedActivated => isEvidenceUnlockedActivated;
         public bool IsAwaitingRequiredEvidence => ShouldEnforceEvidenceGate() && !IsRequiredEvidenceRecorded();
@@ -306,6 +309,23 @@ namespace MyVirtualCommunity.Client.Remanencia
         private void Start()
         {
             hasStarted = true;
+            // 07.53D: Surveillance monitor (CctvFrame_Feed) stays dark before the post-Camila badge read
+            // and restores a blank powered-on screen afterwards. It never auto-starts the optical payload.
+            if (string.Equals(gameObject.name, "CctvFrame_Feed", StringComparison.Ordinal))
+            {
+                if (Application.isPlaying &&
+                    PlayerProgressionService.Shared != null &&
+                    PlayerProgressionService.Shared.HasReadRemanenciaRiemannBadgeAfterCamila())
+                {
+                    PowerOnBlankDisplay();
+                }
+                else
+                {
+                    PowerOffDisplay();
+                }
+                return;
+            }
+
             if (!autoStartOnLoad) return;
 
             if (ShouldEnforceEvidenceGate())
@@ -321,6 +341,10 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void OnEnable()
         {
+            if (string.Equals(gameObject.name, "CctvFrame_Feed", StringComparison.Ordinal))
+            {
+                return;
+            }
             if (hasStarted && autoStartOnLoad && ShouldEnforceEvidenceGate())
             {
                 SubscribeToProgressionGate();
@@ -330,10 +354,78 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private bool ShouldEnforceEvidenceGate()
         {
-            if (gateOnRequiredEvidence) return true;
-            // Authoritative surveillance monitor in Hotel de las Palomas (CctvFrame_Feed) is gated on Pista 2
-            // without requiring scene YAML modifications.
-            return autoStartOnLoad && string.Equals(gameObject.name, "CctvFrame_Feed", StringComparison.Ordinal);
+            return gateOnRequiredEvidence;
+        }
+
+        /// <summary>
+        /// 07.53D: Powers on a blank phosphor-glow monitor display without starting temporal modulation
+        /// or displaying any message/payload. Uses a safe runtime material instance.
+        /// </summary>
+        public void PowerOnBlankDisplay()
+        {
+            if (targetScreenRenderer == null)
+            {
+                targetScreenRenderer = GetComponent<MeshRenderer>();
+            }
+            if (targetScreenRenderer == null) return;
+            if (!hasCapturedOriginalMaterial)
+            {
+                originalSharedMaterial = targetScreenRenderer.sharedMaterial;
+                hasCapturedOriginalMaterial = true;
+            }
+
+            revealActive = false;
+            isBlankPoweredOn = true;
+            statusReason = "BlankPoweredOn";
+
+            if (blankPoweredOnMaterial == null)
+            {
+                Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
+                blankPoweredOnMaterial = new Material(unlit)
+                {
+                    name = "Remanencia_Monitor_BlankPoweredOn_Runtime"
+                };
+                Color glow = new Color(0.16f, 0.24f, 0.21f, 1.0f);
+                if (blankPoweredOnMaterial.HasProperty("_BaseColor")) blankPoweredOnMaterial.SetColor("_BaseColor", glow);
+                if (blankPoweredOnMaterial.HasProperty("_Color")) blankPoweredOnMaterial.SetColor("_Color", glow);
+            }
+
+            targetScreenRenderer.sharedMaterial = blankPoweredOnMaterial;
+        }
+
+        /// <summary>
+        /// 07.53D: Powers off the monitor to a dark standby screen using a safe runtime material instance.
+        /// </summary>
+        public void PowerOffDisplay()
+        {
+            if (targetScreenRenderer == null)
+            {
+                targetScreenRenderer = GetComponent<MeshRenderer>();
+            }
+            if (targetScreenRenderer == null) return;
+            if (!hasCapturedOriginalMaterial)
+            {
+                originalSharedMaterial = targetScreenRenderer.sharedMaterial;
+                hasCapturedOriginalMaterial = true;
+            }
+
+            revealActive = false;
+            isBlankPoweredOn = false;
+            statusReason = "PoweredOff";
+
+            if (poweredOffStandbyMaterial == null)
+            {
+                Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
+                poweredOffStandbyMaterial = new Material(unlit)
+                {
+                    name = "Remanencia_Monitor_PoweredOff_Runtime"
+                };
+                Color dark = new Color(0.015f, 0.018f, 0.020f, 1.0f);
+                if (poweredOffStandbyMaterial.HasProperty("_BaseColor")) poweredOffStandbyMaterial.SetColor("_BaseColor", dark);
+                if (poweredOffStandbyMaterial.HasProperty("_Color")) poweredOffStandbyMaterial.SetColor("_Color", dark);
+            }
+
+            targetScreenRenderer.sharedMaterial = poweredOffStandbyMaterial;
         }
 
         private bool IsRequiredEvidenceRecorded()

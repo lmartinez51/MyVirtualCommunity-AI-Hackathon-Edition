@@ -34,6 +34,23 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private PrimaryClueKind clueKind = PrimaryClueKind.RiemannRemains;
         [SerializeField] private string qrPayloadText = string.Empty;
 
+        [Header("1990s UACJ Badge Card Fields (07.53D)")]
+        [SerializeField] private string badgeInstitution = "UNIVERSIDAD AUTÓNOMA DE CIUDAD JUÁREZ";
+        [SerializeField] private string badgeDocumentType = "IDENTIFICACIÓN INSTITUCIONAL";
+        [SerializeField] private string badgeRole = "INVESTIGADOR";
+        [SerializeField] private string badgeFullName = "JORGE BERNARDO RIEMANN";
+        [SerializeField] private string badgeIssueDate = "1994";
+        [SerializeField] private string badgeExpirationDate = "1998";
+        [SerializeField] private Texture2D badgePortraitTexture;
+
+        public string BadgeInstitution => badgeInstitution;
+        public string BadgeDocumentType => badgeDocumentType;
+        public string BadgeRole => badgeRole;
+        public string BadgeFullName => badgeFullName;
+        public string BadgeIssueDate => badgeIssueDate;
+        public string BadgeExpirationDate => badgeExpirationDate;
+        public Texture2D BadgePortraitTexture => badgePortraitTexture;
+
         private PrimaryClueScanState state = PrimaryClueScanState.Idle;
         private float scanProgress;
         private bool legExamined;
@@ -41,9 +58,20 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public PrimaryClueKind ClueKind => clueKind;
         public bool IsTemporarilyUnavailableWhileCarried => isTemporarilyUnavailableWhileCarried;
-        public bool IsActiveGameplayInteractable =>
-            (clueKind == PrimaryClueKind.RiemannRemains || clueKind == PrimaryClueKind.RiemannBadge) &&
-            !isTemporarilyUnavailableWhileCarried;
+        public bool IsActiveGameplayInteractable
+        {
+            get
+            {
+                if (isTemporarilyUnavailableWhileCarried) return false;
+                if (clueKind == PrimaryClueKind.RiemannRemains) return true;
+                if (clueKind == PrimaryClueKind.RiemannBadge)
+                {
+                    return PlayerProgressionService.Shared != null &&
+                           PlayerProgressionService.Shared.HasDisclosedRemanenciaLaptopLegMemory();
+                }
+                return false;
+            }
+        }
 
         public void SetTemporarilyUnavailableWhileCarried(bool unavailable)
         {
@@ -91,8 +119,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (clueKind == PrimaryClueKind.RiemannBadge)
             {
                 return isEs
-                    ? "Presiona [E] — Examinar placa de identificación"
-                    : "Press [E] — Examine identification badge";
+                    ? "Presiona [E] — Leer placa de identificación"
+                    : "Press [E] — Read identification badge";
             }
             return isEs
                 ? "Presiona [E] — Examinar pierna esquelética"
@@ -101,6 +129,10 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public void OpenInspection()
         {
+            if (clueKind == PrimaryClueKind.RiemannBadge && !IsActiveGameplayInteractable)
+            {
+                return;
+            }
             scanProgress = 0f;
             legExamined = false;
             state = PrimaryClueScanState.Inspecting;
@@ -157,17 +189,24 @@ namespace MyVirtualCommunity.Client.Remanencia
             return true;
         }
 
-        /// <summary>Completes examination of the worn Riemann identification badge (07.53C).</summary>
+        /// <summary>Completes examination of the worn Riemann identification badge (07.53C / 07.53D).</summary>
         public bool CompleteRiemannBadgeExamination(bool recordToProgression = true)
         {
+            return CompleteRiemannBadgeExamination(out _, recordToProgression);
+        }
+
+        public bool CompleteRiemannBadgeExamination(out bool triggeredFirstPostCamilaRead, bool recordToProgression = true)
+        {
+            triggeredFirstPostCamilaRead = false;
             if (clueKind != PrimaryClueKind.RiemannBadge) return false;
+            if (!IsActiveGameplayInteractable) return false;
             if (state != PrimaryClueScanState.Inspecting) return false;
 
             legExamined = true;
             state = PrimaryClueScanState.Completed;
             if (recordToProgression && Application.isPlaying)
             {
-                PlayerProgressionService.Shared.RecordEvidenceInspected(EvidenceId);
+                triggeredFirstPostCamilaRead = PlayerProgressionService.Shared.RecordRemanenciaRiemannBadgeReadAfterCamila();
             }
             return true;
         }

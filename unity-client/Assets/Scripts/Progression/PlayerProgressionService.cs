@@ -880,6 +880,29 @@ namespace MyVirtualCommunity.Client.Progression
             return SetEvolvingFlag(ProgressionIds.FlagRemanenciaLaptopBatteryDepleted, "true", autoSave);
         }
 
+        public bool HasReadRemanenciaRiemannBadgeAfterCamila()
+        {
+            return string.Equals(
+                GetEvolvingFlag(ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Records the first valid Riemann badge reading after Camila's missing-leg disclosure (07.53D).
+        /// Requires HasDisclosedRemanenciaLaptopLegMemory(). Records ClueRemanenciaHotelRiemannBadge07
+        /// idempotently and sets FlagRemanenciaRiemannBadgeReadAfterCamila exactly once in a single save.
+        /// Returns true ONLY on the first valid post-disclosure reading.
+        /// </summary>
+        public bool RecordRemanenciaRiemannBadgeReadAfterCamila(bool autoSave = true)
+        {
+            if (!HasDisclosedRemanenciaLaptopLegMemory()) return false;
+            if (HasReadRemanenciaRiemannBadgeAfterCamila()) return false;
+
+            RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelRiemannBadge07, autoSave: false);
+            return SetEvolvingFlag(ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila, "true", autoSave);
+        }
+
         public bool RecordOjoDelUmbralAcquired(bool autoSave = true)
         {
             EnsureInitialized();

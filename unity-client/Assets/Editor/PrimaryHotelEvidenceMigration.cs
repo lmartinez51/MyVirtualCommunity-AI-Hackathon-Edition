@@ -164,19 +164,31 @@ namespace MyVirtualCommunity.Editor
             laptopChat.ActivationController = laptopActivation;
             laptopChat.DisplayScreenRenderer = screenTf.GetComponent<MeshRenderer>();
 
-            // 2. Build or replace Hotel_Evidence_RiemannRemains in North Wing Maintenance Corridor
-            Transform narrativeRoot = root.transform.Find("Backrooms_NarrativeObjects");
-            if (narrativeRoot == null)
+            // 2. Preserve and relocate Hotel_Evidence_RiemannRemains into the canonical male den (07.53D).
+            // Never destroy an existing instance or recreate it in the old corridor location.
+            Transform denParent = root.transform.Find("Remanencia_MaleTerritorialStash");
+            if (denParent == null)
             {
-                var nrGo = new GameObject("Backrooms_NarrativeObjects");
-                nrGo.transform.SetParent(root.transform, false);
-                narrativeRoot = nrGo.transform;
+                Transform narrativeRoot = root.transform.Find("Backrooms_NarrativeObjects");
+                if (narrativeRoot == null)
+                {
+                    var nrGo = new GameObject("Backrooms_NarrativeObjects");
+                    nrGo.transform.SetParent(root.transform, false);
+                    narrativeRoot = nrGo.transform;
+                }
+                denParent = narrativeRoot;
             }
 
-            Transform existing = narrativeRoot.Find("Hotel_Evidence_RiemannRemains");
-            if (existing != null)
+            GameObject existingRemains = GameObject.Find("Hotel_Evidence_RiemannRemains");
+            if (existingRemains != null)
             {
-                UnityEngine.Object.DestroyImmediate(existing.gameObject);
+                if (existingRemains.transform.parent != denParent)
+                {
+                    existingRemains.transform.SetParent(denParent, worldPositionStays: true);
+                }
+                existingRemains.transform.position = new Vector3(-26.42f, -50.00f, 14.68f);
+                existingRemains.transform.rotation = Quaternion.Euler(0f, 32f, 0f);
+                return;
             }
 
             Material boneMat = EnsureSolidMat(BoneMatPath, Color.white, 0.08f);
@@ -200,9 +212,9 @@ namespace MyVirtualCommunity.Editor
             Mesh legMesh = ElRimanSkeletalLegMeshGenerator.GetOrCreateLegMeshAsset();
 
             var remainsRoot = new GameObject("Hotel_Evidence_RiemannRemains");
-            remainsRoot.transform.SetParent(narrativeRoot, false);
-            remainsRoot.transform.position = new Vector3(-10.10f, -50.00f, 22.10f);
-            remainsRoot.transform.rotation = Quaternion.Euler(0f, 22f, 0f);
+            remainsRoot.transform.SetParent(denParent, false);
+            remainsRoot.transform.position = new Vector3(-26.42f, -50.00f, 14.68f);
+            remainsRoot.transform.rotation = Quaternion.Euler(0f, 32f, 0f);
 
             var mf = remainsRoot.AddComponent<MeshFilter>();
             mf.sharedMesh = legMesh;

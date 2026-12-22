@@ -1170,6 +1170,12 @@ namespace MyVirtualCommunity.Client.World
                                 LockCursor(true);
                             }
                         }
+                        else if (activePrimaryClueModal.ClueKind == PrimaryClueKind.RiemannBadge && WasInteractPressed())
+                        {
+                            activePrimaryClueModal.CancelOrClose();
+                            activePrimaryClueModal = null;
+                            LockCursor(true);
+                        }
                         return;
                     }
                     else if (activeKeypadDoor != null)
@@ -1356,9 +1362,25 @@ namespace MyVirtualCommunity.Client.World
                         }
                         else if (inBackroomsNow && currentAimedPrimaryClue != null)
                         {
-                            activePrimaryClueModal = currentAimedPrimaryClue;
-                            activePrimaryClueModal.OpenInspection();
-                            LockCursor(false);
+                            if (!currentAimedPrimaryClue.IsActiveGameplayInteractable)
+                            {
+                                // Locked clue (e.g., RiemannBadge before Camila disclosure)
+                            }
+                            else
+                            {
+                                activePrimaryClueModal = currentAimedPrimaryClue;
+                                activePrimaryClueModal.OpenInspection();
+                                if (activePrimaryClueModal.ClueKind == PrimaryClueKind.RiemannBadge &&
+                                    activePrimaryClueModal.IsOpen)
+                                {
+                                    if (activePrimaryClueModal.CompleteRiemannBadgeExamination(out bool firstPostCamilaRead) &&
+                                        firstPostCamilaRead)
+                                    {
+                                        TriggerPostCamilaBadgeResponseCue();
+                                    }
+                                }
+                                LockCursor(false);
+                            }
                         }
                         else if (!inBackroomsNow && currentNearbyManhole != null)
                         {
@@ -9476,9 +9498,38 @@ namespace MyVirtualCommunity.Client.World
             return false;
         }
 
+        private void TriggerPostCamilaBadgeResponseCue()
+        {
+            // 07.53D: One-time vintage desk phone ring + blank monitor power-on after first valid post-Camila badge read.
+            GameObject phoneGo = GameObject.Find("Hotel_AuxDeskPhone");
+            if (phoneGo != null)
+            {
+                var phone = phoneGo.GetComponent<RemanenciaAuxDeskPhone>();
+                if (phone != null)
+                {
+                    phone.TriggerRingCue();
+                }
+            }
+
+            GameObject feedGo = GameObject.Find("CctvFrame_Feed");
+            if (feedGo != null)
+            {
+                var reveal = feedGo.GetComponent<RemanenciaTemporalOpticalReveal>();
+                if (reveal != null)
+                {
+                    reveal.PowerOnBlankDisplay();
+                }
+            }
+        }
+
         private void DrawPrimaryClueModal(RemanenciaPrimaryClueInteractable clue)
         {
             if (clue == null || !clue.IsActiveGameplayInteractable) return;
+            if (clue.ClueKind == PrimaryClueKind.RiemannBadge)
+            {
+                DrawRiemannBadgeModal(clue);
+                return;
+            }
             bool isEs = currentLanguage == "es";
             float width = 560f;
             float height = 286f;
@@ -9553,6 +9604,116 @@ namespace MyVirtualCommunity.Client.World
             }
 
             GUILayout.EndArea();
+        }
+
+        private void DrawRiemannBadgeModal(RemanenciaPrimaryClueInteractable clue)
+        {
+            bool isEs = currentLanguage == "es";
+            float width = 560f;
+            float height = 340f;
+            float x = (Screen.width - width) * 0.5f;
+            float y = (Screen.height - height) * 0.5f;
+
+            // Outer modal frame
+            GUI.Box(new Rect(x, y, width, height), GUIContent.none, GetOpaquePromptStyle());
+
+            // Inner 1990s aged-ivory horizontal UACJ ID card
+            float cardX = x + 28f;
+            float cardY = y + 24f;
+            float cardW = width - 56f;
+            float cardH = 236f;
+            Color prevColor = GUI.color;
+            GUI.color = new Color(0.91f, 0.89f, 0.82f, 1.0f);
+            GUI.DrawTexture(new Rect(cardX, cardY, cardW, cardH), Texture2D.whiteTexture);
+
+            // Restrained dark blue-green institutional header bar
+            GUI.color = new Color(0.11f, 0.25f, 0.29f, 1.0f);
+            GUI.DrawTexture(new Rect(cardX, cardY, cardW, 54f), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(cardX, cardY + cardH - 12f, cardW, 12f), Texture2D.whiteTexture);
+            GUI.color = prevColor;
+
+            GUIStyle headerStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 14,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = new Color(0.94f, 0.93f, 0.88f) }
+            };
+            GUIStyle subHeaderStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 10,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                normal = { textColor = new Color(0.76f, 0.84f, 0.82f) }
+            };
+            GUIStyle labelStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 10,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(0.24f, 0.30f, 0.28f) }
+            };
+            GUIStyle valueStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 15,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(0.10f, 0.14f, 0.16f) }
+            };
+            GUIStyle dateValueStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 13,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(0.14f, 0.18f, 0.20f) }
+            };
+
+            GUI.Label(new Rect(cardX + 12f, cardY + 6f, cardW - 24f, 24f), clue.BadgeInstitution, headerStyle);
+            GUI.Label(new Rect(cardX + 12f, cardY + 29f, cardW - 24f, 18f), clue.BadgeDocumentType, subHeaderStyle);
+
+            // Empty portrait area (3:4 aspect ratio, assignable texture for later photo)
+            float photoX = cardX + 20f;
+            float photoY = cardY + 72f;
+            float photoW = 108f;
+            float photoH = 136f;
+            GUI.color = new Color(0.78f, 0.76f, 0.70f, 1.0f);
+            GUI.DrawTexture(new Rect(photoX, photoY, photoW, photoH), Texture2D.whiteTexture);
+            GUI.color = prevColor;
+            if (clue.BadgePortraitTexture != null)
+            {
+                GUI.DrawTexture(new Rect(photoX + 3f, photoY + 3f, photoW - 6f, photoH - 6f), clue.BadgePortraitTexture, ScaleMode.ScaleToFit);
+            }
+
+            // Card text fields
+            float textX = photoX + photoW + 22f;
+            float textW = cardW - (textX - cardX) - 18f;
+            GUI.Label(new Rect(textX, cardY + 72f, textW, 16f), "CARGO / PUESTO", labelStyle);
+            GUI.Label(new Rect(textX, cardY + 86f, textW, 24f), clue.BadgeRole, valueStyle);
+
+            GUI.Label(new Rect(textX, cardY + 116f, textW, 16f), "NOMBRE", labelStyle);
+            GUI.Label(new Rect(textX, cardY + 130f, textW, 26f), clue.BadgeFullName, valueStyle);
+
+            GUI.Label(new Rect(textX, cardY + 168f, 120f, 16f), "EXPEDICIÓN", labelStyle);
+            GUI.Label(new Rect(textX, cardY + 183f, 120f, 22f), clue.BadgeIssueDate, dateValueStyle);
+
+            GUI.Label(new Rect(textX + 138f, cardY + 168f, 120f, 16f), "VENCIMIENTO", labelStyle);
+            GUI.Label(new Rect(textX + 138f, cardY + 183f, 120f, 22f), clue.BadgeExpirationDate, dateValueStyle);
+
+            // Footer status & close button
+            GUIStyle recordedStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 11,
+                fontStyle = FontStyle.Bold,
+                normal = { textColor = new Color(0.54f, 0.88f, 0.64f) }
+            };
+            GUI.Label(
+                new Rect(x + 28f, y + height - 58f, 340f, 24f),
+                isEs ? "Evidencia registrada en el diario." : "Evidence recorded in the journal.",
+                recordedStyle);
+
+            if (GUI.Button(new Rect(x + width - 148f, y + height - 62f, 120f, 30f), isEs ? "Cerrar [E/Esc]" : "Close [E/Esc]"))
+            {
+                clue.CancelOrClose();
+                activePrimaryClueModal = null;
+                LockCursor(true);
+            }
         }
 
         private void OpenLaptopChatSession(RemanenciaLaptopChatController laptop)

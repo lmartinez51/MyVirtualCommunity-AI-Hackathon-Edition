@@ -328,3 +328,12 @@ Both Remanencia beings operate as ambient wildlife inhabiting the Hotel:
 - **Build method:** `WindowsStandaloneBuilder.BuildWindowsExecutable`
 - **Result:** `BUILD SUCCEEDED!` (Exit code `0`, duration `50.9s`, total build size `258MB`, no alternate build directory).
 - **Limitation:** An interactive launch/smoke test of the rebuilt executable was not executed.
+
+
+---
+
+## 07.53D — Male Den Composition Update
+
+- Both creatures remain ambient fauna only (`RemanenciaAmbientFaunaBehavior`).
+- The male den (`Remanencia_MaleTerritorialStash`) is now an environmental accumulation containing `Hotel_Evidence_RiemannRemains` alongside `Stash_RiemannBadge`, `ElRiman_AbandonedLeftShoe`, `Stash_JMASBadge`, and all `Stash_CollectedDebris`.
+- Evidence is discovered and read exclusively by the player; creatures do not manipulate or gate evidence.
