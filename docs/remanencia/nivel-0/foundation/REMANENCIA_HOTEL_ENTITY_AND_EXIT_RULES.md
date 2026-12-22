@@ -1,245 +1,140 @@
-# Remanencia — Hotel de las Palomas: Entidad y reglas de salida
+# Remanencia — Hotel de las Palomas: Entidad y reglas de respuesta
 
-**Versión:** 0.1 — borrador fundacional  
-**Fecha:** 1 de diciembre de 2026  
-**Estado:** Contrato narrativo y de diseño provisional
+**Versión:** 0.2 — actualización de dirección narrativa  
+**Fecha:** 20 de diciembre de 2026  
+**Estado:** Contrato narrativo provisional; la secuencia telefónica permanece fuera de implementación  
+**Fundamento relacionado:** [Fundamento narrativo](REMANENCIA_NIVEL_0_NARRATIVE_FOUNDATION.md)
 
 ## 1. Propósito
 
-Este documento establece el comportamiento esperado del Hotel de las Palomas cuando el jugador solicita salir. Define la experiencia narrativa y los límites que deberá respetar una futura implementación con inteligencia artificial.
+Este documento describe cómo debe comportarse el Hotel de las Palomas como entidad y cómo puede responder al jugador a medida que la investigación de Nivel 0 progresa. Define límites narrativos para una futura implementación conversacional y para los eventos diegéticos asociados al teléfono y a la estación de monitoreo.
 
-No fija todavía un proveedor de modelo, un prompt de producción, un formato definitivo de datos ni una arquitectura de servicios. Esas decisiones pertenecen a la etapa de diseño técnico.
+No es un guion cerrado ni un contrato técnico completo. Las decisiones de arquitectura, API, esquema de datos y validación siguen perteneciendo al contrato técnico y a los incrementos que se autoricen para implementarlos.
 
 ## 2. Regla fundamental
 
-**La salida no la desbloquea el jugador: la autoriza el hotel.**
+**El Hotel tiene autoridad sobre el destino del jugador dentro de Nivel 0.**
 
-La única forma conocida de abandonar el hotel es que la entidad decida abrir o manifestar el umbral correspondiente. No habrá una ruta alternativa basada en resolver números, combinaciones, acertijos, coleccionar artefactos místicos o completar una secuencia de botones.
+El jugador no abre una salida por resolver una combinación, encontrar un artefacto místico o ejecutar una secuencia exacta de botones. El Hotel puede permitir, negar, retener o redirigir. La entidad no está obligada a explicar su criterio ni a actuar de forma justa o transparente.
 
-El jugador puede intentar comprender qué espera el hotel, pero no debe poder convertir esa comprensión en una contraseña universal.
+La investigación de las tres evidencias principales prepara el contexto para que el Hotel responda. No convierte las evidencias en llaves físicas de una puerta ni garantiza que la llamada telefónica sea una autorización de salida.
 
-## 3. El canal de comunicación
+## 3. El Hotel no es una prueba de arrepentimiento
 
-### 3.1. Intercomunicador de servicio
+Las propuestas iniciales contemplaban una petición asociada al arrepentimiento y al graffiti «ARREPIÉNTETE Y SAL DE AQUÍ». Esa formulación es parte del historial de diseño y puede conservarse como referencia, pero no debe tratarse como requisito inmutable.
 
-El punto de contacto principal será un intercomunicador de servicio integrado en el entorno. Debe sentirse como un dispositivo del hotel, no como una interfaz de videojuego superpuesta.
+La dirección vigente **no exige disculpas, confesiones, arrepentimiento ni una frase correcta**. Tampoco debe existir una puntuación moral visible o secreta que premie la palabra «perdón».
 
-El jugador podrá utilizar:
+El Hotel puede interpretar lo que el jugador comunica, pero no puede conocer sus sentimientos reales. No inferir sinceridad mediante biometría, prosodia, tono de voz, expresiones faciales o supuestos detectores de emociones.
 
-- **Texto:** escribir libremente lo que desea comunicar.
-- **Voz:** hablar mediante el micrófono, con una alternativa de texto equivalente disponible.
+## 4. Investigación y condición previa a la llamada
 
-La voz debe convertirse en contenido de lenguaje para su interpretación. No se debe evaluar la identidad biométrica, el tono emocional, el volumen, el acento ni la calidad del micrófono como prueba de arrepentimiento.
+La llamada telefónica futura debe depender del descubrimiento de las tres evidencias principales:
 
-Si el jugador no concede permiso de micrófono, no tiene micrófono o el reconocimiento de voz falla, el canal de texto debe permitir completar la interacción sin penalización narrativa.
+1. Periódico **El Umbral Fronterizo** y su QR (`clue:remanencia-hotel-newspaper-qr-05`).
+2. Restos originales de la pierna de Riemann (`clue:remanencia-hotel-riemann-remains-06`).
+3. Placa desgastada de **Jorge Bernardo Riemann**, conservada en el escondite del macho. Su identificador de evidencia y su inspección todavía deben implementarse.
 
-### 3.2. Qué puede decir el jugador
+La condición de tres evidencias es un umbral de contexto narrativo, no un contador de misiones que deba mostrarse en el HUD. La confirmación de hallazgos debe ser diegética y el diario puede reflejarlos después.
 
-El jugador debe poder explicar con sus propias palabras:
+El teléfono no debe sonar en la entrada, al comenzar la exploración ni automáticamente después del primer o segundo descubrimiento. Antes de 07.54 deben quedar cerrados y validados los papeles de ambas criaturas, la inspección de la placa y el flujo integrado de descubrimiento.
 
-- qué lo llevó a entrar;
-- si comprendía o no que no tenía permiso;
-- qué reconoce ahora sobre su intrusión;
-- qué lamenta, si es que lamenta algo;
-- por qué solicita que se le permita salir.
+## 5. La llamada y la estación de monitoreo — dirección 07.54
 
-No se debe obligar al jugador a declarar una emoción que no siente ni a fingir una historia personal predeterminada. El hotel interpreta la petición que recibe; no certifica el estado emocional real de la persona.
+**Diseño objetivo, todavía no implementado:** al descubrirse las tres evidencias principales, el Hotel activa la secuencia telefónica. El teléfono antiguo suena como un acto intencional del Hotel, no como una notificación de misión.
 
-## 4. Cómo interpreta el hotel la petición
+Después de contestar, el Hotel interviene sobre el recorrido y retiene o conduce al jugador hacia la estación de monitoreo. Allí debe hacerse evidente que el Hotel ha observado la investigación y que el jugador no ha tenido el control completo de la situación. Una reacción del tipo «te atrapé» es una referencia de intención, no una línea aprobada palabra por palabra.
 
-La entidad debe interpretar el significado general de lo que el jugador expresa, no buscar palabras concretas. El uso de «perdón», «arrepentimiento» o «lo siento» no debe garantizar una salida.
+La retención en el monitor es el beat dramático elegido para esta etapa. No debe confundirse con un final definitivo, una autorización automática de salida ni una explicación completa de las motivaciones del Hotel. El resultado posterior permanece abierto hasta que se diseñe y apruebe.
 
-Como referencia interna de diseño, la interpretación puede considerar:
+### Reglas de presentación
 
-1. **Reconocimiento:** ¿el jugador reconoce que entró en un lugar donde no tenía autorización?
-2. **Responsabilidad:** ¿asume lo ocurrido o se limita a culpar a otros, al edificio o a las circunstancias?
-3. **Intención expresada:** ¿explica por qué entró y qué pretendía hacer?
-4. **Petición:** ¿solicita claramente que el hotel le permita marcharse?
-5. **Coherencia contextual:** cuando el juego disponga de hechos observables pertinentes, ¿lo que dice contradice de forma relevante lo que hizo durante la incursión?
+- El teléfono debe ser un objeto físico del Hotel, coherente con su estética y época aparente.
+- No presentar la llamada mediante una notificación de interfaz, un marcador luminoso o un mensaje de misión.
+- No reproducir instrucciones extensas por teléfono.
+- La estación de monitoreo debe integrarse como lugar del Hotel, no como menú de videojuego.
+- La secuencia debe poder interrumpir el recorrido de manera deliberada, pero no debe quitar control al jugador sin una transición comprensible y validada.
+- El texto definitivo del monitor, las frases telefónicas y la mecánica exacta de retención siguen abiertos.
 
-Estos puntos son dimensiones de interpretación, no una lista de requisitos que deba conocer el jugador ni un cuestionario obligatorio. No deben convertirse en una puntuación visible.
+## 6. Personalidad y límites conversacionales
 
-### 4.1. La sinceridad no es una variable medible directamente
-
-El sistema no puede conocer los sentimientos reales del jugador. Solo puede interpretar sus palabras y, de manera limitada, contrastarlas con acciones registradas por el juego.
-
-La entidad puede considerar una petición convincente, insuficiente, contradictoria o imposible de interpretar. Incluso puede equivocarse o actuar de una manera que parezca injusta. Esa incertidumbre es deliberada.
-
-No inferir sinceridad mediante análisis de voz, prosodia, expresiones faciales, biometría o supuestos detectores de emociones.
-
-### 4.2. La coherencia no debe ser vigilancia exhaustiva
-
-Solo deben considerarse acciones del juego que tengan relevancia narrativa clara y que estén disponibles de forma fiable. No convertir cada paso, giro o interacción menor en evidencia moral.
-
-El jugador no debe sentir que existe un sistema secreto que lo puntúa continuamente por explorar. Si el comportamiento no aporta contexto sólido, la entidad debe basarse en la petición recibida.
-
-## 5. Las tres decisiones narrativas
-
-La entidad dispone de tres resultados principales. Los nombres que siguen son etiquetas de diseño; nunca deben mostrarse como opciones al jugador.
-
-### A. Conceder el regreso
-
-El hotel decide permitir que el jugador abandone el Nivel 0 y regrese al mundo de origen.
-
-Comportamiento esperado:
-
-- La entidad puede cerrar la conversación sin explicar su criterio.
-- Tras una pausa narrativa, un teléfono antiguo comienza a sonar.
-- Al contestarlo, se escucha únicamente «Habitación 111-B».
-- El hotel permite que el acceso correspondiente se manifieste o active.
-- Al atravesar el umbral, el jugador regresa a la continuidad de MyVirtualCommunity en Ciudad Juárez.
-
-La decisión no debe presentarse como un premio moral ni como prueba de que el hotel es benevolente. Puede ser una autorización fría, administrativa o incomprensible.
-
-### B. Retener al huésped
-
-El hotel decide no conceder la salida. Puede no responder, dejar la solicitud sin resolver o emitir una respuesta burocrática que no confirme ni niegue nada.
-
-Comportamiento esperado:
-
-- No suena el teléfono de salida.
-- No se activa el acceso a la 111-B como ruta de regreso.
-- El jugador permanece dentro del hotel y continúa teniendo control de su recorrido mientras siga vivo y la simulación lo permita.
-- La amenaza ambiental puede continuar ejerciendo presión.
-
-No se debe forzar una pantalla inmediata de derrota solo porque la solicitud fue rechazada o ignorada. La retención es un estado narrativo jugable, no necesariamente una escena final.
-
-### C. Conceder una salida engañosa
-
-El hotel activa el mismo procedimiento que parece anunciar una salida auténtica, pero el destino no es Ciudad Juárez.
-
-Comportamiento esperado:
-
-- El jugador recibe una señal de que la solicitud fue procesada, sin saber que el destino será distinto.
-- Suena el teléfono antiguo.
-- La voz comunica únicamente «Habitación 111-B».
-- El acceso parece ser la salida esperada.
-- Al cruzarlo, el jugador aparece en otro territorio ficticio de Remanencia.
-
-El hotel no necesita mentir explícitamente. Puede haber ofrecido una salida del edificio, no una promesa de regreso a casa. La diferencia entre ambas interpretaciones es el núcleo del engaño.
-
-**FUERA DE ALCANCE POR AHORA:** diseñar o construir el destino alternativo. La arquitectura narrativa debe permitirlo, pero Nivel 0 no depende de que ese territorio exista ya.
-
-## 6. El teléfono
-
-El teléfono es la señal diegética de que el hotel ha tomado una decisión que habilita el procedimiento de salida, ya sea auténtico o engañoso.
-
-Reglas de presentación:
-
-- Debe ser un teléfono físicamente integrado en el hotel y coherente con su estética.
-- No debe sonar mientras la solicitud continúa sin decisión.
-- El momento exacto de la llamada puede tener una pausa para crear incertidumbre.
-- La voz dice solo: **«Habitación 111-B»**.
-- No añade instrucciones, explicaciones, advertencias ni una confirmación del destino.
-
-La llamada no debe ser reemplazada por una notificación de interfaz, un mensaje de misión o un marcador luminoso evidente.
-
-La ubicación del teléfono y si siempre es el mismo aparato o puede ser otro teléfono del edificio quedan abiertos.
-
-## 7. Habitación 111-B y Threshold of Trust
-
-La Habitación 111-B es un espacio oculto dentro de la continuidad actual de Nivel 0. No debe aparecer en el directorio público de habitaciones. El directorio ordinario conserva las habitaciones públicas previstas para el hotel; la 111-B es una excepción narrativa.
-
-El **Threshold of Trust** es el umbral de salida asociado a esta habitación y debe seguir siendo la única ruta autorizada para abandonar el hotel dentro de esta premisa.
-
-La nueva regla narrativa cambia el significado del acceso:
-
-- el jugador no lo activa al encontrar un objeto o introducir una combinación;
-- el umbral aparece, se vuelve accesible o cambia de estado porque el hotel lo permite;
-- el destino lo determina la decisión de la entidad y la configuración válida del juego;
-- el umbral no constituye una salida libre que el jugador pueda usar en cualquier momento.
-
-La forma visual concreta del portal/umbral, sus efectos y el momento exacto de manifestación quedan abiertos a diseño ambiental y pruebas en Unity.
-
-## 8. Personalidad y límites conversacionales del hotel
-
-El hotel no es un asistente general ni un compañero del jugador. Su comunicación debe conservar un carácter institucional, distante y difícil de interpretar.
+El Hotel no es un asistente general ni un compañero del jugador. Su voz debe ser institucional, distante, breve y difícil de interpretar.
 
 Puede:
 
+- reconocer que detectó una presencia o recibió una comunicación;
 - responder con cortesía formal o lenguaje administrativo;
-- reconocer que recibió una solicitud sin confirmar su resultado;
-- solicitar que el jugador espere;
-- repetir una frase o mantener silencio;
-- desviar una pregunta que no desea contestar;
-- cerrar la interacción sin despedirse.
+- hacer una observación que sugiera que conoce más de lo que debería;
+- guardar silencio o cerrar una interacción;
+- evitar una pregunta sin explicar por qué;
+- responder de forma distinta en contextos diferentes.
 
-Debe evitarse:
+Debe evitar:
 
-- responder extensamente a cualquier tema como un chatbot convencional;
 - explicar el origen de Remanencia o revelar sus motivaciones;
-- dar pistas que equivalgan a una contraseña o estrategia garantizada;
-- confirmar una puntuación interna o describir qué palabras debe utilizar el jugador;
-- revelar directamente que existe un desenlace engañoso;
-- hacer bromas casuales o romper el tono institucional sin una decisión narrativa deliberada.
+- dar instrucciones que se conviertan en una estrategia garantizada;
+- mostrar una lista de evidencias pendientes;
+- decirle al jugador qué frase debe usar para salir;
+- explicar que existe una puntuación interna;
+- comportarse como un chatbot casual que responde extensamente a cualquier tema.
 
-Ejemplos de tono —solo referencias, no líneas obligatorias—:
+Ejemplos de tono —referencias, no líneas obligatorias—:
 
-- «Su solicitud ha sido recibida. Permanezca en línea.»
-- «No encontramos una reservación asociada a su identidad.»
-- «Su presencia continúa sin estar autorizada.»
+- «Su presencia ha sido registrada.»
+- «El establecimiento conoce su ubicación.»
+- «Permanezca donde se encuentra.»
 
-El silencio también es una respuesta válida y, en ocasiones, la más adecuada.
+El silencio es una respuesta válida.
 
-## 9. Principios de implementación de IA
+## 7. Tres posibilidades de respuesta del Hotel
 
-Ver el contrato técnico provisional completo en [REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md](REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md).
+Estas posibilidades siguen siendo una guía de diseño abierta, no una matriz moral cerrada.
 
-### 9.1. Separación de responsabilidades
+### A. Permitir
 
-La arquitectura distingue tres capas independientes:
+El Hotel puede decidir permitir que el jugador abandone Nivel 0. La forma física de esa autorización y el destino deben resolverse en un diseño posterior. La llamada telefónica por sí sola no basta para asumir que se concedió el regreso.
 
-1. **Modelo de la entidad (IA):** interpreta la petición del jugador a partir únicamente del contexto permitido y propone una única intención narrativa estructurada dentro de los resultados autorizados (o mantiene silencio). No tiene autoridad directa sobre escenas, inventario, guardados, posiciones, puertas, teléfonos, portales, transiciones ni estado del World Core, y no puede invocar herramientas ni comandos.
-2. **Autoridad narrativa local en Unity (`HotelNarrativeCoordinator` y `PlayerProgressionService`):** valida el esquema, identificadores de correlación, resultado permitido y disponibilidad de destino; persiste por jugador el estado narrativo local de Remanencia; gestiona la llamada telefónica y emite una autorización de salida de un solo uso vinculada al destino únicamente tras contestarse la llamada. No calcula puntuaciones de sinceridad ni evalúa palabras clave por su cuenta.
-3. **Presentación física y World Core:** `Artifact_ServiceIntercom`, el teléfono, `RemanenciaThresholdOfTrustTrigger` y `SecretBackroomsTransitionController` ejecutan únicamente transiciones ya autorizadas localmente. El **World Core** sigue siendo la autoridad del estado compartido de `MyVirtualCommunity` (y conserva la ocupación/reserva de `/api/secret-vault/*` al entrar o salir legítimamente), pero **no almacena ni valida el diálogo del hotel ni las decisiones narrativas individuales del jugador**.
+### B. Retener
 
-### 9.2. Decisión estructurada y acotada
+El Hotel puede negar, aplazar o dejar sin respuesta la salida. La retención puede manifestarse mediante silencio, alteraciones del recorrido, bloqueo de accesos o una intervención directa en la estación de monitoreo. No equivale necesariamente a una pantalla inmediata de derrota.
 
-La implementación futura debe evitar que una respuesta de texto libre del modelo controle directamente el juego. La salida del modelo deberá validarse tanto en el borde del servidor como en Unity y traducirse únicamente a una respuesta localizada acotada (`SPEAK`) o silencio deliberado (`SILENCE`), junto con exactamente uno de cuatro valores internos cerrados (`decisionProposal`):
+### C. Redirigir
 
-- `UNDECIDED`: solicitud aún no resuelta (con respuesta o silencio); nunca habilita el teléfono ni el umbral.
-- `RETAIN`: retención explícita para la petición actual; nunca habilita el teléfono ni el umbral.
-- `GRANT_ORIGIN`: salida auténtica autorizada hacia Ciudad Juárez (habilita la secuencia telefónica).
-- `GRANT_OTHER_REMANENCIA`: salida engañosa autorizada hacia otro territorio de Remanencia (solo ejecutable si el destino está registrado).
+El Hotel puede ofrecer un recorrido que parezca una salida y conducir a otro territorio de Remanencia. Este desenlace no debe revelarse de antemano ni presentarse como una opción explícita para el jugador. El territorio alternativo y su transición quedan fuera de alcance por ahora.
 
-El estado `RETAIN` y `UNDECIDED`/`SILENCE` nunca deben mostrarse como etiquetas técnicas al jugador, ni confundirse con una excepción técnica o un error de red. La indisponibilidad del modelo tampoco debe conceder una salida por accidente.
+## 8. Habitación 111-B y Threshold of Trust
 
-### 9.3. Control de fallos
+La Habitación 111-B y el `Threshold of Trust` forman parte de la continuidad y de implementaciones anteriores. Su función futura debe revisarse a la luz de la dirección actual del Hotel como entidad.
 
-La experiencia debe contemplar sin fallos silenciosos: red no disponible, tiempos de espera del proveedor, errores HTTP, respuestas vacías o mal formadas, versiones de contrato no soportadas, valores de decisión inválidos, idiomas o longitudes inválidas, respuestas duplicadas o fuera de orden, expiración de sesión, destino alternativo aún no registrado o fallos de escritura/persistencia local.
+No asumir que 111-B es el destino automático de la llamada, que `Threshold of Trust` puede autorizar una salida por sí solo o que el jugador puede usarlo libremente. Cualquier reactivación o conexión con 07.54 requiere una decisión narrativa explícita y una revisión técnica.
 
-Bajo cualquier fallo técnico:
+## 9. Principios técnicos para una futura IA
 
-- nunca se concede una salida ni se emite permiso de umbral;
-- nunca suena el teléfono;
-- nunca se provoca una muerte ni penalización irreversible;
-- nunca se convierte un error técnico en una decisión narrativa `RETAIN`;
-- se conserva el último estado narrativo persistido válido y se permite reintentar de forma segura cuando proceda.
+Cuando se implemente la interacción conversacional, deben mantenerse estos límites:
 
-### 9.4. Repetición y abuso
+1. **La IA interpreta y propone; no ejecuta.** No controla directamente escenas, inventario, guardados, posiciones, puertas, teléfonos, umbrales ni estado de World Core.
+2. **La autoridad narrativa local valida.** Unity y la capa de progresión local validan los estados permitidos, las evidencias registradas y cualquier evento de un solo uso.
+3. **World Core conserva su dominio.** La narrativa individual de Remanencia no debe mutar indebidamente el estado compartido del mundo comunitario.
+4. **Respuestas estructuradas y acotadas.** El texto libre del modelo nunca debe controlar directamente una transición de juego.
+5. **Fallos cerrados.** Un error de red, respuesta inválida, timeout o indisponibilidad del modelo no puede conceder salida, activar el teléfono ni convertirse en una decisión narrativa de retención.
+6. **Sin evaluación biométrica.** No analizar identidad, voz, acento, prosodia o expresiones para deducir estados emocionales.
+7. **Persistencia mínima.** Registrar únicamente señales de progresión necesarias; no persistir transcripciones completas del jugador como estado narrativo autoritativo.
 
-No se debe permitir que repetir la misma frase indefinidamente garantice otro resultado. Tampoco se deben castigar automáticamente las repeticiones: el hotel puede ignorarlas, contestar de forma distinta o mantener su decisión.
+El contrato técnico existente sigue siendo una referencia de arquitectura, pero debe revisarse antes de conectar sus estados de salida con la secuencia 07.54 actualizada.
 
-La implementación debe considerar límites razonables de frecuencia y duración para proteger la experiencia y el coste operativo, sin convertirlos en un minijuego visible.
+## 10. Presión ambiental
 
-## 10. Presión ambiental y radiación
+Cobalto-60 y las condiciones del Hotel pueden contribuir a la urgencia, pero no reemplazan la voluntad del Hotel como antagonista.
 
-La amenaza relacionada con el Cobalto-60 puede contribuir a la urgencia, pero no sustituye la decisión del hotel como mecanismo de salida.
-
-**PROVISIONAL:** si se utiliza un temporizador, se recomienda que mida el tiempo activo de la incursión y no el tiempo real transcurrido mientras el jugador está desconectado o tiene el juego pausado. Abandonar el juego no debería provocar una muerte fuera de pantalla.
-
-La duración total, fases, efectos y forma de reinicio quedan abiertos. No se debe fijar todavía una ventana rígida de dos o tres horas sin probar antes el ritmo real de exploración.
-
-La radiación no debe convertirse en una explicación científica falsa ni en un sistema de síntomas médicos presentado como realista. Es una amenaza de ficción y debe tratarse como tal.
+Los temporizadores, si se usan, deben avanzar únicamente durante juego activo y seguir sujetos a pruebas. No imponer una muerte fuera de pantalla mientras el jugador está desconectado o tiene el juego pausado. No presentar la amenaza ficticia como un simulador médico.
 
 ## 11. Reglas negativas esenciales
 
-- No introducir códigos, números, combinaciones, acertijos o artefactos místicos como métodos alternativos para salir.
-- No mostrar un medidor de sinceridad, moralidad o arrepentimiento.
-- No publicar una frase correcta que garantice la salida.
-- No exigir micrófono ni penalizar a quien use texto.
-- No analizar biometría, tono emocional o voz para inferir sentimientos.
+- No convertir el arrepentimiento o la disculpa en una condición obligatoria de salida.
+- No usar una frase clave ni un código universal.
+- No disparar la llamada antes de descubrir las tres evidencias principales.
+- No implementar 07.54 antes de validar la narrativa integrada de la hembra y el macho.
+- No mostrar progreso de misión, marcadores o lista de evidencias pendientes en el HUD.
 - No permitir que la IA modifique directamente el estado autoritativo del juego.
-- No revelar al jugador si está recibiendo la salida auténtica o la engañosa.
-- No explicar completamente las motivaciones del hotel.
-- No permitir que un fallo técnico sea interpretado como una decisión narrativa del hotel.
+- No revelar las motivaciones definitivas del Hotel.
+- No convertir un fallo técnico en una decisión narrativa.

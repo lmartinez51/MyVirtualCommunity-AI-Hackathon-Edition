@@ -314,5 +314,40 @@ namespace MyVirtualCommunity.Editor.Tests
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             }
         }
+
+        [Test]
+        public void NarrativeOwnership_BlocksGenericScavenging_AndReleasesAfterDiscoveryLock()
+        {
+            PlayerProgressionService.ResetSharedForTesting();
+            var service = PlayerProgressionService.Shared;
+            var femaleGo = new GameObject("TestFemale_Ownership");
+            var remainsGo = new GameObject("TestRemains_Ownership");
+            var anchorGo = new GameObject("TestAnchor_Ownership");
+            try
+            {
+                service.CurrentData.permanent.discoveredEvidenceIds.Remove(
+                    RemanenciaFemaleNarrativeCarryController.ExpectedEvidenceId);
+
+                femaleGo.AddComponent<RemanenciaCreatureLocomotionMotor>();
+                femaleGo.AddComponent<RemanenciaFemaleRemnantCarryBehavior>();
+                var controller = femaleGo.AddComponent<RemanenciaFemaleNarrativeCarryController>();
+                Assert.IsTrue(controller.Initialize(remainsGo, anchorGo.transform, enableAutoAcquire: true));
+                Assert.IsTrue(controller.HasActiveOwnership, "Narrative controller must hold ownership while remains are undiscovered.");
+
+                // Legitimate player discovery locks narrative carry and releases ownership for generic scavenging.
+                service.RecordEvidenceInspected(
+                    RemanenciaFemaleNarrativeCarryController.ExpectedEvidenceId,
+                    autoSave: false);
+                Assert.IsTrue(controller.IsEvidenceDiscoveredByPlayer);
+                Assert.IsFalse(controller.HasActiveOwnership, "Narrative ownership must release once player discovers remains.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(femaleGo);
+                Object.DestroyImmediate(remainsGo);
+                Object.DestroyImmediate(anchorGo);
+                PlayerProgressionService.ResetSharedForTesting();
+            }
+        }
     }
 }

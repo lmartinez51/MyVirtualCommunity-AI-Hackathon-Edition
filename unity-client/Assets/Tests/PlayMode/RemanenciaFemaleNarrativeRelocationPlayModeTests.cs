@@ -123,7 +123,7 @@ namespace MyVirtualCommunity.PlayModeTests
                 Assert.AreEqual(RemanenciaNarrativeCarryPhase.ConcealedAtRefuge, navCtrl.CurrentPhase);
                 Assert.AreEqual(1, navCtrl.ActiveRefugeIndex);
                 Assert.AreEqual(2, navCtrl.VisitedRefugeCount);
-                Assert.IsFalse(navCtrl.HasNextUnvisitedRefuge);
+                Assert.IsTrue(navCtrl.HasNextUnvisitedRefuge, "After Linen Hideout, upper refuges (Room 201 / Room 203) remain available.");
                 Assert.IsTrue(clue.IsActiveGameplayInteractable);
 
                 // Verify remains physically relocated near Linen Hideout

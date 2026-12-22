@@ -1,0 +1,837 @@
+diff --git a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureAnimationDriver.cs b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureAnimationDriver.cs
+index d9b6d19..45fc0cf 100644
+--- a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureAnimationDriver.cs
++++ b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureAnimationDriver.cs
+@@ -78,6 +78,8 @@ namespace MyVirtualCommunity.Client.Remanencia
+         private RemanenciaCreatureLocomotionState _currentLocomotion = RemanenciaCreatureLocomotionState.IdleRest;
+         private RemanenciaCreatureLocomotionState _returnLocomotion = RemanenciaCreatureLocomotionState.IdleRest;
+         private RemanenciaCreatureOneShotAction _activeOneShot = RemanenciaCreatureOneShotAction.None;
++        private RemanenciaCreatureLocomotionMotor _locomotionMotor;
++        private bool _carryPosePaused;
+         private int _activeOneShotHash;
+         private bool _oneShotStateEntered;
+         private float _oneShotSpeedMultiplier = 1f;
+@@ -124,6 +126,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+         public void Initialize()
+         {
+             EnsureAnimatorReference();
++            if (_locomotionMotor == null) _locomotionMotor = GetComponent<RemanenciaCreatureLocomotionMotor>();
+             if (targetAnimator != null)
+             {
+                 // Single-authority root policy: locomotion & root rotation are committed explicitly
+@@ -131,6 +134,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 targetAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                 targetAnimator.speed = playbackSpeed;
+             }
++            _carryPosePaused = false;
+             CacheRootBoneAxis();
+         }
+ 
+@@ -226,7 +230,9 @@ namespace MyVirtualCommunity.Client.Remanencia
+             playbackSpeed = Mathf.Clamp(speed, 0.05f, 4.0f);
+             if (targetAnimator != null)
+             {
+-                targetAnimator.speed = EffectivePlaybackSpeed;
++                targetAnimator.speed = _carryPosePaused && _activeOneShot == RemanenciaCreatureOneShotAction.None
++                    ? 0f
++                    : EffectivePlaybackSpeed;
+             }
+         }
+ 
+@@ -252,13 +258,90 @@ namespace MyVirtualCommunity.Client.Remanencia
+                                     targetAnimator.GetNextAnimatorStateInfo(BaseLayerIndex).shortNameHash == desiredShortHash));
+ 
+             _currentLocomotion = state;
++            _carryPosePaused = false;
++            targetAnimator.speed = playbackSpeed;
+             if (alreadyPlaying) return;
+ 
+             float fade = crossFadeSeconds >= 0f ? crossFadeSeconds : defaultCrossFadeSeconds;
+-            targetAnimator.speed = playbackSpeed;
+             targetAnimator.CrossFadeInFixedTime(desiredFullPathHash, fade, BaseLayerIndex);
+         }
+ 
++        /// <summary>
++        /// Holds a physically safe stationary pose while the Female keeps a remnant attached.
++        /// Ground carry uses RC_Carry_Loop at its first authored frame (four-paw support and
++        /// stabilized jaw grip). If a carry climb was interrupted, preserve and pause the current
++        /// CarryClimb pose instead of switching to the ground-carry pose.
++        /// </summary>
++        public void SetCarrySafeIdlePose(bool preserveCurrentClimbPose = false)
++        {
++            EnsureAnimatorReference();
++            if (_activeOneShot != RemanenciaCreatureOneShotAction.None) return;
++            if (!CheckUsableAnimator()) return;
++
++            AnimatorStateInfo current = targetAnimator.GetCurrentAnimatorStateInfo(BaseLayerIndex);
++            if (preserveCurrentClimbPose)
++            {
++                float climbNormalizedTime = 0f;
++                bool hasSelectedClimbPose = false;
++                if (current.shortNameHash == CarryClimbLoopHash)
++                {
++                    climbNormalizedTime = current.normalizedTime;
++                    hasSelectedClimbPose = true;
++                }
++                else if (targetAnimator.IsInTransition(BaseLayerIndex))
++                {
++                    AnimatorStateInfo next = targetAnimator.GetNextAnimatorStateInfo(BaseLayerIndex);
++                    if (next.shortNameHash == CarryClimbLoopHash)
++                    {
++                        climbNormalizedTime = next.normalizedTime;
++                        hasSelectedClimbPose = true;
++                    }
++                    else if (_currentLocomotion == RemanenciaCreatureLocomotionState.CarryClimb)
++                    {
++                        hasSelectedClimbPose = true;
++                    }
++                }
++                else if (_currentLocomotion == RemanenciaCreatureLocomotionState.CarryClimb)
++                {
++                    hasSelectedClimbPose = true;
++                }
++
++                if (hasSelectedClimbPose)
++                {
++                    // Resolve any in-flight entry/exit crossfade to the selected CarryClimb pose
++                    // before freezing; otherwise the paused Animator could retain a blended pose
++                    // halfway between ground carry and vertical climbing.
++                    targetAnimator.speed = playbackSpeed;
++                    targetAnimator.Play(CarryClimbLoopFullPathHash, BaseLayerIndex, climbNormalizedTime);
++                    targetAnimator.Update(0f);
++                    _currentLocomotion = RemanenciaCreatureLocomotionState.CarryClimb;
++                    _returnLocomotion = RemanenciaCreatureLocomotionState.CarryClimb;
++                    targetAnimator.speed = 0f;
++                    _carryPosePaused = true;
++                    return;
++                }
++            }
++
++            bool alreadyHoldingGroundCarryPose =
++                _carryPosePaused &&
++                Mathf.Approximately(targetAnimator.speed, 0f) &&
++                !targetAnimator.IsInTransition(BaseLayerIndex) &&
++                current.shortNameHash == CarryLoopHash;
++
++            _currentLocomotion = RemanenciaCreatureLocomotionState.CarryMove;
++            _returnLocomotion = RemanenciaCreatureLocomotionState.CarryMove;
++
++            if (!alreadyHoldingGroundCarryPose)
++            {
++                targetAnimator.speed = playbackSpeed;
++                targetAnimator.Play(CarryLoopFullPathHash, BaseLayerIndex, 0f);
++                targetAnimator.Update(0f);
++            }
++
++            targetAnimator.speed = 0f;
++            _carryPosePaused = true;
++        }
++
+         public bool PlayTurnLeft90(float speedMultiplier = 1f) => PlayOneShot(RemanenciaCreatureOneShotAction.TurnLeft90, speedMultiplier);
+         public bool PlayTurnRight90(float speedMultiplier = 1f) => PlayOneShot(RemanenciaCreatureOneShotAction.TurnRight90, speedMultiplier);
+         public bool PlayStartle(float speedMultiplier = 1f) => PlayOneShot(RemanenciaCreatureOneShotAction.StartleRecoil, speedMultiplier);
+@@ -266,8 +349,18 @@ namespace MyVirtualCommunity.Client.Remanencia
+         public bool PlayPickupRemnant(float speedMultiplier = 1f, Action onContact = null, float contactNormalizedTime = 0.48f) =>
+             PlayOneShot(RemanenciaCreatureOneShotAction.PickupRemnant, speedMultiplier, onContact, contactNormalizedTime);
+ 
+-        public bool PlayDropRemnant(float speedMultiplier = 1f, Action onContact = null, float contactNormalizedTime = 0.50f) =>
+-            PlayOneShot(RemanenciaCreatureOneShotAction.DropRemnant, speedMultiplier, onContact, contactNormalizedTime);
++        public bool PlayDropRemnant(float speedMultiplier = 1f, Action onContact = null, float contactNormalizedTime = 0.50f)
++        {
++            if (!PlayOneShot(RemanenciaCreatureOneShotAction.DropRemnant, speedMultiplier, onContact, contactNormalizedTime))
++            {
++                return false;
++            }
++
++            // Drop completes with the fragment detached. Preserve the pre-carry neutral return state,
++            // rather than resuming the CarryLoop that was used as the stationary held pose.
++            _returnLocomotion = RemanenciaCreatureLocomotionState.IdleAlert;
++            return true;
++        }
+ 
+         public bool PlayOneShot(
+             RemanenciaCreatureOneShotAction action,
+@@ -279,6 +372,18 @@ namespace MyVirtualCommunity.Client.Remanencia
+             EnsureAnimatorReference();
+             if (!CheckUsableAnimator()) return false;
+ 
++            if (_locomotionMotor == null) _locomotionMotor = GetComponent<RemanenciaCreatureLocomotionMotor>();
++            if (_locomotionMotor != null && _locomotionMotor.IsCarryGaitEnforced &&
++                (action == RemanenciaCreatureOneShotAction.StartleRecoil ||
++                 action == RemanenciaCreatureOneShotAction.TurnLeft90 ||
++                 action == RemanenciaCreatureOneShotAction.TurnRight90))
++            {
++                // Carry turns are handled by the locomotion motor rotating the root while the
++                // stabilized CarryLoop continues. Head-leading turn clips and startle recoil would
++                // move the mouth socket independently of the root-local cargo collision sphere.
++                return false;
++            }
++
+             if (_activeOneShot != RemanenciaCreatureOneShotAction.None)
+             {
+                 if (IsProtectedTransaction(_activeOneShot))
+@@ -295,6 +400,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             }
+ 
+             CacheRootBoneAxis();
++            _carryPosePaused = false;
+             _activeOneShot = action;
+             _activeOneShotHash = GetOneShotHash(action);
+             int oneShotFullPathHash = GetOneShotFullPathHash(action);
+@@ -335,6 +441,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             _oneShotContactNormalizedTime = -1f;
+             _oneShotContactFired = false;
+             _currentLocomotion = targetReturn;
++            _carryPosePaused = false;
+ 
+             if (targetAnimator != null)
+             {
+@@ -368,6 +475,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 _oneShotContactNormalizedTime = -1f;
+                 _oneShotContactFired = false;
+                 _currentLocomotion = _returnLocomotion;
++                _carryPosePaused = false;
+                 if (targetAnimator != null)
+                 {
+                     targetAnimator.speed = playbackSpeed;
+@@ -432,6 +540,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 _oneShotContactNormalizedTime = -1f;
+                 _oneShotContactFired = false;
+                 _currentLocomotion = _returnLocomotion;
++                _carryPosePaused = false;
+ 
+                 targetAnimator.speed = playbackSpeed;
+                 targetAnimator.Play(GetStateFullPathHash(_returnLocomotion), BaseLayerIndex, 0f);
+diff --git a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureLocomotionMotor.cs b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureLocomotionMotor.cs
+index cab0fd1..660b423 100644
+--- a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureLocomotionMotor.cs
++++ b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureLocomotionMotor.cs
+@@ -137,6 +137,12 @@ namespace MyVirtualCommunity.Client.Remanencia
+         private int _movementRequestId;
+         private bool _activeRequestTerminated;
+         private RemanenciaMovementTerminationRecord _lastTerminationRecord;
++        private bool _isCarryTurning;
++        private bool _carryClimbPoseInterrupted;
++        private Quaternion _carryTurnStartRotation;
++        private Quaternion _carryTurnTargetRotation;
++        private float _carryTurnElapsed;
++        private float _carryTurnDuration;
+ 
+         public event Action<RemanenciaMovementTerminationRecord> OnMovementTerminated;
+ 
+@@ -151,6 +157,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+         }
+ 
+         public bool IsCarryGaitEnforced { get; set; }
++        public bool IsCarryTurning => _isCarryTurning;
+         public bool IsMoving => _hasActiveDestination;
+         public bool IsClimbing => _hasActiveDestination && _activeWaypoint.isClimb;
+         public RemanenciaCreatureGait CurrentGait => IsCarryGaitEnforced ? RemanenciaCreatureGait.Carry : _activeWaypoint.gait;
+@@ -299,6 +306,16 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+         public void Stop(RemanenciaCreatureLocomotionState idleState = RemanenciaCreatureLocomotionState.IdleRest)
+         {
++            if (IsCarryGaitEnforced && _hasActiveDestination && _activeWaypoint.isClimb)
++            {
++                _carryClimbPoseInterrupted = true;
++            }
++            else if (!IsCarryGaitEnforced)
++            {
++                _carryClimbPoseInterrupted = false;
++            }
++            _isCarryTurning = false;
++            _carryTurnElapsed = 0f;
+             _waypoints.Clear();
+             _hasActiveDestination = false;
+             _hasRequestedFinalDestination = false;
+@@ -306,11 +323,12 @@ namespace MyVirtualCommunity.Client.Remanencia
+             _movementOutcome = RemanenciaLocomotionOutcome.None;
+             ClearBlockerDiagnostics();
+             _stopIdleState = SanitizeIdleState(idleState);
+-            AnimationDriver?.SetLocomotionState(_stopIdleState);
++            ApplyStoppedAnimationState();
+         }
+ 
+         private void BeginNewMovementRequest(Vector3 requestedFinalDest)
+         {
++            _carryClimbPoseInterrupted = false;
+             _movementRequestId++;
+             _activeRequestTerminated = false;
+             _requestedFinalDestination = requestedFinalDest;
+@@ -321,16 +339,19 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+         public bool TriggerTurnLeft90(float speedMultiplier = 1f)
+         {
++            if (IsCarryGaitEnforced) return BeginCarryRootTurn(+1, speedMultiplier);
+             return AnimationDriver != null && AnimationDriver.PlayTurnLeft90(speedMultiplier);
+         }
+ 
+         public bool TriggerTurnRight90(float speedMultiplier = 1f)
+         {
++            if (IsCarryGaitEnforced) return BeginCarryRootTurn(-1, speedMultiplier);
+             return AnimationDriver != null && AnimationDriver.PlayTurnRight90(speedMultiplier);
+         }
+ 
+         public bool TriggerStartle(float speedMultiplier = 1f)
+         {
++            if (IsCarryGaitEnforced) return false;
+             return AnimationDriver != null && AnimationDriver.PlayStartle(speedMultiplier);
+         }
+ 
+@@ -680,15 +701,21 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+         private void Update()
+         {
++            float dt = Time.deltaTime;
++            if (dt <= 0f) return;
++
++            if (_isCarryTurning)
++            {
++                StepCarryRootTurn(dt);
++                return;
++            }
++
+             if (!_hasActiveDestination) return;
+ 
+             RemanenciaCreatureAnimationDriver driver = AnimationDriver;
+             // Pause translational steering while a 90-degree turn clip owns creature yaw
+             if (driver != null && driver.IsTurning) return;
+ 
+-            float dt = Time.deltaTime;
+-            if (dt <= 0f) return;
+-
+             if (_activeWaypoint.isClimb)
+             {
+                 ApplyActiveAnimationState();
+@@ -1272,7 +1299,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             {
+                 _movementOutcome = RemanenciaLocomotionOutcome.WaitingForDynamicBlocker;
+                 _dynamicBlockWaitElapsed += dt;
+-                AnimationDriver?.SetLocomotionState(RemanenciaCreatureLocomotionState.IdleAlert);
++                ApplyStoppedAnimationState();
+ 
+                 float grace = Mathf.Max(0.25f, profile.dynamicBlockGraceSeconds);
+                 if (_dynamicBlockWaitElapsed >= grace)
+@@ -1281,7 +1308,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+                     _hasActiveDestination = false;
+                     _movementOutcome = RemanenciaLocomotionOutcome.BlockedDynamicTimeout;
+                     RecordTermination(RemanenciaLocomotionOutcome.BlockedDynamicTimeout, blocker, hitPoint);
+-                    AnimationDriver?.SetLocomotionState(RemanenciaCreatureLocomotionState.IdleAlert);
++                    ApplyStoppedAnimationState();
+                 }
+                 return;
+             }
+@@ -1292,7 +1319,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             _dynamicBlockWaitElapsed = 0f;
+             _movementOutcome = RemanenciaLocomotionOutcome.BlockedStatic;
+             RecordTermination(RemanenciaLocomotionOutcome.BlockedStatic, blocker, hitPoint);
+-            AnimationDriver?.SetLocomotionState(RemanenciaCreatureLocomotionState.IdleAlert);
++            ApplyStoppedAnimationState();
+         }
+ 
+         private void RecordTermination(RemanenciaLocomotionOutcome outcome, Collider blocker, Vector3 contactPoint)
+@@ -1367,29 +1394,126 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 _activeWaypoint = next;
+                 _hasActiveDestination = true;
+                 _movementOutcome = RemanenciaLocomotionOutcome.Moving;
++                _carryClimbPoseInterrupted = false;
+                 ApplyActiveAnimationState();
+                 return;
+             }
+ 
+             _hasActiveDestination = false;
+             _dynamicBlockWaitElapsed = 0f;
++            _carryClimbPoseInterrupted = false;
+             if (isInitialDequeue)
+             {
+                 _activeRequestTerminated = true;
+                 _hasRequestedFinalDestination = false;
+                 _movementOutcome = RemanenciaLocomotionOutcome.None;
+-                AnimationDriver?.SetLocomotionState(_stopIdleState);
++                ApplyStoppedAnimationState();
+                 return;
+             }
+ 
+             _movementOutcome = RemanenciaLocomotionOutcome.ReachedDestination;
+             RecordTermination(RemanenciaLocomotionOutcome.ReachedDestination, null, transform.position);
+-            AnimationDriver?.SetLocomotionState(_stopIdleState);
++            ApplyStoppedAnimationState();
++        }
++
++        private void ApplyStoppedAnimationState()
++        {
++            RemanenciaCreatureAnimationDriver driver = AnimationDriver;
++            if (driver == null) return;
++
++            if (IsCarryGaitEnforced)
++            {
++                driver.SetCarrySafeIdlePose(_carryClimbPoseInterrupted);
++            }
++            else
++            {
++                driver.SetLocomotionState(_stopIdleState);
++            }
++        }
++
++        private bool BeginCarryRootTurn(int direction, float speedMultiplier)
++        {
++            RemanenciaCreatureAnimationDriver driver = AnimationDriver;
++            if (!IsCarryGaitEnforced || driver == null || !driver.HasValidAnimator ||
++                driver.IsPlayingOneShot ||
++                driver.CurrentLocomotionState == RemanenciaCreatureLocomotionState.CarryClimb ||
++                _hasActiveDestination || _isCarryTurning)
++            {
++                return false;
++            }
++
++            float effectiveSpeed = Mathf.Max(0.1f, driver.PlaybackSpeed * Mathf.Clamp(speedMultiplier, 0.1f, 4f));
++            _carryTurnDuration = 1.0f / effectiveSpeed; // Existing authored 90-degree clips are 30 frames at 30 FPS.
++            _carryTurnElapsed = 0f;
++            _carryTurnStartRotation = transform.rotation;
++            _carryTurnTargetRotation = Quaternion.AngleAxis(direction * 90f, Vector3.up) * _carryTurnStartRotation;
++            _isCarryTurning = true;
++
++            // Keep the complete carried assembly rigid relative to the creature root while turning.
++            // The head-leading yaw in the generic turn clips is unsafe for an attached remnant, so
++            // resume the stabilized CarryLoop while the root turn is swept and collision-validated.
++            driver.SetCarrySafeIdlePose();
++            // Keep the stabilized carry gait running while the root turns so the paws can
++            // continue stepping instead of rotating as a frozen pose and visibly sliding.
++            // The full CarryLoop cycle is already inside the ground-carry cargo envelope.
++            driver.SetLocomotionState(RemanenciaCreatureLocomotionState.CarryMove, 0f);
++            return true;
++        }
++
++        private void StepCarryRootTurn(float deltaTime)
++        {
++            _carryTurnElapsed += deltaTime;
++            float normalized = Mathf.Clamp01(_carryTurnElapsed / Mathf.Max(0.01f, _carryTurnDuration));
++            float eased = normalized * normalized * (3f - 2f * normalized);
++            Quaternion candidateRotation = Quaternion.Slerp(_carryTurnStartRotation, _carryTurnTargetRotation, eased);
++            Vector3 currentSnout = GetCurrentSnoutDirXZ();
++            Vector3 candidateSnout = FlattenXZ(candidateRotation * Vector3.back);
++            if (candidateSnout.sqrMagnitude < 1e-6f) candidateSnout = currentSnout;
++            else candidateSnout.Normalize();
++
++            if (!ValidateGroundTurn(
++                    transform.position,
++                    currentSnout,
++                    candidateSnout,
++                    0f,
++                    includeCargoSphere: true,
++                    ignoreDynamicBlockers: false,
++                    out RemanenciaGroundTraversalCheckResult turnCheck))
++            {
++                // The environment may change while a turn is in progress. Keep the last safe
++                // orientation and remain in the carry-safe stationary pose rather than rotating
++                // the attached remnant through a newly occupied space.
++                _lastBlockingCollider = turnCheck.BlockingCollider;
++                _lastBlockPoint = turnCheck.BlockPoint;
++                _isCarryTurning = false;
++                _carryTurnElapsed = 0f;
++                ApplyStoppedAnimationState();
++                return;
++            }
++
++            transform.rotation = candidateRotation;
++
++            if (normalized < 1f) return;
++
++            transform.rotation = _carryTurnTargetRotation;
++            _isCarryTurning = false;
++            _carryTurnElapsed = 0f;
++
++            // A route may have been queued while the in-place turn was completing.
++            if (_hasActiveDestination)
++            {
++                ApplyActiveAnimationState();
++            }
++            else if (IsCarryGaitEnforced)
++            {
++                AnimationDriver?.SetCarrySafeIdlePose();
++            }
+         }
+ 
+         private void ApplyActiveAnimationState()
+         {
+             if (AnimationDriver == null || !_hasActiveDestination) return;
++            if (_isCarryTurning) return;
+ 
+             if (_activeWaypoint.isClimb)
+             {
+diff --git a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleEvasiveBehavior.cs b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleEvasiveBehavior.cs
+index 58b0017..b610fa7 100644
+--- a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleEvasiveBehavior.cs
++++ b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleEvasiveBehavior.cs
+@@ -536,6 +536,11 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+         private void RotateSnoutTowardPoint(Vector3 worldPoint, float dt)
+         {
++            // Observer-facing is cosmetic. While carrying, rotating the root here would bypass
++            // the motor's swept cargo-sphere turn validation and invalidate the attached pose.
++            // Carry movement and explicit carry turns remain motor-owned.
++            if (_motor != null && _motor.IsCarryGaitEnforced) return;
++
+             Vector3 dirXZ = new Vector3(worldPoint.x - transform.position.x, 0f, worldPoint.z - transform.position.z);
+             if (dirXZ.sqrMagnitude < 1e-5f) return;
+             Quaternion targetRot = Quaternion.LookRotation(-dirXZ.normalized, Vector3.up);
+diff --git a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleRemnantCarryBehavior.cs b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleRemnantCarryBehavior.cs
+index 2dfaf42..a364d88 100644
+--- a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleRemnantCarryBehavior.cs
++++ b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaFemaleRemnantCarryBehavior.cs
+@@ -609,6 +609,15 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 _pendingRemnant = null;
+                 _transactionPhase = CarryTransactionPhase.None;
+             }
++
++            // Pickup completion and pre-contact drop cancellation can both leave a remnant
++            // attached after the one-shot returns to its snapshot locomotion state (IdleAlert).
++            // Reassert the carry-safe stationary pose after transaction reconciliation so the
++            // attached fragment never remains in the lateral head-scanning IdleAlert animation.
++            if (_isCarrying && _motor != null && _motor.IsCarryGaitEnforced)
++            {
++                _driver?.SetCarrySafeIdlePose();
++            }
+         }
+ 
+         private void SubscribeDriverEvents()
+diff --git a/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureCarryPlayModeTests.cs b/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureCarryPlayModeTests.cs
+index faad9bd..92729f5 100644
+--- a/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureCarryPlayModeTests.cs
++++ b/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureCarryPlayModeTests.cs
+@@ -18,6 +18,190 @@ namespace MyVirtualCommunity.PlayModeTests
+     {
+         private const string BehaviorLabScenePath = "Assets/Scenes/Dev/RemanenciaCreatureBehaviorLab.unity";
+ 
++        [UnityTest]
++        public IEnumerator CarrySafeIdlePose_RemainsStableDuringLongWait_ResumesMovement_AndKeepsCargoRootAlignedDuringTurn()
++        {
++            RemanenciaCreatureBehaviorLabHarness harness = null;
++            yield return LoadLab(h => harness = h);
++
++            RemanenciaFemaleRemnantCarryBehavior carry = harness.FemaleCarryBehavior;
++            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
++            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
++            Animator anim = carry.GetComponent<Animator>();
++            GameObject remnant = harness.LabRemnant;
++            MeshFilter[] meshFilters = remnant.GetComponentsInChildren<MeshFilter>(includeInactive: false);
++
++            Assert.IsNotNull(carry);
++            Assert.IsNotNull(motor);
++            Assert.IsNotNull(driver);
++            Assert.IsNotNull(anim);
++            Assert.IsNotNull(remnant);
++            Assert.Greater(meshFilters.Length, 0, "Lab remnant must expose readable mesh geometry for cargo-pose stability checks.");
++            RemanenciaCreatureMovementProfile originalProfile = motor.Profile.Clone();
++
++            try
++            {
++                // Exercise the final G.3C ground-carry calibration without changing the serialized prefab.
++                // G.3D supplies the carry-safe idle lifecycle; G.3C applies these same defaults in production.
++                RemanenciaCreatureMovementProfile carryProfile = motor.Profile.Clone();
++                carryProfile.carryCargoLocalOffset = new Vector3(0f, 0.240f, -0.336f);
++                carryProfile.carryCargoRadius = 0.180f;
++                motor.ConfigureProfile(carryProfile);
++
++                carry.transform.position = remnant.transform.position + new Vector3(0f, 0f, 0.42f);
++                carry.transform.rotation = Quaternion.identity;
++                motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++
++                Assert.IsTrue(carry.TryBeginPickup(remnant), "Pickup must begin before validating the carry-safe idle pose.");
++                float pickupTimeout = 4.0f;
++                while ((carry.IsPickingUp || driver.IsPlayingOneShot) && pickupTimeout > 0f)
++                {
++                    pickupTimeout -= Time.deltaTime;
++                    yield return null;
++                }
++
++                Assert.IsFalse(carry.IsPickingUp, "Pickup one-shot must finish before stationary carry validation.");
++                Assert.IsTrue(carry.IsCarrying);
++                Assert.AreSame(carry.MouthCarrySocket, remnant.transform.parent);
++                Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState);
++                Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash,
++                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash,
++                    "Pickup completion must resolve directly to the carry-safe RC_Carry_Loop pose.");
++                Assert.AreEqual(0f, anim.speed, 1e-5f,
++                    "Animator must be paused while carrying and stationary.");
++
++                AnimatorStateInfo idleStart = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
++                float baselineCargoDistance = ComputeCargoSphereMaxVertexDistance(motor, meshFilters);
++                Assert.Greater(baselineCargoDistance, 0f);
++
++                // Wait longer than the three-second authored IdleAlert cycle and the motor's
++                // dynamic-blocker grace period. The attached fragment must remain on the same
++                // stable CarryLoop frame indefinitely rather than entering IdleAlert scanning.
++                float stationaryWait = 3.35f;
++                int stationarySamples = 0;
++                while (stationaryWait > 0f)
++                {
++                    AnimatorStateInfo current = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
++                    Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash, current.shortNameHash,
++                        "A stationary carried remnant must never fall back to RC_Idle_Alert_Loop.");
++                    Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState);
++                    Assert.AreEqual(0f, anim.speed, 1e-5f);
++                    Assert.AreEqual(idleStart.normalizedTime, current.normalizedTime, 1e-4f,
++                        "Carry-safe idle animation time must remain frozen during prolonged waits.");
++                    Assert.AreSame(carry.MouthCarrySocket, remnant.transform.parent);
++                    Assert.Less(Vector3.Distance(remnant.transform.localPosition, carry.CalibratedLocalPosition), 0.002f);
++                    Assert.LessOrEqual(
++                        Mathf.Abs(ComputeCargoSphereMaxVertexDistance(motor, meshFilters) - baselineCargoDistance),
++                        1e-4f,
++                        "Stationary carry geometry must remain unchanged relative to the root-local cargo sphere.");
++
++                    stationarySamples++;
++                    stationaryWait -= Time.deltaTime;
++                    yield return null;
++                }
++                Assert.Greater(stationarySamples, 30, "Expected continuous carry-safe stationary samples over the prolonged wait.");
++
++                // A startle/head-recoil one-shot is unsafe while the remnant is attached.
++                Assert.IsFalse(motor.TriggerStartle(1.0f));
++                Assert.IsFalse(driver.PlayStartle(1.0f));
++                Assert.IsFalse(driver.PlayTurnLeft90(1.0f));
++                Assert.IsFalse(driver.PlayTurnRight90(1.0f));
++
++                // Reissuing ground movement must resume the existing CarryLoop from the paused pose.
++                Vector3 shortDestination = carry.transform.position - carry.transform.forward * 0.65f;
++                motor.MoveTo(shortDestination, RemanenciaCreatureGait.Walk);
++                Assert.IsTrue(motor.IsMoving);
++                Assert.Greater(anim.speed, 0f, "CarryLoop must resume when ground movement is commanded.");
++                Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState);
++
++                motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++                Assert.IsFalse(motor.IsMoving);
++                Assert.AreEqual(0f, anim.speed, 1e-5f,
++                    "Stopping ground carry must return to the paused carry-safe pose.");
++                Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash,
++                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash);
++
++                // Carry turns rotate the creature root, not the head-leading turn clip. This keeps
++                // the socket, carried mesh, and root-local cargo-sphere center aligned together.
++                float turnBaselineDistance = ComputeCargoSphereMaxVertexDistance(motor, meshFilters);
++                Vector3 snoutBeforeTurn = -carry.transform.forward;
++                Assert.IsTrue(motor.TriggerTurnLeft90(1.0f));
++                Assert.IsTrue(motor.IsCarryTurning);
++                Assert.IsFalse(driver.IsPlayingOneShot,
++                    "A carried turn must not dispatch the head-leading RC_Turn_Left_90 one-shot.");
++
++                float turnTimeout = 3.0f;
++                int turnSamples = 0;
++                float turnAnimationStart = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).normalizedTime;
++                float turnAnimationMaxDistance = 0f;
++                while (motor.IsCarryTurning && turnTimeout > 0f)
++                {
++                    Assert.Greater(anim.speed, 0f,
++                        "Stabilized CarryLoop should keep the paws stepping during a carried root turn.");
++                    AnimatorStateInfo turnState = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
++                    Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash, turnState.shortNameHash);
++                    Assert.AreSame(carry.MouthCarrySocket, remnant.transform.parent);
++                    Assert.Less(Vector3.Distance(remnant.transform.localPosition, carry.CalibratedLocalPosition), 0.002f);
++                    float currentCargoDistance = ComputeCargoSphereMaxVertexDistance(motor, meshFilters);
++                    turnAnimationMaxDistance = Mathf.Max(turnAnimationMaxDistance, currentCargoDistance);
++                    Assert.LessOrEqual(currentCargoDistance, motor.Profile.carryCargoRadius,
++                        "Animated carry vertices must remain inside the physical cargo sphere throughout the root turn.");
++
++                    turnSamples++;
++                    turnTimeout -= Time.deltaTime;
++                    yield return null;
++                }
++
++                Assert.IsFalse(motor.IsCarryTurning, "Carry root turn must finish before timeout.");
++                Assert.Greater(turnSamples, 5, "Expected frame-by-frame samples during the carried root turn.");
++                float signedTurn = Vector3.SignedAngle(snoutBeforeTurn, -carry.transform.forward, Vector3.up);
++                Assert.AreEqual(90f, signedTurn, 1.0f,
++                    "Carry-safe root turn must preserve the established left-turn direction and angle.");
++                Assert.IsTrue(carry.IsCarrying);
++                Assert.Greater(anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).normalizedTime,
++                    turnAnimationStart,
++                    "CarryLoop should advance while the body performs its collision-validated root turn.");
++                Assert.Greater(turnAnimationMaxDistance, 0f);
++                Assert.LessOrEqual(turnAnimationMaxDistance, motor.Profile.carryCargoRadius,
++                    "The maximum animated turn pose must remain within the physical cargo sphere.");
++                Assert.AreEqual(0f, anim.speed, 1e-5f,
++                    "Carry animation must pause again after the root turn finishes.");
++
++                // The same stationary pose must remain stable after rotation as well.
++                yield return new WaitForSeconds(0.35f);
++                Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash,
++                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash);
++                Assert.AreEqual(0f, anim.speed, 1e-5f);
++                Assert.LessOrEqual(
++                    Mathf.Abs(ComputeCargoSphereMaxVertexDistance(motor, meshFilters) - turnBaselineDistance),
++                    1e-4f);
++
++                Assert.IsTrue(carry.ReleaseRemnant(), "Drop must remain available after the carry-safe root turn.");
++                float dropTimeout = 4.0f;
++                while ((carry.IsDropping || driver.IsPlayingOneShot) && dropTimeout > 0f)
++                {
++                    dropTimeout -= Time.deltaTime;
++                    yield return null;
++                }
++                Assert.IsFalse(carry.IsDropping, "Drop one-shot must finish within timeout.");
++                Assert.IsFalse(carry.IsCarrying, "The remnant must detach at the normal drop contact point.");
++                Assert.AreEqual(RemanenciaCreatureAnimationDriver.IdleAlertHash,
++                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash,
++                    "A completed drop must return to neutral IdleAlert, not resume the carry locomotion state.");
++            }
++            finally
++            {
++                if (carry != null)
++                {
++                    carry.ResetCarryState();
++                }
++                if (motor != null && originalProfile != null)
++                {
++                    motor.ConfigureProfile(originalProfile);
++                }
++            }
++        }
++
+         private static string GetCaptureDir()
+         {
+             return Path.GetFullPath(Path.Combine(Application.dataPath, "..", "scratch", "creature_0746d1_verify", "playmode_captures"));
+@@ -209,7 +393,7 @@ namespace MyVirtualCommunity.PlayModeTests
+             Vector3 fwdBeforeTurn = -carry.transform.forward;
+             Assert.IsTrue(motor.TriggerTurnLeft90(1.25f));
+             float tTurn = 4.0f;
+-            while (driver.IsPlayingOneShot && tTurn > 0f)
++            while (motor.IsCarryTurning && tTurn > 0f)
+             {
+                 Assert.IsTrue(carry.IsCarrying);
+                 Assert.AreEqual(carry.MouthCarrySocket, remnant.transform.parent);
+@@ -220,6 +404,7 @@ namespace MyVirtualCommunity.PlayModeTests
+             Assert.Greater(Mathf.Abs(Vector3.SignedAngle(fwdBeforeTurn, -carry.transform.forward, Vector3.up)), 75f,
+                 "Female should complete 90-degree turn while holding remnant.");
+             Assert.IsTrue(carry.IsCarrying);
++            Assert.IsFalse(motor.IsCarryTurning, "Carry root turn must finish before the carried remnant is released.");
+ 
+             // Release remnant -> detaches once at contact time, preserves world location & restores physics/colliders
+             Assert.IsTrue(harness.TryReleaseLabRemnant(out string relErr), relErr);
+@@ -425,7 +610,7 @@ namespace MyVirtualCommunity.PlayModeTests
+                 CaptureShot("06_female_turning_while_carrying.png",
+                     carry.transform.position + new Vector3(-0.95f, 0.68f, -1.10f),
+                     carry.transform.position + Vector3.up * 0.22f);
+-                while (driver.IsPlayingOneShot) yield return null;
++                while (motor.IsCarryTurning) yield return null;
+ 
+                 // 7. Releasing remnant (close-up during RC_Drop_Remnant right as jaw opens & detaches t ~ 0.54)
+                 Assert.IsTrue(carry.ReleaseRemnant());
+@@ -668,9 +853,10 @@ namespace MyVirtualCommunity.PlayModeTests
+ 
+             bool observedCarryClimb = false;
+             bool everSelectedPlainClimb = false;
++            bool interruptedCarryClimbPose = false;
+             float prevY = carry.transform.position.y;
+             Vector3 prevPos = carry.transform.position;
+-            float timeout = 16.0f;
++            float timeout = 20.0f;
+ 
+             while (motor.IsMoving && timeout > 0f)
+             {
+@@ -684,7 +870,30 @@ namespace MyVirtualCommunity.PlayModeTests
+                     AnimatorStateInfo climbState = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
+                     if (climbState.shortNameHash == RemanenciaCreatureAnimationDriver.CarryClimbLoopHash &&
+                         climbState.fullPathHash == RemanenciaCreatureAnimationDriver.CarryClimbLoopFullPathHash)
++                    {
+                         observedCarryClimb = true;
++                        if (!interruptedCarryClimbPose)
++                        {
++                            // Interrupt a live climb once. The motor must freeze the selected
++                            // CarryClimb pose, not switch to the ground CarryLoop idle pose.
++                            motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++                            Assert.IsFalse(motor.IsMoving);
++                            Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryClimb, driver.CurrentLocomotionState);
++                            Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryClimbLoopHash,
++                                anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash);
++                            Assert.AreEqual(0f, anim.speed, 1e-5f,
++                                "An interrupted vertical carry must hold its selected CarryClimb pose.");
++
++                            motor.FollowWaypoints(new List<RemanenciaCreatureWaypoint>
++                            {
++                                climbWaypoint,
++                                RemanenciaCreatureWaypoint.Ground(harness.Anchors.FemaleHideoutRoom201.position, RemanenciaCreatureGait.Walk),
++                            }, RemanenciaCreatureLocomotionState.IdleAlert);
++                            Assert.IsTrue(motor.IsMoving, "Reissuing the climb route must resume the interrupted CarryClimb pose.");
++                            Assert.Greater(anim.speed, 0f, "CarryClimb animation must resume after the interruption is cleared.");
++                            interruptedCarryClimbPose = true;
++                        }
++                    }
+                     if (climbState.shortNameHash == RemanenciaCreatureAnimationDriver.ClimbUpHash)
+                         everSelectedPlainClimb = true;
+                     Assert.GreaterOrEqual(carry.transform.position.y, prevY - 0.02f, "Y must not decrease during upward climb.");
+@@ -701,6 +910,7 @@ namespace MyVirtualCommunity.PlayModeTests
+             Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, motor.MovementOutcome,
+                 $"Carry climb route must reach Room201 without blockage (outcome={motor.MovementOutcome}, blocker={motor.LastBlockingCollider?.name}).");
+             Assert.IsTrue(observedCarryClimb, "Animator must play RC_Carry_Climb_Loop during F-R1 carry ascent.");
++            Assert.IsTrue(interruptedCarryClimbPose, "The test must verify interruption and resumption of the CarryClimb pose.");
+             Assert.IsFalse(everSelectedPlainClimb, "Ordinary RC_Climb_Up_Loop must NOT be selected while carrying.");
+             Assert.GreaterOrEqual(carry.transform.position.y, 3.45f);
+             Assert.IsTrue(carry.IsCarrying);
+@@ -3181,6 +3391,40 @@ namespace MyVirtualCommunity.PlayModeTests
+             File.WriteAllBytes(outPath, sheet.EncodeToPNG());
+             Object.DestroyImmediate(sheet);
+         }
++
++        private static float ComputeCargoSphereMaxVertexDistance(
++            RemanenciaCreatureLocomotionMotor motor,
++            MeshFilter[] meshFilters)
++        {
++            Vector3 snoutDir = -motor.transform.forward;
++            snoutDir.y = 0f;
++            if (snoutDir.sqrMagnitude < 1e-6f) snoutDir = Vector3.back;
++            snoutDir.Normalize();
++
++            Vector3 cargoCenter = RemanenciaCreatureLocomotionMotor.ComputeCargoSphereWorld(
++                motor.transform.position,
++                snoutDir,
++                motor.Profile);
++
++            float maxDistance = 0f;
++            int vertexCount = 0;
++            for (int i = 0; i < meshFilters.Length; i++)
++            {
++                MeshFilter mf = meshFilters[i];
++                if (mf == null || mf.sharedMesh == null || !mf.sharedMesh.isReadable) continue;
++
++                Vector3[] vertices = mf.sharedMesh.vertices;
++                for (int v = 0; v < vertices.Length; v++)
++                {
++                    float distance = Vector3.Distance(mf.transform.TransformPoint(vertices[v]), cargoCenter);
++                    if (distance > maxDistance) maxDistance = distance;
++                    vertexCount++;
++                }
++            }
++
++            Assert.Greater(vertexCount, 0, "Expected readable carried-remnant mesh vertices.");
++            return maxDistance;
++        }
+     }
+ }
+ #endif
+diff --git a/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs b/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs
+index d4a0a9b..baefd11 100644
+--- a/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs
++++ b/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs
+@@ -829,6 +829,8 @@ namespace MyVirtualCommunity.PlayModeTests
+             RemanenciaFemaleScavengingBehavior scav = bootstrap.FemaleScavengingBehavior;
+             RemanenciaFemaleRemnantCarryBehavior carry = bootstrap.FemaleCarryBehavior;
+             RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
++            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
++            Animator anim = carry.GetComponent<Animator>();
+             RemanenciaCreaturePerceptionSensor sensor = bootstrap.FemalePerceptionSensor;
+ 
+             Transform existingObserver = sensor.ResolvedObserverTarget;
+@@ -894,6 +896,13 @@ namespace MyVirtualCommunity.PlayModeTests
+                 Assert.AreEqual(RemanenciaLocomotionOutcome.WaitingForDynamicBlocker, motor.MovementOutcome);
+                 Assert.IsTrue(motor.IsMoving);
+                 Assert.IsTrue(RemanenciaCreatureLocomotionMotor.IsDynamicBlocker(motor.LastBlockingCollider));
++                Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryMove, driver.CurrentLocomotionState,
++                    "A carried Female waiting for a dynamic blocker must use the carry-safe stationary locomotion state.");
++                Assert.AreEqual(RemanenciaCreatureAnimationDriver.CarryLoopHash,
++                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).shortNameHash,
++                    "A dynamic-blocker wait must not fall back to the lateral-scanning IdleAlert animation.");
++                Assert.AreEqual(0f, anim.speed, 1e-5f,
++                    "The carry-safe stationary pose must remain paused while waiting for a dynamic blocker.");
+ 
+                 // Clear dynamic blocker before timeout -> Female resumes through F-P1 and deposits cleanly at den.
+                 Object.DestroyImmediate(tempDynamicBlocker);

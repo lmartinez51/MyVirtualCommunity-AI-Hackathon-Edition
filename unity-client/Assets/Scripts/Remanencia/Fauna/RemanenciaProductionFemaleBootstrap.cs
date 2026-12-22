@@ -26,6 +26,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         private RemanenciaFemaleRemnantCarryBehavior _carry;
         private RemanenciaFemaleScavengingBehavior _scavenging;
         private RemanenciaFemaleNarrativeCarryController _narrativeCarry;
+        private RemanenciaFemaleBehaviorCoordinator _coordinator;
+        private RemanenciaAmbientFaunaBehavior _ambientFauna;
         private RemanenciaFaunaRouteGraph _routeGraph;
         private bool _initialized;
         private int _initializationCount;
@@ -41,6 +43,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         public RemanenciaFemaleRemnantCarryBehavior FemaleCarryBehavior => _carry;
         public RemanenciaFemaleScavengingBehavior FemaleScavengingBehavior => _scavenging;
         public RemanenciaFemaleNarrativeCarryController FemaleNarrativeCarryController => _narrativeCarry;
+        public RemanenciaFemaleBehaviorCoordinator FemaleBehaviorCoordinator => _coordinator;
+        public RemanenciaAmbientFaunaBehavior FemaleAmbientFaunaBehavior => _ambientFauna;
         public RemanenciaFaunaRouteGraph FemaleRouteGraph => _routeGraph;
         public bool IsInitialized => _initialized;
         public int InitializationCount => _initializationCount;
@@ -124,49 +128,34 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
 
             _routeGraph = RemanenciaFaunaRouteGraph.CreateProductionFemaleGraph(_anchors);
-            _evasive.ConfigureRouteGraph(_routeGraph);
-            _scavenging.ConfigureRouteGraph(_routeGraph);
 
-            if (!_evasive.Initialize(_anchors, _sensor))
-            {
-                Debug.LogWarning($"[{nameof(RemanenciaProductionFemaleBootstrap)}] Failed to initialize FemaleEvasiveBehavior.", this);
-                return false;
-            }
-
-            if (!_carry.Initialize())
-            {
-                Debug.LogWarning($"[{nameof(RemanenciaProductionFemaleBootstrap)}] Failed to initialize FemaleRemnantCarryBehavior.", this);
-                return false;
-            }
-
-            // Production 07.48C: pass serialized autonomousScavengingEnabled configuration (no explicit target).
-            if (!_scavenging.Initialize(
-                    _anchors,
-                    productionDenCachePoint,
-                    autonomousScavengingEnabled,
-                    productionForagingPoints))
-            {
-                Debug.LogWarning($"[{nameof(RemanenciaProductionFemaleBootstrap)}] Failed to initialize FemaleScavengingBehavior.", this);
-                return false;
-            }
-
-            // Production 07.52A: bind existing original narrative remains without duplicating or auto-discovering it.
+            // 07.53C.6: Retire narrative carrying, sequential refuge evasion, scavenging, and coordinator in production.
+            // Female runs solely as ambient roaming & player-evasion fauna.
+            _evasive.enabled = false;
+            _scavenging = femaleCreatureInstance.GetComponent<RemanenciaFemaleScavengingBehavior>();
+            if (_scavenging != null) _scavenging.enabled = false;
             _narrativeCarry = femaleCreatureInstance.GetComponent<RemanenciaFemaleNarrativeCarryController>();
-            if (_narrativeCarry == null)
+            if (_narrativeCarry != null) _narrativeCarry.enabled = false;
+            _coordinator = femaleCreatureInstance.GetComponent<RemanenciaFemaleBehaviorCoordinator>();
+            if (_coordinator != null) _coordinator.enabled = false;
+
+            _ambientFauna = femaleCreatureInstance.GetComponent<RemanenciaAmbientFaunaBehavior>();
+            if (_ambientFauna == null)
             {
-                _narrativeCarry = femaleCreatureInstance.AddComponent<RemanenciaFemaleNarrativeCarryController>();
+                _ambientFauna = femaleCreatureInstance.AddComponent<RemanenciaAmbientFaunaBehavior>();
             }
-            GameObject remainsGo = GameObject.Find("Hotel_Evidence_RiemannRemains");
-            if (remainsGo != null && productionDenCachePoint != null)
+            var verticalTransition = new RemanenciaFaunaRoutePlanner.RemanenciaVerticalTransition(
+                _anchors.FemaleChaseBottomPosition,
+                _anchors.FemaleChaseTopPosition,
+                _anchors.FemaleChaseWallFacingDirection);
+            if (!_ambientFauna.Initialize(
+                    _routeGraph,
+                    _sensor,
+                    RemanenciaAmbientFaunaProfile.CreateFemaleDefault(),
+                    verticalTransition))
             {
-                _narrativeCarry.ConfigureRouteGraph(_routeGraph);
-                _narrativeCarry.ConfigurePerceptionSensor(_sensor);
-                _narrativeCarry.ConfigureRefugeSequence(new[]
-                {
-                    productionDenCachePoint.position,
-                    _anchors.FemaleHideoutLinen.position,
-                });
-                _narrativeCarry.Initialize(remainsGo, productionDenCachePoint, enableAutoAcquire: narrativeAutoAcquireEnabled);
+                Debug.LogWarning($"[{nameof(RemanenciaProductionFemaleBootstrap)}] Failed to initialize Female AmbientFaunaBehavior.", this);
+                return false;
             }
 
             _initialized = true;

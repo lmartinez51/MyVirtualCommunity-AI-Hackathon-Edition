@@ -52,6 +52,11 @@ namespace MyVirtualCommunity.Client.Remanencia
         private RemanenciaCreaturePerceptionSensor _sensor;
         private RemanenciaFaunaRouteGraph _routeGraph;
 
+        private bool _hasVerticalTransition;
+        private Vector3 _chaseBottomPos;
+        private Vector3 _chaseTopPos;
+        private Vector3 _chaseWallFacingDir = Vector3.forward;
+
         private RemanenciaNarrativeCarryPhase _phase = RemanenciaNarrativeCarryPhase.Idle;
         private int _activeRefugeIndex;
         private bool _stashDefenseArmed;
@@ -61,6 +66,15 @@ namespace MyVirtualCommunity.Client.Remanencia
         private float _corneredTimer;
         private bool _initialized;
         private bool _routeFailedWarned;
+        private bool _isCoordinated;
+
+        public bool IsCoordinated => _isCoordinated;
+        public bool IsAtFinalRefuge => _refugeDepositPositions.Count > 0 && _activeRefugeIndex >= _refugeDepositPositions.Count - 1;
+
+        public void SetCoordinatedMode(bool coordinated)
+        {
+            _isCoordinated = coordinated;
+        }
 
         public GameObject NarrativeRemains => narrativeRemains;
         public Transform ConcealmentDepositAnchor => concealmentDepositAnchor;
@@ -83,6 +97,12 @@ namespace MyVirtualCommunity.Client.Remanencia
                 ? _refugeDepositPositions[_activeRefugeIndex]
                 : (concealmentDepositAnchor != null ? concealmentDepositAnchor.position : transform.position);
         public bool HasNextUnvisitedRefuge => FindNextUnvisitedRefugeIndex() >= 0;
+        public bool HasActiveOwnership =>
+            _initialized &&
+            autoAcquireEnabled &&
+            !HasPlayerDiscoveredEvidence() &&
+            !HasAbandonedRemains &&
+            _phase != RemanenciaNarrativeCarryPhase.Abandoned;
         public bool IsHandlingNarrativeRemains =>
             _phase != RemanenciaNarrativeCarryPhase.Idle &&
             _phase != RemanenciaNarrativeCarryPhase.ConcealedAtRefuge;
@@ -103,6 +123,14 @@ namespace MyVirtualCommunity.Client.Remanencia
         public void ConfigurePerceptionSensor(RemanenciaCreaturePerceptionSensor sensor)
         {
             _sensor = sensor;
+        }
+
+        public void ConfigureVerticalTransition(Vector3 chaseBottomPos, Vector3 chaseTopPos, Vector3 wallFacingDir)
+        {
+            _chaseBottomPos = chaseBottomPos;
+            _chaseTopPos = chaseTopPos;
+            _chaseWallFacingDir = wallFacingDir;
+            _hasVerticalTransition = true;
         }
 
         public void ConfigureRefugeSequence(IReadOnlyList<Vector3> orderedDepositPositions)
@@ -273,6 +301,12 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void Update()
         {
+            if (_isCoordinated) return;
+            StepNarrative(Time.deltaTime);
+        }
+
+        public void StepNarrative(float dt)
+        {
             if (!_initialized) return;
 
             switch (_phase)
@@ -347,7 +381,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                         _phase = RemanenciaNarrativeCarryPhase.Idle;
                         return;
                     }
-                    if (!HasPlayerDiscoveredEvidence() && !HasAbandonedRemains && EvaluateSpatialCornering(Time.deltaTime))
+                    if (!HasPlayerDiscoveredEvidence() && !HasAbandonedRemains && EvaluateSpatialCornering(dt))
                     {
                         return;
                     }
@@ -357,7 +391,8 @@ namespace MyVirtualCommunity.Client.Remanencia
                     }
                     if (!_motor.IsMoving)
                     {
-                        if (DistanceXZ(transform.position, ActiveDepositPosition) <= depositArrivalTolerance)
+                        if (RemanenciaFaunaRoutePlanner.IsSameFloor(transform.position, ActiveDepositPosition) &&
+                            DistanceXZ(transform.position, ActiveDepositPosition) <= depositArrivalTolerance)
                         {
                             TryDepositNarrativeRemains(out _);
                         }
@@ -392,7 +427,6 @@ namespace MyVirtualCommunity.Client.Remanencia
                 case RemanenciaNarrativeCarryPhase.ConcealedAtRefuge:
                     if (!autoAcquireEnabled) return;
                     if (HasPlayerDiscoveredEvidence() || HasAbandonedRemains) return;
-                    if (FindNextUnvisitedRefugeIndex() < 0) return;
 
                     bool threatAtStash = IsThreatNearActiveStash();
                     if (!_stashDefenseArmed)
@@ -406,9 +440,10 @@ namespace MyVirtualCommunity.Client.Remanencia
 
                     if (threatAtStash && !_carry.IsCarrying && !_carry.IsPickingUp && !_carry.IsDropping)
                     {
-                        _isRelocating = true;
+                        _isRelocating = FindNextUnvisitedRefugeIndex() >= 0;
                         bool started;
-                        if (DistanceXZ(transform.position, narrativeRemains.transform.position) <= _carry.PickupRange)
+                        if (RemanenciaFaunaRoutePlanner.IsSameFloor(transform.position, narrativeRemains.transform.position) &&
+                            DistanceXZ(transform.position, narrativeRemains.transform.position) <= _carry.PickupRange)
                         {
                             started = TryBeginNarrativePickup(out _);
                         }
@@ -493,7 +528,8 @@ namespace MyVirtualCommunity.Client.Remanencia
                 playerBounds,
                 cargoClearancePadding,
                 requireCarryCompatible: true,
-                out _);
+                out _,
+                verticalTransition: BuildVerticalTransition());
 
             if (!blocked)
             {
@@ -548,7 +584,20 @@ namespace MyVirtualCommunity.Client.Remanencia
             if (_sensor == null) return false;
             bool perceived = _sensor.CanSeePlayer || _sensor.IsPlayerNear || _sensor.IsIlluminated;
             if (!perceived || _sensor.ResolvedObserverTarget == null) return false;
-            return DistanceXZ(_sensor.ResolvedObserverTarget.position, ActiveDepositPosition) <= stashThreatRadius;
+            Vector3 observerFloorPos = _sensor.ResolvedObserverRoot != null
+                ? _sensor.ResolvedObserverRoot.position
+                : _sensor.ResolvedObserverTarget.position;
+            if (!RemanenciaFaunaRoutePlanner.IsSameFloor(observerFloorPos, ActiveDepositPosition)) return false;
+            return DistanceXZ(observerFloorPos, ActiveDepositPosition) <= stashThreatRadius;
+        }
+
+        private RemanenciaFaunaRoutePlanner.RemanenciaVerticalTransition? BuildVerticalTransition()
+        {
+            if (!_hasVerticalTransition) return null;
+            return new RemanenciaFaunaRoutePlanner.RemanenciaVerticalTransition(
+                _chaseBottomPos,
+                _chaseTopPos,
+                _chaseWallFacingDir);
         }
 
         private int FindNextUnvisitedRefugeIndex()
@@ -580,6 +629,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private bool IsThreatEvasionActive()
         {
+            if (_isCoordinated) return false;
             if (_evasive == null) return false;
             RemanenciaFemaleBehaviorState st = _evasive.CurrentState;
             return st == RemanenciaFemaleBehaviorState.FleeingToRefuge ||
@@ -609,13 +659,15 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             if (_routeGraph != null)
             {
-                if (!RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
+                if (!RemanenciaFaunaRoutePlanner.TryBuildMultiFloorRoute(
                         _routeGraph,
                         transform.position,
                         destination,
                         gait,
                         out RemanenciaRoutePlanResult plan,
-                        requireCarryCompatible: _carry.IsCarrying))
+                        requireCarryCompatible: _carry.IsCarrying,
+                        collisionValidator: _motor,
+                        verticalTransition: BuildVerticalTransition()))
                 {
                     if (!_routeFailedWarned)
                     {

@@ -3,6 +3,7 @@ using System.Collections;
 using MyVirtualCommunity.Client.Progression;
 using MyVirtualCommunity.Client.Remanencia;
 using MyVirtualCommunity.Client.World;
+using MyVirtualCommunity.Editor;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;

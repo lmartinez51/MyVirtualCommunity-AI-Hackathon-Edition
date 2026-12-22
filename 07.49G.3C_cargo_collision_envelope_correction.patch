@@ -1,0 +1,467 @@
+diff --git a/unity-client/Assets/Editor/RemanenciaFaunaCollisionNavigationEditModeTests.cs b/unity-client/Assets/Editor/RemanenciaFaunaCollisionNavigationEditModeTests.cs
+index 146d6c6..fc4b78e 100644
+--- a/unity-client/Assets/Editor/RemanenciaFaunaCollisionNavigationEditModeTests.cs
++++ b/unity-client/Assets/Editor/RemanenciaFaunaCollisionNavigationEditModeTests.cs
+@@ -40,9 +40,9 @@ namespace MyVirtualCommunity.Editor.Tests
+             Assert.AreEqual(0.015f, female.collisionSkinWidth, 1e-4f);
+             Assert.IsTrue(female.useCargoCollisionSphereWhenCarrying);
+             Assert.AreEqual(0.000f, female.carryCargoLocalOffset.x, 1e-4f);
+-            Assert.AreEqual(0.210f, female.carryCargoLocalOffset.y, 1e-4f);
+-            Assert.AreEqual(-0.362f, female.carryCargoLocalOffset.z, 1e-4f);
+-            Assert.AreEqual(0.100f, female.carryCargoRadius, 1e-4f);
++            Assert.AreEqual(0.255f, female.carryCargoLocalOffset.y, 1e-4f);
++            Assert.AreEqual(-0.355f, female.carryCargoLocalOffset.z, 1e-4f);
++            Assert.AreEqual(0.130f, female.carryCargoRadius, 1e-4f);
+             Assert.AreEqual(Physics.DefaultRaycastLayers, female.collisionMask.value);
+ 
+             // Simulate corrupted/zeroed collision fields on a legacy profile.
+@@ -116,10 +116,10 @@ namespace MyVirtualCommunity.Editor.Tests
+             Assert.AreEqual(0.735f, legacyFemalePrefab.TotalCapsuleLength, 1e-4f);
+             Assert.AreEqual(0.015f, legacyFemalePrefab.collisionSkinWidth, 1e-4f);
+             Assert.IsTrue(legacyFemalePrefab.useCargoCollisionSphereWhenCarrying);
+-            Assert.AreEqual(0.100f, legacyFemalePrefab.carryCargoRadius, 1e-4f);
++            Assert.AreEqual(0.130f, legacyFemalePrefab.carryCargoRadius, 1e-4f);
+             Assert.AreEqual(0.000f, legacyFemalePrefab.carryCargoLocalOffset.x, 1e-4f);
+-            Assert.AreEqual(0.210f, legacyFemalePrefab.carryCargoLocalOffset.y, 1e-4f);
+-            Assert.AreEqual(-0.362f, legacyFemalePrefab.carryCargoLocalOffset.z, 1e-4f);
++            Assert.AreEqual(0.255f, legacyFemalePrefab.carryCargoLocalOffset.y, 1e-4f);
++            Assert.AreEqual(-0.355f, legacyFemalePrefab.carryCargoLocalOffset.z, 1e-4f);
+             Assert.AreEqual(20f, legacyFemalePrefab.defaultTranslationHeadingToleranceDeg, 1e-4f);
+             Assert.AreEqual(2.0f, legacyFemalePrefab.rotationSweepStepDeg, 1e-4f);
+             Assert.AreEqual(3.0f, legacyFemalePrefab.dynamicBlockGraceSeconds, 1e-4f);
+@@ -250,15 +250,15 @@ namespace MyVirtualCommunity.Editor.Tests
+             Assert.AreEqual(rootPos.z, rearPole.z, 1e-4f);
+ 
+             Vector3 cargoEast = RemanenciaCreatureLocomotionMotor.ComputeCargoSphereWorld(rootPos, Vector3.right, female);
+-            Assert.AreEqual(rootPos.x + 0.362f, cargoEast.x, 1e-4f);
+-            Assert.AreEqual(rootPos.y + 0.210f, cargoEast.y, 1e-4f);
++            Assert.AreEqual(rootPos.x + 0.355f, cargoEast.x, 1e-4f);
++            Assert.AreEqual(rootPos.y + 0.255f, cargoEast.y, 1e-4f);
+             Assert.AreEqual(rootPos.z, cargoEast.z, 1e-4f);
+ 
+-            // Facing -Z (local forward = -Z snout): cargo sphere must project to -Z by 0.362 m.
++            // Facing -Z (local forward = -Z snout): cargo sphere must project to -Z by 0.355 m.
+             Vector3 cargoSouth = RemanenciaCreatureLocomotionMotor.ComputeCargoSphereWorld(rootPos, Vector3.back, female);
+             Assert.AreEqual(rootPos.x, cargoSouth.x, 1e-4f);
+-            Assert.AreEqual(rootPos.y + 0.210f, cargoSouth.y, 1e-4f);
+-            Assert.AreEqual(rootPos.z - 0.362f, cargoSouth.z, 1e-4f);
++            Assert.AreEqual(rootPos.y + 0.255f, cargoSouth.y, 1e-4f);
++            Assert.AreEqual(rootPos.z - 0.355f, cargoSouth.z, 1e-4f);
+         }
+ 
+         [Test]
+@@ -795,6 +795,86 @@ namespace MyVirtualCommunity.Editor.Tests
+             }
+         }
+ 
++        [Test]
++        public void FemaleCarryCargoEnvelope_EnclosesRealFragmentMeshAtRestPose_AndPreservesFP1PassageClearances()
++        {
++            const string femalePrefabPath = "Assets/Prefabs/Remanencia/Fauna/Remanencia_FemaleCreature.prefab";
++            const string fragmentMeshPath = "Assets/Models/Remanencia/Fauna/M_Remanencia_ScavengedFragment_01.asset";
++
++            GameObject femalePrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(femalePrefabPath);
++            Assert.IsNotNull(femalePrefab, $"Missing Female prefab at '{femalePrefabPath}'.");
++            Mesh fragmentMesh = UnityEditor.AssetDatabase.LoadAssetAtPath<Mesh>(fragmentMeshPath);
++            Assert.IsNotNull(fragmentMesh, $"Missing ScavengedFragment_01 mesh at '{fragmentMeshPath}'.");
++            Assert.IsTrue(fragmentMesh.isReadable, "M_Remanencia_ScavengedFragment_01 must remain readable for vertex envelope verification.");
++
++            var carry = femalePrefab.GetComponent<RemanenciaFemaleRemnantCarryBehavior>();
++            Assert.IsNotNull(carry, "Female prefab must contain RemanenciaFemaleRemnantCarryBehavior.");
++            Transform socket = carry.MouthCarrySocket;
++            Assert.IsNotNull(socket, "Female prefab must bind Remanencia_MouthCarrySocket.");
++
++            // Walk the exact local transform chain from MouthCarrySocket up to the prefab root
++            // without instantiating or altering the active Unity Editor scene setup.
++            Matrix4x4 socketToRoot = Matrix4x4.identity;
++            Transform cur = socket;
++            while (cur != null && cur != femalePrefab.transform)
++            {
++                socketToRoot = Matrix4x4.TRS(cur.localPosition, cur.localRotation, cur.localScale) * socketToRoot;
++                cur = cur.parent;
++            }
++            Assert.AreSame(femalePrefab.transform, cur, "MouthCarrySocket must be a descendant of Female prefab root.");
++
++            Matrix4x4 fragToSocket = Matrix4x4.TRS(
++                carry.CalibratedLocalPosition,
++                Quaternion.Euler(carry.CalibratedLocalEulerAngles),
++                Vector3.one);
++            Matrix4x4 fragToRoot = socketToRoot * fragToSocket;
++
++            RemanenciaCreatureMovementProfile female = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
++            Vector3 cargoCenterLocal = RemanenciaCreatureLocomotionMotor.ComputeCargoSphereWorld(
++                Vector3.zero,
++                Vector3.back,
++                female);
++            Assert.AreEqual(female.carryCargoLocalOffset, cargoCenterLocal);
++
++            Vector3[] verts = fragmentMesh.vertices;
++            Assert.Greater(verts.Length, 0);
++
++            Bounds restBounds = new Bounds(fragToRoot.MultiplyPoint3x4(verts[0]), Vector3.zero);
++            float maxVertexDist = 0f;
++            for (int i = 0; i < verts.Length; i++)
++            {
++                Vector3 p = fragToRoot.MultiplyPoint3x4(verts[i]);
++                restBounds.Encapsulate(p);
++                float d = Vector3.Distance(p, cargoCenterLocal);
++                if (d > maxVertexDist) maxVertexDist = d;
++            }
++
++            float restCenterDrift = Vector3.Distance(restBounds.center, cargoCenterLocal);
++            Assert.LessOrEqual(restCenterDrift, 0.08f,
++                $"Rest-pose fragment center drifted {restCenterDrift:F4} m from calibrated cargo sphere center.");
++            Assert.LessOrEqual(maxVertexDist, female.carryCargoRadius,
++                $"Rest-pose fragment vertex exceeded raw calibrated carryCargoRadius ({maxVertexDist:F4} m > {female.carryCargoRadius:F4} m).");
++            Assert.LessOrEqual(restBounds.extents.magnitude, female.carryCargoRadius + 0.09f,
++                $"Rest-pose fragment half-diagonal ({restBounds.extents.magnitude:F4} m) exceeded conservative bound.");
++
++            // Verify vertical and lateral PhysX clearances (with collisionSkinWidth) for 0.94 m x 0.60 m passages (F-P1/F-P2/F-P3).
++            float inflatedCargoRadius = female.carryCargoRadius + female.collisionSkinWidth;
++            float inflatedBodyRadius = female.capsuleRadius + female.collisionSkinWidth;
++            float cargoBottomY = female.carryCargoLocalOffset.y - inflatedCargoRadius;
++            float cargoTopY = female.carryCargoLocalOffset.y + inflatedCargoRadius;
++            const float passageHeight = 0.60f;
++            const float passageWidth = 0.94f;
++
++            Assert.GreaterOrEqual(cargoBottomY, 0.10f,
++                $"Inflated cargo collision sphere bottom ({cargoBottomY:F3} m) must stay well above floor.");
++            Assert.LessOrEqual(cargoTopY, passageHeight - 0.15f,
++                $"Inflated cargo collision sphere top ({cargoTopY:F3} m) must preserve >= 0.15 m clearance under 0.60 m F-P1/F-P2/F-P3 lintels.");
++            Assert.Less(inflatedCargoRadius, inflatedBodyRadius,
++                $"Inflated cargo sphere radius ({inflatedCargoRadius:F3} m) must remain narrower than Female body capsule ({inflatedBodyRadius:F3} m).");
++            Assert.LessOrEqual(2f * inflatedCargoRadius, passageWidth - 0.60f,
++                $"Inflated cargo sphere diameter ({2f * inflatedCargoRadius:F3} m) must preserve generous lateral clearance in 0.94 m passages.");
++        }
++
+         private static RemanenciaCreatureLocomotionMotor CreatePhysXValidationMotor(
+             string name,
+             Vector3 position,
+diff --git a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureMovementProfile.cs b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureMovementProfile.cs
+index 1917252..e86412c 100644
+--- a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureMovementProfile.cs
++++ b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureMovementProfile.cs
+@@ -18,6 +18,16 @@ namespace MyVirtualCommunity.Client.Remanencia
+         public const float DefaultNarrowOrCarryRotationSweepStepDeg = 1.5f;
+         public const float DefaultDynamicBlockGraceSeconds = 3.0f;
+ 
++        /// <summary>
++        /// Calibrated carried-fragment cargo collision sphere center in creature root-local space
++        /// (snout faces -Z, up is +Y). Encloses M_Remanencia_ScavengedFragment_01 across the
++        /// elevated animated RC_Carry_Loop pose (head/neck lifted ~7.3-9.9 cm above rest), the
++        /// 0.08 s RC_Idle_Alert_Loop <-> RC_Carry_Loop crossfade, and rest pose while preserving
++        /// >= 0.11 m floor clearance and >= 0.20 m F-P1/F-P2/F-P3 lintel clearance (07.49G.3C).
++        /// </summary>
++        public static readonly Vector3 DefaultCarryCargoLocalOffset = new Vector3(0f, 0.255f, -0.355f);
++        public const float DefaultCarryCargoRadius = 0.130f;
++
+         /// <summary>
+         /// Excludes Unity's Ignore Raycast layer (layer 2), matching Physics.DefaultRaycastLayers
+         /// and RemanenciaCreaturePerceptionSensor while preserving Default (layer 0) and all
+@@ -48,8 +58,8 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+         [Header("Compound Carried-Fragment Envelope (Female Carry)")]
+         public bool useCargoCollisionSphereWhenCarrying = false;
+-        public Vector3 carryCargoLocalOffset = new Vector3(0f, 0.210f, -0.362f);
+-        [Min(0.02f)] public float carryCargoRadius = 0.100f;
++        public Vector3 carryCargoLocalOffset = DefaultCarryCargoLocalOffset;
++        [Min(0.02f)] public float carryCargoRadius = DefaultCarryCargoRadius;
+ 
+         [Header("Heading Alignment & Dynamic Blockers")]
+         [Range(3f, 90f)] public float defaultTranslationHeadingToleranceDeg = 25f;
+@@ -84,8 +94,8 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 if (collisionMask.value == 0) collisionMask = DefaultCollisionMask;
+                 if (useCargoCollisionSphereWhenCarrying && carryCargoRadius <= 0.01f)
+                 {
+-                    carryCargoLocalOffset = new Vector3(0f, 0.210f, -0.362f);
+-                    carryCargoRadius = 0.100f;
++                    carryCargoLocalOffset = DefaultCarryCargoLocalOffset;
++                    carryCargoRadius = DefaultCarryCargoRadius;
+                 }
+                 return;
+             }
+@@ -128,8 +138,8 @@ namespace MyVirtualCommunity.Client.Remanencia
+             capsuleRearPoleOffset = 0.210f,
+             collisionSkinWidth = DefaultCollisionSkinWidth,
+             useCargoCollisionSphereWhenCarrying = false,
+-            carryCargoLocalOffset = new Vector3(0f, 0.210f, -0.362f),
+-            carryCargoRadius = 0.100f,
++            carryCargoLocalOffset = DefaultCarryCargoLocalOffset,
++            carryCargoRadius = DefaultCarryCargoRadius,
+             defaultTranslationHeadingToleranceDeg = 25f,
+             rotationSweepStepDeg = DefaultRotationSweepStepDeg,
+             dynamicBlockGraceSeconds = DefaultDynamicBlockGraceSeconds,
+@@ -154,8 +164,8 @@ namespace MyVirtualCommunity.Client.Remanencia
+             capsuleRearPoleOffset = 0.220f,
+             collisionSkinWidth = DefaultCollisionSkinWidth,
+             useCargoCollisionSphereWhenCarrying = true,
+-            carryCargoLocalOffset = new Vector3(0f, 0.210f, -0.362f),
+-            carryCargoRadius = 0.100f,
++            carryCargoLocalOffset = DefaultCarryCargoLocalOffset,
++            carryCargoRadius = DefaultCarryCargoRadius,
+             defaultTranslationHeadingToleranceDeg = 20f,
+             rotationSweepStepDeg = DefaultRotationSweepStepDeg,
+             dynamicBlockGraceSeconds = DefaultDynamicBlockGraceSeconds,
+diff --git a/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs b/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs
+index d4a0a9b..a879f7b 100644
+--- a/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs
++++ b/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs
+@@ -1286,10 +1286,10 @@ namespace MyVirtualCommunity.PlayModeTests
+             Assert.AreEqual(0.015f, profile.collisionSkinWidth, 1e-4f);
+             Assert.IsTrue(profile.useCargoCollisionSphereWhenCarrying,
+                 "Baseline Female prefab must enable compound cargo collision sphere during carry.");
+-            Assert.AreEqual(0.100f, profile.carryCargoRadius, 1e-4f);
++            Assert.AreEqual(0.130f, profile.carryCargoRadius, 1e-4f);
+             Assert.AreEqual(0.000f, profile.carryCargoLocalOffset.x, 1e-4f);
+-            Assert.AreEqual(0.210f, profile.carryCargoLocalOffset.y, 1e-4f);
+-            Assert.AreEqual(-0.362f, profile.carryCargoLocalOffset.z, 1e-4f);
++            Assert.AreEqual(0.255f, profile.carryCargoLocalOffset.y, 1e-4f);
++            Assert.AreEqual(-0.355f, profile.carryCargoLocalOffset.z, 1e-4f);
+             Assert.AreEqual(20f, profile.defaultTranslationHeadingToleranceDeg, 1e-4f);
+             Assert.AreEqual(2.0f, profile.rotationSweepStepDeg, 1e-4f);
+             Assert.AreEqual(3.0f, profile.dynamicBlockGraceSeconds, 1e-4f);
+@@ -1306,6 +1306,244 @@ namespace MyVirtualCommunity.PlayModeTests
+             Assert.AreEqual(0.06f, profile.arrivalTolerance, 1e-4f);
+         }
+ 
++        [UnityTest]
++        public IEnumerator ProductionFemale_CarriedCargoEnvelope_RemainsValidAcrossCarryLoopCrossfade_AndAttachedCarryPhases()
++        {
++            AsyncOperation op = EditorSceneManager.LoadSceneAsyncInPlayMode(
++                ProductionScenePath,
++                new LoadSceneParameters(LoadSceneMode.Single));
++            while (!op.isDone) yield return null;
++            yield return null;
++            yield return null;
++
++            var bootstrap = Object.FindFirstObjectByType<RemanenciaProductionFemaleBootstrap>();
++            Assert.IsNotNull(bootstrap);
++            Assert.IsTrue(bootstrap.IsInitialized);
++
++            RemanenciaFemaleScavengingBehavior scav = bootstrap.FemaleScavengingBehavior;
++            RemanenciaFemaleRemnantCarryBehavior carry = bootstrap.FemaleCarryBehavior;
++            RemanenciaCreatureLocomotionMotor motor = carry.GetComponent<RemanenciaCreatureLocomotionMotor>();
++            RemanenciaCreatureAnimationDriver driver = carry.GetComponent<RemanenciaCreatureAnimationDriver>();
++            Animator anim = carry.GetComponent<Animator>();
++            RemanenciaCreaturePerceptionSensor sensor = bootstrap.FemalePerceptionSensor;
++            GameObject fragment = GameObject.Find("Remanencia_Fauna_ScavengedFragment_01");
++
++            Assert.IsNotNull(scav);
++            Assert.IsNotNull(carry);
++            Assert.IsNotNull(motor);
++            Assert.IsNotNull(driver);
++            Assert.IsNotNull(anim);
++            Assert.IsNotNull(sensor);
++            Assert.IsNotNull(fragment);
++
++            Transform existingObserver = sensor.ResolvedObserverTarget;
++            Transform observerRoot = existingObserver != null ? existingObserver.root : null;
++            Vector3 savedObserverPos = observerRoot != null ? observerRoot.position : Vector3.zero;
++            Quaternion savedObserverRot = observerRoot != null ? observerRoot.rotation : Quaternion.identity;
++            GameObject isolatedCamGo = null;
++
++            try
++            {
++                Vector3 farPos = bootstrap.BoundAnchors.FemaleDenSupplyStorage.position + new Vector3(0f, 1.6f, -35.0f);
++                if (observerRoot != null)
++                {
++                    observerRoot.position = farPos;
++                }
++                else
++                {
++                    isolatedCamGo = new GameObject("IsolatedFemaleCargoEnvelopeCam");
++                    isolatedCamGo.tag = "MainCamera";
++                    var cam = isolatedCamGo.AddComponent<Camera>();
++                    cam.enabled = true;
++                    isolatedCamGo.transform.position = farPos;
++                    sensor.SetObserverTarget(isolatedCamGo.transform, isolatedCamGo.transform);
++                }
++                sensor.EvaluateNow();
++
++                scav.SetAutonomousEnabled(false);
++                motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
++
++                // Position Female in open Linen floor space within pickup range of ScavengedFragment_01
++                // and well clear (> 0.50 m) of surrounding walls so all animated carry phases are exercised cleanly.
++                Vector3 fragPos = fragment.transform.position;
++                Vector3 startPos = new Vector3(fragPos.x - 0.35f, motor.transform.position.y, fragPos.z + 0.30f);
++                Vector3 toFragXZ = new Vector3(fragPos.x - startPos.x, 0f, fragPos.z - startPos.z).normalized;
++                motor.transform.SetPositionAndRotation(startPos, Quaternion.LookRotation(-toFragXZ, Vector3.up));
++                Physics.SyncTransforms();
++
++                Renderer[] fragmentRenderers = fragment.GetComponentsInChildren<Renderer>(includeInactive: false);
++                Assert.GreaterOrEqual(fragmentRenderers.Length, 1);
++                MeshFilter[] fragmentMeshFilters = fragment.GetComponentsInChildren<MeshFilter>(includeInactive: false);
++                Assert.GreaterOrEqual(fragmentMeshFilters.Length, 1);
++
++                // Phase 1: RC_Pickup_Remnant post-contact attached lift.
++                Assert.IsTrue(carry.TryBeginPickup(fragment, out string pickupReject),
++                    $"Expected pickup to start cleanly (reject='{pickupReject}').");
++                int pickupAttachedSamples = 0;
++                float wPickup = 5.0f;
++                while (carry.IsPickingUp && wPickup > 0f)
++                {
++                    if (carry.IsCarrying)
++                    {
++                        AssertAttachedGripAndWallClearance(motor, carry, fragment.transform, fragmentRenderers,
++                            allowFloorContact: true, phase: "RC_Pickup_Remnant-post-contact");
++                        pickupAttachedSamples++;
++                    }
++                    wPickup -= Time.deltaTime;
++                    yield return null;
++                }
++
++                Assert.IsFalse(carry.IsPickingUp, "Pickup one-shot must complete within timeout.");
++                Assert.IsTrue(carry.IsCarrying, "Female must be carrying ScavengedFragment_01 after pickup.");
++                Assert.IsTrue(motor.IsCarryGaitEnforced, "Carry gait must be enforced once carrying.");
++                Assert.Greater(pickupAttachedSamples, 0, "Expected post-contact attached samples during RC_Pickup_Remnant.");
++
++                // Phase 2: Immediate RC_Idle_Alert_Loop -> RC_Carry_Loop crossfade AND full steady-state RC_Carry_Loop cycle (> 1.433 s).
++                driver.SetLocomotionState(RemanenciaCreatureLocomotionState.CarryMove);
++                bool sawCarryLoopState = false;
++                int carryLoopSamples = 0;
++                float carryElapsed = 0f;
++                while (carryElapsed < 1.65f)
++                {
++                    AnimatorStateInfo st = anim.GetCurrentAnimatorStateInfo(0);
++                    if (st.shortNameHash == RemanenciaCreatureAnimationDriver.CarryLoopHash)
++                    {
++                        sawCarryLoopState = true;
++                    }
++                    string phase = sawCarryLoopState ? "RC_Carry_Loop" : "IdleAlert-to-CarryLoop-crossfade";
++                    AssertCarriedFragmentRendererAndCargoEnvelopeClear(
++                        motor,
++                        fragment.transform,
++                        fragmentRenderers,
++                        fragmentMeshFilters,
++                        phase);
++                    carryLoopSamples++;
++                    carryElapsed += Time.deltaTime;
++                    yield return null;
++                }
++                Assert.IsTrue(sawCarryLoopState, "Animator must enter RC_Carry_Loop during CarryMove.");
++                Assert.Greater(carryLoopSamples, 15, "Expected continuous frame samples across crossfade and full RC_Carry_Loop.");
++
++                // Phase 3: RC_Carry_Climb_Loop attached phase (elevated vertical wall-climb rig pose).
++                driver.SetLocomotionState(RemanenciaCreatureLocomotionState.CarryClimb);
++                bool sawCarryClimbState = false;
++                int carryClimbSamples = 0;
++                float climbElapsed = 0f;
++                while (climbElapsed < 0.65f)
++                {
++                    AnimatorStateInfo st = anim.GetCurrentAnimatorStateInfo(0);
++                    if (st.shortNameHash == RemanenciaCreatureAnimationDriver.CarryClimbLoopHash)
++                    {
++                        sawCarryClimbState = true;
++                    }
++                    AssertAttachedGripAndWallClearance(motor, carry, fragment.transform, fragmentRenderers,
++                        allowFloorContact: false, phase: "RC_Carry_Climb_Loop");
++                    carryClimbSamples++;
++                    climbElapsed += Time.deltaTime;
++                    yield return null;
++                }
++                Assert.IsTrue(sawCarryClimbState, "Animator must enter RC_Carry_Climb_Loop during CarryClimb.");
++                Assert.Greater(carryClimbSamples, 5, "Expected attached samples during RC_Carry_Climb_Loop.");
++
++                // Return to RC_Carry_Loop and let the 0.08 s climb->carry crossfade settle before verifying ground cargo envelope again.
++                driver.SetLocomotionState(RemanenciaCreatureLocomotionState.CarryMove);
++                float settleElapsed = 0f;
++                while (settleElapsed < 0.20f)
++                {
++                    settleElapsed += Time.deltaTime;
++                    yield return null;
++                }
++                float postClimbCarryElapsed = 0f;
++                while (postClimbCarryElapsed < 0.25f)
++                {
++                    AssertCarriedFragmentRendererAndCargoEnvelopeClear(
++                        motor,
++                        fragment.transform,
++                        fragmentRenderers,
++                        fragmentMeshFilters,
++                        "RC_Carry_Loop-post-climb");
++                    postClimbCarryElapsed += Time.deltaTime;
++                    yield return null;
++                }
++
++                // Phase 4: RC_Drop_Remnant pre-contact attached phase and clean detach.
++                Assert.IsTrue(carry.ReleaseRemnant(out string dropReject),
++                    $"Expected drop to start cleanly (reject='{dropReject}').");
++                int dropAttachedSamples = 0;
++                float wDrop = 5.0f;
++                while (carry.IsDropping && wDrop > 0f)
++                {
++                    if (carry.IsCarrying)
++                    {
++                        AssertAttachedGripAndWallClearance(motor, carry, fragment.transform, fragmentRenderers,
++                            allowFloorContact: true, phase: "RC_Drop_Remnant-pre-contact");
++                        dropAttachedSamples++;
++                    }
++                    wDrop -= Time.deltaTime;
++                    yield return null;
++                }
++                Assert.IsFalse(carry.IsDropping, "Drop one-shot must complete within timeout.");
++                Assert.IsFalse(carry.IsCarrying, "Female must no longer be carrying after drop completes.");
++                Assert.IsNull(fragment.transform.parent, "Fragment must detach cleanly from MouthCarrySocket after drop.");
++                Assert.Greater(dropAttachedSamples, 0, "Expected pre-contact attached samples during RC_Drop_Remnant.");
++            }
++            finally
++            {
++                if (observerRoot != null)
++                {
++                    observerRoot.SetPositionAndRotation(savedObserverPos, savedObserverRot);
++                }
++                if (isolatedCamGo != null)
++                {
++                    Object.DestroyImmediate(isolatedCamGo);
++                }
++            }
++        }
++
++        private static void AssertAttachedGripAndWallClearance(
++            RemanenciaCreatureLocomotionMotor motor,
++            RemanenciaFemaleRemnantCarryBehavior carry,
++            Transform fragmentRoot,
++            Renderer[] fragmentRenderers,
++            bool allowFloorContact,
++            string phase)
++        {
++            Assert.AreSame(carry.MouthCarrySocket, fragmentRoot.parent,
++                $"Carried fragment must remain parented to MouthCarrySocket during {phase}.");
++            float gripPosErr = Vector3.Distance(fragmentRoot.localPosition, carry.CalibratedLocalPosition);
++            Assert.LessOrEqual(gripPosErr, 1e-3f,
++                $"Carried fragment local grip position drifted {gripPosErr:F5} m during {phase}.");
++            float gripRotErr = Quaternion.Angle(fragmentRoot.localRotation, Quaternion.Euler(carry.CalibratedLocalEulerAngles));
++            Assert.LessOrEqual(gripRotErr, 0.25f,
++                $"Carried fragment local grip rotation drifted {gripRotErr:F3} deg during {phase}.");
++
++            Bounds combined = fragmentRenderers[0].bounds;
++            for (int i = 1; i < fragmentRenderers.Length; i++)
++            {
++                combined.Encapsulate(fragmentRenderers[i].bounds);
++            }
++
++            RemanenciaCreatureMovementProfile prof = motor.Profile;
++            Assert.LessOrEqual(combined.extents.magnitude, prof.carryCargoRadius + 0.09f,
++                $"Carried fragment Renderer.bounds half-diagonal ({combined.extents.magnitude:F4} m) exceeded conservative bound during {phase}.");
++
++            Collider[] boxHits = Physics.OverlapBox(
++                combined.center,
++                combined.extents,
++                Quaternion.identity,
++                prof.collisionMask,
++                QueryTriggerInteraction.Ignore);
++            for (int i = 0; i < boxHits.Length; i++)
++            {
++                Collider hit = boxHits[i];
++                if (hit == null || hit.isTrigger) continue;
++                if (hit.transform.IsChildOf(motor.transform) || hit.transform.IsChildOf(fragmentRoot)) continue;
++                if (allowFloorContact && hit.bounds.max.y <= motor.transform.position.y + 0.02f) continue;
++                Assert.Fail(
++                    $"Carried fragment live Renderer.bounds overlapped architecture collider '{hit.name}' during {phase} (boundsCenter={combined.center}, extents={combined.extents}).");
++            }
++        }
++
+         private static void AssertZeroFemaleOverlap(RemanenciaCreatureLocomotionMotor motor, string phase)
+         {
+             Vector3 snoutDir = -motor.transform.forward;

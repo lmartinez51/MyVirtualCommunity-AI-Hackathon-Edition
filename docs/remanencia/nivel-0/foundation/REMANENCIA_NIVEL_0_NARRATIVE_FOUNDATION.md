@@ -1,138 +1,148 @@
 # Remanencia — Nivel 0: Fundamento narrativo
 
-**Versión:** 0.1 — borrador fundacional  
-**Fecha:** 1 de diciembre de 2026  
-**Estado:** Base narrativa provisional, no guion definitivo
+**Versión:** 0.2 — actualización de continuidad narrativa  
+**Fecha:** 20 de diciembre de 2026  
+**Estado:** Fundamento vivo; dirección vigente, no guion definitivo  
+**Documento relacionado:** [Diseño narrativo de las criaturas](../design/REMANENCIA_LEVEL_0_CREATURE_NARRATIVE_DESIGN.md)
 
 ## 1. Identidad y alcance
 
-**Remanencia** es el nombre propio provisional del universo ficticio. El primer territorio explorable es **Nivel 0 — Hotel de las Palomas**, una contraparte ficticia inspirada en la arquitectura, la presencia urbana y la condición inconclusa del Hotel de las Palomas de Ciudad Juárez.
+**Remanencia** es el nombre propio del universo ficticio. Su primer territorio explorable es **Nivel 0 — Hotel de las Palomas**, una contraparte dimensional inspirada en la arquitectura y la condición inconclusa del Hotel de las Palomas de Ciudad Juárez.
 
-La inspiración arquitectónica no convierte los sucesos, anomalías, habitaciones secretas o leyendas de Remanencia en hechos del edificio real. La ficción debe mantener esa separación con claridad.
+La inspiración arquitectónica no convierte los sucesos, anomalías, personajes, habitaciones o leyendas de Remanencia en hechos del edificio real. La ficción debe mantener esa separación con claridad.
 
-Este documento se ocupa de la premisa y el tono narrativo de Nivel 0. No pretende explicar el origen completo de Remanencia ni definir todavía los futuros territorios.
+Este documento fija la dirección narrativa vigente de Nivel 0, pero no pretende explicar el origen completo de Remanencia ni definir todos sus futuros territorios. Los detalles pueden cambiar conforme se prueben las mecánicas y se desarrolle el mundo.
 
 ## 2. Premisa central
 
-El jugador entra al Hotel de las Palomas. Puede hacerlo por accidente, curiosidad, imprudencia o por una razón que el propio jugador decida expresar. Al cruzar el límite del edificio, el hotel lo reconoce como una presencia no autorizada.
+El jugador entra al Hotel de las Palomas. La razón puede ser accidental, curiosa, imprudente o la que el propio jugador quiera atribuirse. Al cruzar el límite, el Hotel lo reconoce como una presencia que no controla.
 
-El edificio no se limita a estar abandonado. Tiene una voluntad que se manifiesta a través de sus espacios, sistemas, sonidos y decisiones. El hotel puede observar, responder, ignorar, permitir, retener o engañar. No sabemos si se trata de una inteligencia, una conciencia distribuida en la arquitectura, una propiedad inexplicable del lugar o algo que no encaja en categorías humanas.
+El edificio no es simplemente un hotel abandonado. Tiene voluntad y capacidad de decisión, y se manifiesta a través de su arquitectura, sus sistemas, sus sonidos, los recorridos que permite y las respuestas que decide ofrecer. Puede observar, ignorar, responder, retener, engañar o redirigir al jugador.
 
-El objetivo inmediato del jugador es sobrevivir y encontrar una manera de salir. Sin embargo, la salida no depende de encontrar una llave especial ni de descifrar un mecanismo. **La única salida conocida requiere que el propio hotel decida permitirla.**
+El jugador comienza investigando un lugar que parece guardar rastros de otras personas y de sucesos que no encajan. La investigación se desarrolla mediante observación, exploración y descubrimiento de evidencias. La respuesta del Hotel aparece más adelante, cuando la investigación ya ha reunido suficiente contexto.
 
-La tensión dramática nace de una negociación desigual: el jugador puede pedir, explicar y tratar de hacerse entender, pero el hotel no está obligado a ser justo, transparente ni honesto.
+**El Hotel es el antagonista central y la autoridad última sobre el destino del jugador dentro de Nivel 0.** No es necesario revelar si esa voluntad pertenece a una inteligencia, una conciencia distribuida en la arquitectura, una anomalía dimensional o algo que no encaja en categorías humanas.
 
-## 3. El hotel como antagonista
+## 3. El Hotel como entidad
 
-### 3.1. Naturaleza
+### 3.1. Naturaleza y presencia
 
-**BASE:** El Hotel de las Palomas es el antagonista principal de Nivel 0 y debe sentirse como una entidad, no como un monstruo convencional.
+**BASE:** El Hotel debe sentirse como una entidad y no como un monstruo convencional ni como un escenario pasivo.
 
-Su presencia puede expresarse mediante comportamientos arquitectónicos y operativos: puertas que responden de forma inesperada, rutas que parecen cambiar, elevadores que funcionan en momentos inoportunos, teléfonos que suenan, intercomunicadores que contestan o callan y espacios que parecen reorganizarse alrededor del jugador.
+Puede manifestarse mediante puertas, pasillos, elevadores, iluminación, teléfonos, intercomunicadores, cámaras, monitores, sonidos y cambios en la circulación. Su intervención no necesita una forma física visible.
 
-No es necesario que el edificio tenga ojos, rostro, tentáculos ni una forma física visible. Su personalidad se transmite mediante la manera en que administra el espacio y trata al jugador.
+El Hotel puede ser cortés, formal, burocrático o aparentemente servicial. La cortesía no demuestra bondad ni garantiza que sus intenciones sean comprensibles.
 
 ### 3.2. Motivaciones desconocidas
 
-El hotel debe conservar motivaciones desconocidas tanto para el jugador como para la narración explícita. No se debe fijar prematuramente una explicación como «quiere matar al jugador», «se alimenta de la radiación» o «necesita almas».
+No fijar prematuramente que el Hotel quiere matar al jugador, alimentarse de la radiación, coleccionar almas o cumplir un objetivo humano reconocible. Puede conservar al jugador, ponerlo a prueba, proteger algo, castigar una intrusión o actuar según una lógica que todavía no comprendemos. Son interpretaciones posibles, no explicaciones canónicas que deban exponerse.
 
-Entre las interpretaciones posibles están que el hotel quiera castigar una intrusión, conservar al jugador como huésped, comprobar algo sobre él, deshacerse de una presencia molesta o simplemente actuar según una lógica que no comprendemos. Estas posibilidades son referencias creativas, no una lista de motivos que deban exponerse dentro del juego.
+### 3.3. Autoridad
 
-El hotel puede ser educado, formal o incluso servicial en la superficie. Esa cortesía no debe equivaler a bondad.
+El Hotel puede permitir, negar, retener o redirigir la salida. El jugador puede observarlo e intentar comunicarse, pero no puede exigir una respuesta ni convertir su comportamiento en una fórmula garantizada.
 
-### 3.3. Autoridad del hotel
-
-El hotel controla la autorización de salida. El jugador puede influir en la decisión mediante lo que comunica y mediante el contexto de sus acciones, pero no puede exigir una respuesta ni conocer con certeza el criterio aplicado.
-
-La entidad no debe explicar por qué concedió, negó o falseó una salida. La incertidumbre es parte esencial del antagonista.
+El Hotel no tiene que explicar por qué actúa. La incertidumbre forma parte de su identidad.
 
 ## 4. El jugador
 
-No existe un protagonista predeterminado, con nombre, personalidad o biografía obligatoria. El jugador es quien entra al hotel y decide cómo describir lo ocurrido.
+No existe un protagonista predeterminado con nombre, biografía, personalidad o motivación obligatoria. El jugador es quien entra al Hotel y decide cómo interpretar su propia presencia.
 
-La experiencia debe admitir diferentes explicaciones: pudo entrar accidentalmente, por curiosidad, buscando refugio, explorando o ignorando deliberadamente una señal de advertencia. No debe existir una única historia personal que el jugador tenga que fingir para que el sistema funcione.
+La experiencia debe permitir que haya entrado por accidente, curiosidad, exploración, imprudencia o cualquier motivo compatible con lo que decida expresar. El sistema puede considerar acciones observables dentro del juego, pero nunca afirmar que conoce sus pensamientos o sentimientos reales.
 
-El sistema puede considerar las acciones observables del jugador durante la incursión, pero no debe afirmar que conoce sus pensamientos o sentimientos reales.
+## 5. Cobalto-60 y la presión ambiental
 
-## 5. El rumor del Cobalto-60
+El rumor de contaminación por Cobalto-60 forma parte de la ficción de Remanencia. Puede explicar de manera aparente ciertas señales, peligros, síntomas ficticios o comportamientos ambientales, pero no desplaza al Hotel como antagonista principal.
 
-El rumor de contaminación por Cobalto-60 puede servir como explicación aparente de ciertos peligros, señales y comportamientos que encuentra el jugador. Forma parte de la ficción de Remanencia.
+**Límites narrativos y científicos:**
 
-**Límite narrativo:** el juego no debe presentar ese rumor como un hecho verificado sobre el Hotel de las Palomas real ni mezclarlo con el accidente histórico de Cobalto-60 ocurrido en Ciudad Juárez. Tampoco debe prometer una simulación médica científicamente exacta.
+- No presentar la contaminación del Hotel real como un hecho histórico.
+- No atribuir a la radiación real mutaciones instantáneas o transformaciones monstruosas.
+- No presentar síntomas, medidores o reglas de exposición ficticias como simulación médica científicamente exacta.
+- El contador Geiger y los efectos ambientales sirven para crear presión y comunicar condiciones del lugar; no son llaves, contraseñas ni soluciones del misterio.
 
-La radiación funciona, por ahora, como amenaza ambiental y posible explicación falsa o incompleta. Puede generar presión y ayudar a que el jugador interprete el lugar como peligroso, pero no debe desplazar al hotel como antagonista central.
+La intensidad, duración y consecuencias de la exposición siguen sujetas a diseño y pruebas. La radiación no debe convertirse en el eje que explique todas las anomalías.
 
-La intensidad, duración, efectos, instrumentos de medición y reglas de exposición quedan sujetos a prototipos. Si se usa un contador Geiger, su función principal será comunicar la presencia de radiación ambiental; no debe convertirse en una llave, contraseña o artefacto que resuelva la salida.
+## 6. Estructura de investigación: tres evidencias principales
 
-## 6. La única pista: el graffiti
+La investigación actual de Nivel 0 se organiza alrededor de tres evidencias principales. No son tres llaves de un acertijo, ni una cadena de misiones explícitas. Son rastros separados que el jugador puede comprender progresivamente.
 
-La pista narrativa inicial para comprender la salida es una inscripción hecha con apuro en una pared, en un pasillo cercano al lugar donde podrá manifestarse o activarse el acceso de salida:
+| Orden conceptual | Evidencia | Función narrativa | Estado actual |
+|---|---|---|---|
+| 1 | Periódico **El Umbral Fronterizo** con QR | Conecta el rumor local con un artículo externo y la información que el jugador puede investigar mediante su teléfono. | Evidencia primaria implementada: `clue:remanencia-hotel-newspaper-qr-05`. |
+| 2 | Restos originales de la pierna de Riemann | Introduce una presencia humana ausente y un rastro físico que la hembra transporta y oculta. | Evidencia primaria implementada: `clue:remanencia-hotel-riemann-remains-06`; transporte narrativo parcialmente validado. |
+| 3 | Placa desgastada con el nombre **Jorge Bernardo Riemann** | Permite relacionar los restos con una identidad. El macho conserva la placa en su escondite y la protege de manera instintiva. | Dirección narrativa aprobada; falta implementar la inspección como evidencia primaria y comprobar la integración con la defensa del macho. |
 
-> **ARREPIÉNTETE Y SAL DE AQUÍ.**
+Las tres evidencias no deben revelarse mediante una lista de objetivos. El jugador debe descubrirlas por curiosidad y observación. La confirmación de un hallazgo puede llegar mediante un cambio diegético —sonido, reacción del entorno o comportamiento— y reflejarse después en el diario de descubrimientos. No añadir contadores HUD de misión, marcadores de objetivo ni mensajes de “misión completada”.
 
-La frase debe parecer escrita por alguien que estuvo atrapado allí antes: trazo irregular, urgencia y desgaste coherentes con el entorno. No debe parecer un letrero oficial ni una instrucción de tutorial.
+La investigación no exige que el jugador toque o ataque a las criaturas. La observación, el seguimiento, la anticipación y la ocupación física de rutas pueden ser suficientes para comprender o alterar sus decisiones.
 
-La inscripción sugiere que la salida está relacionada con el arrepentimiento, pero no explica el procedimiento. El jugador tendrá que interpretar que debe dirigirse al hotel y presentar una petición.
+## 7. Las dos criaturas y la investigación
 
-No se necesita un segundo texto que revele una frase exacta, una contraseña o una secuencia de acciones. El graffiti es una pista, no una fórmula.
+La fauna de Nivel 0 no se reduce a enemigos de combate. Las dos criaturas tienen papeles narrativos distintos pero relacionados con la investigación de Riemann.
 
-La identidad de quien lo escribió y el destino que obtuvo deben permanecer desconocidos por ahora. Es posible que consiguiera regresar, que fuera engañado o que nunca lograra salir. No hace falta responderlo en Nivel 0.
+### 7.1. La hembra
 
-## 7. Intercomunicador y petición
+La hembra es una criatura evasiva, recolectora y transportista. Su comportamiento general de recolección puede ocurrir sin relación con la evidencia principal. Su papel narrativo específico consiste en transportar y ocultar **el mismo objeto original** `Hotel_Evidence_RiemannRemains`.
 
-El jugador encontrará un **intercomunicador de servicio** u otro dispositivo fijo y verosímil del hotel. Su apariencia debe pertenecer al edificio: equipo antiguo, funcional, industrial o administrativo; no una interfaz futurista que revele que está hablando con un chatbot.
+Puede recuperar los restos de un escondite amenazado y buscar refugios más seguros. El recorrido completo proyectado incluye Supply Storage, Linen Hideout, Room 201 mediante la conexión física F-R1 y Room 203. Si el jugador la acorrala físicamente y no dispone de una ruta viable, puede soltar los restos para escapar.
 
-El jugador podrá dirigirse al hotel mediante texto o micrófono. La interacción debe permitirle explicar qué ocurrió y solicitar que le permita salir. No se impone un discurso predeterminado.
+La progresión concreta del objeto y su punto inicial deben mantenerse coherentes con la escena real. La ubicación actual del objeto en Maintenance Corridor no coincide con la propuesta narrativa anterior de comenzar oculto en Linen Hideout; esta diferencia queda registrada para resolverse mediante una decisión y no por un cambio automático del agente.
 
-El hotel puede responder con cortesía burocrática, frases breves, evasivas o silencio. No tiene obligación de sostener una conversación convencional.
+### 7.2. El macho
 
-El diseño de la evaluación y sus posibles resultados se especifica en `REMANENCIA_HOTEL_ENTITY_AND_EXIT_RULES.md`.
+El macho es territorial alrededor de un escondite propio. La placa de Riemann se encuentra allí porque el macho reúne y protege objetos de manera instintiva, no porque comprenda quién fue Riemann ni el significado humano de la placa.
 
-## 8. El teléfono y la Habitación 111-B
+El jugador debe poder interpretar el valor de la placa sin que el macho tenga que explicarlo. El escondite se presenta como una acumulación animal y desordenada, mezclada con residuos del entorno, no como un altar o una exhibición deliberadamente organizada.
 
-Cuando el hotel decide ofrecer una salida —auténtica o engañosa— puede dejar de responder al intercomunicador y hacer sonar un teléfono antiguo en algún punto del edificio.
+El macho protege un perímetro local. Su conducta no debe transformarse en patrullaje global, persecución indefinida ni combate convencional.
 
-Al contestarlo, el jugador escucha únicamente:
+### 7.3. Relación entre ambas criaturas
 
-> **Habitación 111-B.**
+La conexión narrativa entre las criaturas nace de los objetos y de la investigación del jugador: la hembra transporta los restos; el macho conserva la placa que puede identificar a la persona. No se ha establecido una comunicación directa entre ambos animales y no debe añadirse por iniciativa técnica.
 
-La brevedad es intencional. No se explica qué encontrará allí ni se garantiza el destino final.
+La separación es deliberada: la hembra no se lleva la placa; el macho no transporta los restos. El jugador debe reunir mentalmente las piezas.
 
-La Habitación 111-B y el **Threshold of Trust** ya forman parte de la continuidad de Nivel 0. La nueva dirección narrativa les da un significado más profundo: no son la solución de un acertijo, sino el umbral al que el hotel dirige al jugador cuando decide procesar su salida.
+## 8. El teléfono y la respuesta del Hotel — dirección futura
 
-La 111-B debe seguir oculta para el directorio público de habitaciones. El acceso y el umbral no deben convertirse en una salida universal que ignore las reglas del hotel.
+El teléfono antiguo no debe sonar inmediatamente al entrar al Hotel ni como reacción automática al primer hallazgo. La dirección aprobada es que la llamada se habilite cuando el jugador haya descubierto las **tres evidencias principales**.
 
-## 9. Posibles decisiones del hotel
+La llamada forma parte de la respuesta del Hotel, no de un acertijo de objetos. Después de contestarla, el Hotel debe intervenir y retener o conducir al jugador hacia la estación de monitoreo, donde se manifiesta que ha estado observando y controlando la situación. Una línea del tipo «te atrapé» sirve como referencia tonal, no como diálogo definitivo.
 
-El hotel conserva tres posibilidades narrativas principales:
+Esta dirección corresponde al futuro incremento **07.54**. No debe iniciarse hasta validar los papeles de la hembra y el macho, la evidencia de la placa y el flujo integrado de descubrimiento. La llamada no equivale automáticamente a conceder una salida ni define por sí sola el desenlace final.
 
-1. **Permitir el regreso:** concede una salida que devuelve al jugador al mundo de origen, en Ciudad Juárez.
-2. **Retener al huésped:** no responde ni activa el procedimiento de salida. El jugador permanece atrapado y la amenaza ambiental continúa.
-3. **Ofrecer una salida engañosa:** activa el mismo procedimiento aparente, pero el umbral conduce a otro territorio de Remanencia en lugar de devolverlo a casa.
+## 9. Tono y presentación
 
-No se deben presentar como finales morales claramente etiquetados ni como resultados que el jugador pueda identificar antes de cruzar. El tercer resultado es especialmente importante: el hotel puede cumplir literalmente con «dejar salir del hotel» sin cumplir la expectativa del jugador de regresar a casa.
+- Horror ambiental, psicológico y espacial; no depender de sustos repentinos.
+- El Hotel se comporta como una institución que administra espacios, accesos y presencias.
+- Las criaturas deben parecer organismos con necesidades y conductas propias, no actores que esperan al jugador para activar una misión.
+- La información se comunica principalmente mediante el espacio, los sonidos, los objetos, las rutas y las consecuencias.
+- El silencio, la observación y las respuestas incompletas son herramientas narrativas válidas.
+- No confirmar prematuramente el origen o la naturaleza del Hotel, de Remanencia o de sus criaturas.
 
-El territorio alternativo no se define ni se construye en este documento. Puede ser un mundo subterráneo u otra ubicación ficticia que se diseñe más adelante.
+## 10. Elementos anteriores que pueden evolucionar
 
-## 10. Tono y principios de presentación
+Las propuestas anteriores —incluido el graffiti «ARREPIÉNTETE Y SAL DE AQUÍ», la petición al Hotel y la asociación del desenlace con el arrepentimiento— forman parte del historial del diseño, pero **no constituyen una obligación narrativa inmutable**.
 
-- Horror ambiental, psicológico y espacial; evitar depender de sustos repentinos como recurso principal.
-- El hotel se comporta como una institución que administra huéspedes, habitaciones, solicitudes y accesos, aunque su lógica sea incomprensible.
-- La cortesía burocrática puede resultar más perturbadora que una amenaza explícita.
-- La información se descubre mediante el recorrido y la observación. No saturar al jugador con documentos explicativos.
-- El silencio, las pausas y las respuestas incompletas son herramientas narrativas válidas.
-- No confirmar si el hotel es sobrenatural, tecnológico, consciente o algo diferente.
-- No explicar de forma definitiva las motivaciones del hotel.
+La dirección vigente no debe convertir la salida en una prueba moral, en una petición de disculpas o en una frase correcta que el jugador tenga que pronunciar. El concepto del Hotel como autoridad sobre la salida se conserva; el modo en que el jugador llega a su respuesta puede evolucionar mediante la investigación y las decisiones del propio Hotel.
+
+La Habitación 111-B y el `Threshold of Trust` pertenecen a la continuidad y a implementaciones anteriores. Su función concreta dentro de la secuencia futura debe revisarse antes de reactivarlos o vincularlos al teléfono. No se debe asumir que constituyen una salida disponible libremente.
 
 ## 11. Lo que esta historia no debe convertirse en
 
-- Una búsqueda de códigos, combinaciones numéricas, llaves simbólicas o artefactos místicos para desbloquear la salida.
-- Un chatbot genérico que responde libremente a cualquier tema y rompe la personalidad del hotel.
-- Un sistema de moralidad visible con puntuaciones, barras de arrepentimiento o mensajes que revelan cómo optimizar la respuesta.
-- Una historia que obliga a todos los jugadores a inventar la misma biografía o a usar una frase exacta.
-- Un simulador médico de radiación presentado como científicamente preciso.
-- Una explicación exhaustiva del origen y las reglas de Remanencia desde el primer nivel.
+- Un juego de misiones visibles, marcadores, listas de objetivos o contadores que expliquen cada paso.
+- Una búsqueda de códigos, combinaciones o artefactos místicos para abrir la salida.
+- Un sistema moral con puntuación de sinceridad, culpa o arrepentimiento.
+- Una historia que obliga al jugador a fingir una biografía o pronunciar una frase exacta.
+- Un juego de combate donde las criaturas solo funcionan como enemigos.
+- Una explicación científica falsa de la radiación o de las transformaciones biológicas ficticias.
+- Un chatbot genérico que revele los motivos del Hotel o rompa su carácter institucional.
 
-## 12. Elementos abiertos
+## 12. Decisiones abiertas
 
-Se dejan deliberadamente sin definir: la causa y naturaleza del hotel; el criterio completo de su decisión; el tiempo de exposición; el comportamiento exacto de la radiación; la ubicación final del teléfono; la presentación física del portal; el destino engañoso; la identidad de quien escribió el graffiti; y si existieron otros huéspedes que lograron salir.
+- Ubicación inicial definitiva de los restos de Riemann y coherencia con el primer refugio de la hembra.
+- Validación del transporte del mismo objeto a través de todos los refugios previstos, incluidos Room 201 y Room 203.
+- Condiciones y presentación de la placa como tercera evidencia primaria.
+- Arbitraje entre la recolección genérica de la hembra y el transporte narrativo de los restos.
+- Momento, recorrido y puesta en escena exactos de la llamada y la retención en la estación de monitoreo.
+- Función final de la Habitación 111-B y del `Threshold of Trust` dentro de la respuesta del Hotel.
+- Naturaleza última del Hotel y de Remanencia.

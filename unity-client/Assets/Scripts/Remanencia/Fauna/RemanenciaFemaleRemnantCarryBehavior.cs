@@ -457,8 +457,90 @@ namespace MyVirtualCommunity.Client.Remanencia
                     _remnantRigidbody.angularVelocity = Vector3.zero;
                 }
             }
+            else
+            {
+                // 07.53C.5: Narrative remains (e.g. Hotel_Evidence_RiemannRemains) have a trigger collider
+                // and no Rigidbody, so they will not fall under gravity after detachment. Ground deterministically.
+                if (!TryGroundReleasedRemnant(_carriedRemnant, transform, 2.2f, out string groundDiag))
+                {
+                    Debug.LogWarning($"[{nameof(RemanenciaFemaleRemnantCarryBehavior)}] Failed to ground released remnant '{_carriedRemnant.name}': {groundDiag}", this);
+                }
+            }
 
             ClearCachedRemnantRefs();
+        }
+
+        /// <summary>
+        /// Deterministically grounds a released remnant that has no Rigidbody onto the closest valid
+        /// upward-facing floor surface beneath it, ignoring triggers and the carrier hierarchy.
+        /// </summary>
+        public static bool TryGroundReleasedRemnant(
+            GameObject target,
+            Transform ignoreRoot,
+            float maxDownDistance,
+            out string diagnostic)
+        {
+            diagnostic = string.Empty;
+            if (target == null)
+            {
+                diagnostic = "Target remnant is null.";
+                return false;
+            }
+
+            Transform tr = target.transform;
+            float yaw = tr.eulerAngles.y;
+            Vector3 origin = tr.position + Vector3.up * 0.35f;
+            RaycastHit[] hits = Physics.RaycastAll(
+                origin,
+                Vector3.down,
+                Mathf.Max(0.5f, maxDownDistance + 0.35f),
+                Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore);
+
+            float bestFloorY = float.NegativeInfinity;
+            bool foundFloor = false;
+            float maxValidFloorY = tr.position.y + 0.15f;
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                RaycastHit hit = hits[i];
+                if (hit.collider == null || hit.collider.isTrigger) continue;
+                if (ignoreRoot != null && hit.collider.transform.IsChildOf(ignoreRoot)) continue;
+                if (hit.collider.transform.IsChildOf(tr)) continue;
+                if (hit.normal.y < 0.75f) continue;
+                if (hit.point.y > maxValidFloorY) continue;
+
+                if (!foundFloor || hit.point.y > bestFloorY)
+                {
+                    bestFloorY = hit.point.y;
+                    foundFloor = true;
+                }
+            }
+
+            if (!foundFloor)
+            {
+                diagnostic = $"No upward-facing floor collider found within {maxDownDistance:F2} m below {tr.position}.";
+                return false;
+            }
+
+            // Restore stable horizontal orientation preserving yaw before measuring mesh bottom.
+            tr.rotation = Quaternion.Euler(0f, yaw, 0f);
+            float bottomOffset = 0f;
+            Renderer[] renderers = target.GetComponentsInChildren<Renderer>(true);
+            if (renderers != null && renderers.Length > 0)
+            {
+                Bounds combined = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++)
+                {
+                    if (renderers[i] != null) combined.Encapsulate(renderers[i].bounds);
+                }
+                bottomOffset = tr.position.y - combined.min.y;
+            }
+
+            const float safeFloorClearance = 0.004f;
+            tr.position = new Vector3(tr.position.x, bestFloorY + bottomOffset + safeFloorClearance, tr.position.z);
+            Physics.SyncTransforms();
+            return true;
         }
 
         private void ClearCachedRemnantRefs()

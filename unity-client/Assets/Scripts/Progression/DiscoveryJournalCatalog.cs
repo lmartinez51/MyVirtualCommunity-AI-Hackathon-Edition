@@ -122,6 +122,13 @@ namespace MyVirtualCommunity.Client.Progression
                     "Detached distal portion of a human left leg (tibia, fibula, ankle, and skeletal foot) found in the maintenance corridor with irregular gnaw marks along the proximal bone fractures.",
                     new Color(0.88f, 0.72f, 0.66f)),
 
+                [ProgressionIds.ClueRemanenciaHotelRiemannBadge07] = new LocalizedEntryMetadata(
+                    "Placa de Identificación — Jorge Bernardo Riemann",
+                    "Identification Badge — Jorge Bernardo Riemann",
+                    "Placa de identificación desgastada recuperada entre los escombros del escondite en la bahía inconclusa. Se distingue el nombre Jorge Bernardo Riemann con la letra 'e' de Jorge parcialmente borrada por el desgaste.",
+                    "Worn identification badge found among debris in the unfinished bay stash. Reads Jorge Bernardo Riemann with the 'e' in Jorge partially faded by wear.",
+                    new Color(0.74f, 0.80f, 0.88f)),
+
                 [ProgressionIds.ArtifactEvidenceBoardPdn00] = new LocalizedEntryMetadata(
                     "Muro de Evidencias Conspirativas PDN-00",
                     "Conspiracy Evidence Board PDN-00",

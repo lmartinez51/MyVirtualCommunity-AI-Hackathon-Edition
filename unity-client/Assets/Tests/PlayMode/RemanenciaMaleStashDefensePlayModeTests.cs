@@ -1,5 +1,6 @@
 #if UNITY_INCLUDE_TESTS && UNITY_EDITOR
 using System.Collections;
+using MyVirtualCommunity.Client.Progression;
 using MyVirtualCommunity.Client.Remanencia;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
@@ -548,7 +549,15 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.IsNotNull(femaleBootstrap.FemaleNarrativeCarryController);
             Assert.IsTrue(femaleBootstrap.FemaleNarrativeCarryController.IsInitialized);
 
-            Assert.IsNull(GameObject.Find("Stash_RiemannBadge").GetComponent<RemanenciaPrimaryClueInteractable>());
+            // 07.53C.1: Stash_RiemannBadge is now the third primary evidence; shoe and JMAS remain non-interactive.
+            var badgeGo = GameObject.Find("Stash_RiemannBadge");
+            Assert.IsNotNull(badgeGo);
+            var badgeClue = badgeGo.GetComponent<RemanenciaPrimaryClueInteractable>();
+            Assert.IsNotNull(badgeClue, "Stash_RiemannBadge must be inspectable primary evidence in 07.53C.1.");
+            Assert.AreEqual(PrimaryClueKind.RiemannBadge, badgeClue.ClueKind);
+            Assert.AreEqual("clue:remanencia-hotel-riemann-badge-07", badgeClue.EvidenceId);
+            Assert.IsTrue(badgeClue.IsActiveGameplayInteractable);
+
             Assert.IsNull(GameObject.Find("Stash_JMASBadge").GetComponent<RemanenciaPrimaryClueInteractable>());
             Assert.IsNull(GameObject.Find("ElRiman_AbandonedLeftShoe").GetComponent<RemanenciaPrimaryClueInteractable>());
             var remains = GameObject.Find("Hotel_Evidence_RiemannRemains");
@@ -556,6 +565,61 @@ namespace MyVirtualCommunity.PlayModeTests
             var clue = remains.GetComponent<RemanenciaPrimaryClueInteractable>();
             Assert.IsNotNull(clue);
             Assert.AreEqual("clue:remanencia-hotel-riemann-remains-06", clue.EvidenceId);
+        }
+
+        [UnityTest]
+        public IEnumerator AcceptanceF_RiemannBadge_RealPlayerInspection_RecordsOnce_AndCompletesThreeEvidenceModel()
+        {
+            yield return LoadProductionComposition();
+
+            var progressService = PlayerProgressionService.Shared;
+            bool hadBadge = progressService.CurrentData.permanent.discoveredEvidenceIds.Remove(
+                ProgressionIds.ClueRemanenciaHotelRiemannBadge07);
+            try
+            {
+                var badgeGo = GameObject.Find("Stash_RiemannBadge");
+                Assert.IsNotNull(badgeGo);
+                var badgeClue = badgeGo.GetComponent<RemanenciaPrimaryClueInteractable>();
+                Assert.IsNotNull(badgeClue);
+                Assert.AreEqual(PrimaryClueKind.RiemannBadge, badgeClue.ClueKind);
+                Assert.AreEqual(ProgressionIds.ClueRemanenciaHotelRiemannBadge07, badgeClue.EvidenceId);
+
+                // AI activity must never record the badge evidence.
+                Assert.IsFalse(progressService.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelRiemannBadge07));
+
+                // Real player inspection records badge evidence exactly once.
+                badgeClue.OpenInspection();
+                Assert.IsTrue(badgeClue.CompleteRiemannBadgeExamination(recordToProgression: true));
+                Assert.IsTrue(progressService.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelRiemannBadge07));
+
+                int countBeforeRepeat = progressService.CurrentData.permanent.discoveredEvidenceIds.Count;
+                badgeClue.OpenInspection();
+                Assert.IsTrue(badgeClue.CompleteRiemannBadgeExamination(recordToProgression: true));
+                Assert.AreEqual(countBeforeRepeat, progressService.CurrentData.permanent.discoveredEvidenceIds.Count,
+                    "Repeated badge inspection must not duplicate discoveredEvidenceIds.");
+
+                // Three-primary-evidence model recognizes exactly newspaper, remains, and badge.
+                Assert.IsTrue(ProgressionIds.IsPrimaryHotelEvidence(ProgressionIds.ClueRemanenciaHotelNewspaperQr05));
+                Assert.IsTrue(ProgressionIds.IsPrimaryHotelEvidence(ProgressionIds.ClueRemanenciaHotelRiemannRemains06));
+                Assert.IsTrue(ProgressionIds.IsPrimaryHotelEvidence(ProgressionIds.ClueRemanenciaHotelRiemannBadge07));
+                Assert.IsFalse(ProgressionIds.IsPrimaryHotelEvidence(ProgressionIds.ClueRemanenciaHotelPlan01));
+                Assert.IsFalse(ProgressionIds.IsPrimaryHotelEvidence("ElRiman_AbandonedLeftShoe"));
+                Assert.IsFalse(ProgressionIds.IsPrimaryHotelEvidence("Stash_JMASBadge"));
+            }
+            finally
+            {
+                if (hadBadge && !progressService.CurrentData.permanent.discoveredEvidenceIds.Contains(
+                        ProgressionIds.ClueRemanenciaHotelRiemannBadge07))
+                {
+                    progressService.CurrentData.permanent.discoveredEvidenceIds.Add(
+                        ProgressionIds.ClueRemanenciaHotelRiemannBadge07);
+                }
+                else if (!hadBadge)
+                {
+                    progressService.CurrentData.permanent.discoveredEvidenceIds.Remove(
+                        ProgressionIds.ClueRemanenciaHotelRiemannBadge07);
+                }
+            }
         }
     }
 }

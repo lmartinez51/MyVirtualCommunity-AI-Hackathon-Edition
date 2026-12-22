@@ -1,0 +1,91 @@
+diff --git a/unity-client/Assets/Editor/RemanenciaFaunaCollisionNavigationEditModeTests.cs b/unity-client/Assets/Editor/RemanenciaFaunaCollisionNavigationEditModeTests.cs
+index 146d6c6..309fd2b 100644
+--- a/unity-client/Assets/Editor/RemanenciaFaunaCollisionNavigationEditModeTests.cs
++++ b/unity-client/Assets/Editor/RemanenciaFaunaCollisionNavigationEditModeTests.cs
+@@ -39,10 +39,19 @@ namespace MyVirtualCommunity.Editor.Tests
+             Assert.AreEqual(0.735f, female.TotalCapsuleLength, 1e-4f);
+             Assert.AreEqual(0.015f, female.collisionSkinWidth, 1e-4f);
+             Assert.IsTrue(female.useCargoCollisionSphereWhenCarrying);
+-            Assert.AreEqual(0.000f, female.carryCargoLocalOffset.x, 1e-4f);
+-            Assert.AreEqual(0.210f, female.carryCargoLocalOffset.y, 1e-4f);
+-            Assert.AreEqual(-0.362f, female.carryCargoLocalOffset.z, 1e-4f);
+-            Assert.AreEqual(0.100f, female.carryCargoRadius, 1e-4f);
++            Assert.AreEqual(-0.090f, female.carryCargoLocalOffset.x, 1e-4f);
++            Assert.AreEqual(0.261f, female.carryCargoLocalOffset.y, 1e-4f);
++            Assert.AreEqual(-0.309f, female.carryCargoLocalOffset.z, 1e-4f);
++            Assert.AreEqual(0.180f, female.carryCargoRadius, 1e-4f);
++
++            // Current-version female profiles with an invalid cargo radius must repair to the
++            // measured full-cycle envelope, not the retired pre-G.3C cargo sphere.
++            RemanenciaCreatureMovementProfile invalidCurrentFemaleCargo = female.Clone();
++            invalidCurrentFemaleCargo.carryCargoLocalOffset = Vector3.zero;
++            invalidCurrentFemaleCargo.carryCargoRadius = 0f;
++            invalidCurrentFemaleCargo.EnsureValidCollisionDefaults(isFemaleVariant: true);
++            Assert.AreEqual(new Vector3(-0.090f, 0.261f, -0.309f), invalidCurrentFemaleCargo.carryCargoLocalOffset);
++            Assert.AreEqual(0.180f, invalidCurrentFemaleCargo.carryCargoRadius, 1e-4f);
+             Assert.AreEqual(Physics.DefaultRaycastLayers, female.collisionMask.value);
+ 
+             // Simulate corrupted/zeroed collision fields on a legacy profile.
+@@ -116,10 +125,10 @@ namespace MyVirtualCommunity.Editor.Tests
+             Assert.AreEqual(0.735f, legacyFemalePrefab.TotalCapsuleLength, 1e-4f);
+             Assert.AreEqual(0.015f, legacyFemalePrefab.collisionSkinWidth, 1e-4f);
+             Assert.IsTrue(legacyFemalePrefab.useCargoCollisionSphereWhenCarrying);
+-            Assert.AreEqual(0.100f, legacyFemalePrefab.carryCargoRadius, 1e-4f);
+-            Assert.AreEqual(0.000f, legacyFemalePrefab.carryCargoLocalOffset.x, 1e-4f);
+-            Assert.AreEqual(0.210f, legacyFemalePrefab.carryCargoLocalOffset.y, 1e-4f);
+-            Assert.AreEqual(-0.362f, legacyFemalePrefab.carryCargoLocalOffset.z, 1e-4f);
++            Assert.AreEqual(0.180f, legacyFemalePrefab.carryCargoRadius, 1e-4f);
++            Assert.AreEqual(-0.090f, legacyFemalePrefab.carryCargoLocalOffset.x, 1e-4f);
++            Assert.AreEqual(0.261f, legacyFemalePrefab.carryCargoLocalOffset.y, 1e-4f);
++            Assert.AreEqual(-0.309f, legacyFemalePrefab.carryCargoLocalOffset.z, 1e-4f);
+             Assert.AreEqual(20f, legacyFemalePrefab.defaultTranslationHeadingToleranceDeg, 1e-4f);
+             Assert.AreEqual(2.0f, legacyFemalePrefab.rotationSweepStepDeg, 1e-4f);
+             Assert.AreEqual(3.0f, legacyFemalePrefab.dynamicBlockGraceSeconds, 1e-4f);
+diff --git a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureMovementProfile.cs b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureMovementProfile.cs
+index 1917252..18762cd 100644
+--- a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureMovementProfile.cs
++++ b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureMovementProfile.cs
+@@ -84,8 +84,11 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 if (collisionMask.value == 0) collisionMask = DefaultCollisionMask;
+                 if (useCargoCollisionSphereWhenCarrying && carryCargoRadius <= 0.01f)
+                 {
+-                    carryCargoLocalOffset = new Vector3(0f, 0.210f, -0.362f);
+-                    carryCargoRadius = 0.100f;
++                    RemanenciaCreatureMovementProfile cargoDefaults = isFemaleVariant
++                        ? CreateFemaleDefault()
++                        : CreateMaleDefault();
++                    carryCargoLocalOffset = cargoDefaults.carryCargoLocalOffset;
++                    carryCargoRadius = cargoDefaults.carryCargoRadius;
+                 }
+                 return;
+             }
+@@ -154,8 +157,8 @@ namespace MyVirtualCommunity.Client.Remanencia
+             capsuleRearPoleOffset = 0.220f,
+             collisionSkinWidth = DefaultCollisionSkinWidth,
+             useCargoCollisionSphereWhenCarrying = true,
+-            carryCargoLocalOffset = new Vector3(0f, 0.210f, -0.362f),
+-            carryCargoRadius = 0.100f,
++            carryCargoLocalOffset = new Vector3(-0.090f, 0.261f, -0.309f),
++            carryCargoRadius = 0.180f,
+             defaultTranslationHeadingToleranceDeg = 20f,
+             rotationSweepStepDeg = DefaultRotationSweepStepDeg,
+             dynamicBlockGraceSeconds = DefaultDynamicBlockGraceSeconds,
+diff --git a/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs b/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs
+index baefd11..ce42a30 100644
+--- a/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs
++++ b/unity-client/Assets/Tests/PlayMode/RemanenciaProductionFemalePlayModeTests.cs
+@@ -1295,10 +1295,10 @@ namespace MyVirtualCommunity.PlayModeTests
+             Assert.AreEqual(0.015f, profile.collisionSkinWidth, 1e-4f);
+             Assert.IsTrue(profile.useCargoCollisionSphereWhenCarrying,
+                 "Baseline Female prefab must enable compound cargo collision sphere during carry.");
+-            Assert.AreEqual(0.100f, profile.carryCargoRadius, 1e-4f);
+-            Assert.AreEqual(0.000f, profile.carryCargoLocalOffset.x, 1e-4f);
+-            Assert.AreEqual(0.210f, profile.carryCargoLocalOffset.y, 1e-4f);
+-            Assert.AreEqual(-0.362f, profile.carryCargoLocalOffset.z, 1e-4f);
++            Assert.AreEqual(0.180f, profile.carryCargoRadius, 1e-4f);
++            Assert.AreEqual(-0.090f, profile.carryCargoLocalOffset.x, 1e-4f);
++            Assert.AreEqual(0.261f, profile.carryCargoLocalOffset.y, 1e-4f);
++            Assert.AreEqual(-0.309f, profile.carryCargoLocalOffset.z, 1e-4f);
+             Assert.AreEqual(20f, profile.defaultTranslationHeadingToleranceDeg, 1e-4f);
+             Assert.AreEqual(2.0f, profile.rotationSweepStepDeg, 1e-4f);
+             Assert.AreEqual(3.0f, profile.dynamicBlockGraceSeconds, 1e-4f);

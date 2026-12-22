@@ -69,6 +69,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private RemanenciaCreatureLocomotionMotor _motor;
         private RemanenciaFemaleEvasiveBehavior _evasiveBehavior;
         private RemanenciaFemaleRemnantCarryBehavior _carryBehavior;
+        private RemanenciaFemaleNarrativeCarryController _narrativeCarryController;
         private RemanenciaCreatureHabitatAnchors _anchors;
         private RemanenciaFaunaRouteGraph _routeGraph;
         private Transform _approachIgnoredTarget;
@@ -203,8 +204,18 @@ namespace MyVirtualCommunity.Client.Remanencia
             ResolveDependencies();
         }
 
+        private bool _isCoordinated;
+
+        public bool IsCoordinated => _isCoordinated;
+
+        public void SetCoordinatedMode(bool coordinated)
+        {
+            _isCoordinated = coordinated;
+        }
+
         private void Update()
         {
+            if (_isCoordinated) return;
             if (!_initialized || _currentState == RemanenciaFemaleScavengingState.Inactive) return;
             StepScavenging(Time.deltaTime);
         }
@@ -373,6 +384,17 @@ namespace MyVirtualCommunity.Client.Remanencia
         public void StepScavenging(float dt)
         {
             if (!_initialized || _evasiveBehavior == null || _carryBehavior == null || _motor == null || _anchors == null)
+            {
+                return;
+            }
+            if (_narrativeCarryController == null)
+            {
+                _narrativeCarryController = GetComponent<RemanenciaFemaleNarrativeCarryController>();
+            }
+            // 07.53C / 07.53C.5: In standalone mode, narrative remains carrying has strict priority
+            // over generic ecological scavenging. In coordinated mode, RemanenciaFemaleBehaviorCoordinator
+            // governs when StepScavenging is ticked.
+            if (!_isCoordinated && _narrativeCarryController != null && _narrativeCarryController.HasActiveOwnership)
             {
                 return;
             }

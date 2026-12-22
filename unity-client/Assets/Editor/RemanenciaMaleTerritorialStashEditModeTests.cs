@@ -35,12 +35,15 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.AreEqual(1, anchors.Length, "Expected exactly one Remanencia_Fauna_MaleStashAnchor.");
                 Assert.IsTrue(anchors[0].transform.IsChildOf(stashRoot.transform));
 
-                // B. Riemann badge (separate, non-interactive, no EvidenceId)
+                // B. Riemann badge (07.53C: third primary evidence, separate from Hotel_Evidence_RiemannRemains)
                 var riemannBadges = FindAllByName(RemanenciaMaleTerritorialStashBuilder.RiemannBadgeName);
                 Assert.AreEqual(1, riemannBadges.Length);
                 Assert.IsTrue(riemannBadges[0].transform.IsChildOf(stashRoot.transform));
-                Assert.IsNull(riemannBadges[0].GetComponent<RemanenciaPrimaryClueInteractable>());
-                Assert.IsNull(riemannBadges[0].GetComponent<Collider>());
+                var badgeClue = riemannBadges[0].GetComponent<RemanenciaPrimaryClueInteractable>();
+                Assert.IsNotNull(badgeClue, "Stash_RiemannBadge must carry RemanenciaPrimaryClueInteractable in 07.53C.");
+                Assert.AreEqual(PrimaryClueKind.RiemannBadge, badgeClue.ClueKind);
+                Assert.AreEqual("clue:remanencia-hotel-riemann-badge-07", badgeClue.EvidenceId);
+                Assert.IsTrue(badgeClue.IsActiveGameplayInteractable);
 
                 // C. Exact original shoe relocated without duplication
                 var shoes = FindAllByName(RemanenciaMaleTerritorialStashBuilder.ShoeName);

@@ -1,4 +1,5 @@
 using System.IO;
+using MyVirtualCommunity.Client.Remanencia;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -69,7 +70,7 @@ namespace MyVirtualCommunity.Editor
             Material riemannMat = EnsureBadgeMaterial(RiemannBadgeTexPath, RiemannBadgeMatPath, "Remanencia_StashRiemannBadge");
             Material jmasMat = EnsureBadgeMaterial(JmasBadgeTexPath, JmasBadgeMatPath, "Remanencia_StashJMASBadge");
 
-            // 1. Riemann badge (separate physical object, NO interactable/EvidenceId)
+            // 1. Riemann badge (07.53C: third primary evidence, separate from Hotel_Evidence_RiemannRemains)
             GameObject riemannBadge = EnsureBadgeQuad(
                 stashRoot.transform,
                 RiemannBadgeName,
@@ -77,7 +78,17 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(-26.32f, -49.996f, 14.22f),
                 Quaternion.Euler(90f, 28f, 0f),
                 new Vector3(0.11f, 0.07f, 1f));
-            StripIfAnyCollider(riemannBadge);
+            var badgeClue = riemannBadge.GetComponent<RemanenciaPrimaryClueInteractable>();
+            if (badgeClue == null)
+            {
+                badgeClue = riemannBadge.AddComponent<RemanenciaPrimaryClueInteractable>();
+            }
+            badgeClue.Configure(PrimaryClueKind.RiemannBadge);
+            var badgeCol = riemannBadge.GetComponent<Collider>();
+            if (badgeCol != null)
+            {
+                badgeCol.isTrigger = true;
+            }
 
             // 2. Relocate exact existing ElRiman_AbandonedLeftShoe without duplication.
             // During a fresh canonical rebuild, Room 111-B migration hasn't run yet, so invoke the

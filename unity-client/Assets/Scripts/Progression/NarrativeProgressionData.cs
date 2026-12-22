@@ -30,6 +30,7 @@ namespace MyVirtualCommunity.Client.Progression
         // Remanencia Nivel 0 — Primary Hotel evidence discoveries (Implementation 07.40)
         public const string ClueRemanenciaHotelNewspaperQr05 = "clue:remanencia-hotel-newspaper-qr-05";
         public const string ClueRemanenciaHotelRiemannRemains06 = "clue:remanencia-hotel-riemann-remains-06";
+        public const string ClueRemanenciaHotelRiemannBadge07 = "clue:remanencia-hotel-riemann-badge-07";
 
         // Remanencia Nivel 0 — Silent attention & diegetic laptop activation flags (Implementation 07.41)
         // Strictly player-local state flags stored in EvolvingProgressionState.flags; never evidence discoveries
@@ -60,14 +61,16 @@ namespace MyVirtualCommunity.Client.Progression
                    trimmed == ClueRemanenciaHotelMaintenance03 ||
                    trimmed == ClueRemanenciaHotelCobaltRumor04 ||
                    trimmed == ClueRemanenciaHotelNewspaperQr05 ||
-                   trimmed == ClueRemanenciaHotelRiemannRemains06;
+                   trimmed == ClueRemanenciaHotelRiemannRemains06 ||
+                   trimmed == ClueRemanenciaHotelRiemannBadge07;
         }
 
         public static bool IsPrimaryHotelEvidence(string evidenceId)
         {
             string canonical = CanonicalizeEvidenceId(evidenceId);
             return canonical == ClueRemanenciaHotelNewspaperQr05 ||
-                   canonical == ClueRemanenciaHotelRiemannRemains06;
+                   canonical == ClueRemanenciaHotelRiemannRemains06 ||
+                   canonical == ClueRemanenciaHotelRiemannBadge07;
         }
 
         /// <summary>

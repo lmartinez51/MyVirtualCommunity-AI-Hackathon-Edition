@@ -71,14 +71,27 @@ namespace MyVirtualCommunity.Client.Remanencia
         private float _concealedDuration;
         private bool _recoveryToggle;
         private bool _initialized;
+        private bool _isCoordinated;
 
         public RemanenciaFemaleBehaviorState CurrentState => _currentState;
         public RemanenciaFemaleRefugeStage CurrentRefugeStage => _currentStage;
         public bool IsInitialized => _initialized;
+        public bool IsCoordinated => _isCoordinated;
         public bool HasAscendedVerticalChase { get; private set; }
         public float ConcealedDuration => _concealedDuration;
         public RemanenciaFaunaRouteGraph RouteGraph => _routeGraph;
         public int EvasionTransitionsCount { get; private set; }
+
+        public void SetCoordinatedMode(bool coordinated)
+        {
+            _isCoordinated = coordinated;
+        }
+
+        public void SyncRefugeStageFromCoordinator(RemanenciaFemaleRefugeStage stage)
+        {
+            _currentStage = stage;
+            _pendingStage = stage;
+        }
 
         public void ConfigureRouteGraph(RemanenciaFaunaRouteGraph routeGraph)
         {
@@ -107,6 +120,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void Update()
         {
+            if (_isCoordinated) return;
             if (!_initialized || _currentState == RemanenciaFemaleBehaviorState.Inactive) return;
             StepBehavior(Time.deltaTime);
         }

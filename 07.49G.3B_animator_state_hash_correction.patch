@@ -1,0 +1,449 @@
+diff --git a/unity-client/Assets/Editor/RemanenciaCreatureCarryEditModeTests.cs b/unity-client/Assets/Editor/RemanenciaCreatureCarryEditModeTests.cs
+index d407246..f71c2e9 100644
+--- a/unity-client/Assets/Editor/RemanenciaCreatureCarryEditModeTests.cs
++++ b/unity-client/Assets/Editor/RemanenciaCreatureCarryEditModeTests.cs
+@@ -205,5 +205,74 @@ namespace MyVirtualCommunity.Editor.Tests
+                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+             }
+         }
++
++        [Test]
++        public void AnimationDriver_FullPathAndShortNameHashes_MatchSerializedControllerStatesAndMotions()
++        {
++            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(
++                RemanenciaCreatureRuntimeBuilder.AnimatorControllerPath);
++            Assert.IsNotNull(controller, "Shared AC_Remanencia_Creature.controller is missing.");
++            Assert.Greater(controller.layers.Length, RemanenciaCreatureAnimationDriver.BaseLayerIndex);
++
++            AnimatorControllerLayer baseLayer = controller.layers[RemanenciaCreatureAnimationDriver.BaseLayerIndex];
++            Assert.AreEqual(RemanenciaCreatureAnimationDriver.BaseLayerName, baseLayer.name,
++                "Layer 0 name must match RemanenciaCreatureAnimationDriver.BaseLayerName.");
++            Assert.AreEqual(0, baseLayer.stateMachine.stateMachines.Length,
++                "AC_Remanencia_Creature Base Layer is expected to have no sub-state machines.");
++
++            var serializedStatesByFullPath = new Dictionary<string, AnimatorState>(StringComparer.Ordinal);
++            foreach (ChildAnimatorState child in baseLayer.stateMachine.states)
++            {
++                string fullPath = baseLayer.name + "." + child.state.name;
++                serializedStatesByFullPath[fullPath] = child.state;
++            }
++            Assert.AreEqual(13, serializedStatesByFullPath.Count,
++                "AC_Remanencia_Creature must expose all 13 root states on Base Layer.");
++
++            foreach (RemanenciaCreatureLocomotionState loc in Enum.GetValues(typeof(RemanenciaCreatureLocomotionState)))
++            {
++                string fullPath = RemanenciaCreatureAnimationDriver.GetStateFullPathName(loc);
++                Assert.IsTrue(serializedStatesByFullPath.TryGetValue(fullPath, out AnimatorState state),
++                    $"Locomotion state '{loc}' full path '{fullPath}' does not exist in AC_Remanencia_Creature.");
++                Assert.IsNotNull(state.motion,
++                    $"Locomotion state '{fullPath}' must reference a valid Motion asset.");
++
++                int expectedShortHash = Animator.StringToHash(state.name);
++                int expectedFullPathHash = Animator.StringToHash(fullPath);
++                Assert.AreEqual(expectedShortHash, RemanenciaCreatureAnimationDriver.GetStateHash(loc),
++                    $"Short-name hash mismatch for locomotion state '{loc}'.");
++                Assert.AreEqual(expectedFullPathHash, RemanenciaCreatureAnimationDriver.GetStateFullPathHash(loc),
++                    $"Full-path hash mismatch for locomotion state '{loc}'.");
++                Assert.AreNotEqual(expectedShortHash, expectedFullPathHash,
++                    $"Full-path hash and short-name hash must remain distinct for '{fullPath}'.");
++            }
++
++            foreach (RemanenciaCreatureOneShotAction action in Enum.GetValues(typeof(RemanenciaCreatureOneShotAction)))
++            {
++                if (action == RemanenciaCreatureOneShotAction.None) continue;
++
++                string fullPath = RemanenciaCreatureAnimationDriver.GetOneShotFullPathName(action);
++                Assert.IsTrue(serializedStatesByFullPath.TryGetValue(fullPath, out AnimatorState state),
++                    $"One-shot action '{action}' full path '{fullPath}' does not exist in AC_Remanencia_Creature.");
++                Assert.IsNotNull(state.motion,
++                    $"One-shot state '{fullPath}' must reference a valid Motion asset.");
++
++                int expectedShortHash = Animator.StringToHash(state.name);
++                int expectedFullPathHash = Animator.StringToHash(fullPath);
++                Assert.AreEqual(expectedShortHash, RemanenciaCreatureAnimationDriver.GetOneShotHash(action),
++                    $"Short-name hash mismatch for one-shot action '{action}'.");
++                Assert.AreEqual(expectedFullPathHash, RemanenciaCreatureAnimationDriver.GetOneShotFullPathHash(action),
++                    $"Full-path hash mismatch for one-shot action '{action}'.");
++                Assert.AreNotEqual(expectedShortHash, expectedFullPathHash,
++                    $"Full-path hash and short-name hash must remain distinct for '{fullPath}'.");
++            }
++
++            Assert.AreEqual(
++                Animator.StringToHash("Base Layer.RC_Carry_Climb_Loop"),
++                RemanenciaCreatureAnimationDriver.CarryClimbLoopFullPathHash);
++            Assert.AreEqual(
++                Animator.StringToHash("RC_Carry_Climb_Loop"),
++                RemanenciaCreatureAnimationDriver.CarryClimbLoopHash);
++        }
+     }
+ }
+diff --git a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureAnimationDriver.cs b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureAnimationDriver.cs
+index 6ffd62c..d9b6d19 100644
+--- a/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureAnimationDriver.cs
++++ b/unity-client/Assets/Scripts/Remanencia/Fauna/RemanenciaCreatureAnimationDriver.cs
+@@ -34,6 +34,10 @@ namespace MyVirtualCommunity.Client.Remanencia
+     [DisallowMultipleComponent]
+     public sealed class RemanenciaCreatureAnimationDriver : MonoBehaviour
+     {
++        public const string BaseLayerName = "Base Layer";
++        public const int BaseLayerIndex = 0;
++
++        // Short-name hashes preserved for AnimatorStateInfo.shortNameHash comparisons
+         public static readonly int IdleRestHash = Animator.StringToHash("RC_Idle_Rest_Loop");
+         public static readonly int IdleAlertHash = Animator.StringToHash("RC_Idle_Alert_Loop");
+         public static readonly int WalkHash = Animator.StringToHash("RC_Walk_Loop");
+@@ -48,6 +52,21 @@ namespace MyVirtualCommunity.Client.Remanencia
+         public static readonly int DropRemnantHash = Animator.StringToHash("RC_Drop_Remnant");
+         public static readonly int CarryClimbLoopHash = Animator.StringToHash("RC_Carry_Climb_Loop");
+ 
++        // Full-path hashes used for Animator.Play / Animator.CrossFadeInFixedTime / Animator.HasState
++        public static readonly int IdleRestFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Idle_Rest_Loop");
++        public static readonly int IdleAlertFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Idle_Alert_Loop");
++        public static readonly int WalkFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Walk_Loop");
++        public static readonly int CreepFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Creep_Loop");
++        public static readonly int RunFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Run_Loop");
++        public static readonly int ClimbUpFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Climb_Up_Loop");
++        public static readonly int TurnLeft90FullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Turn_Left_90");
++        public static readonly int TurnRight90FullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Turn_Right_90");
++        public static readonly int StartleRecoilFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Startle_Recoil");
++        public static readonly int PickupRemnantFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Pickup_Remnant");
++        public static readonly int CarryLoopFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Carry_Loop");
++        public static readonly int DropRemnantFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Drop_Remnant");
++        public static readonly int CarryClimbLoopFullPathHash = Animator.StringToHash(BaseLayerName + ".RC_Carry_Climb_Loop");
++
+         [SerializeField] private Animator targetAnimator;
+         [SerializeField, Min(0.05f)] private float playbackSpeed = 1.0f;
+         [SerializeField, Range(0f, 0.25f)] private float defaultCrossFadeSeconds = 0.08f;
+@@ -144,6 +163,64 @@ namespace MyVirtualCommunity.Client.Remanencia
+             };
+         }
+ 
++        public static int GetStateFullPathHash(RemanenciaCreatureLocomotionState state)
++        {
++            return state switch
++            {
++                RemanenciaCreatureLocomotionState.IdleRest => IdleRestFullPathHash,
++                RemanenciaCreatureLocomotionState.IdleAlert => IdleAlertFullPathHash,
++                RemanenciaCreatureLocomotionState.Walk => WalkFullPathHash,
++                RemanenciaCreatureLocomotionState.Creep => CreepFullPathHash,
++                RemanenciaCreatureLocomotionState.Run => RunFullPathHash,
++                RemanenciaCreatureLocomotionState.ClimbUp => ClimbUpFullPathHash,
++                RemanenciaCreatureLocomotionState.CarryMove => CarryLoopFullPathHash,
++                RemanenciaCreatureLocomotionState.CarryClimb => CarryClimbLoopFullPathHash,
++                _ => IdleRestFullPathHash,
++            };
++        }
++
++        public static int GetOneShotFullPathHash(RemanenciaCreatureOneShotAction action)
++        {
++            return action switch
++            {
++                RemanenciaCreatureOneShotAction.TurnLeft90 => TurnLeft90FullPathHash,
++                RemanenciaCreatureOneShotAction.TurnRight90 => TurnRight90FullPathHash,
++                RemanenciaCreatureOneShotAction.StartleRecoil => StartleRecoilFullPathHash,
++                RemanenciaCreatureOneShotAction.PickupRemnant => PickupRemnantFullPathHash,
++                RemanenciaCreatureOneShotAction.DropRemnant => DropRemnantFullPathHash,
++                _ => 0,
++            };
++        }
++
++        public static string GetStateFullPathName(RemanenciaCreatureLocomotionState state)
++        {
++            return state switch
++            {
++                RemanenciaCreatureLocomotionState.IdleRest => BaseLayerName + ".RC_Idle_Rest_Loop",
++                RemanenciaCreatureLocomotionState.IdleAlert => BaseLayerName + ".RC_Idle_Alert_Loop",
++                RemanenciaCreatureLocomotionState.Walk => BaseLayerName + ".RC_Walk_Loop",
++                RemanenciaCreatureLocomotionState.Creep => BaseLayerName + ".RC_Creep_Loop",
++                RemanenciaCreatureLocomotionState.Run => BaseLayerName + ".RC_Run_Loop",
++                RemanenciaCreatureLocomotionState.ClimbUp => BaseLayerName + ".RC_Climb_Up_Loop",
++                RemanenciaCreatureLocomotionState.CarryMove => BaseLayerName + ".RC_Carry_Loop",
++                RemanenciaCreatureLocomotionState.CarryClimb => BaseLayerName + ".RC_Carry_Climb_Loop",
++                _ => BaseLayerName + ".RC_Idle_Rest_Loop",
++            };
++        }
++
++        public static string GetOneShotFullPathName(RemanenciaCreatureOneShotAction action)
++        {
++            return action switch
++            {
++                RemanenciaCreatureOneShotAction.TurnLeft90 => BaseLayerName + ".RC_Turn_Left_90",
++                RemanenciaCreatureOneShotAction.TurnRight90 => BaseLayerName + ".RC_Turn_Right_90",
++                RemanenciaCreatureOneShotAction.StartleRecoil => BaseLayerName + ".RC_Startle_Recoil",
++                RemanenciaCreatureOneShotAction.PickupRemnant => BaseLayerName + ".RC_Pickup_Remnant",
++                RemanenciaCreatureOneShotAction.DropRemnant => BaseLayerName + ".RC_Drop_Remnant",
++                _ => string.Empty,
++            };
++        }
++
+         public void SetPlaybackSpeed(float speed)
+         {
+             playbackSpeed = Mathf.Clamp(speed, 0.05f, 4.0f);
+@@ -166,18 +243,20 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+             if (!CheckUsableAnimator()) return;
+ 
+-            int desiredHash = GetStateHash(state);
+-            AnimatorStateInfo info = targetAnimator.GetCurrentAnimatorStateInfo(0);
++            int desiredShortHash = GetStateHash(state);
++            int desiredFullPathHash = GetStateFullPathHash(state);
++            AnimatorStateInfo info = targetAnimator.GetCurrentAnimatorStateInfo(BaseLayerIndex);
+             bool alreadyPlaying = _currentLocomotion == state &&
+-                                  (info.shortNameHash == desiredHash ||
+-                                   (targetAnimator.IsInTransition(0) && targetAnimator.GetNextAnimatorStateInfo(0).shortNameHash == desiredHash));
++                                  (info.shortNameHash == desiredShortHash ||
++                                   (targetAnimator.IsInTransition(BaseLayerIndex) &&
++                                    targetAnimator.GetNextAnimatorStateInfo(BaseLayerIndex).shortNameHash == desiredShortHash));
+ 
+             _currentLocomotion = state;
+             if (alreadyPlaying) return;
+ 
+             float fade = crossFadeSeconds >= 0f ? crossFadeSeconds : defaultCrossFadeSeconds;
+             targetAnimator.speed = playbackSpeed;
+-            targetAnimator.CrossFadeInFixedTime(desiredHash, fade, 0);
++            targetAnimator.CrossFadeInFixedTime(desiredFullPathHash, fade, BaseLayerIndex);
+         }
+ 
+         public bool PlayTurnLeft90(float speedMultiplier = 1f) => PlayOneShot(RemanenciaCreatureOneShotAction.TurnLeft90, speedMultiplier);
+@@ -218,6 +297,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             CacheRootBoneAxis();
+             _activeOneShot = action;
+             _activeOneShotHash = GetOneShotHash(action);
++            int oneShotFullPathHash = GetOneShotFullPathHash(action);
+             _oneShotStateEntered = false;
+             _oneShotSpeedMultiplier = Mathf.Clamp(speedMultiplier, 0.1f, 4.0f);
+             _oneShotClipDuration = ResolveOneShotClipDuration(action);
+@@ -228,7 +308,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             _oneShotContactFired = false;
+ 
+             targetAnimator.speed = EffectivePlaybackSpeed;
+-            targetAnimator.Play(_activeOneShotHash, 0, 0f);
++            targetAnimator.Play(oneShotFullPathHash, BaseLayerIndex, 0f);
+             targetAnimator.Update(0f);
+             return true;
+         }
+@@ -263,7 +343,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+ 
+             if (CheckUsableAnimator())
+             {
+-                targetAnimator.Play(GetStateHash(targetReturn), 0, 0f);
++                targetAnimator.Play(GetStateFullPathHash(targetReturn), BaseLayerIndex, 0f);
+                 targetAnimator.Update(0f);
+             }
+ 
+@@ -302,7 +382,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             _oneShotElapsed += Time.deltaTime;
+             _oneShotEffectivePlayTime += Time.deltaTime * effectiveSpeed;
+ 
+-            AnimatorStateInfo info = targetAnimator.GetCurrentAnimatorStateInfo(0);
++            AnimatorStateInfo info = targetAnimator.GetCurrentAnimatorStateInfo(BaseLayerIndex);
+             if (info.shortNameHash == _activeOneShotHash)
+             {
+                 _oneShotStateEntered = true;
+@@ -327,7 +407,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+             // Duration-aware watchdog measured in clip-playback time so slow multipliers never abort valid clips
+             float watchdogClipSeconds = Mathf.Max(_oneShotClipDuration * 2.5f + 0.5f, 1.5f);
+             bool finishedByClip = _oneShotStateEntered && info.shortNameHash == _activeOneShotHash && info.normalizedTime >= 0.99f;
+-            bool finishedByExit = _oneShotStateEntered && info.shortNameHash != _activeOneShotHash && !targetAnimator.IsInTransition(0);
++            bool finishedByExit = _oneShotStateEntered && info.shortNameHash != _activeOneShotHash && !targetAnimator.IsInTransition(BaseLayerIndex);
+             bool finishedByTimeout = !finishedByClip && !finishedByExit && _oneShotEffectivePlayTime > watchdogClipSeconds;
+ 
+             if (finishedByClip || finishedByExit || finishedByTimeout)
+@@ -354,7 +434,7 @@ namespace MyVirtualCommunity.Client.Remanencia
+                 _currentLocomotion = _returnLocomotion;
+ 
+                 targetAnimator.speed = playbackSpeed;
+-                targetAnimator.Play(GetStateHash(_returnLocomotion), 0, 0f);
++                targetAnimator.Play(GetStateFullPathHash(_returnLocomotion), BaseLayerIndex, 0f);
+                 targetAnimator.Update(0f);
+ 
+                 OnOneShotCompleted?.Invoke(completed);
+diff --git a/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureCarryPlayModeTests.cs b/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureCarryPlayModeTests.cs
+index 0697c1f..faad9bd 100644
+--- a/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureCarryPlayModeTests.cs
++++ b/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureCarryPlayModeTests.cs
+@@ -646,18 +646,31 @@ namespace MyVirtualCommunity.PlayModeTests
+             Assert.IsFalse(driver.IsPlayingOneShot, "Pickup one-shot timed out before scenario B evasion.");
+             Assert.IsTrue(carry.IsCarrying);
+ 
+-            motor.FollowWaypoints(new List<RemanenciaCreatureWaypoint>
+-            {
+-                RemanenciaCreatureWaypoint.Ground(harness.Anchors.FemaleChaseBottomPosition, RemanenciaCreatureGait.Walk),
+-                RemanenciaCreatureWaypoint.Climb(harness.Anchors.FemaleChaseTopPosition, harness.Anchors.FemaleChaseWallFacingDirection),
+-                RemanenciaCreatureWaypoint.Ground(harness.Anchors.FemaleHideoutRoom201.position, RemanenciaCreatureGait.Walk),
+-            }, RemanenciaCreatureLocomotionState.IdleAlert);
++            RemanenciaCreatureWaypoint climbWaypoint = RemanenciaCreatureWaypoint.Climb(
++                harness.Anchors.FemaleChaseTopPosition,
++                harness.Anchors.FemaleChaseWallFacingDirection);
++            Assert.IsTrue(
++                RemanenciaFaunaRoutePlanner.TryBuildGroundRoute(
++                    harness.FemaleRouteGraph,
++                    carry.transform.position,
++                    harness.Anchors.FemaleChaseBottomPosition,
++                    RemanenciaCreatureGait.Walk,
++                    out RemanenciaRoutePlanResult approachPlan,
++                    requireCarryCompatible: true,
++                    collisionValidator: motor,
++                    followingClimbWaypoint: climbWaypoint),
++                $"Carry climb approach route to F-R1 must be physically valid through F-P1: {approachPlan.DiagnosticMessage}");
++
++            var climbRoute = new List<RemanenciaCreatureWaypoint>(approachPlan.Waypoints);
++            climbRoute.Add(climbWaypoint);
++            climbRoute.Add(RemanenciaCreatureWaypoint.Ground(harness.Anchors.FemaleHideoutRoom201.position, RemanenciaCreatureGait.Walk));
++            motor.FollowWaypoints(climbRoute, RemanenciaCreatureLocomotionState.IdleAlert);
+ 
+             bool observedCarryClimb = false;
+             bool everSelectedPlainClimb = false;
+             float prevY = carry.transform.position.y;
+             Vector3 prevPos = carry.transform.position;
+-            float timeout = 12.0f;
++            float timeout = 16.0f;
+ 
+             while (motor.IsMoving && timeout > 0f)
+             {
+@@ -668,9 +681,11 @@ namespace MyVirtualCommunity.PlayModeTests
+                 if (motor.IsClimbing)
+                 {
+                     Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryClimb, driver.CurrentLocomotionState);
+-                    if (anim.GetCurrentAnimatorStateInfo(0).shortNameHash == RemanenciaCreatureAnimationDriver.CarryClimbLoopHash)
++                    AnimatorStateInfo climbState = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
++                    if (climbState.shortNameHash == RemanenciaCreatureAnimationDriver.CarryClimbLoopHash &&
++                        climbState.fullPathHash == RemanenciaCreatureAnimationDriver.CarryClimbLoopFullPathHash)
+                         observedCarryClimb = true;
+-                    if (anim.GetCurrentAnimatorStateInfo(0).shortNameHash == RemanenciaCreatureAnimationDriver.ClimbUpHash)
++                    if (climbState.shortNameHash == RemanenciaCreatureAnimationDriver.ClimbUpHash)
+                         everSelectedPlainClimb = true;
+                     Assert.GreaterOrEqual(carry.transform.position.y, prevY - 0.02f, "Y must not decrease during upward climb.");
+                     prevY = Mathf.Max(prevY, carry.transform.position.y);
+@@ -683,6 +698,8 @@ namespace MyVirtualCommunity.PlayModeTests
+                 yield return null;
+             }
+ 
++            Assert.AreEqual(RemanenciaLocomotionOutcome.ReachedDestination, motor.MovementOutcome,
++                $"Carry climb route must reach Room201 without blockage (outcome={motor.MovementOutcome}, blocker={motor.LastBlockingCollider?.name}).");
+             Assert.IsTrue(observedCarryClimb, "Animator must play RC_Carry_Climb_Loop during F-R1 carry ascent.");
+             Assert.IsFalse(everSelectedPlainClimb, "Ordinary RC_Climb_Up_Loop must NOT be selected while carrying.");
+             Assert.GreaterOrEqual(carry.transform.position.y, 3.45f);
+diff --git a/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureRuntimePlayModeTests.cs b/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureRuntimePlayModeTests.cs
+index 18abc1e..5f3044d 100644
+--- a/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureRuntimePlayModeTests.cs
++++ b/unity-client/Assets/Tests/PlayMode/RemanenciaCreatureRuntimePlayModeTests.cs
+@@ -503,6 +503,118 @@ namespace MyVirtualCommunity.PlayModeTests
+             }
+         }
+ 
++        [UnityTest]
++        public IEnumerator AnimationDriver_FullPathHashDispatch_EntersCarryClimbAndAllControllerStates_WithoutRegression()
++        {
++            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FemalePrefabPath);
++            Assert.IsNotNull(prefab);
++            GameObject inst = Object.Instantiate(prefab, Vector3.zero, Quaternion.identity);
++            try
++            {
++                var anim = inst.GetComponent<Animator>();
++                var driver = inst.GetComponent<RemanenciaCreatureAnimationDriver>();
++                Assert.IsNotNull(anim);
++                Assert.IsNotNull(driver);
++                Assert.IsTrue(driver.HasValidAnimator);
++
++                yield return null;
++
++                // 1. Every locomotion and one-shot full-path hash must exist on Base Layer (index 0)
++                foreach (RemanenciaCreatureLocomotionState state in Enum.GetValues(typeof(RemanenciaCreatureLocomotionState)))
++                {
++                    int fullHash = RemanenciaCreatureAnimationDriver.GetStateFullPathHash(state);
++                    Assert.IsTrue(
++                        anim.HasState(RemanenciaCreatureAnimationDriver.BaseLayerIndex, fullHash),
++                        $"Animator must contain locomotion state '{RemanenciaCreatureAnimationDriver.GetStateFullPathName(state)}'.");
++                }
++
++                foreach (RemanenciaCreatureOneShotAction action in Enum.GetValues(typeof(RemanenciaCreatureOneShotAction)))
++                {
++                    if (action == RemanenciaCreatureOneShotAction.None) continue;
++                    int fullHash = RemanenciaCreatureAnimationDriver.GetOneShotFullPathHash(action);
++                    Assert.IsTrue(
++                        anim.HasState(RemanenciaCreatureAnimationDriver.BaseLayerIndex, fullHash),
++                        $"Animator must contain one-shot state '{RemanenciaCreatureAnimationDriver.GetOneShotFullPathName(action)}'.");
++                }
++
++                // 2. Direct locomotion dispatch enters every state and matches both fullPathHash and shortNameHash
++                foreach (RemanenciaCreatureLocomotionState state in Enum.GetValues(typeof(RemanenciaCreatureLocomotionState)))
++                {
++                    driver.SetLocomotionState(state, 0f);
++                    yield return null;
++
++                    AnimatorStateInfo info = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
++                    Assert.AreEqual(state, driver.CurrentLocomotionState);
++                    Assert.AreEqual(
++                        RemanenciaCreatureAnimationDriver.GetStateFullPathHash(state),
++                        info.fullPathHash,
++                        $"Animator fullPathHash mismatch after commanding '{state}'.");
++                    Assert.AreEqual(
++                        RemanenciaCreatureAnimationDriver.GetStateHash(state),
++                        info.shortNameHash,
++                        $"Animator shortNameHash mismatch after commanding '{state}'.");
++                }
++
++                // 3. Default cross-fade transition CarryMove -> CarryClimb reaches Base Layer.RC_Carry_Climb_Loop
++                driver.SetLocomotionState(RemanenciaCreatureLocomotionState.CarryMove, 0f);
++                yield return null;
++                Assert.AreEqual(
++                    RemanenciaCreatureAnimationDriver.CarryLoopFullPathHash,
++                    anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex).fullPathHash);
++
++                driver.SetLocomotionState(RemanenciaCreatureLocomotionState.CarryClimb);
++                yield return new WaitForSeconds(0.20f);
++                AnimatorStateInfo carryClimbInfo = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
++                Assert.AreEqual(RemanenciaCreatureLocomotionState.CarryClimb, driver.CurrentLocomotionState);
++                Assert.AreEqual(
++                    RemanenciaCreatureAnimationDriver.CarryClimbLoopFullPathHash,
++                    carryClimbInfo.fullPathHash,
++                    "Cross-fading into CarryClimb must reach Base Layer.RC_Carry_Climb_Loop.");
++                Assert.AreEqual(
++                    RemanenciaCreatureAnimationDriver.CarryClimbLoopHash,
++                    carryClimbInfo.shortNameHash,
++                    "CarryClimb shortNameHash must match RC_Carry_Climb_Loop.");
++                Assert.AreNotEqual(
++                    RemanenciaCreatureAnimationDriver.ClimbUpHash,
++                    carryClimbInfo.shortNameHash,
++                    "CarryClimb must not resolve to plain RC_Climb_Up_Loop.");
++
++                // 4. One-shot dispatch uses full-path hash and CancelOneShotAndReturn restores CarryClimb via full-path hash
++                foreach (RemanenciaCreatureOneShotAction action in new[]
++                {
++                    RemanenciaCreatureOneShotAction.PickupRemnant,
++                    RemanenciaCreatureOneShotAction.DropRemnant,
++                    RemanenciaCreatureOneShotAction.StartleRecoil,
++                })
++                {
++                    Assert.IsTrue(driver.PlayOneShot(action, 1.5f), $"PlayOneShot({action}) should start.");
++                    AnimatorStateInfo oneShotInfo = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
++                    Assert.AreEqual(
++                        RemanenciaCreatureAnimationDriver.GetOneShotFullPathHash(action),
++                        oneShotInfo.fullPathHash,
++                        $"One-shot '{action}' must enter its full-path state immediately.");
++                    Assert.AreEqual(
++                        RemanenciaCreatureAnimationDriver.GetOneShotHash(action),
++                        oneShotInfo.shortNameHash,
++                        $"One-shot '{action}' shortNameHash must match its state.");
++
++                    driver.CancelOneShotAndReturn(commitPartialTurnYaw: false);
++                    AnimatorStateInfo returnedInfo = anim.GetCurrentAnimatorStateInfo(RemanenciaCreatureAnimationDriver.BaseLayerIndex);
++                    Assert.AreEqual(
++                        RemanenciaCreatureAnimationDriver.CarryClimbLoopFullPathHash,
++                        returnedInfo.fullPathHash,
++                        $"CancelOneShotAndReturn after '{action}' must return to Base Layer.RC_Carry_Climb_Loop.");
++                    Assert.AreEqual(
++                        RemanenciaCreatureAnimationDriver.CarryClimbLoopHash,
++                        returnedInfo.shortNameHash);
++                }
++            }
++            finally
++            {
++                Object.DestroyImmediate(inst);
++            }
++        }
++
+         private static void Assemble3x3Sheet(string[] pngPaths, string outPath)
+         {
+             const int tileW = 640, tileH = 400, cols = 3, rows = 3;

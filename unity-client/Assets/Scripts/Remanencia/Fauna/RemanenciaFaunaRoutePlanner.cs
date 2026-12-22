@@ -77,7 +77,140 @@ namespace MyVirtualCommunity.Client.Remanencia
     {
         private const float WaypointDeduplicationEpsilon = 0.08f;
         private const float ExactDuplicateEpsilon = 0.005f;
-        private const float MaxFloorMismatchTolerance = 0.75f;
+        public const float FloorElevationTolerance = 0.75f;
+        private const float MaxFloorMismatchTolerance = FloorElevationTolerance;
+
+        public readonly struct RemanenciaVerticalTransition
+        {
+            public Vector3 BottomPosition { get; }
+            public Vector3 TopPosition { get; }
+            public Vector3 WallFacingDirection { get; }
+
+            public RemanenciaVerticalTransition(Vector3 bottomPosition, Vector3 topPosition, Vector3 wallFacingDirection)
+            {
+                BottomPosition = bottomPosition;
+                TopPosition = topPosition;
+                WallFacingDirection = wallFacingDirection;
+            }
+        }
+
+        public static bool IsSameFloor(float yA, float yB, float tolerance = FloorElevationTolerance)
+        {
+            return Mathf.Abs(yA - yB) <= tolerance;
+        }
+
+        public static bool IsSameFloor(Vector3 a, Vector3 b, float tolerance = FloorElevationTolerance)
+        {
+            return IsSameFloor(a.y, b.y, tolerance);
+        }
+
+        /// <summary>
+        /// Reusable multi-segment route orchestration (07.53C.5):
+        ///   - Same floor: delegates directly to TryBuildGroundRoute.
+        ///   - Cross-floor upward with verticalTransition: composes
+        ///     [Ground approach to BottomPosition (with followingClimbWaypoint for ClimbStaging)] ->
+        ///     [Climb waypoint to TopPosition] ->
+        ///     [Upper ground route from TopPosition to targetWorldPos].
+        /// </summary>
+        public static bool TryBuildMultiFloorRoute(
+            RemanenciaFaunaRouteGraph graph,
+            Vector3 startWorldPos,
+            Vector3 targetWorldPos,
+            RemanenciaCreatureGait gait,
+            out RemanenciaRoutePlanResult result,
+            bool requireCarryCompatible = false,
+            RemanenciaCreatureLocomotionMotor collisionValidator = null,
+            bool ignoreDynamicBlockers = true,
+            RemanenciaVerticalTransition? verticalTransition = null)
+        {
+            if (IsSameFloor(startWorldPos, targetWorldPos))
+            {
+                return TryBuildGroundRoute(
+                    graph,
+                    startWorldPos,
+                    targetWorldPos,
+                    gait,
+                    out result,
+                    requireCarryCompatible: requireCarryCompatible,
+                    collisionValidator: collisionValidator,
+                    ignoreDynamicBlockers: ignoreDynamicBlockers);
+            }
+
+            if (!verticalTransition.HasValue)
+            {
+                result = new RemanenciaRoutePlanResult(
+                    false,
+                    RemanenciaRoutePlanFailureReason.FloorElevationMismatch,
+                    $"Cross-floor route rejected without vertical transition (startY={startWorldPos.y:F2}, targetY={targetWorldPos.y:F2}).",
+                    string.Empty,
+                    string.Empty,
+                    null);
+                return false;
+            }
+
+            if (targetWorldPos.y < startWorldPos.y)
+            {
+                result = new RemanenciaRoutePlanResult(
+                    false,
+                    RemanenciaRoutePlanFailureReason.FloorElevationMismatch,
+                    $"Downward vertical transition is not supported (startY={startWorldPos.y:F2}, targetY={targetWorldPos.y:F2}).",
+                    string.Empty,
+                    string.Empty,
+                    null);
+                return false;
+            }
+
+            RemanenciaVerticalTransition transition = verticalTransition.Value;
+            RemanenciaCreatureWaypoint climbWaypoint = RemanenciaCreatureWaypoint.Climb(
+                transition.TopPosition,
+                transition.WallFacingDirection);
+
+            if (!TryBuildGroundRoute(
+                    graph,
+                    startWorldPos,
+                    transition.BottomPosition,
+                    gait,
+                    out RemanenciaRoutePlanResult approachPlan,
+                    requireCarryCompatible: requireCarryCompatible,
+                    collisionValidator: collisionValidator,
+                    ignoreDynamicBlockers: ignoreDynamicBlockers,
+                    followingClimbWaypoint: climbWaypoint))
+            {
+                result = approachPlan;
+                return false;
+            }
+
+            if (!TryBuildGroundRoute(
+                    graph,
+                    transition.TopPosition,
+                    targetWorldPos,
+                    gait,
+                    out RemanenciaRoutePlanResult upperPlan,
+                    requireCarryCompatible: requireCarryCompatible,
+                    collisionValidator: collisionValidator,
+                    ignoreDynamicBlockers: ignoreDynamicBlockers))
+            {
+                result = upperPlan;
+                return false;
+            }
+
+            var combined = new List<RemanenciaCreatureWaypoint>(approachPlan.Waypoints.Count + upperPlan.Waypoints.Count + 1);
+            combined.AddRange(approachPlan.Waypoints);
+            combined.Add(climbWaypoint);
+            combined.AddRange(upperPlan.Waypoints);
+
+            float combinedCost = approachPlan.TotalCost + upperPlan.TotalCost + Vector3.Distance(transition.BottomPosition, transition.TopPosition);
+            result = new RemanenciaRoutePlanResult(
+                true,
+                RemanenciaRoutePlanFailureReason.None,
+                string.Empty,
+                approachPlan.StartZoneId,
+                upperPlan.TargetZoneId,
+                combined,
+                combinedCost,
+                null);
+            return true;
+        }
 
         public static bool TryBuildGroundRoute(
             RemanenciaFaunaRouteGraph graph,
@@ -627,6 +760,27 @@ namespace MyVirtualCommunity.Client.Remanencia
             bool requireCarryCompatible,
             out string diagnostic)
         {
+            return EvaluatePlayerCornering(
+                graph,
+                startWorldPos,
+                targetWorldPos,
+                playerBounds,
+                clearancePadding,
+                requireCarryCompatible,
+                out diagnostic,
+                verticalTransition: null);
+        }
+
+        public static bool EvaluatePlayerCornering(
+            RemanenciaFaunaRouteGraph graph,
+            Vector3 startWorldPos,
+            Vector3 targetWorldPos,
+            Bounds playerBounds,
+            float clearancePadding,
+            bool requireCarryCompatible,
+            out string diagnostic,
+            RemanenciaVerticalTransition? verticalTransition)
+        {
             diagnostic = string.Empty;
             if (graph == null)
             {
@@ -634,13 +788,14 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return false;
             }
 
-            if (!TryBuildGroundRoute(
+            if (!TryBuildMultiFloorRoute(
                     graph,
                     startWorldPos,
                     targetWorldPos,
                     requireCarryCompatible ? RemanenciaCreatureGait.Carry : RemanenciaCreatureGait.Walk,
                     out RemanenciaRoutePlanResult baseline,
-                    requireCarryCompatible: requireCarryCompatible) ||
+                    requireCarryCompatible: requireCarryCompatible,
+                    verticalTransition: verticalTransition) ||
                 !baseline.Success ||
                 baseline.Waypoints == null ||
                 baseline.Waypoints.Count == 0)

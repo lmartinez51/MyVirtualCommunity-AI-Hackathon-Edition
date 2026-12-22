@@ -6,7 +6,8 @@ namespace MyVirtualCommunity.Client.Remanencia
     public enum PrimaryClueKind
     {
         NewspaperQr = 0,
-        RiemannRemains = 1
+        RiemannRemains = 1,
+        RiemannBadge = 2
     }
 
     public enum PrimaryClueScanState
@@ -40,7 +41,9 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public PrimaryClueKind ClueKind => clueKind;
         public bool IsTemporarilyUnavailableWhileCarried => isTemporarilyUnavailableWhileCarried;
-        public bool IsActiveGameplayInteractable => clueKind == PrimaryClueKind.RiemannRemains && !isTemporarilyUnavailableWhileCarried;
+        public bool IsActiveGameplayInteractable =>
+            (clueKind == PrimaryClueKind.RiemannRemains || clueKind == PrimaryClueKind.RiemannBadge) &&
+            !isTemporarilyUnavailableWhileCarried;
 
         public void SetTemporarilyUnavailableWhileCarried(bool unavailable)
         {
@@ -56,9 +59,12 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool IsOpen => state != PrimaryClueScanState.Idle;
         public string QrPayloadText => qrPayloadText;
 
-        public string EvidenceId => clueKind == PrimaryClueKind.NewspaperQr
-            ? ProgressionIds.ClueRemanenciaHotelNewspaperQr05
-            : ProgressionIds.ClueRemanenciaHotelRiemannRemains06;
+        public string EvidenceId => clueKind switch
+        {
+            PrimaryClueKind.NewspaperQr => ProgressionIds.ClueRemanenciaHotelNewspaperQr05,
+            PrimaryClueKind.RiemannBadge => ProgressionIds.ClueRemanenciaHotelRiemannBadge07,
+            _ => ProgressionIds.ClueRemanenciaHotelRiemannRemains06
+        };
 
         public void Configure(PrimaryClueKind kind, string offlineQrPayload = null)
         {
@@ -81,6 +87,12 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return isEs
                     ? "Presiona [E] — Leer El Umbral Fronterizo"
                     : "Press [E] — Read El Umbral Fronterizo";
+            }
+            if (clueKind == PrimaryClueKind.RiemannBadge)
+            {
+                return isEs
+                    ? "Presiona [E] — Examinar placa de identificación"
+                    : "Press [E] — Examine identification badge";
             }
             return isEs
                 ? "Presiona [E] — Examinar pierna esquelética"
@@ -145,7 +157,22 @@ namespace MyVirtualCommunity.Client.Remanencia
             return true;
         }
 
-        /// <summary>Compatibility wrapper; badge is no longer required.</summary>
+        /// <summary>Completes examination of the worn Riemann identification badge (07.53C).</summary>
+        public bool CompleteRiemannBadgeExamination(bool recordToProgression = true)
+        {
+            if (clueKind != PrimaryClueKind.RiemannBadge) return false;
+            if (state != PrimaryClueScanState.Inspecting) return false;
+
+            legExamined = true;
+            state = PrimaryClueScanState.Completed;
+            if (recordToProgression && Application.isPlaying)
+            {
+                PlayerProgressionService.Shared.RecordEvidenceInspected(EvidenceId);
+            }
+            return true;
+        }
+
+        /// <summary>Compatibility wrapper; badge is no longer required for RiemannRemains.</summary>
         public bool CompleteBadgeExamination(bool recordToProgression = true)
         {
             return CompleteLegExamination(recordToProgression);

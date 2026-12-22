@@ -1,225 +1,145 @@
 # Remanencia — Nivel 0: Hoja de ruta y decisiones abiertas
 
-**Versión:** 0.1 — borrador fundacional  
-**Fecha:** 1 de diciembre de 2026  
-**Estado:** Orientación de trabajo; las fases se ajustarán según los prototipos
+**Versión:** 0.2 — actualización de secuencia narrativa y estado técnico  
+**Fecha:** 20 de diciembre de 2026  
+**Estado:** Hoja de ruta de referencia; se ajusta según pruebas y decisiones del creador  
+**Base técnica revisada:** `4997df4021d5f26206f63836fef10bf61376c307`
 
 ## 1. Propósito
 
-Esta hoja de ruta traduce los fundamentos narrativos en una secuencia de trabajo incremental. No es una orden para implementar todas las fases de inmediato ni una especificación técnica completa.
+Esta hoja de ruta organiza el trabajo narrativo y técnico de Nivel 0 según la dirección vigente. No ordena implementar todas las fases de inmediato. Distingue el trabajo ya realizado, el alcance que todavía requiere integración y la secuencia futura de la respuesta del Hotel.
 
-La prioridad es conservar la calidad del Nivel 0 existente, introducir la nueva premisa sin romper sistemas ya aceptados y validar primero la experiencia central: el jugador se dirige al hotel, el hotel decide y la salida depende de esa decisión.
+La prioridad actual no es el teléfono. Primero deben quedar coherentes y validados los papeles de las dos criaturas y las tres evidencias que conectan su investigación.
 
-## 2. Restricciones y continuidad del proyecto
+## 2. Restricciones de continuidad
 
-Las siguientes condiciones deben preservarse durante cualquier trabajo relacionado con esta dirección:
+- El repositorio activo es `MyVirtualCommunity-AI-Hackathon-Edition`, rama `product/unity-fellowship-2027`.
+- El repositorio de referencia `MyVirtualCommunity` permanece estrictamente de solo lectura.
+- No realizar commits ni pushes como parte de una tarea de implementación delegada, salvo solicitud expresa del creador.
+- Preservar World Core, las identificaciones de progresión existentes y la compatibilidad de guardados.
+- No duplicar los objetos narrativos originales. El objeto de restos que transporta la hembra debe ser la misma instancia/objeto original.
+- El zapato original `ElRiman_AbandonedLeftShoe` debe moverse, no duplicarse.
+- La placa del macho y la placa `JMAS` deben permanecer en su escondite; la hembra no debe transportarlas.
+- Mantener `territorialModeEnabled = false`; la defensa del macho es estrictamente local.
+- No añadir marcadores HUD, contadores de misión, objetivos visibles ni prompts de tutorial que conviertan la observación en una lista de tareas.
+- No implementar 07.54 antes de la aceptación integrada de la fauna y sus evidencias.
 
-- El proyecto activo es `MyVirtualCommunity-AI-Hackathon-Edition`, en la rama de trabajo `product/unity-fellowship-2027`.
-- El repositorio de referencia `MyVirtualCommunity` permanece estrictamente de solo lectura y no debe modificarse.
-- World Core es la autoridad del estado del mundo; Unity es la capa de presentación.
-- La progresión narrativa de Remanencia debe permanecer aislada del estado real del World Core y de la capa comunitaria de MyVirtualCommunity.
-- La entrada al hotel es una entrada de solo ida dentro de la ficción. La puerta convencional de entrada no se debe reutilizar como salida.
-- La Habitación 111-B permanece oculta en el directorio público.
-- Threshold of Trust es actualmente el único punto de salida autorizado de Nivel 0 y debe integrarse con la nueva decisión del hotel, no duplicarse con un segundo sistema de escape.
-- El trabajo aceptado de los elevadores Bay 1 y Bay 2 debe conservarse. Ninguna ampliación narrativa debe reabrir su geometría, lógica o presentación sin una razón explícita y un alcance aprobado.
-- Se conserva el inventario actual de iluminación como restricción de regresión; cualquier cambio en el número de luces requiere aprobación explícita.
-- No realizar commits, pushes ni sincronizaciones en nombre del usuario. La revisión y sincronización del repositorio siguen bajo su control.
+## 3. Secuencia de trabajo
 
-Antes de cada tarea, el agente de implementación debe verificar el estado real del repositorio y proteger cualquier cambio local no sincronizado. No debe asumir que un informe anterior describe el estado actual.
+### Etapa A — Base narrativa y documentación
 
-## 3. Estrategia general
+**Estado: esta actualización documental.**
 
-**Construir la experiencia central antes de ampliar el mundo.**
+- Consolidar la dirección del Hotel como entidad y la estructura de tres evidencias.
+- Documentar por separado el papel de la hembra y del macho.
+- Diferenciar intención narrativa, implementación existente y trabajo pendiente.
+- Asegurar que los documentos antiguos se lean dentro de su alcance histórico, no como reglas inmutables.
 
-No se recomienda empezar construyendo otro territorio, nuevos acertijos o una red extensa de personajes. Primero debe comprobarse que el hotel como entidad resulta convincente y que su procedimiento de salida es comprensible sin resultar obvio.
+### Etapa B — 07.52: transporte narrativo de los restos por la hembra
 
-El orden recomendado es:
+**Estado: implementación parcial con pruebas PlayMode específicas.**
 
-1. consolidar los puntos narrativos y las decisiones de diseño;
-2. auditar cómo encajan la 111-B y Threshold of Trust con el nuevo flujo;
-3. definir y mantener el contrato técnico entre la propuesta del modelo del hotel, la autoridad narrativa local en Unity (`HotelNarrativeCoordinator` / `PlayerProgressionService`) y la ejecución física de la transición, manteniendo el diálogo y las decisiones por jugador aislados del estado compartido del World Core (ver [REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md](REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md));
-4. prototipar la interacción de texto y sus resultados;
-5. integrar el intercomunicador en el entorno y validar el ritmo narrativo;
-6. añadir voz como modalidad alternativa, si la calidad y la privacidad de la experiencia lo justifican;
-7. integrar teléfono, llamada y activación del umbral;
-8. probar los estados de regreso, retención y salida engañosa;
-9. ajustar la presión ambiental y el sistema de radiación por separado;
-10. considerar expansiones futuras solo cuando el núcleo funcione.
+Verificado en la base técnica revisada:
 
-## 4. Fases recomendadas
+- La hembra puede adquirir `Hotel_Evidence_RiemannRemains`, el objeto original de los restos.
+- Puede depositarlo en Supply Storage y, ante amenaza al escondite, recuperarlo y trasladarlo a Linen Hideout.
+- El evento de descubrimiento del jugador bloquea adquisiciones/traslados posteriores y mantiene `discoveredEvidenceIds` como autoridad persistente.
+- La prueba de esquina F1 verifica obstrucción física del jugador, temporizador de confirmación, animación real de soltar, desprendimiento del objeto y descubrimiento posterior por el jugador.
 
-### Fase 0 — Base documental y preflight
+Límites demostrados:
 
-**Objetivo:** asegurar que narrativa, reglas y estado técnico actual están alineados.
+- El transporte de la misma evidencia a través de Room 201 y Room 203 no está cubierto por una prueba PlayMode completa.
+- La prueba actual de abandono ocurre en F1, no en Room 203 como refugio final.
+- El controlador narrativo configura actualmente dos destinos de depósito (Supply Storage y Linen). La máquina de evasión contempla cuatro refugios, pero eso no demuestra por sí mismo que el objeto narrativo complete todo el recorrido.
+- La escena conserva los restos en Maintenance Corridor como punto de partida actual; la propuesta narrativa anterior de colocarlos inicialmente en Linen Hideout debe resolverse explícitamente.
 
-Trabajo:
+### Etapa C — Recolección ecológica genérica y arbitraje narrativo
 
-- incorporar estos documentos al repositorio activo cuando el usuario lo indique;
-- revisar los documentos de diseño existentes de Nivel 0, 111-B, Threshold of Trust y progresión narrativa;
-- identificar qué partes del flujo actual de salida se conservan y cuáles solo requieren quedar condicionadas por la decisión del hotel;
-- inspeccionar el estado real de escenas, builders, scripts, pruebas y cambios locales antes de editar.
+**Estado: ciclo genérico implementado; integración conjunta pendiente.**
 
-**No hacer:** modificar escenas o scripts en esta fase únicamente por haber creado estos documentos.
+El fragmento `Remanencia_Fauna_ScavengedFragment_01` es un objeto de recolección genérica, independiente de `Hotel_Evidence_RiemannRemains`. Su recogida y depósito en Supply Storage están probados de forma separada.
 
-**Criterio de salida:** existe una descripción fiel del flujo actual y una lista acotada de cambios necesarios, sin alterar la experiencia funcional.
+El siguiente trabajo debe integrar ambos comportamientos sin permitir que dos controladores compitan por el mismo motor, el comportamiento de carga o el estado de la criatura. Se debe preservar la ecología genérica; no eliminarla como solución fácil. Definir y probar prioridades claras para que la evidencia de Riemann mantenga su legibilidad narrativa.
 
-### Fase 1 — Contrato narrativo y técnico de la entidad
+La aceptación debe cubrir la secuencia completa en una sola ejecución de prueba, no inferirse de dos pruebas aisladas.
 
-**Objetivo:** establecer cómo una petición se convierte en una decisión local autorizada sin acoplar la narrativa individual al estado compartido de World Core ni permitir que el modelo controle Unity directamente. *(Base contractual provisional documentada en [REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md](REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md).)*
+### Etapa D — 07.53: escondite y defensa territorial del macho
 
-Trabajo:
+**Estado: composición y defensa local implementadas; evidencia de placa incompleta.**
 
-- definir los estados de interacción y del procedimiento telefónico (`READY`, `SUBMITTING`, `UNDECIDED`, `RETAINED`, `CALL_PENDING`, `CALL_ANSWERED`, `EXIT_READY`, `TRANSITIONING`, `COMPLETED`);
-- definir la lista cerrada de contexto observable permitido (`observedContext`) que puede recibir la entidad;
-- definir los resultados estructurados permitidos (`UNDECIDED`, `RETAIN`, `GRANT_ORIGIN`, `GRANT_OTHER_REMANENCIA`), silencio válido (`SILENCE`) y la emisión de autorización de un solo uso vinculada al destino;
-- separar la interpretación generativa (orquestación HTTP neutral respecto al proveedor en Node.js) de la autoridad narrativa local en Unity (`HotelNarrativeCoordinator` + migración de esquema de `PlayerProgressionService`), manteniendo el World Core únicamente para el estado compartido de `MyVirtualCommunity` y la ocupación existente en `/api/secret-vault/*`;
-- definir los casos de error técnico, duplicados/desorden, destino alternativo no registrado y fallo de guardado local sin confundir errores con `RETAIN`;
-- definir límites de uso y retención de texto/audio según las necesidades del proyecto.
+Verificado:
 
-**Criterio de salida:** contrato revisable y acotado en [REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md](REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md), sin dependencia de un proveedor concreto hasta que se apruebe.
+- Escondite independiente de los 13 anchors de hábitat, en el bolsillo suroeste de Unfinished Construction Bay, con anchor `Remanencia_Fauna_MaleStashAnchor`.
+- `Stash_RiemannBadge`: placa desgastada con `Jorge Bernardo Riemann`.
+- `ElRiman_AbandonedLeftShoe`: objeto original movido desde Room 111-B, sin duplicación.
+- `Stash_JMASBadge`: placa con las iniciales azules `JMAS`, sin nombre ni texto adicional.
+- Cinco piezas de escombro que dan al conjunto apariencia de escondite y acumulación, no de altar.
+- Defensa local con estados de alerta, confrontación y retirada; sin daño, ataques ni persecución global; `territorialModeEnabled` permanece en `false`.
 
-### Fase 2 — Prototipo de interacción por texto
+Pendiente:
 
-**Objetivo:** validar primero la personalidad y el criterio del hotel sin añadir complejidad de voz.
+- La placa de Riemann debe ser inspeccionable y registrarse como la tercera evidencia primaria. Actualmente la placa está configurada sin interactuable y sin `EvidenceId`.
+- Probar la experiencia de descubrimiento de la placa junto con la defensa local: el jugador debe poder observar, anticipar o evadir el perímetro y examinarla sin convertir el encuentro en combate obligatorio.
+- Mantener el zapato como elemento ambiental sin progreso y `JMAS` como easter egg sin interacción ni progresión.
 
-Trabajo:
+### Etapa E — Siguiente incremento: aceptación integrada de la narrativa de las criaturas
 
-- prototipar una interacción libre de texto desde el intercomunicador;
-- comprobar que el hotel no actúa como chatbot genérico;
-- probar peticiones accidentales, curiosas, evasivas, contradictorias y claramente arrepentidas;
-- verificar que repetir palabras clave no revela ni garantiza una salida;
-- validar los tres resultados narrativos sin mostrar puntuaciones.
+**Estado: siguiente prioridad; número de incremento por asignar.**
 
-**Criterio de salida:** la interacción se siente como una solicitud dirigida a una institución extraña y no como un examen de palabras correctas.
+El objetivo es cerrar los huecos de las etapas B–D mediante una integración acotada y pruebas de aceptación end-to-end:
 
-### Fase 3 — Integración ambiental del intercomunicador
+1. Arbitraje explícito entre recolección genérica y transporte narrativo de restos.
+2. Transporte de la misma evidencia a través de los refugios aprobados, incluyendo F-R1, Room 201 y Room 203, con navegación y animaciones verificadas.
+3. Abandono físico en el punto final previsto cuando el jugador acorrale a la hembra y no exista una ruta válida; mantener la prueba F1 como regresión.
+4. Placa de Riemann como tercera evidencia, con identidad, descubrimiento y persistencia definidos.
+5. Prueba combinada de la hembra y el macho que demuestre que los objetos y sus papeles narrativos no se mezclan.
+6. Regresión de zapato, `JMAS`, 13 anchors, locomoción y defensa local.
 
-**Objetivo:** hacer que la interacción pertenezca físicamente al hotel.
+No añadir coordinación directa entre las criaturas: la relación narrativa se produce mediante los objetos y la investigación del jugador.
 
-Trabajo:
+### Etapa F — 07.54: teléfono y respuesta del Hotel
 
-- seleccionar una ubicación coherente con la circulación y el lenguaje arquitectónico existentes;
-- diseñar el dispositivo, su señalización y su respuesta sonora;
-- asegurar que el jugador pueda descubrirlo sin un marcador de misión excesivo;
-- mantener el graffiti como pista ambiental, no como instrucción emergente de interfaz.
+**Estado: diseño narrativo definido a nivel de intención; implementación diferida.**
 
-**Criterio de salida:** el jugador entiende que puede dirigirse al hotel sin recibir una explicación extensa.
+Iniciar solo cuando la etapa E esté aceptada. La llamada requiere que las tres evidencias primarias estén descubiertas. Después de contestar, el Hotel retiene o redirige al jugador hacia la estación de monitoreo y revela que conoce más de la investigación de lo que el jugador suponía.
 
-### Fase 4 — Voz opcional
+La secuencia no es una salida automática ni un final definitivo. Deben definirse el control del jugador, el mensaje del monitor, el comportamiento del teléfono, la transición y la relación con los sistemas heredados antes de tocar el código.
 
-**Objetivo:** permitir hablarle al hotel sin que el micrófono sea obligatorio.
+### Etapa G — Decisión final de salida y destinos
 
-Trabajo:
+**Estado: abierto / futuro.**
 
-- incorporar captura y transcripción con consentimiento explícito;
-- conservar el canal de texto como alternativa completa;
-- probar ruido ambiental, acentos, silencios, errores de transcripción y permisos denegados;
-- no evaluar identidad, emociones, tono, volumen ni rasgos biométricos;
-- revisar los indicadores de grabación y la política de tratamiento de datos.
+Después de validar 07.54, definir cómo puede el Hotel permitir el regreso, retener o redirigir a otro territorio de Remanencia. Revisar la función futura de la Habitación 111-B y de `Threshold of Trust`; no asumir que el umbral heredado conserva autoridad independiente.
 
-**Criterio de salida:** voz y texto permiten expresar la misma petición y ninguna modalidad ofrece una ventaja injusta.
+## 4. Matriz de aceptación narrativa
 
-### Fase 5 — Teléfono y llamada
-
-**Objetivo:** convertir la decisión del hotel en una señal diegética memorable.
-
-Trabajo:
-
-- seleccionar el teléfono que sonará y su ubicación;
-- definir la pausa entre la decisión y el timbre;
-- implementar la respuesta «Habitación 111-B» sin explicaciones añadidas;
-- impedir que el teléfono suene por un error técnico o antes de una decisión válida.
-
-**Criterio de salida:** el jugador puede interpretar la llamada como una acción deliberada del edificio.
-
-### Fase 6 — Threshold of Trust y destinos
-
-**Objetivo:** conectar el permiso del hotel con el umbral existente.
-
-Trabajo:
-
-- condicionar la manifestación o activación del umbral a una decisión válida;
-- conservar la 111-B como espacio oculto;
-- verificar que no existe otra salida accidental por la puerta de entrada ni por el elevador;
-- separar la autorización de salida de la selección del destino;
-- probar el regreso a Ciudad Juárez y preparar, sin construir todavía, la posibilidad de un destino alternativo.
-
-**Criterio de salida:** el umbral es la única salida narrativa y su destino corresponde al resultado autorizado por el sistema.
-
-### Fase 7 — Presión ambiental y supervivencia
-
-**Objetivo:** ajustar la amenaza relacionada con la radiación sin convertirla en el mecanismo de escape.
-
-Trabajo posible:
-
-- estudiar el ritmo de exploración antes de fijar cualquier temporizador;
-- decidir si la presión se mide por tiempo activo, exposición por zona u otra regla;
-- evaluar si se incorpora un contador Geiger/dosímetro como herramienta de lectura ambiental;
-- asegurar que pausar o cerrar el juego no provoque una muerte fuera de pantalla;
-- mantener los efectos como ficción y evitar afirmaciones médicas falsas.
-
-**Criterio de salida:** la amenaza añade tensión y decisiones ambientales, pero el jugador sigue entendiendo que el hotel controla la salida.
-
-### Fase 8 — Validación integral
-
-**Objetivo:** comprobar que la experiencia completa funciona y conserva el tono.
-
-Pruebas narrativas:
-
-- jugador que entró accidentalmente y lo explica;
-- jugador que entró por curiosidad y no se arrepiente;
-- jugador que reconoce la intrusión y pide salir;
-- jugador que intenta manipular al hotel repitiendo palabras;
-- jugador que se niega a usar voz y utiliza texto;
-- jugador que no recibe respuesta;
-- jugador que recibe una llamada y no conoce el destino real.
-
-Pruebas técnicas:
-
-- respuesta válida, respuesta inválida, timeout y pérdida de conexión;
-- evitar transiciones de estado duplicadas;
-- persistencia de la progresión narrativa cuando corresponda;
-- regresión de 111-B, Threshold of Trust, entrada, elevadores y escenas protegidas;
-- ejecución repetida para comprobar que los builders y migraciones siguen siendo idempotentes cuando aplique.
-
-**Criterio de salida:** el flujo es consistente, recuperable y no depende de que la IA devuelva texto perfecto.
+| Elemento | Debe ocurrir | No debe ocurrir |
+|---|---|---|
+| Periódico QR | El jugador descubre la fuente y su contexto. | El QR se presenta como una misión con pasos obligatorios. |
+| Restos | La hembra transporta el objeto original y lo oculta. | Se crean copias o se confunden con el fragmento genérico. |
+| Fragmento genérico | Conserva su ciclo ecológico separado. | Se registra como evidencia o desplaza arbitrariamente la evidencia narrativa. |
+| Placa Riemann | El jugador la descubre en el escondite del macho como tercera evidencia. | El macho entiende o explica la identidad humana de la placa. |
+| Zapato original | Permanece en el escondite como continuidad ambiental. | Se vuelve interactuable, evidencia o requisito de progresión. |
+| Placa `JMAS` | Se ve como detalle de humor oscuro; solo iniciales azules. | Se le añade nombre, historia, foto, interacción o progresión. |
+| Teléfono | Se activa después de las tres evidencias y de la aceptación de la fauna. | Suena al entrar o después de una sola pista. |
+| Hotel | Interviene y retiene/redirige al jugador en la estación de monitoreo. | Revela todas sus motivaciones o concede una salida automática. |
 
 ## 5. Decisiones abiertas
 
-No deben resolverse por suposición durante la implementación.
+- Posición inicial definitiva de los restos: Maintenance Corridor (estado actual de escena) o Linen Hideout (propuesta anterior).
+- Recorrido definitivo del objeto y el estado de la hembra al pasar por cada refugio.
+- Condiciones exactas para abandonar los restos en Room 203.
+- Identificador y texto de la tercera evidencia de la placa, manteniendo su presentación visual actual.
+- Cómo se arbitran de forma determinista los dos ciclos de carga de la hembra.
+- Momento, frase, puesta en escena y control de jugador durante 07.54.
+- Función de 111-B y Threshold of Trust en la salida futura.
 
-| Tema | Estado | Nota de trabajo |
-|---|---|---|
-| Naturaleza real del hotel | ABIERTO | Mantenerla ambigua; no revelar una explicación definitiva. |
-| Motivo del hotel | ABIERTO | No fijar si castiga, conserva, prueba o actúa por otra lógica. |
-| Criterio de la IA | PROVISIONAL | Interpretar reconocimiento, responsabilidad, intención, petición y coherencia contextual; sin puntuación visible. |
-| Resultado engañoso | BASE NARRATIVA / DETALLE ABIERTO | Puede enviar a otro territorio de Remanencia; destino aún no diseñado. |
-| Territorio alternativo | FUERA DE ALCANCE POR AHORA | Diseñarlo en una fase futura. |
-| Ubicación del intercomunicador | ABIERTO | Elegir tras revisar circulación y composición espacial. |
-| Modalidad de voz | PROVISIONAL | Texto primero; voz opcional después. |
-| Ubicación del teléfono | ABIERTO | Debe sentirse integrado y no ser un marcador de misión. |
-| Temporizador de incursión | ABIERTO | Se recomienda tiempo activo, nunca castigo mientras el juego está cerrado. |
-| Duración de la incursión | ABIERTO | No fijar todavía una duración rígida. |
-| Radiación por zonas | ABIERTO | Ajustar mediante pruebas de ritmo y legibilidad. |
-| Contador Geiger/dosímetro | OPCIONAL | Herramienta ambiental, nunca artefacto de escape. |
-| Criaturas y microfauna | OPCIONAL | Pueden aportar atmósfera; no convertirlas automáticamente en combate o shooter de supervivencia. |
-| Destino del autor del graffiti | ABIERTO | Mantener la incógnita. |
-| Presentación visual del umbral | ABIERTO | Reutilizar el concepto y ubicación de Threshold of Trust; ajustar representación después. |
+## 6. Reglas de trabajo para agentes
 
-## 6. Fuera de alcance para el siguiente paso
-
-Hasta que el núcleo narrativo esté validado, no se recomienda:
-
-- diseñar o construir un segundo mundo;
-- añadir una red de acertijos, códigos o artefactos;
-- crear un sistema extenso de criaturas y combate;
-- construir un sistema de moralidad o reputación visible;
-- implementar un temporizador real que avance mientras el jugador está desconectado;
-- reescribir de forma amplia el sistema de progresión o el World Core;
-- modificar el trabajo aceptado de los elevadores o de la geometría del hotel sin una necesidad comprobada.
-
-## 7. Próximo trabajo recomendado
-
-- **Implementación `07.39A` (Experimento técnico activo en CCTV):** corrige `07.39` trasladando la revelación óptica temporal ORE-03 (`"111-B"`, `m = 0.174`, `N = 2`) directamente a `RealityBridge_CctvPhotoFrame/CctvFrame_Feed` en `BackroomsLevel1Scene.unity`, con activación automática indefinida al cargar la escena y sin restricciones de FPS/VSync (`30` y `60 FPS`) para validación directa con cámara de smartphone; los componentes previos de laptop y teléfono auxiliar permanecen en la escena pero deshabilitados (ver [REMANENCIA_TEMPORAL_OPTICAL_REVEAL_PROTOTYPE.md](../design/REMANENCIA_TEMPORAL_OPTICAL_REVEAL_PROTOTYPE.md)).
-- **Implementación `07.39` (Historial de prototipo):** primera integración sobre `Laptop_DisplayScreen` y `Hotel_AuxDeskPhone`, conservada como referencia y deshabilitada en `07.39A` sin mutar World Core, guardados ni salidas.
-- **Integración conversacional del intercomunicador (diferida, no cancelada):** el contrato técnico provisional sigue vigente en [REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md](REMANENCIA_HOTEL_ENTITY_TECHNICAL_CONTRACT.md) junto con su base API (`07.38` / `07.38A`). La integración de la interfaz del intercomunicador en Unity, la auditoría de compatibilidad de `111-B` / `Threshold of Trust` y el teléfono de salida autorizado del hotel quedan diferidos para incrementos posteriores sin cancelarse.
+- Empezar inspeccionando `git status --short` y el HEAD local; conservar cualquier cambio preexistente.
+- No limpiar, resetear, revertir ni borrar trabajo del usuario.
+- No modificar el repositorio de referencia.
+- No ejecutar commits ni pushes.
+- Evitar builds en carpetas alternativas. Cuando se necesite un build normal, actualizar `unity-client/Builds/Windows/MyVirtualCommunity.exe` con respaldo previo.
+- Mantener los identificadores de progresión existentes y evitar duplicación de objetos.
+- Ejecutar pruebas PlayMode integradas además de las pruebas unitarias/Editor relevantes. Un conjunto de pruebas separado no demuestra por sí solo una secuencia completa.

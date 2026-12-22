@@ -20,6 +20,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private RemanenciaCreatureAnimationDriver _driver;
         private RemanenciaCreaturePerceptionSensor _sensor;
         private RemanenciaMaleTerritorialBehavior _territorial;
+        private RemanenciaAmbientFaunaBehavior _ambientFauna;
         private RemanenciaFaunaRouteGraph _routeGraph;
         private bool _initialized;
         private int _initializationCount;
@@ -31,6 +32,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         public RemanenciaCreatureAnimationDriver MaleAnimationDriver => _driver;
         public RemanenciaCreaturePerceptionSensor MalePerceptionSensor => _sensor;
         public RemanenciaMaleTerritorialBehavior MaleTerritorialBehavior => _territorial;
+        public RemanenciaAmbientFaunaBehavior MaleAmbientFaunaBehavior => _ambientFauna;
         public RemanenciaFaunaRouteGraph MaleRouteGraph => _routeGraph;
         public bool IsInitialized => _initialized;
         public int InitializationCount => _initializationCount;
@@ -89,19 +91,24 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
 
             _routeGraph = RemanenciaFaunaRouteGraph.CreateProductionMaleGraph(_anchors);
-            _territorial.ConfigureRouteGraph(_routeGraph);
 
-            // Use existing throttled scene-observer lookup so Male resolves FirstPersonPlayer cleanly without overrides.
-            if (!_territorial.Initialize(_anchors, _sensor))
+            // 07.53C.6: Retire localized stash defense and territorial confrontation in production.
+            // Male runs solely as ambient roaming & player-evasion fauna.
+            _territorial.enabled = false;
+
+            _ambientFauna = maleCreatureInstance.GetComponent<RemanenciaAmbientFaunaBehavior>();
+            if (_ambientFauna == null)
             {
-                Debug.LogWarning($"[{nameof(RemanenciaProductionMaleBootstrap)}] Failed to initialize MaleTerritorialBehavior.", this);
+                _ambientFauna = maleCreatureInstance.AddComponent<RemanenciaAmbientFaunaBehavior>();
+            }
+            if (!_ambientFauna.Initialize(
+                    _routeGraph,
+                    _sensor,
+                    RemanenciaAmbientFaunaProfile.CreateMaleDefault()))
+            {
+                Debug.LogWarning($"[{nameof(RemanenciaProductionMaleBootstrap)}] Failed to initialize Male AmbientFaunaBehavior.", this);
                 return false;
             }
-
-            // 07.53B.2: Bind independent Male Stash Anchor (NOT part of the 13 protected habitat anchors).
-            GameObject stashAnchorGo = GameObject.Find("Remanencia_Fauna_MaleStashAnchor");
-            Transform stashAnchor = stashAnchorGo != null ? stashAnchorGo.transform : null;
-            _territorial.ConfigureLocalizedStashDefense(stashAnchor, enable: stashAnchor != null);
 
             _initialized = true;
             _initializationCount++;
