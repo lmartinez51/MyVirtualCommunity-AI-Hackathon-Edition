@@ -142,16 +142,7 @@ Los temporizadores, si se usan, deben avanzar únicamente durante juego activo y
 
 ---
 
-## Nota de Reconciliación de Producción (07.53C.8)
+## 07.53D — Resumen vigente de la señal temprana vs. 07.54
 
-- La entidad central del Nivel 0 sigue siendo **el Hotel**; los dos seres de Remanencia operan en producción como **fauna ambiental** (`RemanenciaAmbientFaunaBehavior`), sin transporte de evidencia ni defensa territorial activa.
-- Las reglas de salida y el umbral de 3 evidencias primarias permanecen intactos; `07.54` (secuencia telefónica del Hotel) permanece diferido.
-
-
----
-
-## 07.53D — Immediate Cue Trigger Correction
-
-- The immediate auxiliary desk telephone ring and blank surveillance monitor power-on **no longer wait for all three evidence records** and **do not activate on `Hotel_Evidence_RiemannRemains` alone**.
-- They trigger **once** on the first valid post-Camila reading of `Stash_RiemannBadge` (`FlagRemanenciaRiemannBadgeReadAfterCamila`).
-- The monitor powers on **blank** (no optical payload / `111-B`). Telephone answering, full Hotel response, player retention, and exit conditions remain deferred.
+- **Señal temprana `07.53D` (implementada y cerrada en `c3cb494`):** no espera a las tres evidencias primarias y no se activa con `Hotel_Evidence_RiemannRemains` por sí solo. Se dispara **una sola vez** tras la persistencia transaccional exitosa de la primera lectura post-Camila de `Stash_RiemannBadge` (`remanencia_riemann_badge_read_after_camila`). Hace sonar `Hotel_AuxDeskPhone` una vez y enciende `HotelSurveillanceMonitor` en **blanco fosforado** (sin texto ni carga óptica `111-B`). En recargas posteriores restaura la pantalla en blanco **sin repetir** el timbre. No equivale a `CALL_PENDING`, `CALL_ANSWERED` ni a una autorización de salida.
+- **Respuesta telefónica completa `07.54` (diferida):** requiere las **tres evidencias principales** (`PlayerProgressionService.HasCompletedPrimaryHotelEvidence()`: `-05`, `-06`, `-07`). El Hotel conserva autoridad final sobre permitir, negar, retener o redirigir al jugador.

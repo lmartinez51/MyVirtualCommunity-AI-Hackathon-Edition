@@ -1,8 +1,8 @@
 # Remanencia — Nivel 0: Fundamento narrativo
 
-**Versión:** 0.2 — actualización de continuidad narrativa  
-**Fecha:** 20 de diciembre de 2026  
-**Estado:** Fundamento vivo; dirección vigente, no guion definitivo  
+**Versión:** 0.3 — reconciliación final pos-`07.53D`  
+**Fecha:** 22 de diciembre de 2026  
+**Estado:** Fundamento vigente alineado con producción (`c3cb494`)  
 **Documento relacionado:** [Diseño narrativo de las criaturas](../design/REMANENCIA_LEVEL_0_CREATURE_NARRATIVE_DESIGN.md)
 
 ## 1. Identidad y alcance
@@ -66,41 +66,31 @@ La intensidad, duración y consecuencias de la exposición siguen sujetas a dise
 
 La investigación actual de Nivel 0 se organiza alrededor de tres evidencias principales. No son tres llaves de un acertijo, ni una cadena de misiones explícitas. Son rastros separados que el jugador puede comprender progresivamente.
 
-| Orden conceptual | Evidencia | Función narrativa | Estado actual |
+| Orden conceptual | Evidencia | Función narrativa | Estado actual (`07.53D` @ `c3cb494`) |
 |---|---|---|---|
-| 1 | Periódico **El Umbral Fronterizo** con QR | Conecta el rumor local con un artículo externo y la información que el jugador puede investigar mediante su teléfono. | Evidencia primaria implementada: `clue:remanencia-hotel-newspaper-qr-05`. |
-| 2 | Restos originales de la pierna de Riemann | Introduce una presencia humana ausente y un rastro físico que la hembra transporta y oculta. | Evidencia primaria implementada: `clue:remanencia-hotel-riemann-remains-06`; transporte narrativo parcialmente validado. |
-| 3 | Placa desgastada con el nombre **Jorge Bernardo Riemann** | Permite relacionar los restos con una identidad. El macho conserva la placa en su escondite y la protege de manera instintiva. | Dirección narrativa aprobada; falta implementar la inspección como evidencia primaria y comprobar la integración con la defensa del macho. |
+| 1 | Periódico **El Umbral Fronterizo** con QR | Conecta el rumor local con un artículo externo, la laptop y la conversación con **Camila** (revelación de la pierna faltante). | **Implementada y aceptada:** `clue:remanencia-hotel-newspaper-qr-05`. |
+| 2 | Restos originales de la pierna de Riemann | Introduce una presencia humana ausente mediante un objeto estático en la guarida del macho (`BackroomsLevel1_Root/Remanencia_MaleTerritorialStash`, `(-26.42, -50.00, 14.68)`). | **Implementada y verificada:** `clue:remanencia-hotel-riemann-remains-06`. |
+| 3 | Placa desgastada con el nombre **Jorge Bernardo Riemann** | Permite relacionar los restos con una identidad (credencial UACJ 1994–1998). Permanece bloqueada hasta la revelación de Camila. | **Implementada y verificada:** `clue:remanencia-hotel-riemann-badge-07`. |
 
-Las tres evidencias no deben revelarse mediante una lista de objetivos. El jugador debe descubrirlas por curiosidad y observación. La confirmación de un hallazgo puede llegar mediante un cambio diegético —sonido, reacción del entorno o comportamiento— y reflejarse después en el diario de descubrimientos. No añadir contadores HUD de misión, marcadores de objetivo ni mensajes de “misión completada”.
+Las tres evidencias no deben revelarse mediante una lista de objetivos. El jugador debe descubrirlas por curiosidad y observación. La confirmación de un hallazgo llega mediante cambios diegéticos y se refleja después en el diario de descubrimientos. No añadir contadores HUD de misión, marcadores de objetivo ni mensajes de “misión completada”.
 
-La investigación no exige que el jugador toque o ataque a las criaturas. La observación, el seguimiento, la anticipación y la ocupación física de rutas pueden ser suficientes para comprender o alterar sus decisiones.
+En la guarida del macho también permanecen dos objetos ambientales sin progresión: `ElRiman_AbandonedLeftShoe` (coherencia ambiental únicamente) y `Stash_JMASBadge` (easter egg visual con solo las iniciales azules `JMAS`, sin interacción).
 
-## 7. Las dos criaturas y la investigación
+## 7. Las dos criaturas en producción (fauna ambiental)
 
-La fauna de Nivel 0 no se reduce a enemigos de combate. Las dos criaturas tienen papeles narrativos distintos pero relacionados con la investigación de Riemann.
+En la línea base vigente (`07.53C` / `07.53D`), ambas criaturas operan exclusivamente como **fauna ambiental** mediante `RemanenciaAmbientFaunaBehavior`:
 
-### 7.1. La hembra
+`Roaming → DetectingPlayer → Evading → Recovering → Roaming`
 
-La hembra es una criatura evasiva, recolectora y transportista. Su comportamiento general de recolección puede ocurrir sin relación con la evidencia principal. Su papel narrativo específico consiste en transportar y ocultar **el mismo objeto original** `Hotel_Evidence_RiemannRemains`.
+- **Deambulan, detectan al jugador, evaden, se recuperan y vuelven a deambular.**
+- **No transportan** `Hotel_Evidence_RiemannRemains` ni otros objetos entre refugios.
+- **No recolectan** fragmentos genéricos en producción.
+- **No defienden** territorialmente la guarida ni el alijo.
+- **No controlan** ni registran el descubrimiento de evidencias.
 
-Puede recuperar los restos de un escondite amenazado y buscar refugios más seguros. El recorrido completo proyectado incluye Supply Storage, Linen Hideout, Room 201 mediante la conexión física F-R1 y Room 203. Si el jugador la acorrala físicamente y no dispone de una ruta viable, puede soltar los restos para escapar.
+La conexión entre los restos (`-06`) y la placa (`-07`) surge de la exploración del jugador en el espacio de la guarida (`Remanencia_MaleTerritorialStash`, nombre técnico de jerarquía que no implica IA territorial). No existe coordinación directa entre ambas criaturas.
 
-La progresión concreta del objeto y su punto inicial deben mantenerse coherentes con la escena real. La ubicación actual del objeto en Maintenance Corridor no coincide con la propuesta narrativa anterior de comenzar oculto en Linen Hideout; esta diferencia queda registrada para resolverse mediante una decisión y no por un cambio automático del agente.
-
-### 7.2. El macho
-
-El macho es territorial alrededor de un escondite propio. La placa de Riemann se encuentra allí porque el macho reúne y protege objetos de manera instintiva, no porque comprenda quién fue Riemann ni el significado humano de la placa.
-
-El jugador debe poder interpretar el valor de la placa sin que el macho tenga que explicarlo. El escondite se presenta como una acumulación animal y desordenada, mezclada con residuos del entorno, no como un altar o una exhibición deliberadamente organizada.
-
-El macho protege un perímetro local. Su conducta no debe transformarse en patrullaje global, persecución indefinida ni combate convencional.
-
-### 7.3. Relación entre ambas criaturas
-
-La conexión narrativa entre las criaturas nace de los objetos y de la investigación del jugador: la hembra transporta los restos; el macho conserva la placa que puede identificar a la persona. No se ha establecido una comunicación directa entre ambos animales y no debe añadirse por iniciativa técnica.
-
-La separación es deliberada: la hembra no se lleva la placa; el macho no transporta los restos. El jugador debe reunir mentalmente las piezas.
+Los diseños anteriores en los que la hembra transportaba los restos por cuatro refugios y el macho defendía localmente su escondite se conservan únicamente como archivo histórico en [Diseño narrativo de las criaturas](../design/REMANENCIA_LEVEL_0_CREATURE_NARRATIVE_DESIGN.md).
 
 ## 8. El teléfono y la respuesta del Hotel — distinción 07.53D vs. 07.54
 
@@ -134,41 +124,16 @@ La Habitación 111-B y el `Threshold of Trust` pertenecen a la continuidad y a i
 - Una explicación científica falsa de la radiación o de las transformaciones biológicas ficticias.
 - Un chatbot genérico que revele los motivos del Hotel o rompa su carácter institucional.
 
-## 12. Estado de decisiones (reconciliado en 07.53D)
+## 12. Estado de decisiones (reconciliado en `07.53D` @ `c3cb494`)
 
-- **Resuelto en 07.53D:**
-  - Evidencia 1 preservada: periódico *El Umbral Fronterizo* + QR, laptop y conversación con Camila.
-  - Evidencia 2 ubicada estáticamente en la guarida del macho: `BackroomsLevel1_Root/Remanencia_MaleTerritorialStash/Hotel_Evidence_RiemannRemains` en `(-26.42, -50.00, 14.68)`.
-  - Evidencia 3 implementada y bloqueada hasta la revelación de Camila: `Stash_RiemannBadge` (`clue:remanencia-hotel-riemann-badge-07`) con modal de credencial UACJ 1994–1998.
-  - Fauna ambiental aceptada (`07.53C.8` / `17b08cf`): sin transporte narrativo, sin recolección ni defensa territorial/alijo.
-  - Señal temprana 07.53D: timbre único de `Hotel_AuxDeskPhone` + monitor en blanco fosforado tras persistencia exitosa de la primera lectura post-Camila de la placa.
-- **Abierto para 07.54+:**
-  - Momento, recorrido, conversación telefónica completa y puesta en escena de la retención en la estación de monitoreo (bajo umbral de 3 evidencias principales).
+- **Resuelto en `07.53D`:**
+  - Evidencia 1 preservada: periódico *El Umbral Fronterizo* + QR, laptop y conversación con Camila (`-05`).
+  - Evidencia 2 ubicada estáticamente en la guarida del macho: `BackroomsLevel1_Root/Remanencia_MaleTerritorialStash/Hotel_Evidence_RiemannRemains` en `(-26.42, -50.00, 14.68)` (`-06`).
+  - Evidencia 3 implementada y bloqueada hasta la revelación de Camila: `Stash_RiemannBadge` (`-07`) con modal de credencial UACJ 1994–1998.
+  - Objetos ambientales: `ElRiman_AbandonedLeftShoe` (sin progresión) y `Stash_JMASBadge` (easter egg visual sin interacción).
+  - Fauna ambiental aceptada (`07.53C` / `07.53D`): sin transporte narrativo, recolección ni defensa territorial/alijo.
+  - Señal temprana `07.53D`: timbre único de `Hotel_AuxDeskPhone` + monitor `HotelSurveillanceMonitor` en blanco fosforado (sin carga óptica `111-B`) tras persistencia exitosa de la primera lectura post-Camila de la placa; recarga sin repetir timbre.
+- **Abierto para `07.54+`:**
+  - Momento, diálogo, puesta en escena y control del jugador durante la respuesta telefónica completa de `07.54` (bajo umbral de 3 evidencias principales: `HasCompletedPrimaryHotelEvidence()`).
   - Función final de la Habitación 111-B y del `Threshold of Trust` dentro de la respuesta del Hotel.
   - Naturaleza última del Hotel y de Remanencia.
-
-
----
-
-## Nota de Reconciliación de Producción (07.53C.8)
-
-- **Fauna ambiental:** En la línea base de producción aceptada (`07.53C.8`), ambos seres son fauna ambiental que deambula y evade al jugador (`RemanenciaAmbientFaunaBehavior`). No transportan los restos de Riemann, no recolectan fragmentos, no defienden el alijo ni participan en la progresión de pistas.
-- **Insignia de Riemann:** `clue:remanencia-hotel-riemann-badge-07` (`ProgressionIds.ClueRemanenciaHotelRiemannBadge07`) ya está implementada en `DiscoveryJournalCatalog.cs` y `RemanenciaPrimaryClueInteractable.cs` (`PrimaryClueKind.RiemannBadge`), con verificación de inspección en `AcceptanceF`. Lo que permanece abierto es el diseño creativo de cómo el jugador descubre la 2.ª y 3.ª evidencia sin depender de las criaturas.
-
-
----
-
-## 07.53D — Authoritative Evidence Sequence & First Hotel Response Cue
-
-- **Evidence 1 (Preserved unchanged):** Newspaper *El Umbral Fronterizo* + QR, laptop activation and article verification, and **Camila** conversation (missing-leg disclosure sets `FlagRemanenciaLaptopMemoryLegDisclosed`).
-- **Evidence 2 (Relocated to Male Den):**
-  - `Hotel_Evidence_RiemannRemains` (`clue:remanencia-hotel-riemann-remains-06`) relocated into `Remanencia_MaleTerritorialStash` at `(-26.42, -50.00, 14.68)` alongside `Stash_RiemannBadge`, `ElRiman_AbandonedLeftShoe`, `Stash_JMASBadge`, and all `Stash_CollectedDebris`.
-  - Both creatures remain ambient fauna only (`07.53C.8` / `17b08cf`).
-  - `Stash_RiemannBadge` (`clue:remanencia-hotel-riemann-badge-07`) is visible before Camila's disclosure but **strictly gated** on `HasDisclosedRemanenciaLaptopLegMemory()`.
-  - After Camila's disclosure, reading the badge displays a horizontal 1990s UACJ investigator ID card for **Jorge Bernardo Riemann** (configurable fields, empty portrait slot for future photo) and records `FlagRemanenciaRiemannBadgeReadAfterCamila` once.
-- **Immediate post-read transition (one-time):**
-  - Existing `Hotel_AuxDeskPhone` plays its procedural vintage dual-tone ring once.
-  - Existing `CctvFrame_Feed` monitor powers on to a **blank phosphor-glow display** (no image, text, or `111-B` optical payload; `IsRevealActive == false`).
-  - On subsequent scene loads with `FlagRemanenciaRiemannBadgeReadAfterCamila == true`, the blank powered-on monitor restores without replaying the ring.
-- **Evidencia 3 (`07.53D`, implementada):** `Stash_RiemannBadge` (`clue:remanencia-hotel-riemann-badge-07`), oculta a la interacción hasta que Camila revela la pierna faltante (`HasDisclosedRemanenciaLaptopLegMemory()`).
-- **Respuesta completa del Hotel (`07.54`, diferida):** conversación telefónica, retención, autorización de salida y desenlace.

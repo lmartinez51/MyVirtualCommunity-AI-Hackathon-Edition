@@ -1,163 +1,95 @@
 # Remanencia — Nivel 0: Hoja de ruta y decisiones abiertas
 
-**Versión:** 0.2 — actualización de secuencia narrativa y estado técnico  
-**Fecha:** 20 de diciembre de 2026  
-**Estado:** Hoja de ruta de referencia; se ajusta según pruebas y decisiones del creador  
-**Base técnica revisada:** `4997df4021d5f26206f63836fef10bf61376c307`
+**Versión:** 0.3 — reconciliación final pos-`07.53D`  
+**Fecha:** 22 de diciembre de 2026  
+**Estado:** Hoja de ruta vigente de referencia  
+**Base técnica revisada:** rama `product/unity-fellowship-2027`, commit `c3cb49427a75e9455ee8d2e2a0adc6fa03c52891`
 
 ## 1. Propósito
 
-Esta hoja de ruta organiza el trabajo narrativo y técnico de Nivel 0 según la dirección vigente. No ordena implementar todas las fases de inmediato. Distingue el trabajo ya realizado, el alcance que todavía requiere integración y la secuencia futura de la respuesta del Hotel.
-
-La prioridad actual no es el teléfono. Primero deben quedar coherentes y validados los papeles de las dos criaturas y las tres evidencias que conectan su investigación.
+Esta hoja de ruta refleja el estado real de producción de Nivel 0 tras el cierre integral de `07.53D` (`c3cb494`) y define **`07.54`** como el siguiente hito planificado.
 
 ## 2. Restricciones de continuidad
 
-- El repositorio activo es `MyVirtualCommunity-AI-Hackathon-Edition`, rama `product/unity-fellowship-2027`.
+- Repositorio activo: `MyVirtualCommunity-AI-Hackathon-Edition`, rama `product/unity-fellowship-2027`.
 - El repositorio de referencia `MyVirtualCommunity` permanece estrictamente de solo lectura.
-- No realizar commits ni pushes como parte de una tarea de implementación delegada, salvo solicitud expresa del creador.
-- Preservar World Core, las identificaciones de progresión existentes y la compatibilidad de guardados.
-- No duplicar los objetos narrativos originales. El objeto de restos que transporta la hembra debe ser la misma instancia/objeto original.
-- El zapato original `ElRiman_AbandonedLeftShoe` debe moverse, no duplicarse.
-- La placa del macho y la placa `JMAS` deben permanecer en su escondite; la hembra no debe transportarlas.
-- Mantener `territorialModeEnabled = false`; la defensa del macho es estrictamente local.
-- No añadir marcadores HUD, contadores de misión, objetivos visibles ni prompts de tutorial que conviertan la observación en una lista de tareas.
-- No implementar 07.54 antes de la aceptación integrada de la fauna y sus evidencias.
+- Preservar World Core, los identificadores de progresión existentes y la compatibilidad de guardados.
+- No duplicar objetos narrativos originales (`Hotel_Evidence_RiemannRemains`, `Stash_RiemannBadge`, `ElRiman_AbandonedLeftShoe`, `Hotel_AuxDeskPhone`).
+- `ElRiman_AbandonedLeftShoe` permanece como coherencia ambiental sin progresión; `Stash_JMASBadge` permanece como easter egg visual sin interacción ni progresión.
+- No añadir marcadores HUD, contadores de misión ni listas de objetivos.
+- No reactivar mecánicas retiradas de transporte de restos, recolección genérica ni defensa territorial/alijo sin una decisión explícita del creador.
 
-## 3. Secuencia de trabajo
+## 3. Estado y secuencia vigente de trabajo
 
 ### Etapa A — Base narrativa y documentación
 
-**Estado: esta actualización documental.**
+**Estado: COMPLETADA Y RECONCILIADA.**
 
-- Consolidar la dirección del Hotel como entidad y la estructura de tres evidencias.
-- Documentar por separado el papel de la hembra y del macho.
-- Diferenciar intención narrativa, implementación existente y trabajo pendiente.
-- Asegurar que los documentos antiguos se lean dentro de su alcance histórico, no como reglas inmutables.
+- Hotel de las Palomas consolidado como entidad antagonista central de Nivel 0.
+- Estructura de tres evidencias primarias definida y alineada con producción.
+- Documentación reconciliada con la línea base `c3cb494` (22 de diciembre de 2026).
 
-### Etapa B — 07.52: transporte narrativo de los restos por la hembra
+### Etapa B — `07.53C`: Fauna ambiental de producción
 
-**Estado: implementación parcial con pruebas PlayMode específicas.**
+**Estado: CERRADA.**
 
-Verificado en la base técnica revisada:
+- Ambas criaturas operan exclusivamente mediante `RemanenciaAmbientFaunaBehavior`: `Roaming → DetectingPlayer → Evading → Recovering → Roaming`.
+- Validados desplazamiento físico, evasión, recuperación, obstrucción dinámica e invariante de umbral de portal (`07.53C.8` / `17b08cf` y regresión `3/3 PASS` en `07.53D`).
+- Los sistemas previos de transporte de restos, recolección genérica, cuatro refugios, acorralamiento y defensa territorial/alijo están **retirados/superseded** para producción.
 
-- La hembra puede adquirir `Hotel_Evidence_RiemannRemains`, el objeto original de los restos.
-- Puede depositarlo en Supply Storage y, ante amenaza al escondite, recuperarlo y trasladarlo a Linen Hideout.
-- El evento de descubrimiento del jugador bloquea adquisiciones/traslados posteriores y mantiene `discoveredEvidenceIds` como autoridad persistente.
-- La prueba de esquina F1 verifica obstrucción física del jugador, temporizador de confirmación, animación real de soltar, desprendimiento del objeto y descubrimiento posterior por el jugador.
+### Etapa C — `07.53D`: Evidencias estáticas, lectura de placa y señal temprana del Hotel
 
-Límites demostrados:
+**Estado: CERRADA (`c3cb49427a75e9455ee8d2e2a0adc6fa03c52891`).**
 
-- El transporte de la misma evidencia a través de Room 201 y Room 203 no está cubierto por una prueba PlayMode completa.
-- La prueba actual de abandono ocurre en F1, no en Room 203 como refugio final.
-- El controlador narrativo configura actualmente dos destinos de depósito (Supply Storage y Linen). La máquina de evasión contempla cuatro refugios, pero eso no demuestra por sí mismo que el objeto narrativo complete todo el recorrido.
-- La escena conserva los restos en Maintenance Corridor como punto de partida actual; la propuesta narrativa anterior de colocarlos inicialmente en Linen Hideout debe resolverse explícitamente.
+Implementado y aceptado:
 
-### Etapa C — Recolección ecológica genérica y arbitraje narrativo
+- `Hotel_Evidence_RiemannRemains` (`clue:remanencia-hotel-riemann-remains-06`) reubicado de forma estática en `BackroomsLevel1_Root/Remanencia_MaleTerritorialStash` en `(-26.42, -50.00, 14.68)`.
+- `Stash_RiemannBadge` (`clue:remanencia-hotel-riemann-badge-07`) en la misma guarida, estrictamente bloqueado hasta la revelación de Camila (`remanencia_laptop_memory_leg_disclosed`), con `BoxCollider` trigger ajustado (`size = (1, 1, 0.06)`).
+- Targeting real y tecla `[E]` de `FirstPersonPlayer` validados en PlayMode E2E (`Remanencia0753DPlayModeTests`: `2/2 PASS`).
+- Modal de credencial institucional UACJ (1994–1998) de **Jorge Bernardo Riemann**.
+- Persistencia transaccional de `remanencia_riemann_badge_read_after_camila` con rollback completo (incluyendo `updatedAtUtc` y `hasUnsavedChanges`) y reintento.
+- Señal temprana única: timbre de `Hotel_AuxDeskPhone` y encendido en **blanco fosforado** de `HotelSurveillanceMonitor` (`RemanenciaTemporalOpticalReveal`, sin carga óptica `111-B`). En recargas posteriores se restaura la pantalla en blanco **sin repetir** el timbre.
+- Contrato explícito de progresión: `HasCompletedPrimaryHotelEvidence()` exige las **tres** evidencias primarias; `HasCompletedInitialTwoHotelClues()` conserva el checkpoint intermedio de dos pistas.
+- Builder y migración deterministas e idempotentes; regresión EditMode `14/14 PASS`, PlayMode fauna `3/3 PASS` y build standalone de Windows `exit 0`.
 
-**Estado: ciclo genérico implementado; integración conjunta pendiente.**
+### Etapa D — `07.54`: Respuesta completa del Hotel
 
-El fragmento `Remanencia_Fauna_ScavengedFragment_01` es un objeto de recolección genérica, independiente de `Hotel_Evidence_RiemannRemains`. Su recogida y depósito en Supply Storage están probados de forma separada.
+**Estado: SIGUIENTE HITO PLANIFICADO (no iniciado).**
 
-El siguiente trabajo debe integrar ambos comportamientos sin permitir que dos controladores compitan por el mismo motor, el comportamiento de carga o el estado de la criatura. Se debe preservar la ecología genérica; no eliminarla como solución fácil. Definir y probar prioridades claras para que la evidencia de Riemann mantenga su legibilidad narrativa.
+- Implementar la secuencia telefónica interactiva y la respuesta completa del Hotel (retención, negación, redirección o permiso).
+- Prerrequisito: descubrimiento de las **tres evidencias principales** evaluado mediante `PlayerProgressionService.HasCompletedPrimaryHotelEvidence()`.
+- La señal temprana `07.53D` (timbre único + monitor en blanco fosforado tras la primera lectura post-Camila de la placa) **ya está implementada** y no sustituye a la respuesta completa de `07.54`.
+- La llamada completa no autoriza una salida automática; el Hotel conserva autoridad narrativa final.
 
-La aceptación debe cubrir la secuencia completa en una sola ejecución de prueba, no inferirse de dos pruebas aisladas.
+### Etapa E — Salida, destinos y autoridad futura del Hotel
 
-### Etapa D — 07.53: escondite y defensa territorial del macho
+**Estado: ABIERTO / FUTURO.**
 
-**Estado: composición y defensa local implementadas; evidencia de placa incompleta.**
+- Definir cómo el Hotel puede permitir el regreso, retener o redirigir hacia otro territorio de Remanencia tras `07.54`.
+- Revisar el papel futuro de la Habitación 111-B y de `Threshold of Trust` sin asumir que conservan autoridad independiente.
 
-Verificado:
+## 4. Matriz de aceptación vigente (`07.53D` / preparación `07.54`)
 
-- Escondite independiente de los 13 anchors de hábitat, en el bolsillo suroeste de Unfinished Construction Bay, con anchor `Remanencia_Fauna_MaleStashAnchor`.
-- `Stash_RiemannBadge`: placa desgastada con `Jorge Bernardo Riemann`.
-- `ElRiman_AbandonedLeftShoe`: objeto original movido desde Room 111-B, sin duplicación.
-- `Stash_JMASBadge`: placa con las iniciales azules `JMAS`, sin nombre ni texto adicional.
-- Cinco piezas de escombro que dan al conjunto apariencia de escondite y acumulación, no de altar.
-- Defensa local con estados de alerta, confrontación y retirada; sin daño, ataques ni persecución global; `territorialModeEnabled` permanece en `false`.
-
-Pendiente:
-
-- La placa de Riemann debe ser inspeccionable y registrarse como la tercera evidencia primaria. Actualmente la placa está configurada sin interactuable y sin `EvidenceId`.
-- Probar la experiencia de descubrimiento de la placa junto con la defensa local: el jugador debe poder observar, anticipar o evadir el perímetro y examinarla sin convertir el encuentro en combate obligatorio.
-- Mantener el zapato como elemento ambiental sin progreso y `JMAS` como easter egg sin interacción ni progresión.
-
-### Etapa E — Siguiente incremento: aceptación integrada de la narrativa de las criaturas
-
-**Estado: siguiente prioridad; número de incremento por asignar.**
-
-El objetivo es cerrar los huecos de las etapas B–D mediante una integración acotada y pruebas de aceptación end-to-end:
-
-1. Arbitraje explícito entre recolección genérica y transporte narrativo de restos.
-2. Transporte de la misma evidencia a través de los refugios aprobados, incluyendo F-R1, Room 201 y Room 203, con navegación y animaciones verificadas.
-3. Abandono físico en el punto final previsto cuando el jugador acorrale a la hembra y no exista una ruta válida; mantener la prueba F1 como regresión.
-4. Placa de Riemann como tercera evidencia, con identidad, descubrimiento y persistencia definidos.
-5. Prueba combinada de la hembra y el macho que demuestre que los objetos y sus papeles narrativos no se mezclan.
-6. Regresión de zapato, `JMAS`, 13 anchors, locomoción y defensa local.
-
-No añadir coordinación directa entre las criaturas: la relación narrativa se produce mediante los objetos y la investigación del jugador.
-
-### Etapa F — 07.54: teléfono y respuesta del Hotel
-
-**Estado: diseño narrativo definido a nivel de intención; implementación diferida.**
-
-Iniciar solo cuando la etapa E esté aceptada. La llamada requiere que las tres evidencias primarias estén descubiertas. Después de contestar, el Hotel retiene o redirige al jugador hacia la estación de monitoreo y revela que conoce más de la investigación de lo que el jugador suponía.
-
-La secuencia no es una salida automática ni un final definitivo. Deben definirse el control del jugador, el mensaje del monitor, el comportamiento del teléfono, la transición y la relación con los sistemas heredados antes de tocar el código.
-
-### Etapa G — Decisión final de salida y destinos
-
-**Estado: abierto / futuro.**
-
-Después de validar 07.54, definir cómo puede el Hotel permitir el regreso, retener o redirigir a otro territorio de Remanencia. Revisar la función futura de la Habitación 111-B y de `Threshold of Trust`; no asumir que el umbral heredado conserva autoridad independiente.
-
-## 4. Matriz de aceptación narrativa
-
-| Elemento | Debe ocurrir | No debe ocurrir |
+| Elemento | Comportamiento vigente | Límite obligatorio |
 |---|---|---|
-| Periódico QR | El jugador descubre la fuente y su contexto. | El QR se presenta como una misión con pasos obligatorios. |
-| Restos | La hembra transporta el objeto original y lo oculta. | Se crean copias o se confunden con el fragmento genérico. |
-| Fragmento genérico | Conserva su ciclo ecológico separado. | Se registra como evidencia o desplaza arbitrariamente la evidencia narrativa. |
-| Placa Riemann | El jugador la descubre en el escondite del macho como tercera evidencia. | El macho entiende o explica la identidad humana de la placa. |
-| Zapato original | Permanece en el escondite como continuidad ambiental. | Se vuelve interactuable, evidencia o requisito de progresión. |
-| Placa `JMAS` | Se ve como detalle de humor oscuro; solo iniciales azules. | Se le añade nombre, historia, foto, interacción o progresión. |
-| Teléfono | Se activa después de las tres evidencias y de la aceptación de la fauna. | Suena al entrar o después de una sola pista. |
-| Hotel | Interviene y retiene/redirige al jugador en la estación de monitoreo. | Revela todas sus motivaciones o concede una salida automática. |
+| Evidencia 1 (Periódico QR + laptop + Camila) | Flujo aceptado (`-05`) y revelación de pierna faltante. | No presentar como misión ni checklist. |
+| Evidencia 2 (Restos de Riemann) | Objeto estático (`-06`) en `Remanencia_MaleTerritorialStash` (`(-26.42, -50.00, 14.68)`). | Ninguna criatura lo mueve ni registra su descubrimiento. |
+| Evidencia 3 (Placa Riemann) | Objeto estático (`-07`), bloqueado antes de Camila; modal UACJ 1994–1998. | No depende de defensa territorial. |
+| Zapato original (`ElRiman_AbandonedLeftShoe`) | Coherencia ambiental en la guarida. | Sin interacción, `EvidenceId` ni progresión. |
+| Placa `JMAS` (`Stash_JMASBadge`) | Easter egg visual (solo iniciales azules `JMAS`). | Sin nombre, interacción ni progresión. |
+| Fauna (hembra y macho) | Fauna ambiental (`RemanenciaAmbientFaunaBehavior`). | Sin transporte, recolección ni defensa territorial. |
+| Señal temprana `07.53D` | Timbre único + monitor en blanco fosforado tras persistencia exitosa post-Camila. | No espera a las 3 evidencias; no activa `111-B`; no repite timbre en recarga. |
+| Respuesta completa `07.54` | Diferida; requiere las 3 evidencias (`HasCompletedPrimaryHotelEvidence()`). | No concede salida automática ni revela las motivaciones del Hotel. |
 
-## 5. Decisiones abiertas
+## 5. Decisiones abiertas (solo `07.54+`)
 
-- Posición inicial definitiva de los restos: Maintenance Corridor (estado actual de escena) o Linen Hideout (propuesta anterior).
-- Recorrido definitivo del objeto y el estado de la hembra al pasar por cada refugio.
-- Condiciones exactas para abandonar los restos en Room 203.
-- Identificador y texto de la tercera evidencia de la placa, manteniendo su presentación visual actual.
-- Cómo se arbitran de forma determinista los dos ciclos de carga de la hembra.
-- Momento, frase, puesta en escena y control de jugador durante 07.54.
-- Función de 111-B y Threshold of Trust en la salida futura.
+- Momento, diálogo, puesta en escena y control del jugador durante la llamada interactiva completa de `07.54`.
+- Texto/manifestación final de la estación de monitoreo durante la retención o respuesta del Hotel.
+- Función definitiva de la Habitación 111-B y de `Threshold of Trust` dentro de la salida futura.
+- Política de frecuencia/enfriamiento tras un `RETAIN` y posible destino alterno de Remanencia.
 
-## 6. Reglas de trabajo para agentes
+## 6. Archivo histórico — etapas retiradas de producción
 
-- Empezar inspeccionando `git status --short` y el HEAD local; conservar cualquier cambio preexistente.
-- No limpiar, resetear, revertir ni borrar trabajo del usuario.
-- No modificar el repositorio de referencia.
-- No ejecutar commits ni pushes.
-- Evitar builds en carpetas alternativas. Cuando se necesite un build normal, actualizar `unity-client/Builds/Windows/MyVirtualCommunity.exe` con respaldo previo.
-- Mantener los identificadores de progresión existentes y evitar duplicación de objetos.
-- Ejecutar pruebas PlayMode integradas además de las pruebas unitarias/Editor relevantes. Un conjunto de pruebas separado no demuestra por sí solo una secuencia completa.
+Las antiguas etapas B–E del diseño de diciembre de 2026 describían un modelo en el que la hembra transportaba `Hotel_Evidence_RiemannRemains` por cuatro refugios (`Supply Storage`, `Linen Hideout`, `Room 201`, `Room 203`) con acorralamiento/abandono físico y arbitraje de recolección genérica, mientras el macho defendía localmente su alijo para custodiar la placa.
 
-
----
-
-## Nota de Reconciliación del Roadmap (07.53C.8 → Siguiente Etapa)
-
-- **Completado y aceptado (`07.53C.8`):** Ambos seres convertidos a fauna ambiental (`RemanenciaAmbientFaunaBehavior`), con roaming físico, evasión, recuperación y manejo de obstrucción dinámica validados (`0753C8_playmode_final.xml`, `3/3 PASS`), y build de Windows generado.
-- **Superseded para producción:** Hitos previos de transporte narrativo por la hembra, progresión de 4 refugios, acorralamiento/abandono y defensa territorial del macho.
-- **Siguiente paso (`07.54`):** Implementar la secuencia telefónica interactiva y la respuesta completa del Hotel condicionada a las **tres evidencias principales** (`HasCompletedPrimaryHotelEvidence()`).
-
-
----
-
-## 07.53D — Updated Roadmap Status
-
-- **07.53C (Closed):** Ambient fauna roaming, evasion, recovery, portal threshold invariant, and dynamic obstruction hardening (`17b08cf`). Superseded female carrying, 4-refuge progression, scavenging, abandonment, and male stash defense remain historical only.
-- **07.53D (Cerrado tras verificación integral):** `Hotel_Evidence_RiemannRemains` reubicado en `Remanencia_MaleTerritorialStash` (`(-26.42, -50.00, 14.68)`), `Stash_RiemannBadge` (`clue:remanencia-hotel-riemann-badge-07`) bloqueado hasta la revelación de Camila (`FlagRemanenciaLaptopMemoryLegDisclosed`), `BoxCollider` ajustado y raycast dedicado en `FirstPersonPlayer`, modal UACJ 1994–1998, persistencia transaccional con rollback completo de `FlagRemanenciaRiemannBadgeReadAfterCamila`, contrato de tres evidencias en `HasCompletedPrimaryHotelEvidence()`, rol explícito `HotelSurveillanceMonitor` en `RemanenciaTemporalOpticalReveal`, timbre único de `Hotel_AuxDeskPhone` y pantalla en blanco fosforado sin carga óptica `111-B`.
-- **Diferido (`07.54+`):** Conversación telefónica completa, retención en la estación de monitoreo, respuesta integral del Hotel bajo umbral de 3 evidencias y autorización de salida.
+**Esas etapas quedaron retiradas/superseded para producción** tras la adopción de fauna ambiental en `07.53C.8` (`17b08cf`) y la consolidación de evidencias estáticas y señal temprana en `07.53D` (`c3cb494`). No constituyen trabajo pendiente ni bloqueos para `07.54`.
