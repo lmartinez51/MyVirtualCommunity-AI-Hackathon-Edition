@@ -85,10 +85,13 @@ namespace MyVirtualCommunity.Editor
             }
             badgeClue.Configure(PrimaryClueKind.RiemannBadge);
             var badgeCol = riemannBadge.GetComponent<Collider>();
-            if (badgeCol != null)
+            if (badgeCol == null)
             {
-                badgeCol.isTrigger = true;
+                var box = riemannBadge.AddComponent<BoxCollider>();
+                box.size = new Vector3(1.0f, 1.0f, 0.25f);
+                badgeCol = box;
             }
+            badgeCol.isTrigger = true;
 
             // 2. Relocate exact existing ElRiman_AbandonedLeftShoe without duplication.
             // During a fresh canonical rebuild, Room 111-B migration hasn't run yet, so invoke the

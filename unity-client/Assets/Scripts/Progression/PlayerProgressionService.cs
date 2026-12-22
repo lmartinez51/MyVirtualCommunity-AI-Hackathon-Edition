@@ -903,6 +903,7 @@ namespace MyVirtualCommunity.Client.Progression
             EnsureInitialized();
             bool hadBadge = HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelRiemannBadge07);
             string prevFlag = GetEvolvingFlag(ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila);
+            bool prevHasUnsavedChanges = hasUnsavedChanges;
 
             if (!hadBadge)
             {
@@ -928,6 +929,7 @@ namespace MyVirtualCommunity.Client.Progression
                     {
                         SetEvolvingFlagInternal(ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila, prevFlag);
                     }
+                    hasUnsavedChanges = prevHasUnsavedChanges;
                     return false;
                 }
             }

@@ -1237,6 +1237,12 @@ namespace MyVirtualCommunity.Client.Remanencia
                 else DestroyImmediate(poweredOffStandbyMaterial);
                 poweredOffStandbyMaterial = null;
             }
+            if (blankPoweredOnMaterial != null)
+            {
+                if (Application.isPlaying) Destroy(blankPoweredOnMaterial);
+                else DestroyImmediate(blankPoweredOnMaterial);
+                blankPoweredOnMaterial = null;
+            }
             if (runtimeMaskTexture != null)
             {
                 if (Application.isPlaying) Destroy(runtimeMaskTexture);

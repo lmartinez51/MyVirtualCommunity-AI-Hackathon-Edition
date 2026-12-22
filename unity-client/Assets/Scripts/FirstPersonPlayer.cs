@@ -1650,6 +1650,7 @@ namespace MyVirtualCommunity.Client.World
 
                     RaycastHit[] hits = Physics.RaycastAll(centerRay, 2.75f, ~0, QueryTriggerInteraction.Collide);
                     float bestArtDist = float.MaxValue;
+                    float bestPrimaryClueDist = float.MaxValue;
                     float bestLaptopDist = float.MaxValue;
                     float bestAimDoorDist = float.MaxValue;
                     float bestAimPointDist = float.MaxValue;
@@ -1674,9 +1675,9 @@ namespace MyVirtualCommunity.Client.World
                         }
 
                         var pc = c.GetComponentInParent<RemanenciaPrimaryClueInteractable>();
-                        if (pc != null && pc.IsActiveGameplayInteractable && isInsideSecretRoom && pc.IsWithinInteractionRange(playerPos) && hits[i].distance < bestArtDist)
+                        if (pc != null && pc.IsActiveGameplayInteractable && isInsideSecretRoom && pc.IsWithinInteractionRange(playerPos) && hits[i].distance < bestPrimaryClueDist)
                         {
-                            bestArtDist = hits[i].distance;
+                            bestPrimaryClueDist = hits[i].distance;
                             currentAimedPrimaryClue = pc;
                         }
 
