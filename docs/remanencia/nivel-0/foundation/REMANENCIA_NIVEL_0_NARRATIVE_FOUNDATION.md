@@ -146,3 +146,11 @@ La Habitación 111-B y el `Threshold of Trust` pertenecen a la continuidad y a i
 - Momento, recorrido y puesta en escena exactos de la llamada y la retención en la estación de monitoreo.
 - Función final de la Habitación 111-B y del `Threshold of Trust` dentro de la respuesta del Hotel.
 - Naturaleza última del Hotel y de Remanencia.
+
+
+---
+
+## Nota de Reconciliación de Producción (07.53C.8)
+
+- **Fauna ambiental:** En la línea base de producción aceptada (`07.53C.8`), ambos seres son fauna ambiental que deambula y evade al jugador (`RemanenciaAmbientFaunaBehavior`). No transportan los restos de Riemann, no recolectan fragmentos, no defienden el alijo ni participan en la progresión de pistas.
+- **Insignia de Riemann:** `clue:remanencia-hotel-riemann-badge-07` (`ProgressionIds.ClueRemanenciaHotelRiemannBadge07`) ya está implementada en `DiscoveryJournalCatalog.cs` y `RemanenciaPrimaryClueInteractable.cs` (`PrimaryClueKind.RiemannBadge`), con verificación de inspección en `AcceptanceF`. Lo que permanece abierto es el diseño creativo de cómo el jugador descubre la 2.ª y 3.ª evidencia sin depender de las criaturas.

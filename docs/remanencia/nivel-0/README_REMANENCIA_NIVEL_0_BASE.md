@@ -91,3 +91,13 @@ Cuando exista una diferencia que afecte una decisión de implementación y no pu
 ## Evolución del paquete
 
 Actualizar el documento afectado cuando cambie una decisión creativa, se cierre una pregunta abierta o una prueba obligue a ajustar la intención. Mantener separados el diseño objetivo y el comportamiento verificado. Los cambios de una capa no deben borrar ni reinterpretar una decisión aceptada sin dejar constancia.
+
+
+---
+
+## Estado Actual de Producción — Autoridad Vigente (07.53C.8)
+
+- **Documento autoritativo de comportamiento faunal:** [`REMANENCIA_LEVEL_0_CREATURE_NARRATIVE_DESIGN.md`](design/REMANENCIA_LEVEL_0_CREATURE_NARRATIVE_DESIGN.md) (sección `07.53C.8 — Accepted Ambient Fauna Production Baseline`).
+- **Dirección de fauna vigente:** Ambos seres operan exclusivamente como **fauna ambiental** (`RemanenciaAmbientFaunaBehavior`: `Roaming ↔ IdlePause → DetectingPlayer → Evading → Recovering → Roaming`). Las descripciones anteriores de la hembra cargando restos de Riemann o del macho defendiendo su alijo quedan **superseded / históricas** para producción.
+- **Evidencias estáticas preservadas:** `Hotel_Evidence_RiemannRemains` en `(-10.10, -50.00, 22.10)`, `Stash_RiemannBadge` (`ProgressionIds.ClueRemanenciaHotelRiemannBadge07` / `clue:remanencia-hotel-riemann-badge-07`, implementado y verificado en `DiscoveryJournalCatalog.cs`, `RemanenciaPrimaryClueInteractable.cs` y `AcceptanceF`), `ElRiman_AbandonedLeftShoe` y `Stash_JMASBadge` (estáticos, sin progresión).
+- **Decisiones abiertas:** Experiencia de descubrimiento de la 2.ª y 3.ª evidencia sin depender de comportamiento autónomo de criaturas; `07.54` (teléfono del Hotel) permanece diferido.

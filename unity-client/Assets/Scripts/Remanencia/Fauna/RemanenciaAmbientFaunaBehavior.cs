@@ -126,7 +126,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             _candidateNodes.Clear();
             foreach (RemanenciaFaunaRouteNode node in _routeGraph.Nodes)
             {
-                if (node != null)
+                if (node != null &&
+                    !string.Equals(node.Id, "MaintCorr_RemainsApproach", StringComparison.Ordinal))
                 {
                     _candidateNodes.Add(node);
                 }

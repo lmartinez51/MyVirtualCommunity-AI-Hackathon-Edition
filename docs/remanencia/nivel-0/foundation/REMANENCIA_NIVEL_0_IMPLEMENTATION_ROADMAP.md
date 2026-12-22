@@ -143,3 +143,12 @@ Después de validar 07.54, definir cómo puede el Hotel permitir el regreso, ret
 - Evitar builds en carpetas alternativas. Cuando se necesite un build normal, actualizar `unity-client/Builds/Windows/MyVirtualCommunity.exe` con respaldo previo.
 - Mantener los identificadores de progresión existentes y evitar duplicación de objetos.
 - Ejecutar pruebas PlayMode integradas además de las pruebas unitarias/Editor relevantes. Un conjunto de pruebas separado no demuestra por sí solo una secuencia completa.
+
+
+---
+
+## Nota de Reconciliación del Roadmap (07.53C.8 → Siguiente Etapa)
+
+- **Completado y aceptado (`07.53C.8`):** Ambos seres convertidos a fauna ambiental (`RemanenciaAmbientFaunaBehavior`), con roaming físico, evasión, recuperación y manejo de obstrucción dinámica validados (`0753C8_playmode_final.xml`, `3/3 PASS`), y build de Windows generado.
+- **Superseded para producción:** Hitos previos de transporte narrativo por la hembra, progresión de 4 refugios, acorralamiento/abandono y defensa territorial del macho.
+- **Siguiente paso de diseño:** Definir la experiencia de descubrimiento del jugador para la 2.ª evidencia (`Hotel_Evidence_RiemannRemains`) y 3.ª evidencia (`Stash_RiemannBadge`) sin requerir comportamiento autónomo de criaturas, antes de iniciar `07.54` (teléfono del Hotel).

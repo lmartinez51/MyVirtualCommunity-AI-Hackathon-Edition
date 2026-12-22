@@ -237,16 +237,33 @@ namespace MyVirtualCommunity.PlayModeTests
                 femaleBoot.FemalePerceptionSensor.EvaluateNow();
                 yield return new WaitForSeconds(5.5f);
                 Vector3 fBlockedPos = female.transform.position;
-                Debug.Log($"[07.53C.8][Female][Obstruction] state={female.CurrentState} dest='{female.CurrentDestinationNodeId}' retries={female.BlockedRetryCount} outcome={fMotor.MovementOutcome} blocker={fMotor.LastBlockingCollider?.name} pos={fBlockedPos}");
+                Debug.Log($"[07.53C.10][Female][Obstruction] state={female.CurrentState} dest='{female.CurrentDestinationNodeId}' retries={female.BlockedRetryCount} outcome={fMotor.MovementOutcome} blocker={fMotor.LastBlockingCollider?.name} pos={fBlockedPos}");
+                Assert.AreEqual(RemanenciaAmbientFaunaState.Evading, female.CurrentState, "Female must be in Evading while blocked.");
+                Assert.GreaterOrEqual(female.BlockedRetryCount, 1, "Female must record at least 1 blocked retry.");
                 Assert.LessOrEqual(female.BlockedRetryCount, 8, "Female blocked route must not spam retries.");
+                Assert.IsFalse(fMotor.HasReachedDestination, "Female must not report arrival while physically blocked.");
+                Assert.IsTrue(
+                    fMotor.MovementOutcome == RemanenciaLocomotionOutcome.WaitingForDynamicBlocker ||
+                    fMotor.MovementOutcome == RemanenciaLocomotionOutcome.BlockedDynamicTimeout,
+                    $"Expected dynamic blocker outcome for Female, got {fMotor.MovementOutcome}.");
+                Assert.IsNotNull(fMotor.LastBlockingCollider, "Female motor must record blocking collider.");
+                Assert.IsTrue(fMotor.LastBlockingCollider.transform.IsChildOf(observerRoot),
+                    $"Female blocker '{fMotor.LastBlockingCollider.name}' must belong to player hierarchy.");
 
-                // Move player away using actual movement (CharacterController.Move)
-                yield return MovePlayerAway(observerRoot, f1Pos + new Vector3(-4.0f, 0f, -2.0f), 3.0f);
-                SetPlayerPosition(observerRoot, FarSafeObserverPos);
+                // Move player away physically along unobstructed corridor beyond recoveryDistance (no teleport!)
+                yield return MovePlayerAway(observerRoot, new Vector3(-18.5f, -50.0f, 24.5f), 2.5f);
+                yield return MovePlayerAway(observerRoot, new Vector3(-20.5f, -50.0f, 24.5f), 2.5f);
+                yield return MovePlayerAway(observerRoot, new Vector3(-20.5f, -50.0f, 13.5f), 4.0f);
                 femaleBoot.FemalePerceptionSensor.EvaluateNow();
+                float fClearDist = Vector3.Distance(observerRoot.position, female.transform.position);
+                Assert.GreaterOrEqual(fClearDist, 4.0f,
+                    $"Player must physically clear Female F-P1 obstruction (actual={fClearDist:F2}m).");
+
                 float wF = 0f;
-                while (Vector3.Distance(female.transform.position, fBlockedPos) < 0.25f && wF < 18f) { wF += Time.deltaTime; yield return null; }
-                Debug.Log($"[07.53C.8][Female][ObstructionCleared] newPos={female.transform.position} disp={Vector3.Distance(fBlockedPos, female.transform.position):F2}m state={female.CurrentState} t={wF:F1}s");
+                while (Vector3.Distance(female.transform.position, fBlockedPos) < 1.5f && wF < 18f) { wF += Time.deltaTime; yield return null; }
+                float fPostClearDisp = Vector3.Distance(fBlockedPos, female.transform.position);
+                Debug.Log($"[07.53C.10][Female][ObstructionCleared] newPos={female.transform.position} disp={fPostClearDisp:F2}m state={female.CurrentState} t={wF:F1}s");
+                Assert.GreaterOrEqual(fPostClearDisp, 1.5f, $"Female must physically move >= 1.5m after obstruction is cleared (actual={fPostClearDisp:F2}m).");
                 Assert.AreNotEqual(RemanenciaAmbientFaunaState.Inactive, female.CurrentState);
 
                 // Male obstruction near Male passage / den exit
@@ -255,15 +272,31 @@ namespace MyVirtualCommunity.PlayModeTests
                 maleBoot.MalePerceptionSensor.EvaluateNow();
                 yield return new WaitForSeconds(5.0f);
                 Vector3 mBlockedPos = male.transform.position;
-                Debug.Log($"[07.53C.8][Male][Obstruction] state={male.CurrentState} dest='{male.CurrentDestinationNodeId}' retries={male.BlockedRetryCount} outcome={mMotor.MovementOutcome} blocker={mMotor.LastBlockingCollider?.name} pos={mBlockedPos}");
+                Debug.Log($"[07.53C.10][Male][Obstruction] state={male.CurrentState} dest='{male.CurrentDestinationNodeId}' retries={male.BlockedRetryCount} outcome={mMotor.MovementOutcome} blocker={mMotor.LastBlockingCollider?.name} pos={mBlockedPos}");
+                Assert.AreEqual(RemanenciaAmbientFaunaState.Evading, male.CurrentState, "Male must be in Evading while blocked.");
+                Assert.GreaterOrEqual(male.BlockedRetryCount, 1, "Male must record at least 1 blocked retry.");
                 Assert.LessOrEqual(male.BlockedRetryCount, 8, "Male blocked route must not spam retries.");
+                Assert.IsFalse(mMotor.HasReachedDestination, "Male must not report arrival while physically blocked.");
+                Assert.IsTrue(
+                    mMotor.MovementOutcome == RemanenciaLocomotionOutcome.WaitingForDynamicBlocker ||
+                    mMotor.MovementOutcome == RemanenciaLocomotionOutcome.BlockedDynamicTimeout,
+                    $"Expected dynamic blocker outcome for Male, got {mMotor.MovementOutcome}.");
+                Assert.IsNotNull(mMotor.LastBlockingCollider, "Male motor must record blocking collider.");
+                Assert.IsTrue(mMotor.LastBlockingCollider.transform.IsChildOf(observerRoot),
+                    $"Male blocker '{mMotor.LastBlockingCollider.name}' must belong to player hierarchy.");
 
-                yield return MovePlayerAway(observerRoot, mBlockPos + new Vector3(-3.0f, 0f, -3.0f), 3.0f);
-                SetPlayerPosition(observerRoot, FarSafeObserverPos);
+                yield return MovePlayerAway(observerRoot, new Vector3(-22.0f, -50.0f, 4.0f), 4.0f);
                 maleBoot.MalePerceptionSensor.EvaluateNow();
+                float mClearDist = Vector3.Distance(observerRoot.position, male.transform.position);
+                Assert.GreaterOrEqual(mClearDist, 4.0f,
+                    $"Player must physically clear Male obstruction (actual={mClearDist:F2}m).");
+
                 float wM = 0f;
-                while (male.RecoveryTransitionsCount == 0 && wM < 12f) { wM += Time.deltaTime; yield return null; }
-                Debug.Log($"[07.53C.8][Male][ObstructionCleared] newPos={male.transform.position} recCount={male.RecoveryTransitionsCount} state={male.CurrentState} t={wM:F1}s");
+                while ((male.RecoveryTransitionsCount == 0 || Vector3.Distance(male.transform.position, mBlockedPos) < 1.5f) && wM < 18f) { wM += Time.deltaTime; yield return null; }
+                float mPostClearDisp = Vector3.Distance(mBlockedPos, male.transform.position);
+                Debug.Log($"[07.53C.10][Male][ObstructionCleared] newPos={male.transform.position} disp={mPostClearDisp:F2}m recCount={male.RecoveryTransitionsCount} state={male.CurrentState} t={wM:F1}s");
+                Assert.GreaterOrEqual(male.RecoveryTransitionsCount, 1, "Male must complete recovery after obstruction is cleared.");
+                Assert.GreaterOrEqual(mPostClearDisp, 1.5f, $"Male must physically move >= 1.5m after obstruction is cleared (actual={mPostClearDisp:F2}m).");
                 Assert.AreNotEqual(RemanenciaAmbientFaunaState.Inactive, male.CurrentState);
             }
             finally

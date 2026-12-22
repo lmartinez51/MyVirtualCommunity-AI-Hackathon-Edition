@@ -138,3 +138,11 @@ Los temporizadores, si se usan, deben avanzar únicamente durante juego activo y
 - No permitir que la IA modifique directamente el estado autoritativo del juego.
 - No revelar las motivaciones definitivas del Hotel.
 - No convertir un fallo técnico en una decisión narrativa.
+
+
+---
+
+## Nota de Reconciliación de Producción (07.53C.8)
+
+- La entidad central del Nivel 0 sigue siendo **el Hotel**; los dos seres de Remanencia operan en producción como **fauna ambiental** (`RemanenciaAmbientFaunaBehavior`), sin transporte de evidencia ni defensa territorial activa.
+- Las reglas de salida y el umbral de 3 evidencias primarias permanecen intactos; `07.54` (secuencia telefónica del Hotel) permanece diferido.
