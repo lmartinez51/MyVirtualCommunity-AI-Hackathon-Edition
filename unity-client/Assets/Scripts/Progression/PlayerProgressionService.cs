@@ -45,6 +45,8 @@ namespace MyVirtualCommunity.Client.Progression
         private bool isWriteProtectedDueToLoadFailure = false;
         private bool recoveredFromBackupOnInit = false;
         private bool hasUnsavedChanges = false;
+        // Option A per-visit transient runtime state: resets on every new Hotel visit and never persists.
+        private bool hasReachedSurveillanceRoomThisVisit = false;
 
         public event Action<ProgressionSaveData> OnProgressionChanged;
         public event Action<ProgressionDiscoveryNotification> OnNewDiscoveryRecorded;
@@ -925,24 +927,30 @@ namespace MyVirtualCommunity.Client.Progression
                 StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>
+        /// Marks the start of a new Hotel visit, resetting transient per-visit attraction state
+        /// (surveillance-room arrival / ringing suppression) WITHOUT modifying permanent badge
+        /// evidence, Camila disclosure, or any legacy persisted flag.
+        /// Must be called before BackroomsLevel1Scene is additively loaded.
+        /// </summary>
+        public void BeginRemanenciaVisit()
+        {
+            hasReachedSurveillanceRoomThisVisit = false;
+        }
+
         public bool HasReachedRemanenciaSurveillanceRoom()
         {
-            return string.Equals(
-                GetEvolvingFlag(ProgressionIds.FlagRemanenciaSurveillanceRoomReached),
-                "true",
-                StringComparison.OrdinalIgnoreCase);
+            return hasReachedSurveillanceRoomThisVisit;
         }
 
         /// <summary>
-        /// Transactionally marks that the player has physically entered the Housekeeping Surveillance Room,
-        /// silencing the continuous desk telephone ring permanently (idempotent across reloads).
+        /// Marks the current Hotel visit as having physically entered the Housekeeping Surveillance Room,
+        /// silencing the continuous desk telephone ring for the remainder of this visit only.
         /// </summary>
         public bool TryMarkRemanenciaSurveillanceRoomReached(bool autoSave = true)
         {
-            if (HasReachedRemanenciaSurveillanceRoom()) return true;
-            return TryCommitFlagsTransactionally(
-                autoSave,
-                (ProgressionIds.FlagRemanenciaSurveillanceRoomReached, "true"));
+            hasReachedSurveillanceRoomThisVisit = true;
+            return true;
         }
 
         /// <summary>

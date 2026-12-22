@@ -565,7 +565,13 @@ namespace MyVirtualCommunity.Client.World
                 cachedApiClient.EnterSecretVault("player-1", _ => { }, _ => { });
             }
 
-            // 3. Additively load BackroomsLevel1Scene
+            // 3. Reset transient per-visit attraction state BEFORE additive load so Start() sees a fresh visit.
+            if (Application.isPlaying)
+            {
+                Progression.PlayerProgressionService.Shared?.BeginRemanenciaVisit();
+            }
+
+            // 3B. Additively load BackroomsLevel1Scene
             Scene backroomsScene = SceneManager.GetSceneByName(BackroomsSceneName);
             if (!backroomsScene.isLoaded)
             {
@@ -855,7 +861,13 @@ namespace MyVirtualCommunity.Client.World
             // 3. Quick claustrophobic blackout fade-in (0.28s)
             yield return FadeTo(1f, 0.28f);
 
-            // 4. Additively load BackroomsLevel1Scene
+            // 4. Reset transient per-visit attraction state BEFORE additive load so Start() sees a fresh visit.
+            if (Application.isPlaying)
+            {
+                Progression.PlayerProgressionService.Shared?.BeginRemanenciaVisit();
+            }
+
+            // 4B. Additively load BackroomsLevel1Scene
             Scene backroomsScene = SceneManager.GetSceneByName(BackroomsSceneName);
             if (!backroomsScene.isLoaded)
             {

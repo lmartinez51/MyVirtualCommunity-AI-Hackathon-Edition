@@ -22,7 +22,7 @@ namespace MyVirtualCommunity.PlayModeTests
         private LocalProgressionStorage isolatedStorage;
         private PlayerProgressionService isolatedService;
 
-        private IEnumerator LoadIsolated(Action<PlayerProgressionService> seed = null)
+        private IEnumerator LoadIsolated(Action<PlayerProgressionService> seed = null, bool callBeginVisit = true)
         {
             tempDir = Path.Combine(Path.GetTempPath(), "MVC_SimpleExit_Play_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(tempDir);
@@ -36,8 +36,14 @@ namespace MyVirtualCommunity.PlayModeTests
             while (!hostOp.isDone) yield return null;
             yield return null;
 
+            if (callBeginVisit)
+            {
+                isolatedService.BeginRemanenciaVisit();
+            }
+
             AsyncOperation prodOp = EditorSceneManager.LoadSceneAsyncInPlayMode(ProductionScenePath, new LoadSceneParameters(LoadSceneMode.Additive));
             while (!prodOp.isDone) yield return null;
+            yield return null;
             yield return null;
 
             var transition = UnityEngine.Object.FindFirstObjectByType<SecretBackroomsTransitionController>();
@@ -66,76 +72,124 @@ namespace MyVirtualCommunity.PlayModeTests
             try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { }
         }
 
+        /// <summary>
+        /// Proves the production scene auto-bootstraps the telephone &amp; monitor WITHOUT calling
+        /// EnsureOnPhone(), SyncFromProgression(), or Start() manually, and ignores legacy saved arrival flags.
+        /// </summary>
         [UnityTest]
-        public IEnumerator SimplifiedFlow_DarkBeforeBadge_SimultaneousRevealAndLoopingRing_RoomStopsRing_ReloadSafe()
+        public IEnumerator ProductionScene_AutoBootstrapsPhoneAndMonitor_IgnoresLegacyArrivalFlag_AndResetsPerVisit()
         {
             yield return LoadIsolated(svc =>
             {
-                // Seed legacy remains evidence + Evidence 1/Camila -> must NOT start monitor or phone
                 svc.RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelNewspaperQr05);
-                svc.RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelRiemannRemains06);
                 svc.UnlockRemanenciaLaptopLegMemory();
                 svc.MarkRemanenciaLaptopLegMemoryDisclosed();
-            });
+                Assert.IsTrue(svc.RecordRemanenciaRiemannBadgeReadAfterCamila());
+                // Simulate legacy save from the previous implementation where surveillance was marked reached permanently
+                svc.CurrentData.evolving.flags.Add(new NarrativeStateEntry
+                {
+                    key = ProgressionIds.FlagRemanenciaSurveillanceRoomReached,
+                    value = "true",
+                    updatedAtUtc = ProgressionSaveData.FormatUtc(DateTime.UtcNow)
+                });
+                svc.SaveNow();
+            }, callBeginVisit: true);
 
+            // DO NOT call EnsureOnPhone(), SyncFromProgression(), or Start() manually!
             var phone = UnityEngine.Object.FindFirstObjectByType<RemanenciaAuxDeskPhone>();
-            var feedGo = GameObject.Find("CctvFrame_Feed");
-            var reveal = feedGo.GetComponent<RemanenciaTemporalOpticalReveal>();
+            Assert.IsNotNull(phone);
+            Assert.IsTrue(phone.enabled, "Production RemanenciaAuxDeskPhone must be enabled.");
+
+            var coord = phone.GetComponent<HotelNarrativeCoordinator>();
+            Assert.IsNotNull(coord, "HotelNarrativeCoordinator must auto-bootstrap on Hotel scene load.");
+
+            var reveal = GameObject.Find("CctvFrame_Feed").GetComponent<RemanenciaTemporalOpticalReveal>();
             var trigger = UnityEngine.Object.FindFirstObjectByType<RemanenciaThresholdOfTrustTrigger>();
-            var transition = UnityEngine.Object.FindFirstObjectByType<SecretBackroomsTransitionController>();
-            var coord = HotelNarrativeCoordinator.EnsureOnPhone(phone);
+            var audio = phone.GetComponent<AudioSource>();
 
-            Assert.IsFalse(reveal.IsRevealActive, "Monitor must stay dark before badge read.");
-            Assert.IsFalse(reveal.IsBlankPoweredOn, "Monitor must not power on blank.");
-            Assert.AreEqual(0, phone.RingTriggerCount);
-            Assert.IsFalse(trigger.IsThresholdAuthorized);
-            Assert.IsFalse(transition.RequestExitRemanencia(RemanenciaThresholdOfTrustTrigger.ExitSourceId));
+            Assert.IsFalse(isolatedService.HasReachedRemanenciaSurveillanceRoom(), "Legacy saved flag must NOT suppress a new visit.");
+            Assert.IsTrue(reveal.IsRevealActive, "Monitor reveal must auto-activate from permanent badge flag.");
             Assert.AreEqual("106-B", reveal.MessagePayload);
-
-            // Simulate persisted badge read -> same-frame BeginReveal() + looping ring
-            Assert.IsTrue(isolatedService.RecordRemanenciaRiemannBadgeReadAfterCamila());
-            coord.TriggerPostCamilaEarlyCueWithCoalescing();
-            Assert.IsTrue(reveal.IsRevealActive);
-            Assert.AreEqual(1, phone.RingTriggerCount);
-            Assert.IsTrue(phone.GetComponent<AudioSource>().loop);
+            Assert.IsTrue(audio.isPlaying, "Telephone AudioSource must auto-start playing.");
+            Assert.IsTrue(audio.loop, "Telephone AudioSource must loop continuously.");
+            Assert.AreEqual(1.0f, audio.spatialBlend, 1e-4f, "Telephone audio must remain 3D spatialized.");
             Assert.IsFalse(coord.CanAnswerPhone);
-            Assert.IsFalse(coord.IsSuspendingPlayerAndTimer);
-            Assert.AreEqual(900f, RemanenciaHotelSurvivalTimer.DefaultDurationSeconds);
+            Assert.IsFalse(trigger.IsThresholdAuthorized);
 
-            // Reload BEFORE reaching surveillance room -> restores reveal AND ring
+            // First-floor drop points must ALL be outside surveillance-room bounds (incl. Y check)
+            foreach (var zone in SecretBackroomsTransitionController.CeilingDropZones)
+            {
+                if (zone.FloorY >= -47.0f)
+                {
+                    Vector3 f1Pos = new Vector3(zone.X, zone.FloorY, zone.Z);
+                    Assert.IsFalse(RemanenciaThresholdOfTrustTrigger.IsInsideSurveillanceRoom(f1Pos),
+                        $"First-floor zone {zone.ZoneName} must not be inside surveillance bounds.");
+                }
+            }
+
+            // Simulate entering Housekeeping Surveillance Room -> silences ring for THIS visit only
+            coord.NotifySurveillanceRoomEntered();
+            Assert.IsTrue(isolatedService.HasReachedRemanenciaSurveillanceRoom());
+            Assert.IsFalse(audio.isPlaying);
+            Assert.IsFalse(audio.loop);
+            Assert.IsTrue(reveal.IsRevealActive);
+
+            // Same-visit sync does NOT restart ringing
+            coord.SyncFromProgression(allowAudibleRingOnNewTransition: true);
+            Assert.IsFalse(audio.isPlaying);
+
+            // New Hotel visit resets transient arrival and auto-restarts ringing on load
             Scene prod = SceneManager.GetSceneByPath(ProductionScenePath);
             var unload = SceneManager.UnloadSceneAsync(prod);
             while (unload != null && !unload.isDone) yield return null;
             yield return null;
+
+            isolatedService.BeginRemanenciaVisit();
             var reload = EditorSceneManager.LoadSceneAsyncInPlayMode(ProductionScenePath, new LoadSceneParameters(LoadSceneMode.Additive));
             while (!reload.isDone) yield return null;
             yield return null;
+            yield return null;
 
             var rPhone = UnityEngine.Object.FindFirstObjectByType<RemanenciaAuxDeskPhone>();
+            var rAudio = rPhone.GetComponent<AudioSource>();
             var rReveal = GameObject.Find("CctvFrame_Feed").GetComponent<RemanenciaTemporalOpticalReveal>();
-            var rCoord = HotelNarrativeCoordinator.EnsureOnPhone(rPhone);
-            Assert.IsTrue(rReveal.IsRevealActive, "Reload before room arrival must restore active reveal.");
-            Assert.IsTrue(rPhone.GetComponent<AudioSource>().loop, "Reload before room arrival must restore looping ring.");
-
-            // Entering Housekeeping Surveillance Room silences ring permanently while keeping reveal active
-            rCoord.NotifySurveillanceRoomEntered();
-            Assert.IsTrue(isolatedService.HasReachedRemanenciaSurveillanceRoom());
-            Assert.IsFalse(rPhone.GetComponent<AudioSource>().loop);
+            Assert.IsFalse(isolatedService.HasReachedRemanenciaSurveillanceRoom());
             Assert.IsTrue(rReveal.IsRevealActive);
+            Assert.IsTrue(rAudio.isPlaying, "New Hotel visit must restart telephone ringing.");
+            Assert.IsTrue(rAudio.loop);
+        }
 
-            // Reload AFTER room arrival -> ring does NOT restart, reveal stays active
-            var prod2 = SceneManager.GetSceneByPath(ProductionScenePath);
-            var unload2 = SceneManager.UnloadSceneAsync(prod2);
-            while (unload2 != null && !unload2.isDone) yield return null;
-            yield return null;
-            var reload2 = EditorSceneManager.LoadSceneAsyncInPlayMode(ProductionScenePath, new LoadSceneParameters(LoadSceneMode.Additive));
-            while (!reload2.isDone) yield return null;
-            yield return null;
+        [UnityTest]
+        public IEnumerator AcousticModel_CoversAllGroundFloorDropZones_AndMufflesFirstFloor()
+        {
+            yield return LoadIsolated(null, callBeginVisit: true);
 
-            var r2Phone = UnityEngine.Object.FindFirstObjectByType<RemanenciaAuxDeskPhone>();
-            var r2Reveal = GameObject.Find("CctvFrame_Feed").GetComponent<RemanenciaTemporalOpticalReveal>();
-            Assert.IsTrue(r2Reveal.IsRevealActive, "Reveal must remain active after room arrival reload.");
-            Assert.IsFalse(r2Phone.GetComponent<AudioSource>().loop, "Phone must NOT restart ringing after room arrival reload.");
+            var phone = UnityEngine.Object.FindFirstObjectByType<RemanenciaAuxDeskPhone>();
+            Assert.IsNotNull(phone);
+            Vector3 phonePos = phone.transform.position;
+
+            // Every ground-floor drop zone must have non-zero distance rolloff gain
+            float maxGfDist = 0f;
+            float minGfGain = 1f;
+            foreach (var zone in SecretBackroomsTransitionController.CeilingDropZones)
+            {
+                if (zone.FloorY < -48.0f)
+                {
+                    float d = Vector3.Distance(new Vector3(zone.X, zone.FloorY + 1.6f, zone.Z), phonePos);
+                    float gain = RemanenciaAuxDeskPhone.EvaluateDistanceRolloff(d);
+                    Assert.Greater(gain, 0.05f, $"Ground-floor zone {zone.ZoneName} (dist={d:F1}m) must remain perceptible.");
+                    if (d > maxGfDist) maxGfDist = d;
+                    if (gain < minGfGain) minGfGain = gain;
+                }
+            }
+
+            // Representative first-floor position must be attenuated/muffled compared to a nearby clear ground-floor position
+            phone.EvaluateAcousticStateForPosition(phonePos + new Vector3(1.5f, 0.1f, 0f), out float clearOcc, out float clearGain, out float clearVol, out float clearCutoff);
+            phone.EvaluateAcousticStateForPosition(new Vector3(-4.20f, -46.40f + 1.6f, 31.30f), out float f1Occ, out float f1Gain, out float f1Vol, out float f1Cutoff);
+
+            Debug.Log($"[ACOUSTIC] maxGfDist={maxGfDist:F2}m minGfGain={minGfGain:F3} | clear(occ={clearOcc:F2}, vol={clearVol:F3}, hz={clearCutoff:F0}) | F1_West(occ={f1Occ:F2}, vol={f1Vol:F3}, hz={f1Cutoff:F0})");
+            Assert.Greater(clearVol, f1Vol, "Clear nearby ground-floor ring must be louder than first-floor position.");
+            Assert.GreaterOrEqual(clearCutoff, f1Cutoff, "First-floor path must not have a brighter cutoff than clear path.");
         }
     }
 }
