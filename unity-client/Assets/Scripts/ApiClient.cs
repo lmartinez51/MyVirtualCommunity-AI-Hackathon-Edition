@@ -255,6 +255,24 @@ namespace MyVirtualCommunity.Client.Api
         }
 
         /// <summary>
+        /// Calls POST /api/remanencia/hotel/conversation for the 07.54 Hotel de las Palomas entity call.
+        /// Bypasses background-request suspension so player-initiated interactive calls inside Level 0 work cleanly.
+        /// </summary>
+        public void TalkToRemanenciaHotel(
+            RemanenciaHotelConversationRequestDto request,
+            Action<RemanenciaHotelConversationResponseDto> onSuccess,
+            Action<string> onError)
+        {
+            StartCoroutine(SendPostRequest<RemanenciaHotelConversationRequestDto, RemanenciaHotelConversationResponseDto>(
+                "/api/remanencia/hotel/conversation",
+                request,
+                onSuccess,
+                onError,
+                bypassBackgroundSuspension: true
+            ));
+        }
+
+        /// <summary>
         /// Calls POST /api/remanencia/source-evidence/evaluate for diagnostic Shadow Mode source evaluation (07.43B).
         /// Independent from Camila dialogue generation and never writes progression or UI state.
         /// </summary>

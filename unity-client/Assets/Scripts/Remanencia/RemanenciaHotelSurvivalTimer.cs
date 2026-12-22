@@ -200,7 +200,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private bool EvaluatePauseState()
         {
             if (Time.timeScale <= 0f) return true;
-            if (ownerPlayer != null && (ownerPlayer.IsPauseMenuOpen || ownerPlayer.IsControlsGuideOpen))
+            if (ownerPlayer != null && (ownerPlayer.IsPauseMenuOpen || ownerPlayer.IsControlsGuideOpen || ownerPlayer.IsHotelCallActive))
             {
                 return true;
             }

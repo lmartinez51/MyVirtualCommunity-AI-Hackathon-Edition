@@ -9,15 +9,52 @@ namespace MyVirtualCommunity.Client.Remanencia
     /// </summary>
     public sealed class RemanenciaAuxDeskPhone : MonoBehaviour
     {
+        public const float MaxAnswerDistance = 2.60f;
+
         [SerializeField] private AudioSource ringAudioSource;
         [SerializeField] private float ringVolume = 0.42f;
 
         private AudioClip proceduralRingClip;
         public int RingTriggerCount { get; private set; }
+        public bool IsRinging => ringAudioSource != null && ringAudioSource.isPlaying;
 
         private void Awake()
         {
             EnsureAudioSource();
+            EnsureAnswerCollider();
+        }
+
+        private void Start()
+        {
+            if (Application.isPlaying)
+            {
+                var coord = HotelNarrativeCoordinator.EnsureOnPhone(this);
+                if (coord != null)
+                {
+                    coord.SyncFromProgression(allowAudibleRingOnNewTransition: true);
+                }
+            }
+        }
+
+        public bool IsWithinInteractionRange(Vector3 playerPosition)
+        {
+            return Vector3.Distance(transform.position, playerPosition) <= MaxAnswerDistance;
+        }
+
+        public string GetAnswerPromptText(bool isEs)
+        {
+            return isEs
+                ? "Presiona [E] — Contestar el teléfono"
+                : "Press [E] — Answer the telephone";
+        }
+
+        public void EnsureAnswerCollider()
+        {
+            if (GetComponent<Collider>() != null) return;
+            var box = gameObject.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = new Vector3(0f, 0.08f, 0f);
+            box.size = new Vector3(0.32f, 0.24f, 0.30f);
         }
 
         private void OnDestroy()

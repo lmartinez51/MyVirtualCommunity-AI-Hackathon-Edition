@@ -55,6 +55,20 @@ namespace MyVirtualCommunity.Client.Progression
         // Remanencia Nivel 0 — First valid Riemann badge reading after Camila disclosure (Implementation 07.53D)
         public const string FlagRemanenciaRiemannBadgeReadAfterCamila = "remanencia_riemann_badge_read_after_camila";
 
+        // Remanencia Nivel 0 — Full Hotel telephone call & monitor retention (Implementation 07.54)
+        // Minimal durable state only; never stores raw transcripts, player messages, audio, or model reasoning.
+        public const string FlagRemanenciaHotelCallState = "remanencia_hotel_call_state";
+        public const string FlagRemanenciaHotelCallConversationId = "remanencia_hotel_call_conversation_id";
+        public const string FlagRemanenciaHotelCallLastTurnId = "remanencia_hotel_call_last_turn_id";
+        public const string FlagRemanenciaHotelCallOutcome = "remanencia_hotel_call_outcome";
+        public const string FlagRemanenciaHotelMonitorRetentionCommitted = "remanencia_hotel_monitor_retention_committed";
+
+        public const string HotelCallStateNotStarted = "NOT_STARTED";
+        public const string HotelCallStateCallPending = "CALL_PENDING";
+        public const string HotelCallStateCallAnswered = "CALL_ANSWERED";
+        public const string HotelCallStateRetentionSequence = "RETENTION_SEQUENCE";
+        public const string HotelCallStateHeldAtMonitor = "HELD_AT_MONITOR";
+
         public static bool IsRemanenciaHotelNarrativeClue(string evidenceId)
         {
             if (string.IsNullOrWhiteSpace(evidenceId)) return false;

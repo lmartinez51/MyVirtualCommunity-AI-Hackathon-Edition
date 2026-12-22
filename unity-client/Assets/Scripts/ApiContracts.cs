@@ -1688,4 +1688,43 @@ namespace MyVirtualCommunity.Client.Api
     }
 
     #endregion
+
+    #region Remanencia Hotel Entity Conversation (07.54)
+
+    [Serializable]
+    public class RemanenciaHotelObservedContextDto
+    {
+        public string[] inspectedEvidenceIds;
+        public string[] narrativeFlags;
+    }
+
+    [Serializable]
+    public class RemanenciaHotelConversationRequestDto
+    {
+        public string contractVersion = "1.0";
+        public string conversationId;
+        public string turnId;
+        public string language;
+        public string message;
+        public RemanenciaHotelObservedContextDto observedContext;
+    }
+
+    [Serializable]
+    public class RemanenciaHotelReplyDto
+    {
+        public string mode;
+        public string text;
+    }
+
+    [Serializable]
+    public class RemanenciaHotelConversationResponseDto
+    {
+        public string contractVersion;
+        public string conversationId;
+        public string turnId;
+        public RemanenciaHotelReplyDto reply;
+        public string decisionProposal;
+    }
+
+    #endregion
 }

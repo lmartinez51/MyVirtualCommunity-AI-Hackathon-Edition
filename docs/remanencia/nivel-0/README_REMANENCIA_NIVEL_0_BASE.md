@@ -58,7 +58,7 @@ Las secciones distinguen entre:
   - Escombros existentes (`Stash_CollectedDebris`) — ambientación irregular.
 - **Fauna ambiental únicamente (`RemanenciaAmbientFaunaBehavior`):** ambas criaturas operan exclusivamente con el ciclo `Roaming → DetectingPlayer → Evading → Recovering → Roaming`. No transportan restos, no recolectan fragmentos, no defienden el alijo ni controlan la progresión de evidencias.
 - **Señal temprana `07.53D` (implementada y cerrada):** tras la revelación de Camila, la primera lectura válida de `Stash_RiemannBadge` persiste transaccionalmente `remanencia_riemann_badge_read_after_camila` y dispara **una sola vez** el timbre auxiliar de `Hotel_AuxDeskPhone` y el encendido en **blanco fosforado** del monitor (`HotelSurveillanceMonitor`, sin texto ni carga óptica `111-B`). En recargas posteriores se restaura la pantalla en blanco **sin repetir** el timbre.
-- **Respuesta completa del Hotel (`07.54`, diferida):** la conversación telefónica completa, la retención/redirección y la autorización de salida requieren las **tres evidencias principales** (`PlayerProgressionService.HasCompletedPrimaryHotelEvidence()`).
+- **Respuesta completa del Hotel (`07.54`, A+C — implementada sin salida física):** una vez descubiertas y persistidas las **tres evidencias principales** (`PlayerProgressionService.HasCompletedPrimaryHotelEvidence()`), `HotelNarrativeCoordinator` activa `CALL_PENDING` en el único `Hotel_AuxDeskPhone`. Al contestar, el jugador envía texto libre a `POST /api/remanencia/hotel/conversation`: `UNDECIDED` mantiene la línea abierta y `RETAIN` ejecuta la intervención única en el monitor (`HotelSurveillanceMonitor` / `RemanenciaTemporalOpticalReveal`) y persiste `HELD_AT_MONITOR`. Los grants de salida (`GRANT_ORIGIN`, `GRANT_OTHER_REMANENCIA`), `EXIT_READY` y el desbloqueo de `Threshold of Trust` permanecen diferidos.
 
 ## Convenciones permanentes
 
@@ -70,4 +70,4 @@ Las secciones distinguen entre:
 
 ## Siguiente paso planificado
 
-El hito `07.53D` está **cerrado** en `c3cb494`. El siguiente hito planificado es **`07.54` — Respuesta completa del Hotel**, sujeto al umbral de tres evidencias principales (`HasCompletedPrimaryHotelEvidence()`). No existe ningún hito pendiente de transporte de restos, recolección genérica o defensa territorial.
+Con `07.53D` y `07.54` (llamada completa, conversación con el Hotel y retención en el monitor) implementados, el siguiente hito abierto es la **autorización de salida física y destinos** (`EXIT_READY`, `GRANT_ORIGIN`, `GRANT_OTHER_REMANENCIA`, revisión de `Threshold of Trust` y Habitación 111-B). No existe ningún hito pendiente de transporte de restos, recolección genérica o defensa territorial.

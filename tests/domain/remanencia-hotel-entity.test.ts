@@ -314,9 +314,45 @@ describe('Remanencia Hotel Entity Domain Validation & Parsing', () => {
     assert.match(messages[0]?.content ?? '', /Hotel de las Palomas/);
     assert.match(messages[0]?.content ?? '', /plain text only/i);
     assert.match(messages[0]?.content ?? '', /English \(en\)/);
+    assert.match(messages[0]?.content ?? '', /MILESTONE 07\.54 POLICY/);
+    assert.match(messages[0]?.content ?? '', /"decisionProposal":"UNDECIDED"\|"RETAIN"/);
     assert.equal(messages[1]?.role, 'user');
     assert.equal(messages[1]?.content, 'Hello?');
     assert.match(messages[2]?.content ?? '', /milestone:backrooms-entered-via-azucenas-manhole/);
     assert.match(messages[2]?.content ?? '', /clue:remanencia-hotel-register-02/);
+  });
+
+  it('accepts all three 07.54 canonical primary evidence IDs and rejects wrong-case variants', () => {
+    const primaryThree = [
+      'clue:remanencia-hotel-newspaper-qr-05',
+      'clue:remanencia-hotel-riemann-remains-06',
+      'clue:remanencia-hotel-riemann-badge-07',
+    ];
+    const req = validateRemanenciaHotelRequest({
+      ...validPayload,
+      observedContext: {
+        inspectedEvidenceIds: primaryThree,
+        narrativeFlags: [],
+      },
+    });
+    assert.deepEqual(req.observedContext.inspectedEvidenceIds, primaryThree);
+
+    for (const bad of [
+      'clue:remanencia-hotel-riemann-badge-07'.toUpperCase(),
+      'clue:Remanencia-hotel-newspaper-qr-05',
+      'clue:remanencia-hotel-riemann-remains-06-extra',
+    ]) {
+      assert.throws(
+        () =>
+          validateRemanenciaHotelRequest({
+            ...validPayload,
+            observedContext: {
+              inspectedEvidenceIds: [bad],
+              narrativeFlags: [],
+            },
+          }),
+        InvalidRemanenciaHotelRequestError
+      );
+    }
   });
 });

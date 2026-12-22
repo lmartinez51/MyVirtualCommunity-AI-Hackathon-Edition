@@ -52,21 +52,21 @@ Implementado y aceptado:
 - Contrato explícito de progresión: `HasCompletedPrimaryHotelEvidence()` exige las **tres** evidencias primarias; `HasCompletedInitialTwoHotelClues()` conserva el checkpoint intermedio de dos pistas.
 - Builder y migración deterministas e idempotentes; regresión EditMode `14/14 PASS`, PlayMode fauna `3/3 PASS` y build standalone de Windows `exit 0`.
 
-### Etapa D — `07.54`: Respuesta completa del Hotel
+### Etapa D — `07.54`: Llamada telefónica completa, IA del Hotel y retención en monitor
 
-**Estado: SIGUIENTE HITO PLANIFICADO (no iniciado).**
+**Estado: IMPLEMENTADA (pendiente de verificación final si algún criterio falla; sin salida física).**
 
-- Implementar la secuencia telefónica interactiva y la respuesta completa del Hotel (retención, negación, redirección o permiso).
-- Prerrequisito: descubrimiento de las **tres evidencias principales** evaluado mediante `PlayerProgressionService.HasCompletedPrimaryHotelEvidence()`.
-- La señal temprana `07.53D` (timbre único + monitor en blanco fosforado tras la primera lectura post-Camila de la placa) **ya está implementada** y no sustituye a la respuesta completa de `07.54`.
-- La llamada completa no autoriza una salida automática; el Hotel conserva autoridad narrativa final.
+- Compuerta estricta de tres evidencias (`HasCompletedPrimaryHotelEvidence()`), independiente del cue temprano `07.53D` (con coalescing de timbre a un solo audio si la placa es la 3.ª pista).
+- `HotelNarrativeCoordinator` sobre el único `Hotel_AuxDeskPhone`, persistencia transaccional en flags `schema v1` (`NOT_STARTED → CALL_PENDING → CALL_ANSWERED → RETENTION_SEQUENCE → HELD_AT_MONITOR`).
+- Backend `POST /api/remanencia/hotel/conversation` actualizado con `-05`, `-06`, `-07` en la allowlist y política de prompt `07.54` (`UNDECIDED` / `RETAIN` únicamente).
+- `GRANT_ORIGIN` y `GRANT_OTHER_REMANENCIA` se rechazan sin avanzar estado ni conceder salida; `RemanenciaHotelSurvivalTimer` se pausa durante la llamada/retención sin reiniciarse.
+- Intervención única en `HotelSurveillanceMonitor` preservando la configuración ORE-03 serializada en escena.
 
 ### Etapa E — Salida, destinos y autoridad futura del Hotel
 
-**Estado: ABIERTO / FUTURO.**
+**Estado: SIGUIENTE HITO ABIERTO / FUTURO.**
 
-- Definir cómo el Hotel puede permitir el regreso, retener o redirigir hacia otro territorio de Remanencia tras `07.54`.
-- Revisar el papel futuro de la Habitación 111-B y de `Threshold of Trust` sin asumir que conservan autoridad independiente.
+- Definir y autorizar `EXIT_READY`, `GRANT_ORIGIN`, `GRANT_OTHER_REMANENCIA`, el papel final de Habitación 111-B y de `Threshold of Trust`.
 
 ## 4. Matriz de aceptación vigente (`07.53D` / preparación `07.54`)
 

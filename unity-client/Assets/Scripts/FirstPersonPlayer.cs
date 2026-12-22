@@ -93,8 +93,13 @@ namespace MyVirtualCommunity.Client.World
         private RemanenciaPrimaryClueInteractable[] cachedPrimaryClues = null;
         private RemanenciaPrimaryClueInteractable currentAimedPrimaryClue = null;
         private RemanenciaPrimaryClueInteractable activePrimaryClueModal = null;
+        private RemanenciaAuxDeskPhone currentAimedAuxPhone = null;
+        private HotelNarrativeCoordinator cachedHotelCoordinator = null;
         public RemanenciaPrimaryClueInteractable CurrentAimedPrimaryClue => currentAimedPrimaryClue;
         public RemanenciaPrimaryClueInteractable ActivePrimaryClueModal => activePrimaryClueModal;
+        public RemanenciaAuxDeskPhone CurrentAimedAuxPhone => currentAimedAuxPhone;
+        public HotelNarrativeCoordinator HotelCoordinator => cachedHotelCoordinator;
+        public bool IsHotelCallActive => cachedHotelCoordinator != null && cachedHotelCoordinator.IsSuspendingPlayerAndTimer;
         public Transform PlayerCameraTransform => playerCamera;
         private RemanenciaHotelSurvivalTimer hotelSurvivalTimer = null;
         private RemanenciaLaptopChatController currentAimedLaptopChat = null;
@@ -1093,6 +1098,19 @@ namespace MyVirtualCommunity.Client.World
                 return;
             }
 
+            if (IsHotelCallActive)
+            {
+                if (cachedHotelCoordinator.IsCallUiOpen && isCursorLocked)
+                {
+                    LockCursor(false);
+                }
+                if (cachedHotelCoordinator.IsCallUiOpen && WasEscapePressed())
+                {
+                    cachedHotelCoordinator.CloseCallUi();
+                }
+                return;
+            }
+
             switch (currentState)
             {
                 case PrimaryUIState.Dialogue:
@@ -1362,6 +1380,14 @@ namespace MyVirtualCommunity.Client.World
                         else if (inBackroomsNow && currentAimedLaptopChat != null)
                         {
                             OpenLaptopChatSession(currentAimedLaptopChat);
+                        }
+                        else if (inBackroomsNow && currentAimedAuxPhone != null && cachedHotelCoordinator != null && cachedHotelCoordinator.CanAnswerPhone)
+                        {
+                            cachedHotelCoordinator.SetLanguage(currentLanguage == "es");
+                            if (cachedHotelCoordinator.TryAnswerPhone())
+                            {
+                                LockCursor(false);
+                            }
                         }
                         else if (inBackroomsNow && currentAimedPrimaryClue != null)
                         {
@@ -1634,6 +1660,7 @@ namespace MyVirtualCommunity.Client.World
 
             currentAimedArtifact = null;
             currentAimedPrimaryClue = null;
+            currentAimedAuxPhone = null;
             currentAimedLaptopChat = null;
             SecretKeypadDoorController aimedDoor = null;
             InteractionPoint aimedPoint = null;
@@ -1654,6 +1681,7 @@ namespace MyVirtualCommunity.Client.World
                     RaycastHit[] hits = Physics.RaycastAll(centerRay, 2.75f, ~0, QueryTriggerInteraction.Collide);
                     float bestArtDist = float.MaxValue;
                     float bestPrimaryClueDist = float.MaxValue;
+                    float bestAuxPhoneDist = float.MaxValue;
                     float bestLaptopDist = float.MaxValue;
                     float bestAimDoorDist = float.MaxValue;
                     float bestAimPointDist = float.MaxValue;
@@ -1682,6 +1710,18 @@ namespace MyVirtualCommunity.Client.World
                         {
                             bestPrimaryClueDist = hits[i].distance;
                             currentAimedPrimaryClue = pc;
+                        }
+
+                        var auxPhone = c.GetComponentInParent<RemanenciaAuxDeskPhone>();
+                        if (auxPhone != null && isInsideSecretRoom && auxPhone.IsWithinInteractionRange(playerPos) && hits[i].distance < bestAuxPhoneDist)
+                        {
+                            var coord = HotelNarrativeCoordinator.EnsureOnPhone(auxPhone);
+                            if (coord != null && coord.CanAnswerPhone)
+                            {
+                                bestAuxPhoneDist = hits[i].distance;
+                                currentAimedAuxPhone = auxPhone;
+                                cachedHotelCoordinator = coord;
+                            }
                         }
 
                         var laptopChat = c.GetComponentInParent<RemanenciaLaptopChatController>();
@@ -3766,6 +3806,10 @@ namespace MyVirtualCommunity.Client.World
                         else if (inBackroomsHud && currentAimedLaptopChat != null && isCursorLocked)
                         {
                             DrawSewerInteractPrompt(currentAimedLaptopChat.GetPromptText(currentLanguage == "es"));
+                        }
+                        else if (inBackroomsHud && currentAimedAuxPhone != null && cachedHotelCoordinator != null && cachedHotelCoordinator.CanAnswerPhone && isCursorLocked)
+                        {
+                            DrawSewerInteractPrompt(currentAimedAuxPhone.GetAnswerPromptText(currentLanguage == "es"));
                         }
                         else if (inBackroomsHud && currentAimedPrimaryClue != null && isCursorLocked)
                         {
@@ -9504,18 +9548,27 @@ namespace MyVirtualCommunity.Client.World
 
         private void TriggerPostCamilaBadgeResponseCue()
         {
-            // 07.53D: One-time vintage desk phone ring + blank monitor power-on after first valid post-Camila badge read.
+            // 07.53D + 07.54 coalescing: ensure at most ONE audible ring plays if the badge
+            // is also the third primary clue, while keeping 07.53D and 07.54 state strictly separate.
             GameObject phoneGo = GameObject.Find("Hotel_AuxDeskPhone");
             if (phoneGo != null)
             {
                 var phone = phoneGo.GetComponent<RemanenciaAuxDeskPhone>();
                 if (phone != null)
                 {
+                    var coord = HotelNarrativeCoordinator.EnsureOnPhone(phone, syncIfNeeded: false);
+                    if (coord != null)
+                    {
+                        cachedHotelCoordinator = coord;
+                        coord.SetLanguage(currentLanguage == "es");
+                        coord.TriggerPostCamilaEarlyCueWithCoalescing();
+                        return;
+                    }
                     phone.TriggerRingCue();
                 }
             }
 
-            // Resolve Hotel surveillance monitor by explicit serialized role (never GameObject.name).
+            // Fallback if phone object is absent: still power on the monitor by explicit role.
             var reveals = FindObjectsByType<RemanenciaTemporalOpticalReveal>(FindObjectsSortMode.None);
             for (int i = 0; i < reveals.Length; i++)
             {

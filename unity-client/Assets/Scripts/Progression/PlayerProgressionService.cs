@@ -1021,6 +1021,206 @@ namespace MyVirtualCommunity.Client.Progression
             flags.Add(new NarrativeStateEntry { key = key, value = value, updatedAtUtc = nowIso });
         }
 
+        // ------------------------------------------------------------------
+        // 07.54 Full Hotel Phone Call & Monitor Retention (Transactional)
+        // ------------------------------------------------------------------
+
+        public string GetRemanenciaHotelCallState()
+        {
+            string raw = GetEvolvingFlag(ProgressionIds.FlagRemanenciaHotelCallState);
+            return string.IsNullOrWhiteSpace(raw) ? ProgressionIds.HotelCallStateNotStarted : raw.Trim();
+        }
+
+        public string GetRemanenciaHotelCallConversationId()
+        {
+            return GetEvolvingFlag(ProgressionIds.FlagRemanenciaHotelCallConversationId);
+        }
+
+        public string GetRemanenciaHotelCallLastTurnId()
+        {
+            return GetEvolvingFlag(ProgressionIds.FlagRemanenciaHotelCallLastTurnId);
+        }
+
+        public bool HasRemanenciaHotelMonitorRetentionCommitted()
+        {
+            return string.Equals(
+                GetEvolvingFlag(ProgressionIds.FlagRemanenciaHotelMonitorRetentionCommitted),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Transactionally starts the 07.54 full Hotel call once all three primary evidence IDs exist.
+        /// Emits OnProgressionChanged and sets <paramref name="newlyTransitioned"/> to true ONLY after
+        /// SaveNow() succeeds durably. Safe and idempotent across retries and reloads.
+        /// </summary>
+        public bool TryStartRemanenciaHotelFullCall(out bool newlyTransitioned, bool autoSave = true)
+        {
+            newlyTransitioned = false;
+            if (!HasCompletedPrimaryHotelEvidence()) return false;
+
+            string currentState = GetRemanenciaHotelCallState();
+            if (!string.Equals(currentState, ProgressionIds.HotelCallStateNotStarted, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            string convId = GetRemanenciaHotelCallConversationId();
+            if (string.IsNullOrWhiteSpace(convId))
+            {
+                convId = "hotel-" + Guid.NewGuid().ToString("N");
+            }
+
+            bool ok = TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaHotelCallState, ProgressionIds.HotelCallStateCallPending),
+                (ProgressionIds.FlagRemanenciaHotelCallConversationId, convId));
+            if (ok)
+            {
+                newlyTransitioned = true;
+            }
+            return ok;
+        }
+
+        public bool TryMarkRemanenciaHotelCallAnswered(bool autoSave = true)
+        {
+            string currentState = GetRemanenciaHotelCallState();
+            if (string.Equals(currentState, ProgressionIds.HotelCallStateCallAnswered, StringComparison.Ordinal))
+            {
+                return true;
+            }
+            if (!string.Equals(currentState, ProgressionIds.HotelCallStateCallPending, StringComparison.Ordinal))
+            {
+                return false;
+            }
+            return TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaHotelCallState, ProgressionIds.HotelCallStateCallAnswered));
+        }
+
+        public bool TryRecordRemanenciaHotelAcceptedTurn(string conversationId, string turnId, bool autoSave = true)
+        {
+            if (string.IsNullOrWhiteSpace(conversationId) || string.IsNullOrWhiteSpace(turnId)) return false;
+            string currentState = GetRemanenciaHotelCallState();
+            if (!string.Equals(currentState, ProgressionIds.HotelCallStateCallAnswered, StringComparison.Ordinal))
+            {
+                return false;
+            }
+            return TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaHotelCallConversationId, conversationId.Trim()),
+                (ProgressionIds.FlagRemanenciaHotelCallLastTurnId, turnId.Trim()));
+        }
+
+        public bool TryRecordRemanenciaHotelRetain(string conversationId, string turnId, bool autoSave = true)
+        {
+            if (string.IsNullOrWhiteSpace(conversationId) || string.IsNullOrWhiteSpace(turnId)) return false;
+            string currentState = GetRemanenciaHotelCallState();
+            if (!string.Equals(currentState, ProgressionIds.HotelCallStateCallAnswered, StringComparison.Ordinal))
+            {
+                return false;
+            }
+            return TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaHotelCallState, ProgressionIds.HotelCallStateRetentionSequence),
+                (ProgressionIds.FlagRemanenciaHotelCallOutcome, "RETAIN"),
+                (ProgressionIds.FlagRemanenciaHotelCallConversationId, conversationId.Trim()),
+                (ProgressionIds.FlagRemanenciaHotelCallLastTurnId, turnId.Trim()));
+        }
+
+        public bool TryCommitRemanenciaHotelHeldAtMonitor(bool autoSave = true)
+        {
+            string currentState = GetRemanenciaHotelCallState();
+            if (string.Equals(currentState, ProgressionIds.HotelCallStateHeldAtMonitor, StringComparison.Ordinal) &&
+                HasRemanenciaHotelMonitorRetentionCommitted())
+            {
+                return true;
+            }
+            if (!string.Equals(currentState, ProgressionIds.HotelCallStateRetentionSequence, StringComparison.Ordinal))
+            {
+                return false;
+            }
+            return TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaHotelCallState, ProgressionIds.HotelCallStateHeldAtMonitor),
+                (ProgressionIds.FlagRemanenciaHotelMonitorRetentionCommitted, "true"));
+        }
+
+        private bool TryCommitFlagsTransactionally(bool autoSave, params (string key, string value)[] updates)
+        {
+            if (updates == null || updates.Length == 0) return false;
+            EnsureInitialized();
+
+            var prevEntries = new Dictionary<string, NarrativeStateEntry>(StringComparer.Ordinal);
+            var existingFlags = currentData.evolving.flags;
+            for (int u = 0; u < updates.Length; u++)
+            {
+                string key = updates[u].key;
+                NarrativeStateEntry snapshot = null;
+                for (int i = 0; i < existingFlags.Count; i++)
+                {
+                    if (existingFlags[i].key == key)
+                    {
+                        snapshot = new NarrativeStateEntry
+                        {
+                            key = existingFlags[i].key,
+                            value = existingFlags[i].value,
+                            updatedAtUtc = existingFlags[i].updatedAtUtc
+                        };
+                        break;
+                    }
+                }
+                prevEntries[key] = snapshot;
+            }
+            bool prevHasUnsavedChanges = hasUnsavedChanges;
+
+            for (int u = 0; u < updates.Length; u++)
+            {
+                SetEvolvingFlagInternal(updates[u].key, updates[u].value);
+            }
+            hasUnsavedChanges = true;
+
+            if (autoSave)
+            {
+                ProgressionSaveResult saveResult = SaveNow();
+                if (!saveResult.Success)
+                {
+                    // Re-read current list reference because SaveNow() -> Normalize() replaces evolving.flags.
+                    var currentFlags = currentData.evolving.flags;
+                    foreach (var kv in prevEntries)
+                    {
+                        if (kv.Value == null)
+                        {
+                            currentFlags.RemoveAll(f => f.key == kv.Key);
+                        }
+                        else
+                        {
+                            bool restored = false;
+                            for (int i = 0; i < currentFlags.Count; i++)
+                            {
+                                if (currentFlags[i].key == kv.Key)
+                                {
+                                    currentFlags[i].value = kv.Value.value;
+                                    currentFlags[i].updatedAtUtc = kv.Value.updatedAtUtc;
+                                    restored = true;
+                                    break;
+                                }
+                            }
+                            if (!restored)
+                            {
+                                currentFlags.Add(kv.Value);
+                            }
+                        }
+                    }
+                    hasUnsavedChanges = prevHasUnsavedChanges;
+                    return false;
+                }
+            }
+
+            OnProgressionChanged?.Invoke(currentData);
+            return true;
+        }
+
         public bool RecordOjoDelUmbralAcquired(bool autoSave = true)
         {
             EnsureInitialized();
