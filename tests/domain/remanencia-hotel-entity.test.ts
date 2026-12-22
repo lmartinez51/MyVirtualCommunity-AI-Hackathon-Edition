@@ -314,12 +314,49 @@ describe('Remanencia Hotel Entity Domain Validation & Parsing', () => {
     assert.match(messages[0]?.content ?? '', /Hotel de las Palomas/);
     assert.match(messages[0]?.content ?? '', /plain text only/i);
     assert.match(messages[0]?.content ?? '', /English \(en\)/);
-    assert.match(messages[0]?.content ?? '', /MILESTONE 07\.54 POLICY/);
+    assert.match(messages[0]?.content ?? '', /MILESTONE 07\.54 POLICY \(INITIAL_CALL\)/);
     assert.match(messages[0]?.content ?? '', /"decisionProposal":"UNDECIDED"\|"RETAIN"/);
     assert.equal(messages[1]?.role, 'user');
     assert.equal(messages[1]?.content, 'Hello?');
     assert.match(messages[2]?.content ?? '', /milestone:backrooms-entered-via-azucenas-manhole/);
     assert.match(messages[2]?.content ?? '', /clue:remanencia-hotel-register-02/);
+  });
+
+  it('validates interactionPhase strictly and builds POST_RETENTION_DEPARTURE_REQUEST prompt allowing GRANT_ORIGIN only', () => {
+    const depReq = validateRemanenciaHotelRequest({
+      ...validPayload,
+      interactionPhase: 'POST_RETENTION_DEPARTURE_REQUEST',
+    });
+    assert.equal(depReq.interactionPhase, 'POST_RETENTION_DEPARTURE_REQUEST');
+
+    const defaultReq = validateRemanenciaHotelRequest(validPayload);
+    assert.equal(defaultReq.interactionPhase, 'INITIAL_CALL');
+
+    assert.throws(
+      () =>
+        validateRemanenciaHotelRequest({
+          ...validPayload,
+          interactionPhase: 'GRANT_NOW',
+        }),
+      InvalidRemanenciaHotelRequestError
+    );
+
+    const depMessages = buildRemanenciaHotelPromptMessages({
+      language: 'es',
+      message: 'Solicito regresar.',
+      interactionPhase: 'POST_RETENTION_DEPARTURE_REQUEST',
+      observedContext: {
+        inspectedEvidenceIds: [
+          'clue:remanencia-hotel-newspaper-qr-05',
+          'clue:remanencia-hotel-riemann-remains-06',
+          'clue:remanencia-hotel-riemann-badge-07',
+        ],
+        narrativeFlags: [],
+      },
+    });
+    assert.match(depMessages[0]?.content ?? '', /MILESTONE 07\.55 POLICY \(POST_RETENTION_DEPARTURE_REQUEST\)/);
+    assert.match(depMessages[0]?.content ?? '', /"decisionProposal":"UNDECIDED"\|"RETAIN"\|"GRANT_ORIGIN"/);
+    assert.match(depMessages[0]?.content ?? '', /NEVER propose "GRANT_OTHER_REMANENCIA"/);
   });
 
   it('accepts all three 07.54 canonical primary evidence IDs and rejects wrong-case variants', () => {

@@ -3809,7 +3809,9 @@ namespace MyVirtualCommunity.Client.World
                         }
                         else if (inBackroomsHud && currentAimedAuxPhone != null && cachedHotelCoordinator != null && cachedHotelCoordinator.CanAnswerPhone && isCursorLocked)
                         {
-                            DrawSewerInteractPrompt(currentAimedAuxPhone.GetAnswerPromptText(currentLanguage == "es"));
+                            DrawSewerInteractPrompt(currentAimedAuxPhone.GetAnswerPromptText(
+                                currentLanguage == "es",
+                                cachedHotelCoordinator.IsDeparturePhase));
                         }
                         else if (inBackroomsHud && currentAimedPrimaryClue != null && isCursorLocked)
                         {

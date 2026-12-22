@@ -1146,6 +1146,157 @@ namespace MyVirtualCommunity.Client.Progression
                 (ProgressionIds.FlagRemanenciaHotelMonitorRetentionCommitted, "true"));
         }
 
+        // ------------------------------------------------------------------
+        // 07.55 Post-Retention Departure Decision & Single-Use Origin Permit
+        // ------------------------------------------------------------------
+
+        public string GetRemanenciaHotelDepartureConversationId()
+        {
+            return GetEvolvingFlag(ProgressionIds.FlagRemanenciaHotelDepartureConversationId);
+        }
+
+        public string GetRemanenciaHotelExitPermitId()
+        {
+            return GetEvolvingFlag(ProgressionIds.FlagRemanenciaHotelExitPermitId);
+        }
+
+        public string GetRemanenciaHotelExitDestination()
+        {
+            return GetEvolvingFlag(ProgressionIds.FlagRemanenciaHotelExitDestination);
+        }
+
+        public bool IsRemanenciaHotelExitPermitConsumed()
+        {
+            return string.Equals(
+                GetEvolvingFlag(ProgressionIds.FlagRemanenciaHotelExitPermitConsumed),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        public bool HasValidUnconsumedOriginExitPermit()
+        {
+            if (!HasCompletedPrimaryHotelEvidence()) return false;
+            if (!string.Equals(GetRemanenciaHotelCallState(), ProgressionIds.HotelCallStateExitReady, StringComparison.Ordinal)) return false;
+            if (string.IsNullOrWhiteSpace(GetRemanenciaHotelExitPermitId())) return false;
+            if (!string.Equals(GetRemanenciaHotelExitDestination(), ProgressionIds.HotelDestinationOrigin, StringComparison.Ordinal)) return false;
+            return !IsRemanenciaHotelExitPermitConsumed();
+        }
+
+        public bool TryBeginRemanenciaHotelDepartureRequest(out string departureConversationId, bool autoSave = true)
+        {
+            departureConversationId = GetRemanenciaHotelDepartureConversationId();
+            if (!HasCompletedPrimaryHotelEvidence()) return false;
+
+            string currentState = GetRemanenciaHotelCallState();
+            if (string.Equals(currentState, ProgressionIds.HotelCallStateDepartureReady, StringComparison.Ordinal))
+            {
+                if (string.IsNullOrWhiteSpace(departureConversationId))
+                {
+                    departureConversationId = "hotel-dep-" + Guid.NewGuid().ToString("N");
+                    return TryCommitFlagsTransactionally(
+                        autoSave,
+                        (ProgressionIds.FlagRemanenciaHotelDepartureConversationId, departureConversationId));
+                }
+                return true;
+            }
+            if (!string.Equals(currentState, ProgressionIds.HotelCallStateHeldAtMonitor, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            // Always use a distinct conversation ID from the initial 07.54 retention call.
+            string initialConvId = GetRemanenciaHotelCallConversationId();
+            if (string.IsNullOrWhiteSpace(departureConversationId) ||
+                string.Equals(departureConversationId, initialConvId, StringComparison.Ordinal))
+            {
+                departureConversationId = "hotel-dep-" + Guid.NewGuid().ToString("N");
+            }
+
+            return TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaHotelCallState, ProgressionIds.HotelCallStateDepartureReady),
+                (ProgressionIds.FlagRemanenciaHotelDepartureConversationId, departureConversationId));
+        }
+
+        public bool TryRecordRemanenciaHotelDepartureAcceptedTurn(string conversationId, string turnId, bool autoSave = true)
+        {
+            if (string.IsNullOrWhiteSpace(conversationId) || string.IsNullOrWhiteSpace(turnId)) return false;
+            if (!string.Equals(GetRemanenciaHotelCallState(), ProgressionIds.HotelCallStateDepartureReady, StringComparison.Ordinal)) return false;
+            return TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaHotelDepartureConversationId, conversationId.Trim()),
+                (ProgressionIds.FlagRemanenciaHotelDepartureLastTurnId, turnId.Trim()));
+        }
+
+        public bool TryRecordRemanenciaHotelDepartureRetain(string conversationId, string turnId, bool autoSave = true)
+        {
+            if (string.IsNullOrWhiteSpace(conversationId) || string.IsNullOrWhiteSpace(turnId)) return false;
+            if (!string.Equals(GetRemanenciaHotelCallState(), ProgressionIds.HotelCallStateDepartureReady, StringComparison.Ordinal)) return false;
+            // Returns to HELD_AT_MONITOR without replaying the one-shot 07.54 monitor retention sequence.
+            return TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaHotelCallState, ProgressionIds.HotelCallStateHeldAtMonitor),
+                (ProgressionIds.FlagRemanenciaHotelCallOutcome, "RETAIN"),
+                (ProgressionIds.FlagRemanenciaHotelDepartureConversationId, conversationId.Trim()),
+                (ProgressionIds.FlagRemanenciaHotelDepartureLastTurnId, turnId.Trim()));
+        }
+
+        public bool TryIssueRemanenciaOriginExitPermit(
+            string conversationId,
+            string turnId,
+            out string permitId,
+            bool autoSave = true)
+        {
+            permitId = null;
+            if (string.IsNullOrWhiteSpace(conversationId) || string.IsNullOrWhiteSpace(turnId)) return false;
+            if (!HasCompletedPrimaryHotelEvidence()) return false;
+            if (!string.Equals(GetRemanenciaHotelCallState(), ProgressionIds.HotelCallStateDepartureReady, StringComparison.Ordinal)) return false;
+
+            string newPermitId = "permit-origin-" + Guid.NewGuid().ToString("N");
+            bool ok = TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaHotelCallState, ProgressionIds.HotelCallStateExitReady),
+                (ProgressionIds.FlagRemanenciaHotelCallOutcome, "GRANT_ORIGIN"),
+                (ProgressionIds.FlagRemanenciaHotelExitPermitId, newPermitId),
+                (ProgressionIds.FlagRemanenciaHotelExitDestination, ProgressionIds.HotelDestinationOrigin),
+                (ProgressionIds.FlagRemanenciaHotelExitPermitConsumed, "false"),
+                (ProgressionIds.FlagRemanenciaHotelExitPermitConversationId, conversationId.Trim()),
+                (ProgressionIds.FlagRemanenciaHotelExitPermitTurnId, turnId.Trim()),
+                (ProgressionIds.FlagRemanenciaHotelDepartureLastTurnId, turnId.Trim()));
+            if (ok)
+            {
+                permitId = newPermitId;
+            }
+            return ok;
+        }
+
+        public bool TryConsumeRemanenciaOriginExitPermit(out string consumedPermitId, bool autoSave = true)
+        {
+            consumedPermitId = null;
+            if (!HasValidUnconsumedOriginExitPermit()) return false;
+
+            string permitId = GetRemanenciaHotelExitPermitId();
+            bool ok = TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaHotelCallState, ProgressionIds.HotelCallStateTransitioning),
+                (ProgressionIds.FlagRemanenciaHotelExitPermitConsumed, "true"));
+            if (ok)
+            {
+                consumedPermitId = permitId;
+            }
+            return ok;
+        }
+
+        public bool TryCompleteRemanenciaOriginReturn(bool autoSave = true)
+        {
+            string currentState = GetRemanenciaHotelCallState();
+            if (string.Equals(currentState, ProgressionIds.HotelCallStateCompleted, StringComparison.Ordinal)) return true;
+            if (!string.Equals(currentState, ProgressionIds.HotelCallStateTransitioning, StringComparison.Ordinal)) return false;
+            return TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaHotelCallState, ProgressionIds.HotelCallStateCompleted));
+        }
+
         private bool TryCommitFlagsTransactionally(bool autoSave, params (string key, string value)[] updates)
         {
             if (updates == null || updates.Length == 0) return false;
@@ -1173,6 +1324,8 @@ namespace MyVirtualCommunity.Client.Progression
                 prevEntries[key] = snapshot;
             }
             bool prevHasUnsavedChanges = hasUnsavedChanges;
+            string prevUpdatedAtUtc = currentData.updatedAtUtc;
+            int prevSaveSequence = currentData.saveSequence;
 
             for (int u = 0; u < updates.Length; u++)
             {
@@ -1212,6 +1365,8 @@ namespace MyVirtualCommunity.Client.Progression
                             }
                         }
                     }
+                    currentData.updatedAtUtc = prevUpdatedAtUtc;
+                    currentData.saveSequence = prevSaveSequence;
                     hasUnsavedChanges = prevHasUnsavedChanges;
                     return false;
                 }

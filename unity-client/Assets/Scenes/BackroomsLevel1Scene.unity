@@ -169353,7 +169353,7 @@ MonoBehaviour:
   flipHorizontalUv: 0
   surfaceRole: 1
   autoStartOnLoad: 0
-  messagePayload: 111-B
+  messagePayload: 108-B
   gateOnRequiredEvidence: 0
   requiredEvidenceId: clue:remanencia-hotel-riemann-remains-06
   modulationDepthM: 0.15

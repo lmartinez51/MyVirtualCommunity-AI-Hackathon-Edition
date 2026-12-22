@@ -14,7 +14,12 @@ namespace MyVirtualCommunity.Client.Remanencia
         CallAnswered = 2,
         Submitting = 3,
         RetentionSequence = 4,
-        HeldAtMonitor = 5
+        HeldAtMonitor = 5,
+        DepartureRequestReady = 6,
+        SubmittingDeparture = 7,
+        ExitReady = 8,
+        Transitioning = 9,
+        Completed = 10
     }
 
     /// <summary>
@@ -33,6 +38,8 @@ namespace MyVirtualCommunity.Client.Remanencia
     public sealed class HotelNarrativeCoordinator : MonoBehaviour
     {
         public const string ContractVersion = "1.0";
+        public const string PhaseInitialCall = "INITIAL_CALL";
+        public const string PhaseDepartureRequest = "POST_RETENTION_DEPARTURE_REQUEST";
         public const float RetentionHoldDurationSeconds = 2.60f;
         public const int MaxReplyLength = 600;
         public const int MaxPlayerMessageLength = 1000;
@@ -80,7 +87,13 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool IsSuspendingPlayerAndTimer => isCallUiOpen || isRetentionHoldActive;
         public bool CanAnswerPhone =>
             currentState == HotelNarrativeState.CallPending ||
-            (currentState == HotelNarrativeState.CallAnswered && !isCallUiOpen);
+            (currentState == HotelNarrativeState.CallAnswered && !isCallUiOpen) ||
+            currentState == HotelNarrativeState.HeldAtMonitor ||
+            (currentState == HotelNarrativeState.DepartureRequestReady && !isCallUiOpen);
+        public bool IsDeparturePhase =>
+            currentState == HotelNarrativeState.HeldAtMonitor ||
+            currentState == HotelNarrativeState.DepartureRequestReady ||
+            currentState == HotelNarrativeState.SubmittingDeparture;
         public string LastHotelReplyText => lastHotelReplyText;
         public bool LastHotelWasSilent => lastHotelWasSilent;
         public string StatusFeedbackText => statusFeedbackText;
@@ -201,6 +214,45 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             string persisted = svc.GetRemanenciaHotelCallState();
             currentConversationId = svc.GetRemanenciaHotelCallConversationId();
+
+            if (string.Equals(persisted, ProgressionIds.HotelCallStateCompleted, StringComparison.Ordinal))
+            {
+                currentState = HotelNarrativeState.Completed;
+                SyncThresholdVisibility();
+                return;
+            }
+
+            if (string.Equals(persisted, ProgressionIds.HotelCallStateTransitioning, StringComparison.Ordinal))
+            {
+                currentState = HotelNarrativeState.Transitioning;
+                SyncThresholdVisibility();
+                return;
+            }
+
+            if (string.Equals(persisted, ProgressionIds.HotelCallStateExitReady, StringComparison.Ordinal) &&
+                svc.HasValidUnconsumedOriginExitPermit())
+            {
+                currentState = HotelNarrativeState.ExitReady;
+                ResolveSurveillanceMonitor();
+                if (surveillanceMonitor != null && !surveillanceMonitor.IsRevealActive)
+                {
+                    surveillanceMonitor.PowerOnBlankDisplay();
+                }
+                SyncThresholdVisibility();
+                return;
+            }
+
+            if (string.Equals(persisted, ProgressionIds.HotelCallStateDepartureReady, StringComparison.Ordinal))
+            {
+                currentState = HotelNarrativeState.DepartureRequestReady;
+                currentConversationId = svc.GetRemanenciaHotelDepartureConversationId();
+                ResolveSurveillanceMonitor();
+                if (surveillanceMonitor != null && !surveillanceMonitor.IsRevealActive)
+                {
+                    surveillanceMonitor.PowerOnBlankDisplay();
+                }
+                return;
+            }
 
             if (string.Equals(persisted, ProgressionIds.HotelCallStateHeldAtMonitor, StringComparison.Ordinal))
             {
@@ -348,6 +400,29 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return true;
             }
 
+            if (currentState == HotelNarrativeState.HeldAtMonitor ||
+                currentState == HotelNarrativeState.DepartureRequestReady)
+            {
+                bool enteringFreshDeparture = currentState == HotelNarrativeState.HeldAtMonitor;
+                if (!svc.TryBeginRemanenciaHotelDepartureRequest(out string depConvId))
+                {
+                    statusFeedbackText = isSpanish
+                        ? "No se pudo guardar el estado de la solicitud. Inténtalo de nuevo."
+                        : "Could not save the request state. Please try again.";
+                    return false;
+                }
+                currentConversationId = depConvId;
+                currentState = HotelNarrativeState.DepartureRequestReady;
+                if (enteringFreshDeparture)
+                {
+                    lastHotelReplyText = string.Empty;
+                    lastHotelWasSilent = false;
+                }
+                statusFeedbackText = string.Empty;
+                isCallUiOpen = true;
+                return true;
+            }
+
             return false;
         }
 
@@ -360,11 +435,17 @@ namespace MyVirtualCommunity.Client.Remanencia
                 InvalidateInFlightRequests();
                 currentState = HotelNarrativeState.CallAnswered;
             }
+            else if (currentState == HotelNarrativeState.SubmittingDeparture)
+            {
+                InvalidateInFlightRequests();
+                currentState = HotelNarrativeState.DepartureRequestReady;
+            }
         }
 
         public bool SubmitPlayerMessage(string rawMessage)
         {
-            if (currentState != HotelNarrativeState.CallAnswered) return false;
+            bool isDeparture = currentState == HotelNarrativeState.DepartureRequestReady;
+            if (currentState != HotelNarrativeState.CallAnswered && !isDeparture) return false;
 
             string trimmed = (rawMessage ?? string.Empty).Trim();
             if (trimmed.Length == 0)
@@ -388,20 +469,25 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return false;
             }
 
-            if (string.IsNullOrWhiteSpace(currentConversationId))
+            string phase = isDeparture ? PhaseDepartureRequest : PhaseInitialCall;
+            if (isDeparture)
+            {
+                currentConversationId = svc.GetRemanenciaHotelDepartureConversationId();
+            }
+            else if (string.IsNullOrWhiteSpace(currentConversationId))
             {
                 currentConversationId = svc.GetRemanenciaHotelCallConversationId();
-                if (string.IsNullOrWhiteSpace(currentConversationId))
-                {
-                    currentConversationId = "hotel-" + Guid.NewGuid().ToString("N");
-                }
+            }
+            if (string.IsNullOrWhiteSpace(currentConversationId))
+            {
+                currentConversationId = (isDeparture ? "hotel-dep-" : "hotel-") + Guid.NewGuid().ToString("N");
             }
 
             turnCounter++;
             string turnId = $"turn-{turnCounter:D4}-{Guid.NewGuid().ToString("N").Substring(0, 8)}";
             int requestToken = ++activeRequestToken;
             activeInFlightTurnId = turnId;
-            currentState = HotelNarrativeState.Submitting;
+            currentState = isDeparture ? HotelNarrativeState.SubmittingDeparture : HotelNarrativeState.Submitting;
             statusFeedbackText = isSpanish ? "Esperando respuesta..." : "Waiting for response...";
             draftMessage = string.Empty;
 
@@ -412,6 +498,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 turnId = turnId,
                 language = isSpanish ? "es" : "en",
                 message = trimmed,
+                interactionPhase = phase,
                 observedContext = new RemanenciaHotelObservedContextDto
                 {
                     inspectedEvidenceIds = new[]
@@ -425,9 +512,9 @@ namespace MyVirtualCommunity.Client.Remanencia
             };
 
             Action<RemanenciaHotelConversationResponseDto> onSuccess =
-                resp => HandleConversationResponse(requestToken, requestDto.conversationId, requestDto.turnId, resp);
+                resp => HandleConversationResponse(requestToken, phase, requestDto.conversationId, requestDto.turnId, resp);
             Action<string> onError =
-                err => HandleConversationError(requestToken, err);
+                err => HandleConversationError(requestToken, isDeparture, err);
 
             if (TransportOverrideForTesting != null)
             {
@@ -438,7 +525,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             ApiClient client = FindFirstObjectByType<ApiClient>();
             if (client == null)
             {
-                HandleConversationError(requestToken, "ApiClient unavailable");
+                HandleConversationError(requestToken, isDeparture, "ApiClient unavailable");
                 return true;
             }
 
@@ -452,14 +539,15 @@ namespace MyVirtualCommunity.Client.Remanencia
             activeInFlightTurnId = null;
         }
 
-        private void HandleConversationError(int requestToken, string errorMessage)
+        private void HandleConversationError(int requestToken, bool isDeparture, string errorMessage)
         {
-            if (isTornDown || requestToken != activeRequestToken || currentState != HotelNarrativeState.Submitting)
+            HotelNarrativeState expectedState = isDeparture ? HotelNarrativeState.SubmittingDeparture : HotelNarrativeState.Submitting;
+            if (isTornDown || requestToken != activeRequestToken || currentState != expectedState)
             {
                 return;
             }
             activeInFlightTurnId = null;
-            currentState = HotelNarrativeState.CallAnswered;
+            currentState = isDeparture ? HotelNarrativeState.DepartureRequestReady : HotelNarrativeState.CallAnswered;
             statusFeedbackText = isSpanish
                 ? "La línea no respondió. Puedes intentarlo de nuevo."
                 : "The line did not respond. You may try again.";
@@ -467,11 +555,16 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void HandleConversationResponse(
             int requestToken,
+            string expectedPhase,
             string expectedConversationId,
             string expectedTurnId,
             RemanenciaHotelConversationResponseDto response)
         {
-            if (isTornDown || requestToken != activeRequestToken || currentState != HotelNarrativeState.Submitting)
+            bool isDeparture = string.Equals(expectedPhase, PhaseDepartureRequest, StringComparison.Ordinal);
+            HotelNarrativeState expectedState = isDeparture ? HotelNarrativeState.SubmittingDeparture : HotelNarrativeState.Submitting;
+            HotelNarrativeState returnState = isDeparture ? HotelNarrativeState.DepartureRequestReady : HotelNarrativeState.CallAnswered;
+
+            if (isTornDown || requestToken != activeRequestToken || currentState != expectedState)
             {
                 return;
             }
@@ -484,7 +577,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             if (!ValidateResponseEnvelope(response, expectedConversationId, expectedTurnId, out string proposal, out bool isSilence, out string plainText))
             {
-                currentState = HotelNarrativeState.CallAnswered;
+                currentState = returnState;
                 statusFeedbackText = isSpanish
                     ? "La respuesta no pudo validarse. Puedes intentarlo de nuevo."
                     : "The response could not be validated. You may try again.";
@@ -494,7 +587,72 @@ namespace MyVirtualCommunity.Client.Remanencia
             var svc = PlayerProgressionService.Shared;
             if (svc == null)
             {
-                currentState = HotelNarrativeState.CallAnswered;
+                currentState = returnState;
+                return;
+            }
+
+            if (isDeparture)
+            {
+                if (string.Equals(proposal, "UNDECIDED", StringComparison.Ordinal))
+                {
+                    if (!svc.TryRecordRemanenciaHotelDepartureAcceptedTurn(expectedConversationId, expectedTurnId))
+                    {
+                        currentState = HotelNarrativeState.DepartureRequestReady;
+                        statusFeedbackText = isSpanish
+                            ? "No se pudo guardar la respuesta. Puedes intentarlo de nuevo."
+                            : "Could not save the response. You may try again.";
+                        return;
+                    }
+                    lastHotelWasSilent = isSilence;
+                    lastHotelReplyText = isSilence ? string.Empty : plainText;
+                    statusFeedbackText = string.Empty;
+                    currentState = HotelNarrativeState.DepartureRequestReady;
+                    return;
+                }
+
+                if (string.Equals(proposal, "RETAIN", StringComparison.Ordinal))
+                {
+                    if (!svc.TryRecordRemanenciaHotelDepartureRetain(expectedConversationId, expectedTurnId))
+                    {
+                        currentState = HotelNarrativeState.DepartureRequestReady;
+                        statusFeedbackText = isSpanish
+                            ? "No se pudo registrar el estado. Inténtalo de nuevo."
+                            : "Could not record the state. Please try again.";
+                        return;
+                    }
+                    lastHotelWasSilent = isSilence;
+                    lastHotelReplyText = isSilence ? string.Empty : plainText;
+                    statusFeedbackText = string.Empty;
+                    isCallUiOpen = false;
+                    // Return to HELD_AT_MONITOR WITHOUT replaying the one-shot 07.54 monitor retention sequence.
+                    currentState = HotelNarrativeState.HeldAtMonitor;
+                    return;
+                }
+
+                if (RemanenciaHotelDestinationRegistry.TryResolveProposalToDestination(proposal, out string _))
+                {
+                    if (!svc.TryIssueRemanenciaOriginExitPermit(expectedConversationId, expectedTurnId, out string _))
+                    {
+                        currentState = HotelNarrativeState.DepartureRequestReady;
+                        statusFeedbackText = isSpanish
+                            ? "No se pudo guardar la autorización. Inténtalo de nuevo."
+                            : "Could not save the authorization. Please try again.";
+                        return;
+                    }
+                    lastHotelWasSilent = isSilence;
+                    lastHotelReplyText = isSilence ? string.Empty : plainText;
+                    statusFeedbackText = string.Empty;
+                    isCallUiOpen = false;
+                    currentState = HotelNarrativeState.ExitReady;
+                    SyncThresholdVisibility();
+                    return;
+                }
+
+                // GRANT_OTHER_REMANENCIA or any unregistered destination: reject safely, NEVER convert to RETAIN.
+                currentState = HotelNarrativeState.DepartureRequestReady;
+                statusFeedbackText = isSpanish
+                    ? "La línea se interrumpió temporalmente. Puedes intentarlo de nuevo."
+                    : "The line was temporarily interrupted. You may try again.";
                 return;
             }
 
@@ -533,12 +691,20 @@ namespace MyVirtualCommunity.Client.Remanencia
                 return;
             }
 
-            // GRANT_ORIGIN / GRANT_OTHER_REMANENCIA are explicitly NOT supported in 07.54.
-            // Reject without modifying progression, ringing the phone, or activating the monitor.
+            // GRANT_ORIGIN / GRANT_OTHER_REMANENCIA are explicitly NOT supported during INITIAL_CALL.
             currentState = HotelNarrativeState.CallAnswered;
             statusFeedbackText = isSpanish
                 ? "La línea se interrumpió temporalmente. Puedes intentarlo de nuevo."
                 : "The line was temporarily interrupted. You may try again.";
+        }
+
+        private static void SyncThresholdVisibility()
+        {
+            var trigger = FindFirstObjectByType<World.RemanenciaThresholdOfTrustTrigger>();
+            if (trigger != null)
+            {
+                trigger.SyncAuthorizationFromProgression();
+            }
         }
 
         private static bool ValidateResponseEnvelope(
@@ -690,9 +856,10 @@ namespace MyVirtualCommunity.Client.Remanencia
             float y = (Screen.height - h) * 0.5f;
 
             GUI.Box(new Rect(x, y, w, h), GUIContent.none, panelStyle);
-            GUI.Label(new Rect(x + 18f, y + 14f, w - 36f, 24f),
-                isSpanish ? "Línea auxiliar — Hotel de las Palomas" : "Auxiliary Line — Hotel de las Palomas",
-                headerStyle);
+            string title = IsDeparturePhase
+                ? (isSpanish ? "Solicitud de salida — Hotel de las Palomas" : "Departure Request — Hotel de las Palomas")
+                : (isSpanish ? "Línea auxiliar — Hotel de las Palomas" : "Auxiliary Line — Hotel de las Palomas");
+            GUI.Label(new Rect(x + 18f, y + 14f, w - 36f, 24f), title, headerStyle);
 
             string displayReply;
             if (lastHotelWasSilent)
@@ -716,7 +883,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
 
             bool prevEnabled = GUI.enabled;
-            GUI.enabled = currentState == HotelNarrativeState.CallAnswered;
+            GUI.enabled = currentState == HotelNarrativeState.CallAnswered || currentState == HotelNarrativeState.DepartureRequestReady;
             draftMessage = GUI.TextField(new Rect(x + 18f, y + 162f, w - 36f, 28f), draftMessage, MaxPlayerMessageLength, inputStyle);
 
             if (GUI.Button(new Rect(x + 18f, y + 202f, 140f, 34f), isSpanish ? "Enviar" : "Send", buttonStyle))

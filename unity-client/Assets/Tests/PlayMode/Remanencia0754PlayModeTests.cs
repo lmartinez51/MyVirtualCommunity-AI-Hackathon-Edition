@@ -159,18 +159,21 @@ namespace MyVirtualCommunity.PlayModeTests
             Assert.AreEqual(HotelNarrativeState.CallPending, coord.CurrentState);
             Assert.AreEqual(1, phone.RingTriggerCount, "Newly eligible 07.54 call must ring once.");
 
-            // Aim real FirstPersonPlayer at Hotel_AuxDeskPhone and press real E to answer
-            AimPlayerAt(player, phone.transform.position, -phone.transform.right * 0.9f + Vector3.down * 0.38f);
+            // Aim real FirstPersonPlayer at Hotel_AuxDeskPhone from grounded floor position and press real E to answer
+            float floorOffsetY = -50.00f - phone.transform.position.y;
+            AimPlayerAt(player, phone.transform.position, -phone.transform.right * 0.9f + new Vector3(0f, floorOffsetY, 0f));
             yield return null;
             yield return null;
             if (player.CurrentAimedAuxPhone == null)
             {
                 // Try opposite side of desk if desk geometry blocked one side
-                AimPlayerAt(player, phone.transform.position, phone.transform.right * 0.9f + Vector3.down * 0.38f);
+                AimPlayerAt(player, phone.transform.position, phone.transform.right * 0.9f + new Vector3(0f, floorOffsetY, 0f));
                 yield return null;
                 yield return null;
             }
             Assert.AreSame(phone, player.CurrentAimedAuxPhone, "Real FirstPersonPlayer must target Hotel_AuxDeskPhone.");
+            // Re-sync camera aim right before E so physics frame delta cannot drift the ray off the phone
+            AimPlayerAt(player, phone.transform.position, (player.transform.position - phone.transform.position));
             yield return PressInteractKeyE();
 
             Assert.AreEqual(HotelNarrativeState.CallAnswered, coord.CurrentState);
@@ -273,7 +276,8 @@ namespace MyVirtualCommunity.PlayModeTests
             var reloadedCoord = HotelNarrativeCoordinator.EnsureOnPhone(reloadedPhone);
             Assert.AreEqual(HotelNarrativeState.HeldAtMonitor, reloadedCoord.CurrentState);
             Assert.AreEqual(0, reloadedPhone.RingTriggerCount, "Reload must NOT replay phone ring.");
-            Assert.IsFalse(reloadedCoord.CanAnswerPhone);
+            Assert.IsTrue(reloadedCoord.CanAnswerPhone, "07.55: player may return to initiate departure request.");
+            Assert.IsTrue(reloadedCoord.IsDeparturePhase, "07.55: phone must be in departure phase after retention.");
         }
     }
 }

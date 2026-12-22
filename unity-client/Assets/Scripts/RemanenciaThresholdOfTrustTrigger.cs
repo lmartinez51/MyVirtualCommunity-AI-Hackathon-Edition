@@ -176,6 +176,14 @@ namespace MyVirtualCommunity.Client.World
             ApplyThresholdPresentationVisibility(true);
         }
 
+        public void SyncAuthorizationFromProgression()
+        {
+            bool permitted = Progression.PlayerProgressionService.Shared != null &&
+                             Progression.PlayerProgressionService.Shared.HasValidUnconsumedOriginExitPermit();
+            isThresholdAuthorized = permitted;
+            ApplyThresholdPresentationVisibility(permitted);
+        }
+
         private void Update()
         {
             if (!Application.isPlaying || hasTriggeredThisVisit) return;
@@ -193,19 +201,9 @@ namespace MyVirtualCommunity.Client.World
             bool isEliminated = cachedSurvivalTimer != null && cachedSurvivalTimer.IsEliminated;
             if (isEliminated) return;
 
-            if (!isThresholdAuthorized)
-            {
-                bool isMonitorActivated = cachedSurveillanceMonitor != null &&
-                                          cachedSurveillanceMonitor.IsEvidenceUnlockedActivated;
-                bool isPaused = Time.timeScale <= 0f ||
-                                (cachedPlayer != null && (cachedPlayer.IsPauseMenuOpen || cachedPlayer.IsControlsGuideOpen));
-
-                AdvanceSurveillanceDwell(
-                    cachedPlayerTransform.position,
-                    isMonitorActivated,
-                    isPaused,
-                    Time.deltaTime);
-            }
+            // 07.55: Threshold authorization comes EXCLUSIVELY from a persisted single-use Hotel origin permit.
+            // The legacy 20-second surveillance-room dwell timer can no longer authorize departure.
+            SyncAuthorizationFromProgression();
 
             if (!isThresholdAuthorized || cachedTransition == null) return;
 
@@ -304,7 +302,7 @@ namespace MyVirtualCommunity.Client.World
             if (!transition.IsPlayerInBackrooms || transition.IsTransitioning) return false;
             if (!IsWithinCrossingZone(playerWorldPos)) return false;
 
-            bool started = transition.RequestExitRemanencia(ExitSourceId);
+            bool started = transition.RequestAuthorizedOriginExitFromHotel();
             if (started)
             {
                 hasTriggeredThisVisit = true;

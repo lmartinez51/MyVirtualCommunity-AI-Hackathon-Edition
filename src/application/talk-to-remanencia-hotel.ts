@@ -175,6 +175,7 @@ export class TalkToRemanenciaHotelUseCase {
         turnId: request.turnId,
         userMessage: request.message,
         language: request.language,
+        interactionPhase: request.interactionPhase,
         observedContext: request.observedContext,
         history: historySnapshot,
       });

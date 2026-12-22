@@ -11,6 +11,7 @@ import {
 import { ElRimanConversationTurn } from '../domain/el-riman-character.js';
 import {
   RemanenciaHotelConversationTurn,
+  RemanenciaHotelInteractionPhase,
   RemanenciaHotelLanguage,
   RemanenciaHotelObservedContext,
 } from '../domain/remanencia-hotel-entity.js';
@@ -145,6 +146,7 @@ export interface RemanenciaHotelPromptContext {
   readonly turnId: string;
   readonly userMessage: string;
   readonly language: RemanenciaHotelLanguage;
+  readonly interactionPhase?: RemanenciaHotelInteractionPhase;
   readonly observedContext: RemanenciaHotelObservedContext;
   readonly history?: readonly RemanenciaHotelConversationTurn[];
 }

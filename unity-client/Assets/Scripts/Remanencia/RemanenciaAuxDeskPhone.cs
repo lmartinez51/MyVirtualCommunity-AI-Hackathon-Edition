@@ -41,8 +41,14 @@ namespace MyVirtualCommunity.Client.Remanencia
             return Vector3.Distance(transform.position, playerPosition) <= MaxAnswerDistance;
         }
 
-        public string GetAnswerPromptText(bool isEs)
+        public string GetAnswerPromptText(bool isEs, bool isDepartureRequest = false)
         {
+            if (isDepartureRequest)
+            {
+                return isEs
+                    ? "Presiona [E] — Solicitar salida por la línea"
+                    : "Press [E] — Request departure on the line";
+            }
             return isEs
                 ? "Presiona [E] — Contestar el teléfono"
                 : "Press [E] — Answer the telephone";

@@ -62,11 +62,16 @@ Implementado y aceptado:
 - `GRANT_ORIGIN` y `GRANT_OTHER_REMANENCIA` se rechazan sin avanzar estado ni conceder salida; `RemanenciaHotelSurvivalTimer` se pausa durante la llamada/retención sin reiniciarse.
 - Intervención única en `HotelSurveillanceMonitor` preservando la configuración ORE-03 serializada en escena.
 
-### Etapa E — Salida, destinos y autoridad futura del Hotel
+### Etapa E — `07.55`: Decisión pos-retención, permiso de salida `origin` y `Threshold of Trust`
 
-**Estado: SIGUIENTE HITO ABIERTO / FUTURO.**
+**Estado: IMPLEMENTADA (solo destino `origin`; destino alterno no registrado).**
 
-- Definir y autorizar `EXIT_READY`, `GRANT_ORIGIN`, `GRANT_OTHER_REMANENCIA`, el papel final de Habitación 111-B y de `Threshold of Trust`.
+- Payload óptico de `CctvFrame_Feed` corregido a `108-B` (conservando `surfaceRole: 1`, `autoStartOnLoad: 0`, `modulationDepthM: 0.15`, `flipHorizontalUv: 0`).
+- Contrato backend con `interactionPhase` estricto (`INITIAL_CALL` vs `POST_RETENTION_DEPARTURE_REQUEST`).
+- `INITIAL_CALL` acepta solo `UNDECIDED` / `RETAIN`; `POST_RETENTION_DEPARTURE_REQUEST` acepta `UNDECIDED`, `RETAIN` (sin repetir retención del monitor) y `GRANT_ORIGIN`.
+- Registro local `RemanenciaHotelDestinationRegistry` con un único destino ejecutable (`origin`) y permiso de salida persistido, de un solo uso, consumido atómicamente antes de la transición física.
+- `Threshold of Trust` deja de aceptar `"threshold-of-trust"` como string crudo y desactiva la antigua autorización por permanencia de 20 s; exige el permiso válido de `origin`. El timeout de supervivencia permanece independiente.
+- **Pendiente futuro:** diseñar y registrar un destino alterno para `GRANT_OTHER_REMANENCIA`.
 
 ## 4. Matriz de aceptación vigente (`07.53D` / preparación `07.54`)
 

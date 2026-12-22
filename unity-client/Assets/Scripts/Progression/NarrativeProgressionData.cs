@@ -69,6 +69,21 @@ namespace MyVirtualCommunity.Client.Progression
         public const string HotelCallStateRetentionSequence = "RETENTION_SEQUENCE";
         public const string HotelCallStateHeldAtMonitor = "HELD_AT_MONITOR";
 
+        // Remanencia Nivel 0 — Post-retention departure decision & single-use origin permit (Implementation 07.55)
+        public const string FlagRemanenciaHotelDepartureConversationId = "remanencia_hotel_departure_conversation_id";
+        public const string FlagRemanenciaHotelDepartureLastTurnId = "remanencia_hotel_departure_last_turn_id";
+        public const string FlagRemanenciaHotelExitPermitId = "remanencia_hotel_exit_permit_id";
+        public const string FlagRemanenciaHotelExitDestination = "remanencia_hotel_exit_destination";
+        public const string FlagRemanenciaHotelExitPermitConsumed = "remanencia_hotel_exit_permit_consumed";
+        public const string FlagRemanenciaHotelExitPermitConversationId = "remanencia_hotel_exit_permit_conversation_id";
+        public const string FlagRemanenciaHotelExitPermitTurnId = "remanencia_hotel_exit_permit_turn_id";
+
+        public const string HotelCallStateDepartureReady = "DEPARTURE_REQUEST_READY";
+        public const string HotelCallStateExitReady = "EXIT_READY";
+        public const string HotelCallStateTransitioning = "TRANSITIONING";
+        public const string HotelCallStateCompleted = "COMPLETED";
+        public const string HotelDestinationOrigin = "origin";
+
         public static bool IsRemanenciaHotelNarrativeClue(string evidenceId)
         {
             if (string.IsNullOrWhiteSpace(evidenceId)) return false;

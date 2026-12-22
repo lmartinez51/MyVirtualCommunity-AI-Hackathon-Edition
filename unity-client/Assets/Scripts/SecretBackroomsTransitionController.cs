@@ -396,11 +396,47 @@ namespace MyVirtualCommunity.Client.World
             {
                 return false;
             }
+
+            // 07.55: Raw string "threshold-of-trust" alone is NO LONGER sufficient authorization.
+            // Normal voluntary Hotel departure requires a valid, persisted, single-use origin permit.
+            if (string.Equals(exitSource, RemanenciaThresholdOfTrustTrigger.ExitSourceId, StringComparison.Ordinal))
+            {
+                var svc = Progression.PlayerProgressionService.Shared;
+                if (svc == null || !svc.TryConsumeRemanenciaOriginExitPermit(out _))
+                {
+                    return false;
+                }
+                lastExitSource = exitSource;
+                Vector3 permittedReturnPos = customReturnPosition ?? streetExitReturnPosition;
+                float permittedReturnYaw = customReturnYaw ?? streetExitReturnYaw;
+                StartCoroutine(ExitAuthorizedOriginRoutine(permittedReturnPos, permittedReturnYaw));
+                return true;
+            }
+
             lastExitSource = exitSource;
             Vector3 returnPos = customReturnPosition ?? streetExitReturnPosition;
             float returnYaw = customReturnYaw ?? streetExitReturnYaw;
             StartCoroutine(ExitBackroomsRoutine(returnPos, returnYaw, recordNormalReturnMilestone: true));
             return true;
+        }
+
+        /// <summary>
+        /// 07.55: Executes the Hotel-authorized single-use origin return after atomically consuming
+        /// the persisted destination-bound "origin" exit permit.
+        /// </summary>
+        public bool RequestAuthorizedOriginExitFromHotel()
+        {
+            return RequestExitRemanencia(RemanenciaThresholdOfTrustTrigger.ExitSourceId);
+        }
+
+        private IEnumerator ExitAuthorizedOriginRoutine(Vector3 returnPos, float returnYaw)
+        {
+            yield return ExitBackroomsRoutine(returnPos, returnYaw, recordNormalReturnMilestone: true);
+            var svc = Progression.PlayerProgressionService.Shared;
+            if (svc != null && !isPlayerInBackrooms)
+            {
+                svc.TryCompleteRemanenciaOriginReturn();
+            }
         }
 
         /// <summary>

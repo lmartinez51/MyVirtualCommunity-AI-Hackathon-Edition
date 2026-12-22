@@ -1706,6 +1706,7 @@ namespace MyVirtualCommunity.Client.Api
         public string turnId;
         public string language;
         public string message;
+        public string interactionPhase = "INITIAL_CALL";
         public RemanenciaHotelObservedContextDto observedContext;
     }
 
