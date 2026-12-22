@@ -76,12 +76,14 @@ namespace MyVirtualCommunity.Client.Remanencia
         public string Id { get; }
         public string ZoneId { get; }
         public Vector3 Position { get; }
+        public bool AllowAmbientDestination { get; }
 
-        public RemanenciaFaunaRouteNode(string id, string zoneId, Vector3 position)
+        public RemanenciaFaunaRouteNode(string id, string zoneId, Vector3 position, bool allowAmbientDestination = true)
         {
             Id = id ?? throw new ArgumentNullException(nameof(id));
             ZoneId = zoneId ?? throw new ArgumentNullException(nameof(zoneId));
             Position = position;
+            AllowAmbientDestination = allowAmbientDestination;
         }
     }
 
@@ -159,14 +161,14 @@ namespace MyVirtualCommunity.Client.Remanencia
             return zone;
         }
 
-        public RemanenciaFaunaRouteNode AddNode(string id, string zoneId, Vector3 worldPos)
+        public RemanenciaFaunaRouteNode AddNode(string id, string zoneId, Vector3 worldPos, bool allowAmbientDestination = true)
         {
             if (!_zoneMap.TryGetValue(zoneId, out RemanenciaFaunaNavigationZone zone))
             {
                 throw new InvalidOperationException($"Zone '{zoneId}' does not exist in graph '{GraphName}'.");
             }
 
-            var node = new RemanenciaFaunaRouteNode(id, zoneId, worldPos);
+            var node = new RemanenciaFaunaRouteNode(id, zoneId, worldPos, allowAmbientDestination);
             _nodeOrder[id] = _nodes.Count;
             _nodes.Add(node);
             _nodeMap[id] = node;
@@ -310,7 +312,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             g.AddNode("MaintenanceWorkshop", "Male_MaintenanceWorkshop", shop);
 
             g.AddNode("M1_South", "Male_Unfinished_North", new Vector3(m1.x, y, m1.z - 0.60f));
-            g.AddNode("M1_Center", "Male_Portal_MP1", new Vector3(m1.x, y, m1.z));
+            g.AddNode("M1_Center", "Male_Portal_MP1", new Vector3(m1.x, y, m1.z), allowAmbientDestination: false);
             g.AddNode("M1_North", "Male_ElecMech", new Vector3(m1.x, y, m1.z + 0.60f));
 
             // Edges
@@ -391,7 +393,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             g.AddNode("FemaleDen", "Female_SupplyStorage", den);
             g.AddNode("Storage_SouthClear", "Female_SupplyStorage_South", new Vector3(origin.x + 1.80f, gy, origin.z + 5.20f));
             g.AddNode("F1_West", "Female_SupplyStorage", new Vector3(f1.x - FemaleBreachStagingOffset, gy, f1.z));
-            g.AddNode("F1_Center", "Female_Portal_FP1", new Vector3(f1.x, gy, f1.z));
+            g.AddNode("F1_Center", "Female_Portal_FP1", new Vector3(f1.x, gy, f1.z), allowAmbientDestination: false);
             g.AddNode("F1_East", "Female_LinenWing", new Vector3(f1.x + FemaleBreachStagingOffset, gy, f1.z));
             g.AddNode("LinenHideout", "Female_LinenWing", linen);
             g.AddNode("ChaseBase", "Female_LinenWing", new Vector3(chaseBase.x, gy, chaseBase.z));
@@ -400,7 +402,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             g.AddNode("LinenEast_Mid", "Female_Portal_LinenEast", new Vector3(origin.x + 8.00f, gy, origin.z + 6.10f));
             g.AddNode("LinenEast_East", "Female_MaintenanceCorridor", new Vector3(origin.x + 8.70f, gy, origin.z + 6.10f));
             g.AddNode("MaintCorr_North", "Female_MaintenanceCorridor", new Vector3(origin.x + 9.90f, gy, origin.z + 6.10f));
-            g.AddNode("MaintCorr_RemainsApproach", "Female_MaintenanceCorridor", new Vector3(origin.x + 9.90f, gy, origin.z + 2.10f));
+            g.AddNode("MaintCorr_RemainsApproach", "Female_MaintenanceCorridor", new Vector3(origin.x + 9.90f, gy, origin.z + 2.10f), allowAmbientDestination: false);
 
             // Ground edges (F-P1 requires strict 5.0 deg alignment for both empty and carrying envelopes)
             g.AddBidirectionalEdge("FemaleDen", "Storage_SouthClear");
@@ -420,10 +422,10 @@ namespace MyVirtualCommunity.Client.Remanencia
             g.AddNode("ChaseTop", "Female_Upper_Room201", new Vector3(chaseTop.x, uy, chaseTop.z));
             g.AddNode("Room201", "Female_Upper_Room201", r201);
             g.AddNode("F2_North", "Female_Upper_Room201", new Vector3(f2.x, uy, f2.z + FemaleBreachStagingOffset));
-            g.AddNode("F2_Center", "Female_Portal_FP2", new Vector3(f2.x, uy, f2.z));
+            g.AddNode("F2_Center", "Female_Portal_FP2", new Vector3(f2.x, uy, f2.z), allowAmbientDestination: false);
             g.AddNode("F2_South", "Female_Upper_Room202", new Vector3(f2.x, uy, f2.z - FemaleBreachStagingOffset));
             g.AddNode("F3_North", "Female_Upper_Room202", new Vector3(f3.x, uy, f3.z + FemaleBreachStagingOffset));
-            g.AddNode("F3_Center", "Female_Portal_FP3", new Vector3(f3.x, uy, f3.z));
+            g.AddNode("F3_Center", "Female_Portal_FP3", new Vector3(f3.x, uy, f3.z), allowAmbientDestination: false);
             g.AddNode("F3_South", "Female_Upper_Room203", new Vector3(f3.x, uy, f3.z - FemaleBreachStagingOffset));
             g.AddNode("Room203", "Female_Upper_Room203", r203);
 

@@ -126,8 +126,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             _candidateNodes.Clear();
             foreach (RemanenciaFaunaRouteNode node in _routeGraph.Nodes)
             {
-                if (node != null &&
-                    !string.Equals(node.Id, "MaintCorr_RemainsApproach", StringComparison.Ordinal))
+                if (node != null && node.AllowAmbientDestination)
                 {
                     _candidateNodes.Add(node);
                 }
@@ -236,6 +235,15 @@ namespace MyVirtualCommunity.Client.Remanencia
                     break;
 
                 case RemanenciaAmbientFaunaState.Evading:
+                    if (playerCleared)
+                    {
+                        if (!_motor.IsClimbing)
+                        {
+                            EnterState(RemanenciaAmbientFaunaState.Recovering);
+                        }
+                        // Si está escalando F-R1, dejar terminar el ascenso antes de recuperar.
+                        return;
+                    }
                     if (!_motor.IsMoving)
                     {
                         if (_motor.IsBlocked)
@@ -252,18 +260,10 @@ namespace MyVirtualCommunity.Client.Remanencia
                                 _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
                             }
                         }
-                        else if (playerCleared)
-                        {
-                            EnterState(RemanenciaAmbientFaunaState.Recovering);
-                        }
                         else if (_retryBackoffTimer <= 0f)
                         {
                             TryStartEvasionMove();
                         }
-                    }
-                    else if (playerCleared && _motor.HasReachedDestination)
-                    {
-                        EnterState(RemanenciaAmbientFaunaState.Recovering);
                     }
                     break;
 
@@ -339,9 +339,13 @@ namespace MyVirtualCommunity.Client.Remanencia
                 ? _sensor.ResolvedObserverRoot.position
                 : (_sensor.ResolvedObserverTarget != null ? _sensor.ResolvedObserverTarget.position : transform.position);
 
-            RemanenciaFaunaRouteNode bestNode = null;
-            float bestScore = float.NegativeInfinity;
-            List<RemanenciaCreatureWaypoint> bestWaypoints = null;
+            RemanenciaFaunaRouteNode bestSafeNode = null;
+            float bestSafeScore = float.NegativeInfinity;
+            List<RemanenciaCreatureWaypoint> bestSafeWaypoints = null;
+
+            RemanenciaFaunaRouteNode bestFallbackNode = null;
+            float bestFallbackScore = float.NegativeInfinity;
+            List<RemanenciaCreatureWaypoint> bestFallbackWaypoints = null;
 
             for (int i = 0; i < _candidateNodes.Count; i++)
             {
@@ -366,24 +370,60 @@ namespace MyVirtualCommunity.Client.Remanencia
                     new Vector2(node.Position.x, node.Position.z),
                     new Vector2(threatPos.x, threatPos.z));
                 float score = separation - (plan.TotalCost * 0.15f);
-                if (score > bestScore)
+
+                if (!IsPathPassingNearThreat(transform.position, plan.Waypoints, threatPos))
                 {
-                    bestScore = score;
-                    bestNode = node;
-                    bestWaypoints = plan.Waypoints;
+                    if (score > bestSafeScore)
+                    {
+                        bestSafeScore = score;
+                        bestSafeNode = node;
+                        bestSafeWaypoints = plan.Waypoints;
+                    }
+                }
+                else if (score > bestFallbackScore)
+                {
+                    bestFallbackScore = score;
+                    bestFallbackNode = node;
+                    bestFallbackWaypoints = plan.Waypoints;
                 }
             }
 
-            if (bestNode != null && bestWaypoints != null && bestWaypoints.Count > 0)
+            RemanenciaFaunaRouteNode chosenNode = bestSafeNode ?? bestFallbackNode;
+            List<RemanenciaCreatureWaypoint> chosenWaypoints = bestSafeNode != null ? bestSafeWaypoints : bestFallbackWaypoints;
+
+            if (chosenNode != null && chosenWaypoints != null && chosenWaypoints.Count > 0)
             {
-                _currentDestinationNodeId = bestNode.Id;
-                _currentDestination = bestNode.Position;
-                _motor.FollowWaypoints(bestWaypoints, RemanenciaCreatureLocomotionState.IdleAlert);
+                _currentDestinationNodeId = chosenNode.Id;
+                _currentDestination = chosenNode.Position;
+                _motor.FollowWaypoints(chosenWaypoints, RemanenciaCreatureLocomotionState.IdleAlert);
                 return true;
             }
 
             _retryBackoffTimer = profile.blockedRetryBackoffSeconds;
             _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
+            return false;
+        }
+
+        private static bool IsPathPassingNearThreat(
+            Vector3 startPos,
+            List<RemanenciaCreatureWaypoint> waypoints,
+            Vector3 threatPos,
+            float clearanceRadius = 1.10f)
+        {
+            if (waypoints == null || waypoints.Count == 0) return false;
+            Vector3 prev = startPos;
+            for (int i = 0; i < waypoints.Count; i++)
+            {
+                Vector3 next = waypoints[i].position;
+                bool sameFloor = RemanenciaFaunaRoutePlanner.IsSameFloor(prev, threatPos) ||
+                                 RemanenciaFaunaRoutePlanner.IsSameFloor(next, threatPos);
+                if (sameFloor &&
+                    RemanenciaFaunaRoutePlanner.IsPointBlockingSegmentXZ(threatPos, prev, next, clearanceRadius))
+                {
+                    return true;
+                }
+                prev = next;
+            }
             return false;
         }
 
@@ -412,9 +452,14 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             _state = next;
             _stateTimer = 0f;
-            if (next == RemanenciaAmbientFaunaState.IdlePause && _motor != null && _motor.IsMoving)
+            if (_motor == null) return;
+            if (next == RemanenciaAmbientFaunaState.IdlePause && _motor.IsMoving && !_motor.IsClimbing)
             {
                 _motor.Stop(RemanenciaCreatureLocomotionState.IdleRest);
+            }
+            else if (next == RemanenciaAmbientFaunaState.Recovering && _motor.IsMoving && !_motor.IsClimbing)
+            {
+                _motor.Stop(RemanenciaCreatureLocomotionState.IdleAlert);
             }
         }
     }
