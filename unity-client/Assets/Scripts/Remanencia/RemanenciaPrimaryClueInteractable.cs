@@ -63,7 +63,8 @@ namespace MyVirtualCommunity.Client.Remanencia
             get
             {
                 if (isTemporarilyUnavailableWhileCarried) return false;
-                if (clueKind == PrimaryClueKind.RiemannRemains) return true;
+                // Simplified flow: Riemann remains are visual/environmental only (no interaction, prompt, card, or Journal record).
+                if (clueKind == PrimaryClueKind.RiemannRemains) return false;
                 if (clueKind == PrimaryClueKind.RiemannBadge)
                 {
                     return PlayerProgressionService.Shared != null &&
@@ -129,6 +130,10 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public void OpenInspection()
         {
+            if (clueKind == PrimaryClueKind.RiemannRemains)
+            {
+                return;
+            }
             if (clueKind == PrimaryClueKind.RiemannBadge && !IsActiveGameplayInteractable)
             {
                 return;
@@ -177,16 +182,8 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public bool CompleteLegExamination(bool recordToProgression = true)
         {
-            if (clueKind != PrimaryClueKind.RiemannRemains) return false;
-            if (state != PrimaryClueScanState.Inspecting) return false;
-
-            legExamined = true;
-            state = PrimaryClueScanState.Completed;
-            if (recordToProgression && Application.isPlaying)
-            {
-                PlayerProgressionService.Shared.RecordEvidenceInspected(EvidenceId);
-            }
-            return true;
+            // Simplified flow: remains examination is disabled; legacy saved records stay inert.
+            return false;
         }
 
         /// <summary>Completes examination of the worn Riemann identification badge (07.53C / 07.53D).</summary>

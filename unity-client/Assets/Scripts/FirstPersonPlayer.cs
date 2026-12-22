@@ -1100,14 +1100,6 @@ namespace MyVirtualCommunity.Client.World
 
             if (IsHotelCallActive)
             {
-                if (cachedHotelCoordinator.IsCallUiOpen && isCursorLocked)
-                {
-                    LockCursor(false);
-                }
-                if (cachedHotelCoordinator.IsCallUiOpen && WasEscapePressed())
-                {
-                    cachedHotelCoordinator.CloseCallUi();
-                }
                 return;
             }
 
@@ -1380,14 +1372,6 @@ namespace MyVirtualCommunity.Client.World
                         else if (inBackroomsNow && currentAimedLaptopChat != null)
                         {
                             OpenLaptopChatSession(currentAimedLaptopChat);
-                        }
-                        else if (inBackroomsNow && currentAimedAuxPhone != null && cachedHotelCoordinator != null && cachedHotelCoordinator.CanAnswerPhone)
-                        {
-                            cachedHotelCoordinator.SetLanguage(currentLanguage == "es");
-                            if (cachedHotelCoordinator.TryAnswerPhone())
-                            {
-                                LockCursor(false);
-                            }
                         }
                         else if (inBackroomsNow && currentAimedPrimaryClue != null)
                         {

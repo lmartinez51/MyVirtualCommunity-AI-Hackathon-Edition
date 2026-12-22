@@ -178,10 +178,9 @@ namespace MyVirtualCommunity.Client.World
 
         public void SyncAuthorizationFromProgression()
         {
-            bool permitted = Progression.PlayerProgressionService.Shared != null &&
-                             Progression.PlayerProgressionService.Shared.HasValidUnconsumedOriginExitPermit();
-            isThresholdAuthorized = permitted;
-            ApplyThresholdPresentationVisibility(permitted);
+            // Legacy 07.54/07.55 phone states and GRANT_ORIGIN permits are inert in the simplified flow.
+            // Threshold authorization comes solely from accumulating 20 s inside the Housekeeping Surveillance Room.
+            ApplyThresholdPresentationVisibility(isThresholdAuthorized);
         }
 
         private void Update()
@@ -201,9 +200,34 @@ namespace MyVirtualCommunity.Client.World
             bool isEliminated = cachedSurvivalTimer != null && cachedSurvivalTimer.IsEliminated;
             if (isEliminated) return;
 
-            // 07.55: Threshold authorization comes EXCLUSIVELY from a persisted single-use Hotel origin permit.
-            // The legacy 20-second surveillance-room dwell timer can no longer authorize departure.
-            SyncAuthorizationFromProgression();
+            bool isMonitorRevealActive = cachedSurveillanceMonitor != null &&
+                                         cachedSurveillanceMonitor.IsRevealActive;
+
+            // Silence the looping telephone permanently on first entry into the Housekeeping Surveillance Room.
+            if (isMonitorRevealActive && IsInsideSurveillanceRoom(cachedPlayerTransform.position))
+            {
+                var phone = FindFirstObjectByType<RemanenciaAuxDeskPhone>();
+                if (phone != null)
+                {
+                    var coord = HotelNarrativeCoordinator.EnsureOnPhone(phone, syncIfNeeded: false);
+                    if (coord != null)
+                    {
+                        coord.NotifySurveillanceRoomEntered();
+                    }
+                }
+            }
+
+            if (!isThresholdAuthorized)
+            {
+                bool isPaused = Time.timeScale <= 0f ||
+                                (cachedPlayer != null && (cachedPlayer.IsPauseMenuOpen || cachedPlayer.IsControlsGuideOpen));
+
+                AdvanceSurveillanceDwell(
+                    cachedPlayerTransform.position,
+                    isMonitorRevealActive,
+                    isPaused,
+                    Time.deltaTime);
+            }
 
             if (!isThresholdAuthorized || cachedTransition == null) return;
 
@@ -302,7 +326,7 @@ namespace MyVirtualCommunity.Client.World
             if (!transition.IsPlayerInBackrooms || transition.IsTransitioning) return false;
             if (!IsWithinCrossingZone(playerWorldPos)) return false;
 
-            bool started = transition.RequestAuthorizedOriginExitFromHotel();
+            bool started = transition.RequestExitRemanencia(ExitSourceId);
             if (started)
             {
                 hasTriggeredThisVisit = true;

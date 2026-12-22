@@ -75,6 +75,15 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         public void TriggerRingCue()
         {
+            StartContinuousRing();
+        }
+
+        /// <summary>
+        /// Starts a continuous, looping spatialized vintage telephone ring on the existing AudioSource
+        /// until StopRing() is called upon entering the Housekeeping Surveillance Room.
+        /// </summary>
+        public void StartContinuousRing()
+        {
             RingTriggerCount++;
             EnsureAudioSource();
             if (ringAudioSource == null) return;
@@ -87,6 +96,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             ringAudioSource.Stop();
             ringAudioSource.clip = proceduralRingClip;
             ringAudioSource.volume = ringVolume;
+            ringAudioSource.loop = true;
             ringAudioSource.Play();
         }
 
@@ -94,6 +104,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         {
             if (ringAudioSource != null)
             {
+                ringAudioSource.loop = false;
                 ringAudioSource.Stop();
             }
         }
@@ -116,9 +127,16 @@ namespace MyVirtualCommunity.Client.Remanencia
                 ringAudioSource.playOnAwake = false;
                 ringAudioSource.loop = false;
                 ringAudioSource.spatialBlend = 1.0f;
-                ringAudioSource.minDistance = 1.2f;
-                ringAudioSource.maxDistance = 12.0f;
+                ringAudioSource.minDistance = 2.0f;
+                ringAudioSource.maxDistance = 28.0f;
                 ringAudioSource.rolloffMode = AudioRolloffMode.Linear;
+            }
+            else
+            {
+                // Ensure existing scene AudioSource remains spatialized and audible along the route.
+                ringAudioSource.spatialBlend = 1.0f;
+                if (ringAudioSource.minDistance < 2.0f) ringAudioSource.minDistance = 2.0f;
+                if (ringAudioSource.maxDistance < 28.0f) ringAudioSource.maxDistance = 28.0f;
             }
         }
 

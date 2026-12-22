@@ -397,22 +397,24 @@ namespace MyVirtualCommunity.Client.World
                 return false;
             }
 
-            // 07.55: Raw string "threshold-of-trust" alone is NO LONGER sufficient authorization.
-            // Normal voluntary Hotel departure requires a valid, persisted, single-use origin permit.
+            // Simplified flow: raw string "threshold-of-trust" alone (and legacy 07.55 permits) CANNOT exit.
+            // Only the live RemanenciaThresholdOfTrustTrigger authorized by 20 s surveillance-room dwell may exit.
             if (string.Equals(exitSource, RemanenciaThresholdOfTrustTrigger.ExitSourceId, StringComparison.Ordinal))
             {
-                var svc = Progression.PlayerProgressionService.Shared;
-                if (svc == null || !svc.TryConsumeRemanenciaOriginExitPermit(out _))
+                var trigger = FindFirstObjectByType<RemanenciaThresholdOfTrustTrigger>();
+                if (trigger == null || !trigger.IsThresholdAuthorized)
                 {
                     return false;
                 }
+                StopHotelAttractionAudioAndReveal();
                 lastExitSource = exitSource;
                 Vector3 permittedReturnPos = customReturnPosition ?? streetExitReturnPosition;
                 float permittedReturnYaw = customReturnYaw ?? streetExitReturnYaw;
-                StartCoroutine(ExitAuthorizedOriginRoutine(permittedReturnPos, permittedReturnYaw));
+                StartCoroutine(ExitBackroomsRoutine(permittedReturnPos, permittedReturnYaw, recordNormalReturnMilestone: true));
                 return true;
             }
 
+            StopHotelAttractionAudioAndReveal();
             lastExitSource = exitSource;
             Vector3 returnPos = customReturnPosition ?? streetExitReturnPosition;
             float returnYaw = customReturnYaw ?? streetExitReturnYaw;
@@ -420,23 +422,26 @@ namespace MyVirtualCommunity.Client.World
             return true;
         }
 
+        private static void StopHotelAttractionAudioAndReveal()
+        {
+            var coord = FindFirstObjectByType<Remanencia.HotelNarrativeCoordinator>();
+            if (coord != null)
+            {
+                coord.StopAttractionOnExitOrElimination();
+            }
+            else
+            {
+                var phone = FindFirstObjectByType<Remanencia.RemanenciaAuxDeskPhone>();
+                if (phone != null) phone.StopRing();
+            }
+        }
+
         /// <summary>
-        /// 07.55: Executes the Hotel-authorized single-use origin return after atomically consuming
-        /// the persisted destination-bound "origin" exit permit.
+        /// Compatibility wrapper forwarding to the live dwell-authorized Threshold of Trust check.
         /// </summary>
         public bool RequestAuthorizedOriginExitFromHotel()
         {
             return RequestExitRemanencia(RemanenciaThresholdOfTrustTrigger.ExitSourceId);
-        }
-
-        private IEnumerator ExitAuthorizedOriginRoutine(Vector3 returnPos, float returnYaw)
-        {
-            yield return ExitBackroomsRoutine(returnPos, returnYaw, recordNormalReturnMilestone: true);
-            var svc = Progression.PlayerProgressionService.Shared;
-            if (svc != null && !isPlayerInBackrooms)
-            {
-                svc.TryCompleteRemanenciaOriginReturn();
-            }
         }
 
         /// <summary>

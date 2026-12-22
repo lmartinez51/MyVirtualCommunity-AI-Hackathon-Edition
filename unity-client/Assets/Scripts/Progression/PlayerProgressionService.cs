@@ -925,6 +925,26 @@ namespace MyVirtualCommunity.Client.Progression
                 StringComparison.OrdinalIgnoreCase);
         }
 
+        public bool HasReachedRemanenciaSurveillanceRoom()
+        {
+            return string.Equals(
+                GetEvolvingFlag(ProgressionIds.FlagRemanenciaSurveillanceRoomReached),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Transactionally marks that the player has physically entered the Housekeeping Surveillance Room,
+        /// silencing the continuous desk telephone ring permanently (idempotent across reloads).
+        /// </summary>
+        public bool TryMarkRemanenciaSurveillanceRoomReached(bool autoSave = true)
+        {
+            if (HasReachedRemanenciaSurveillanceRoom()) return true;
+            return TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaSurveillanceRoomReached, "true"));
+        }
+
         /// <summary>
         /// Records the first valid Riemann badge reading after Camila's missing-leg disclosure (07.53D / 07.53D.1).
         /// Requires HasDisclosedRemanenciaLaptopLegMemory(). Records ClueRemanenciaHotelRiemannBadge07

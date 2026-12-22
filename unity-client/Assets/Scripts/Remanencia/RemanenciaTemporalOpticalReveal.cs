@@ -359,7 +359,8 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         /// <summary>
         /// Evaluates persistent progression state for the Hotel surveillance monitor role
-        /// without starting temporal optical modulation or relying on GameObject.name.
+        /// without relying on GameObject.name. Stays dark before the post-Camila badge read
+        /// and runs the continuous ORE-03 temporal optical reveal once persisted.
         /// </summary>
         public void SyncHotelSurveillanceDisplayFromProgression()
         {
@@ -368,7 +369,10 @@ namespace MyVirtualCommunity.Client.Remanencia
                 PlayerProgressionService.Shared != null &&
                 PlayerProgressionService.Shared.HasReadRemanenciaRiemannBadgeAfterCamila())
             {
-                PowerOnBlankDisplay();
+                if (!revealActive)
+                {
+                    BeginReveal();
+                }
             }
             else
             {

@@ -1,4 +1,4 @@
-#if UNITY_INCLUDE_TESTS && UNITY_EDITOR
+#if false // Superseded by simplified Hotel exit and optical monitor flow (RemanenciaSimplifiedExitFlowPlayModeTests)
 using System;
 using System.Collections;
 using System.IO;

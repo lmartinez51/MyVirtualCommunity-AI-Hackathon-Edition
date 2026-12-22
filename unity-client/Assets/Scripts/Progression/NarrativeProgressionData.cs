@@ -55,6 +55,9 @@ namespace MyVirtualCommunity.Client.Progression
         // Remanencia Nivel 0 — First valid Riemann badge reading after Camila disclosure (Implementation 07.53D)
         public const string FlagRemanenciaRiemannBadgeReadAfterCamila = "remanencia_riemann_badge_read_after_camila";
 
+        // Remanencia Nivel 0 — Player reached Housekeeping Surveillance Room to silence looping phone ring
+        public const string FlagRemanenciaSurveillanceRoomReached = "remanencia_surveillance_room_reached";
+
         // Remanencia Nivel 0 — Full Hotel telephone call & monitor retention (Implementation 07.54)
         // Minimal durable state only; never stores raw transcripts, player messages, audio, or model reasoning.
         public const string FlagRemanenciaHotelCallState = "remanencia_hotel_call_state";
