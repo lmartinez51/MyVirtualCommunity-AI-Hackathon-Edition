@@ -102,13 +102,10 @@ La conexión narrativa entre las criaturas nace de los objetos y de la investiga
 
 La separación es deliberada: la hembra no se lleva la placa; el macho no transporta los restos. El jugador debe reunir mentalmente las piezas.
 
-## 8. El teléfono y la respuesta del Hotel — dirección futura
+## 8. El teléfono y la respuesta del Hotel — distinción 07.53D vs. 07.54
 
-El teléfono antiguo no debe sonar inmediatamente al entrar al Hotel ni como reacción automática al primer hallazgo. La dirección aprobada es que la llamada se habilite cuando el jugador haya descubierto las **tres evidencias principales**.
-
-La llamada forma parte de la respuesta del Hotel, no de un acertijo de objetos. Después de contestarla, el Hotel debe intervenir y retener o conducir al jugador hacia la estación de monitoreo, donde se manifiesta que ha estado observando y controlando la situación. Una línea del tipo «te atrapé» sirve como referencia tonal, no como diálogo definitivo.
-
-Esta dirección corresponde al futuro incremento **07.54**. No debe iniciarse hasta validar los papeles de la hembra y el macho, la evidencia de la placa y el flujo integrado de descubrimiento. La llamada no equivale automáticamente a conceder una salida ni define por sí sola el desenlace final.
+- **Señal temprana única (`07.53D`, implementada):** tras la revelación de Camila, la **primera lectura válida** de la placa de Riemann (`clue:remanencia-hotel-riemann-badge-07`) —solo después de persistirse transaccionalmente `FlagRemanenciaRiemannBadgeReadAfterCamila`— dispara **una sola vez** el timbre auxiliar de `Hotel_AuxDeskPhone` y enciende el monitor de vigilancia (`HotelSurveillanceMonitor`) en **pantalla en blanco con brillo fosforado** (sin texto ni carga óptica `111-B`). En recargas posteriores se restaura la pantalla en blanco **sin repetir** el timbre.
+- **Respuesta completa del Hotel (`07.54`, diferida):** la llamada telefónica interactiva y la retención/conducción hacia la estación de monitoreo requieren las **tres evidencias principales** (`HasCompletedPrimaryHotelEvidence()`): QR del periódico (`-05`), restos de la pierna (`-06`) y placa de Riemann (`-07`). La llamada completa no equivale automáticamente a conceder una salida ni define por sí sola el desenlace final.
 
 ## 9. Tono y presentación
 
@@ -137,15 +134,18 @@ La Habitación 111-B y el `Threshold of Trust` pertenecen a la continuidad y a i
 - Una explicación científica falsa de la radiación o de las transformaciones biológicas ficticias.
 - Un chatbot genérico que revele los motivos del Hotel o rompa su carácter institucional.
 
-## 12. Decisiones abiertas
+## 12. Estado de decisiones (reconciliado en 07.53D)
 
-- Ubicación inicial definitiva de los restos de Riemann y coherencia con el primer refugio de la hembra.
-- Validación del transporte del mismo objeto a través de todos los refugios previstos, incluidos Room 201 y Room 203.
-- Condiciones y presentación de la placa como tercera evidencia primaria.
-- Arbitraje entre la recolección genérica de la hembra y el transporte narrativo de los restos.
-- Momento, recorrido y puesta en escena exactos de la llamada y la retención en la estación de monitoreo.
-- Función final de la Habitación 111-B y del `Threshold of Trust` dentro de la respuesta del Hotel.
-- Naturaleza última del Hotel y de Remanencia.
+- **Resuelto en 07.53D:**
+  - Evidencia 1 preservada: periódico *El Umbral Fronterizo* + QR, laptop y conversación con Camila.
+  - Evidencia 2 ubicada estáticamente en la guarida del macho: `BackroomsLevel1_Root/Remanencia_MaleTerritorialStash/Hotel_Evidence_RiemannRemains` en `(-26.42, -50.00, 14.68)`.
+  - Evidencia 3 implementada y bloqueada hasta la revelación de Camila: `Stash_RiemannBadge` (`clue:remanencia-hotel-riemann-badge-07`) con modal de credencial UACJ 1994–1998.
+  - Fauna ambiental aceptada (`07.53C.8` / `17b08cf`): sin transporte narrativo, sin recolección ni defensa territorial/alijo.
+  - Señal temprana 07.53D: timbre único de `Hotel_AuxDeskPhone` + monitor en blanco fosforado tras persistencia exitosa de la primera lectura post-Camila de la placa.
+- **Abierto para 07.54+:**
+  - Momento, recorrido, conversación telefónica completa y puesta en escena de la retención en la estación de monitoreo (bajo umbral de 3 evidencias principales).
+  - Función final de la Habitación 111-B y del `Threshold of Trust` dentro de la respuesta del Hotel.
+  - Naturaleza última del Hotel y de Remanencia.
 
 
 ---
@@ -170,4 +170,5 @@ La Habitación 111-B y el `Threshold of Trust` pertenecen a la continuidad y a i
   - Existing `Hotel_AuxDeskPhone` plays its procedural vintage dual-tone ring once.
   - Existing `CctvFrame_Feed` monitor powers on to a **blank phosphor-glow display** (no image, text, or `111-B` optical payload; `IsRevealActive == false`).
   - On subsequent scene loads with `FlagRemanenciaRiemannBadgeReadAfterCamila == true`, the blank powered-on monitor restores without replaying the ring.
-- **Evidence 3 & full Hotel response:** Deferred to a later milestone.
+- **Evidencia 3 (`07.53D`, implementada):** `Stash_RiemannBadge` (`clue:remanencia-hotel-riemann-badge-07`), oculta a la interacción hasta que Camila revela la pierna faltante (`HasDisclosedRemanenciaLaptopLegMemory()`).
+- **Respuesta completa del Hotel (`07.54`, diferida):** conversación telefónica, retención, autorización de salida y desenlace.

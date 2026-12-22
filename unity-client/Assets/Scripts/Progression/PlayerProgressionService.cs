@@ -648,11 +648,48 @@ namespace MyVirtualCommunity.Client.Progression
         }
 
         /// <summary>
-        /// Evaluates true only when both primary Hotel de las Palomas evidence clues
-        /// (Newspaper QR + Riemann remains/badge) have been discovered.
+        /// Evaluates true only when ALL THREE canonical primary Hotel de las Palomas evidence clues
+        /// (Newspaper QR + Riemann remains + Riemann badge) have been discovered.
         /// Derived purely from permanent evidence records with no redundant flag.
         /// </summary>
         public bool HasCompletedPrimaryHotelEvidence()
+        {
+            EnsureInitialized();
+            var discovered = currentData.permanent.discoveredEvidenceIds;
+            if (discovered == null || discovered.Count < 3) return false;
+
+            bool hasNewspaperQr = false;
+            bool hasRiemannRemains = false;
+            bool hasRiemannBadge = false;
+            for (int i = 0; i < discovered.Count; i++)
+            {
+                string canonical = ProgressionIds.CanonicalizeEvidenceId(discovered[i]);
+                if (canonical == ProgressionIds.ClueRemanenciaHotelNewspaperQr05)
+                {
+                    hasNewspaperQr = true;
+                }
+                else if (canonical == ProgressionIds.ClueRemanenciaHotelRiemannRemains06)
+                {
+                    hasRiemannRemains = true;
+                }
+                else if (canonical == ProgressionIds.ClueRemanenciaHotelRiemannBadge07)
+                {
+                    hasRiemannBadge = true;
+                }
+                if (hasNewspaperQr && hasRiemannRemains && hasRiemannBadge)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Intermediate checkpoint helper: true when the initial two Hotel clues
+        /// (Newspaper QR + Riemann remains) have been discovered, regardless of the badge.
+        /// Distinct from the full three-evidence <see cref="HasCompletedPrimaryHotelEvidence"/> contract.
+        /// </summary>
+        public bool HasCompletedInitialTwoHotelClues()
         {
             EnsureInitialized();
             var discovered = currentData.permanent.discoveredEvidenceIds;
@@ -902,7 +939,21 @@ namespace MyVirtualCommunity.Client.Progression
 
             EnsureInitialized();
             bool hadBadge = HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelRiemannBadge07);
-            string prevFlag = GetEvolvingFlag(ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila);
+            NarrativeStateEntry prevFlagEntry = null;
+            var flags = currentData.evolving.flags;
+            for (int i = 0; i < flags.Count; i++)
+            {
+                if (flags[i].key == ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila)
+                {
+                    prevFlagEntry = new NarrativeStateEntry
+                    {
+                        key = flags[i].key,
+                        value = flags[i].value,
+                        updatedAtUtc = flags[i].updatedAtUtc
+                    };
+                    break;
+                }
+            }
             bool prevHasUnsavedChanges = hasUnsavedChanges;
 
             if (!hadBadge)
@@ -921,13 +972,29 @@ namespace MyVirtualCommunity.Client.Progression
                     {
                         currentData.permanent.discoveredEvidenceIds.Remove(ProgressionIds.ClueRemanenciaHotelRiemannBadge07);
                     }
-                    if (string.IsNullOrEmpty(prevFlag))
+                    if (prevFlagEntry == null)
                     {
                         currentData.evolving.flags.RemoveAll(f => f.key == ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila);
                     }
                     else
                     {
-                        SetEvolvingFlagInternal(ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila, prevFlag);
+                        // Re-read current list reference because SaveNow() -> Normalize() replaces currentData.evolving.flags.
+                        var currentFlags = currentData.evolving.flags;
+                        bool restored = false;
+                        for (int i = 0; i < currentFlags.Count; i++)
+                        {
+                            if (currentFlags[i].key == ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila)
+                            {
+                                currentFlags[i].value = prevFlagEntry.value;
+                                currentFlags[i].updatedAtUtc = prevFlagEntry.updatedAtUtc;
+                                restored = true;
+                                break;
+                            }
+                        }
+                        if (!restored)
+                        {
+                            currentFlags.Add(prevFlagEntry);
+                        }
                     }
                     hasUnsavedChanges = prevHasUnsavedChanges;
                     return false;

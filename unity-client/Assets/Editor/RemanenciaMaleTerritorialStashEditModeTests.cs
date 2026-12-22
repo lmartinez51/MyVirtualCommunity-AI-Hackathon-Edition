@@ -1,3 +1,6 @@
+using System;
+using System.IO;
+using MyVirtualCommunity.Client.Progression;
 using MyVirtualCommunity.Client.Remanencia;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
@@ -13,11 +16,22 @@ namespace MyVirtualCommunity.Editor.Tests
         [Test]
         public void BuildMaleTerritorialStash_IsIdempotent_AndSatisfiesAllOwnershipAndCompositionRules()
         {
-            EditorSceneManager.OpenScene(ProductionScenePath, OpenSceneMode.Single);
+            string tempDir = Path.Combine(Path.GetTempPath(), "mvc_stash_editmode_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            var isolatedStorage = new LocalProgressionStorage(tempDir);
+            var isolatedService = new PlayerProgressionService(isolatedStorage);
+            PlayerProgressionService.SetSharedForTesting(isolatedService);
+            isolatedService.EnsureInitialized();
+
+            Scene scene = EditorSceneManager.OpenScene(ProductionScenePath, OpenSceneMode.Single);
             try
             {
-                // Run twice to prove idempotency
+                StringAssert.StartsWith(tempDir, isolatedStorage.PrimaryFilePath);
+
+                // Run builder twice and migration in both orders to prove determinism & idempotency
                 RemanenciaMaleTerritorialStashBuilder.BuildIntoActiveScene();
+                RemanenciaMaleTerritorialStashBuilder.BuildIntoActiveScene();
+                PrimaryHotelEvidenceMigration.MigrateInOpenScene(scene);
                 RemanenciaMaleTerritorialStashBuilder.BuildIntoActiveScene();
 
                 // A. Single independent stash root and anchor (NOT under Remanencia_Fauna_MaleRuntime)
@@ -35,15 +49,31 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.AreEqual(1, anchors.Length, "Expected exactly one Remanencia_Fauna_MaleStashAnchor.");
                 Assert.IsTrue(anchors[0].transform.IsChildOf(stashRoot.transform));
 
-                // B. Riemann badge (07.53C: third primary evidence, separate from Hotel_Evidence_RiemannRemains)
+                // B. Riemann badge (07.53D: Camila-gated, single fitted BoxCollider)
                 var riemannBadges = FindAllByName(RemanenciaMaleTerritorialStashBuilder.RiemannBadgeName);
                 Assert.AreEqual(1, riemannBadges.Length);
                 Assert.IsTrue(riemannBadges[0].transform.IsChildOf(stashRoot.transform));
                 var badgeClue = riemannBadges[0].GetComponent<RemanenciaPrimaryClueInteractable>();
-                Assert.IsNotNull(badgeClue, "Stash_RiemannBadge must carry RemanenciaPrimaryClueInteractable in 07.53C.");
+                Assert.IsNotNull(badgeClue, "Stash_RiemannBadge must carry RemanenciaPrimaryClueInteractable.");
                 Assert.AreEqual(PrimaryClueKind.RiemannBadge, badgeClue.ClueKind);
                 Assert.AreEqual("clue:remanencia-hotel-riemann-badge-07", badgeClue.EvidenceId);
-                Assert.IsTrue(badgeClue.IsActiveGameplayInteractable);
+                Assert.IsFalse(badgeClue.IsActiveGameplayInteractable, "Badge must be locked before Camila disclosure.");
+
+                isolatedService.RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelNewspaperQr05, autoSave: true);
+                isolatedService.UnlockRemanenciaLaptopLegMemory(autoSave: true);
+                isolatedService.MarkRemanenciaLaptopLegMemoryDisclosed(autoSave: true);
+                Assert.IsTrue(badgeClue.IsActiveGameplayInteractable, "Badge must unlock after Camila disclosure.");
+
+                var badgeColliders = riemannBadges[0].GetComponents<Collider>();
+                Assert.AreEqual(1, badgeColliders.Length, "Badge must have exactly one Collider.");
+                var badgeBox = badgeColliders[0] as BoxCollider;
+                Assert.IsNotNull(badgeBox, "Badge collider must be a BoxCollider.");
+                Assert.IsTrue(badgeBox.enabled);
+                Assert.IsTrue(badgeBox.isTrigger);
+                Assert.AreEqual(Vector3.zero, badgeBox.center);
+                Assert.AreEqual(1.0f, badgeBox.size.x, 1e-4f);
+                Assert.AreEqual(1.0f, badgeBox.size.y, 1e-4f);
+                Assert.AreEqual(0.06f, badgeBox.size.z, 1e-4f);
 
                 // C. Exact original shoe relocated without duplication
                 var shoes = FindAllByName(RemanenciaMaleTerritorialStashBuilder.ShoeName);
@@ -79,23 +109,35 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.AreEqual(-25.20f, maleDen.transform.position.x, 0.05f);
                 Assert.AreEqual(15.20f, maleDen.transform.position.z, 0.05f);
 
-                var maleBehavior = Object.FindFirstObjectByType<RemanenciaMaleTerritorialBehavior>();
+                var maleBehavior = UnityEngine.Object.FindFirstObjectByType<RemanenciaMaleTerritorialBehavior>();
                 if (maleBehavior != null)
                 {
                     Assert.IsFalse(maleBehavior.IsTerritorialModeEnabled,
-                        "Male territorial mode must remain disabled in 07.53B.1.");
+                        "Male territorial mode must remain disabled.");
                 }
 
-                // H. Protected original Riemann remains untouched
+                // H. Original Riemann remains relocated into the den (exactly one instance)
                 var remains = FindAllByName("Hotel_Evidence_RiemannRemains");
                 Assert.AreEqual(1, remains.Length);
+                Assert.IsTrue(remains[0].transform.IsChildOf(stashRoot.transform), "Remains must be child of stash root.");
+                Assert.LessOrEqual(Vector3.Distance(remains[0].transform.position, new Vector3(-26.42f, -50.00f, 14.68f)), 0.05f);
                 var clue = remains[0].GetComponent<RemanenciaPrimaryClueInteractable>();
                 Assert.IsNotNull(clue);
                 Assert.AreEqual("clue:remanencia-hotel-riemann-remains-06", clue.EvidenceId);
+
+                // I. CctvFrame_Feed has explicit HotelSurveillanceMonitor role and autoStartOnLoad == false
+                GameObject feedGo = GameObject.Find("CctvFrame_Feed");
+                Assert.IsNotNull(feedGo);
+                var reveal = feedGo.GetComponent<RemanenciaTemporalOpticalReveal>();
+                Assert.IsNotNull(reveal);
+                Assert.AreEqual(OpticalRevealSurfaceRole.HotelSurveillanceMonitor, reveal.SurfaceRole);
+                Assert.IsFalse(reveal.AutoStartOnLoad);
             }
             finally
             {
                 EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                PlayerProgressionService.ResetSharedForTesting();
+                if (Directory.Exists(tempDir)) Directory.Delete(tempDir, true);
             }
         }
 

@@ -38402,6 +38402,7 @@ MonoBehaviour:
   screenAspect: 1.6097562
   frontFaceNormalSign: 1
   flipHorizontalUv: 1
+  surfaceRole: 0
   autoStartOnLoad: 0
   messagePayload: 111-B
   gateOnRequiredEvidence: 0
@@ -49022,7 +49023,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 0.25}
+  m_Size: {x: 1, y: 1, z: 0.06}
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &397978457
 GameObject:
@@ -169350,7 +169351,8 @@ MonoBehaviour:
   screenAspect: 1.611111
   frontFaceNormalSign: 1
   flipHorizontalUv: 0
-  autoStartOnLoad: 1
+  surfaceRole: 1
+  autoStartOnLoad: 0
   messagePayload: 111-B
   gateOnRequiredEvidence: 0
   requiredEvidenceId: clue:remanencia-hotel-riemann-remains-06

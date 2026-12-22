@@ -93,6 +93,9 @@ namespace MyVirtualCommunity.Client.World
         private RemanenciaPrimaryClueInteractable[] cachedPrimaryClues = null;
         private RemanenciaPrimaryClueInteractable currentAimedPrimaryClue = null;
         private RemanenciaPrimaryClueInteractable activePrimaryClueModal = null;
+        public RemanenciaPrimaryClueInteractable CurrentAimedPrimaryClue => currentAimedPrimaryClue;
+        public RemanenciaPrimaryClueInteractable ActivePrimaryClueModal => activePrimaryClueModal;
+        public Transform PlayerCameraTransform => playerCamera;
         private RemanenciaHotelSurvivalTimer hotelSurvivalTimer = null;
         private RemanenciaLaptopChatController currentAimedLaptopChat = null;
         private RemanenciaLaptopChatController activeLaptopChat = null;
@@ -9512,13 +9515,14 @@ namespace MyVirtualCommunity.Client.World
                 }
             }
 
-            GameObject feedGo = GameObject.Find("CctvFrame_Feed");
-            if (feedGo != null)
+            // Resolve Hotel surveillance monitor by explicit serialized role (never GameObject.name).
+            var reveals = FindObjectsByType<RemanenciaTemporalOpticalReveal>(FindObjectsSortMode.None);
+            for (int i = 0; i < reveals.Length; i++)
             {
-                var reveal = feedGo.GetComponent<RemanenciaTemporalOpticalReveal>();
-                if (reveal != null)
+                if (reveals[i] != null && reveals[i].IsHotelSurveillanceMonitor)
                 {
-                    reveal.PowerOnBlankDisplay();
+                    reveals[i].PowerOnBlankDisplay();
+                    break;
                 }
             }
         }

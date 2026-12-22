@@ -166,20 +166,33 @@ namespace MyVirtualCommunity.Editor
 
             // 2. Preserve and relocate Hotel_Evidence_RiemannRemains into the canonical male den (07.53D).
             // Never destroy an existing instance or recreate it in the old corridor location.
-            Transform denParent = root.transform.Find("Remanencia_MaleTerritorialStash");
+            Transform denParent = root.transform.Find(RemanenciaMaleTerritorialStashBuilder.StashRootName);
             if (denParent == null)
             {
-                Transform narrativeRoot = root.transform.Find("Backrooms_NarrativeObjects");
-                if (narrativeRoot == null)
-                {
-                    var nrGo = new GameObject("Backrooms_NarrativeObjects");
-                    nrGo.transform.SetParent(root.transform, false);
-                    narrativeRoot = nrGo.transform;
-                }
-                denParent = narrativeRoot;
+                var stashGo = new GameObject(RemanenciaMaleTerritorialStashBuilder.StashRootName);
+                stashGo.transform.SetParent(root.transform, worldPositionStays: false);
+                stashGo.transform.position = RemanenciaMaleTerritorialStashBuilder.StashAnchorWorldPos;
+                stashGo.transform.rotation = Quaternion.identity;
+                denParent = stashGo.transform;
             }
 
-            GameObject existingRemains = GameObject.Find("Hotel_Evidence_RiemannRemains");
+            EnsureRiemannRemainsInDen(denParent);
+        }
+
+        /// <summary>
+        /// Searches the active scene (including inactive objects) for Hotel_Evidence_RiemannRemains.
+        /// Relocates the exact existing instance into <paramref name="denParent"/>, or creates the
+        /// authoritative instance directly under <paramref name="denParent"/> if missing.
+        /// Idempotent and deterministic regardless of builder/migration order.
+        /// </summary>
+        public static GameObject EnsureRiemannRemainsInDen(Transform denParent)
+        {
+            if (denParent == null)
+            {
+                throw new ArgumentNullException(nameof(denParent));
+            }
+
+            GameObject existingRemains = FindSceneObjectIncludingInactive("Hotel_Evidence_RiemannRemains");
             if (existingRemains != null)
             {
                 if (existingRemains.transform.parent != denParent)
@@ -188,7 +201,7 @@ namespace MyVirtualCommunity.Editor
                 }
                 existingRemains.transform.position = new Vector3(-26.42f, -50.00f, 14.68f);
                 existingRemains.transform.rotation = Quaternion.Euler(0f, 32f, 0f);
-                return;
+                return existingRemains;
             }
 
             Material boneMat = EnsureSolidMat(BoneMatPath, Color.white, 0.08f);
@@ -229,6 +242,23 @@ namespace MyVirtualCommunity.Editor
 
             var remInteractable = remainsRoot.AddComponent<RemanenciaPrimaryClueInteractable>();
             remInteractable.Configure(PrimaryClueKind.RiemannRemains);
+            return remainsRoot;
+        }
+
+        private static GameObject FindSceneObjectIncludingInactive(string targetName)
+        {
+            Scene active = SceneManager.GetActiveScene();
+            if (!active.IsValid()) return GameObject.Find(targetName);
+            GameObject[] roots = active.GetRootGameObjects();
+            for (int i = 0; i < roots.Length; i++)
+            {
+                Transform[] all = roots[i].GetComponentsInChildren<Transform>(includeInactive: true);
+                for (int j = 0; j < all.Length; j++)
+                {
+                    if (all[j].name == targetName) return all[j].gameObject;
+                }
+            }
+            return null;
         }
 
         private static void CreateBonePart(string name, Transform parent, PrimitiveType type, Vector3 localPos, Quaternion localRot, Vector3 localScale, Material mat)

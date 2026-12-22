@@ -84,14 +84,29 @@ namespace MyVirtualCommunity.Editor
                 badgeClue = riemannBadge.AddComponent<RemanenciaPrimaryClueInteractable>();
             }
             badgeClue.Configure(PrimaryClueKind.RiemannBadge);
-            var badgeCol = riemannBadge.GetComponent<Collider>();
-            if (badgeCol == null)
+            // Strictly guarantee exactly one fitted BoxCollider (trigger, enabled) on the badge quad.
+            // Quad local scale is (0.11, 0.07, 1.0), so local Z=0.06 yields a 6 cm raycast thickness.
+            var existingColliders = riemannBadge.GetComponents<Collider>();
+            BoxCollider badgeBox = null;
+            for (int i = 0; i < existingColliders.Length; i++)
             {
-                var box = riemannBadge.AddComponent<BoxCollider>();
-                box.size = new Vector3(1.0f, 1.0f, 0.25f);
-                badgeCol = box;
+                if (badgeBox == null && existingColliders[i] is BoxCollider bc)
+                {
+                    badgeBox = bc;
+                }
+                else
+                {
+                    Object.DestroyImmediate(existingColliders[i]);
+                }
             }
-            badgeCol.isTrigger = true;
+            if (badgeBox == null)
+            {
+                badgeBox = riemannBadge.AddComponent<BoxCollider>();
+            }
+            badgeBox.enabled = true;
+            badgeBox.isTrigger = true;
+            badgeBox.center = Vector3.zero;
+            badgeBox.size = new Vector3(1.0f, 1.0f, 0.06f);
 
             // 2. Relocate exact existing ElRiman_AbandonedLeftShoe without duplication.
             // During a fresh canonical rebuild, Room 111-B migration hasn't run yet, so invoke the
@@ -148,21 +163,8 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(0.28f, 0.010f, 0.014f), new Color(0.18f, 0.19f, 0.20f));
 
             // 5. 07.53D: Ensure the exact existing Hotel_Evidence_RiemannRemains is relocated into the den
-            // without duplicating, recreating, or altering its EvidenceId/mesh/collider/interactable.
-            GameObject remains = GameObject.Find("Hotel_Evidence_RiemannRemains");
-            if (remains != null)
-            {
-                if (remains.transform.parent != stashRoot.transform)
-                {
-                    remains.transform.SetParent(stashRoot.transform, worldPositionStays: true);
-                }
-                remains.transform.position = new Vector3(-26.42f, -50.00f, 14.68f);
-                remains.transform.rotation = Quaternion.Euler(0f, 32f, 0f);
-            }
-            else
-            {
-                Debug.LogWarning("[07.53D] 'Hotel_Evidence_RiemannRemains' not found during stash build; PrimaryHotelEvidenceMigration will create it in the den if missing.");
-            }
+            // (or created directly there on a fresh canonical build) without duplicating or altering its EvidenceId.
+            PrimaryHotelEvidenceMigration.EnsureRiemannRemainsInDen(stashRoot.transform);
         }
 
         private static GameObject FindDirectOrScene(Transform parent, string name)

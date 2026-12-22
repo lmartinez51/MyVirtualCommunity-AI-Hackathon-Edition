@@ -33,11 +33,11 @@ La llamada telefónica futura debe depender del descubrimiento de las tres evide
 
 1. Periódico **El Umbral Fronterizo** y su QR (`clue:remanencia-hotel-newspaper-qr-05`).
 2. Restos originales de la pierna de Riemann (`clue:remanencia-hotel-riemann-remains-06`).
-3. Placa desgastada de **Jorge Bernardo Riemann**, conservada en el escondite del macho. Su identificador de evidencia y su inspección todavía deben implementarse.
+3. Placa desgastada de **Jorge Bernardo Riemann** (`clue:remanencia-hotel-riemann-badge-07`), conservada en la guarida del macho e implementada en `07.53D` (bloqueada hasta la revelación de Camila).
 
-La condición de tres evidencias es un umbral de contexto narrativo, no un contador de misiones que deba mostrarse en el HUD. La confirmación de hallazgos debe ser diegética y el diario puede reflejarlos después.
+La condición de tres evidencias es el umbral de la **respuesta completa del Hotel (`07.54`)**, no un contador de misiones en el HUD. La confirmación de hallazgos es diegética y el diario puede reflejarlos después.
 
-El teléfono no debe sonar en la entrada, al comenzar la exploración ni automáticamente después del primer o segundo descubrimiento. Antes de 07.54 deben quedar cerrados y validados los papeles de ambas criaturas, la inspección de la placa y el flujo integrado de descubrimiento.
+**Distinción `07.53D` vs. `07.54`:** en `07.53D` (implementado), la **primera lectura válida post-Camila** de la placa de Riemann dispara **una sola vez** la señal temprana del timbre auxiliar (`Hotel_AuxDeskPhone`) y enciende el monitor (`HotelSurveillanceMonitor`) en blanco fosforado (sin texto ni carga óptica `111-B`), siempre tras persistencia exitosa. La **secuencia telefónica completa** y la retención en la estación de monitoreo pertenecen a `07.54` y requieren las **tres evidencias principales** (`HasCompletedPrimaryHotelEvidence()`).
 
 ## 5. La llamada y la estación de monitoreo — dirección 07.54
 
@@ -132,7 +132,7 @@ Los temporizadores, si se usan, deben avanzar únicamente durante juego activo y
 
 - No convertir el arrepentimiento o la disculpa en una condición obligatoria de salida.
 - No usar una frase clave ni un código universal.
-- No disparar la llamada antes de descubrir las tres evidencias principales.
+- No disparar la **respuesta completa del Hotel (`07.54`)** antes de descubrir las tres evidencias principales (`HasCompletedPrimaryHotelEvidence()`). La señal temprana única de `07.53D` (timbre auxiliar + pantalla en blanco fosforado tras la primera lectura post-Camila de la placa) sí es parte del flujo vigente.
 - No implementar 07.54 antes de validar la narrativa integrada de la hembra y el macho.
 - No mostrar progreso de misión, marcadores o lista de evidencias pendientes en el HUD.
 - No permitir que la IA modifique directamente el estado autoritativo del juego.

@@ -57,7 +57,7 @@ namespace MyVirtualCommunity.Editor.Tests
         }
 
         [Test]
-        public void HasCompletedPrimaryHotelEvidence_RequiresBothInAnyOrder_AndIgnoresLegacyClues()
+        public void HasCompletedPrimaryHotelEvidence_RequiresAllThreeInAllSixOrders_AndIgnoresLegacyClues()
         {
             // Existing 4 Hotel clues + 3 sewer clues must NOT satisfy primary evidence
             testService.RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelPlan01);
@@ -68,31 +68,103 @@ namespace MyVirtualCommunity.Editor.Tests
             testService.RecordEvidenceInspected(ProgressionIds.ClueCisternElNudo);
             testService.RecordEvidenceInspected(ProgressionIds.ClueAbasoloSiphon);
             Assert.IsFalse(testService.HasCompletedPrimaryHotelEvidence());
+            Assert.IsFalse(testService.HasCompletedInitialTwoHotelClues());
 
-            // Order A: QR then Remains
-            testService.RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelNewspaperQr05);
-            Assert.IsFalse(testService.HasCompletedPrimaryHotelEvidence(), "QR alone must not satisfy.");
-            testService.RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelRiemannRemains06);
-            Assert.IsTrue(testService.HasCompletedPrimaryHotelEvidence());
+            string qr = ProgressionIds.ClueRemanenciaHotelNewspaperQr05;
+            string rem = ProgressionIds.ClueRemanenciaHotelRiemannRemains06;
+            string badge = ProgressionIds.ClueRemanenciaHotelRiemannBadge07;
 
-            // Persistence across save/load
+            string[][] orders =
+            {
+                new[] { qr, rem, badge },
+                new[] { qr, badge, rem },
+                new[] { rem, qr, badge },
+                new[] { rem, badge, qr },
+                new[] { badge, qr, rem },
+                new[] { badge, rem, qr }
+            };
+
+            for (int o = 0; o < orders.Length; o++)
+            {
+                string orderDir = Path.Combine(Path.GetTempPath(), $"mvc_primary_order_{o}_" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    var svc = new PlayerProgressionService(new LocalProgressionStorage(orderDir));
+                    svc.RecordEvidenceInspected(orders[o][0]);
+                    Assert.IsFalse(svc.HasCompletedPrimaryHotelEvidence(), $"Order {o} step 1 must not satisfy 3-evidence contract.");
+                    svc.RecordEvidenceInspected(orders[o][1]);
+                    Assert.IsFalse(svc.HasCompletedPrimaryHotelEvidence(), $"Order {o} step 2 must not satisfy 3-evidence contract.");
+                    svc.RecordEvidenceInspected(orders[o][2]);
+                    Assert.IsTrue(svc.HasCompletedPrimaryHotelEvidence(), $"Order {o} step 3 must satisfy 3-evidence contract.");
+                    Assert.IsTrue(svc.HasCompletedInitialTwoHotelClues());
+
+                    var reloaded = new PlayerProgressionService(new LocalProgressionStorage(orderDir));
+                    Assert.IsTrue(reloaded.HasCompletedPrimaryHotelEvidence(), $"Order {o} must survive save/load.");
+                }
+                finally
+                {
+                    if (Directory.Exists(orderDir)) Directory.Delete(orderDir, true);
+                }
+            }
+        }
+
+        [Test]
+        public void RecordRiemannBadgeRead_TransactionalRollback_PreservesMetadata_AndSupportsRetry()
+        {
+            var storage = testService.Storage;
+            StringAssert.StartsWith(tempDir, storage.PrimaryFilePath);
+
+            testService.RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelNewspaperQr05, autoSave: true);
+            testService.UnlockRemanenciaLaptopLegMemory(autoSave: true);
+            testService.MarkRemanenciaLaptopLegMemoryDisclosed(autoSave: true);
+
+            // Seed an existing flag entry with a known historical value & timestamp to verify lossless rollback
+            const string originalTimestamp = "2020-01-02T03:04:05.000Z";
+            testService.CurrentData.evolving.flags.Add(new NarrativeStateEntry
+            {
+                key = ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila,
+                value = "false",
+                updatedAtUtc = originalTimestamp
+            });
+
+            int notifyCount = 0;
+            testService.OnProgressionChanged += _ => notifyCount++;
+
+            // Inject deterministic write failure
+            storage.SaveInterceptorForTesting = _ =>
+                new ProgressionSaveResult(false, storage.PrimaryFilePath, false, string.Empty, "Injected IO failure");
+
+            Assert.IsFalse(testService.RecordRemanenciaRiemannBadgeReadAfterCamila(autoSave: true),
+                "Failed write must return false and not authorize the cue.");
+            Assert.IsFalse(testService.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelRiemannBadge07),
+                "Newly added badge evidence must be rolled back.");
+            Assert.IsFalse(testService.HasReadRemanenciaRiemannBadgeAfterCamila(),
+                "Flag must be rolled back to false.");
+            Assert.AreEqual(0, notifyCount, "Failed write must not emit OnProgressionChanged.");
+            Assert.IsFalse(testService.HasUnsavedChanges, "hasUnsavedChanges must return to pre-mutation value.");
+
+            var restoredEntry = testService.CurrentData.evolving.flags.Find(
+                f => f.key == ProgressionIds.FlagRemanenciaRiemannBadgeReadAfterCamila);
+            Assert.IsNotNull(restoredEntry);
+            Assert.AreEqual("false", restoredEntry.value);
+            Assert.AreEqual(originalTimestamp, restoredEntry.updatedAtUtc, "Rollback must restore exact updatedAtUtc.");
+
+            // Clear interceptor and retry -> must succeed once
+            storage.SaveInterceptorForTesting = null;
+            Assert.IsTrue(testService.RecordRemanenciaRiemannBadgeReadAfterCamila(autoSave: true),
+                "Retry after storage recovers must succeed.");
+            Assert.IsTrue(testService.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelRiemannBadge07));
+            Assert.IsTrue(testService.HasReadRemanenciaRiemannBadgeAfterCamila());
+            Assert.AreEqual(1, notifyCount);
+
+            // Idempotent repeated call
+            Assert.IsFalse(testService.RecordRemanenciaRiemannBadgeReadAfterCamila(autoSave: true));
+            Assert.AreEqual(1, notifyCount);
+
+            // Reload from disk proves durability
             var reloaded = new PlayerProgressionService(new LocalProgressionStorage(tempDir));
-            Assert.IsTrue(reloaded.HasCompletedPrimaryHotelEvidence(), "Condition must survive save/load.");
-
-            // Order B: Remains then QR in fresh save
-            string tempDirB = Path.Combine(Path.GetTempPath(), "mvc_primary_evidence_b_" + Guid.NewGuid().ToString("N"));
-            try
-            {
-                var svcB = new PlayerProgressionService(new LocalProgressionStorage(tempDirB));
-                svcB.RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelRiemannRemains06);
-                Assert.IsFalse(svcB.HasCompletedPrimaryHotelEvidence(), "Remains alone must not satisfy.");
-                svcB.RecordEvidenceInspected(ProgressionIds.ClueRemanenciaHotelNewspaperQr05);
-                Assert.IsTrue(svcB.HasCompletedPrimaryHotelEvidence());
-            }
-            finally
-            {
-                if (Directory.Exists(tempDirB)) Directory.Delete(tempDirB, true);
-            }
+            Assert.IsTrue(reloaded.HasDiscoveredEvidence(ProgressionIds.ClueRemanenciaHotelRiemannBadge07));
+            Assert.IsTrue(reloaded.HasReadRemanenciaRiemannBadgeAfterCamila());
         }
 
         [Test]
@@ -174,8 +246,9 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsNotNull(laptop.GetComponent<RemanenciaLaptopActivationController>(),
                 "Laptop workstation must have 07.41 delayed diegetic activation controller.");
 
-            GameObject remains = GameObject.Find("BackroomsLevel1_Root/Backrooms_NarrativeObjects/Hotel_Evidence_RiemannRemains");
-            Assert.IsNotNull(remains);
+            GameObject remains = GameObject.Find("BackroomsLevel1_Root/Remanencia_MaleTerritorialStash/Hotel_Evidence_RiemannRemains");
+            Assert.IsNotNull(remains, "Hotel_Evidence_RiemannRemains must reside under Remanencia_MaleTerritorialStash (07.53D).");
+            Assert.LessOrEqual(Vector3.Distance(remains.transform.position, new Vector3(-26.42f, -50.00f, 14.68f)), 0.05f);
             var rem = remains.GetComponent<RemanenciaPrimaryClueInteractable>();
             Assert.IsNotNull(rem);
             Assert.AreEqual(PrimaryClueKind.RiemannRemains, rem.ClueKind);

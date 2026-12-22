@@ -151,7 +151,7 @@ Después de validar 07.54, definir cómo puede el Hotel permitir el regreso, ret
 
 - **Completado y aceptado (`07.53C.8`):** Ambos seres convertidos a fauna ambiental (`RemanenciaAmbientFaunaBehavior`), con roaming físico, evasión, recuperación y manejo de obstrucción dinámica validados (`0753C8_playmode_final.xml`, `3/3 PASS`), y build de Windows generado.
 - **Superseded para producción:** Hitos previos de transporte narrativo por la hembra, progresión de 4 refugios, acorralamiento/abandono y defensa territorial del macho.
-- **Siguiente paso de diseño:** Definir la experiencia de descubrimiento del jugador para la 2.ª evidencia (`Hotel_Evidence_RiemannRemains`) y 3.ª evidencia (`Stash_RiemannBadge`) sin requerir comportamiento autónomo de criaturas, antes de iniciar `07.54` (teléfono del Hotel).
+- **Siguiente paso (`07.54`):** Implementar la secuencia telefónica interactiva y la respuesta completa del Hotel condicionada a las **tres evidencias principales** (`HasCompletedPrimaryHotelEvidence()`).
 
 
 ---
@@ -159,5 +159,5 @@ Después de validar 07.54, definir cómo puede el Hotel permitir el regreso, ret
 ## 07.53D — Updated Roadmap Status
 
 - **07.53C (Closed):** Ambient fauna roaming, evasion, recovery, portal threshold invariant, and dynamic obstruction hardening (`17b08cf`). Superseded female carrying, 4-refuge progression, scavenging, abandonment, and male stash defense remain historical only.
-- **07.53D (Current):** Relocated `Hotel_Evidence_RiemannRemains` into `Remanencia_MaleTerritorialStash`, gated `Stash_RiemannBadge` on Camila's missing-leg disclosure (`FlagRemanenciaLaptopMemoryLegDisclosed`), implemented the 1990s UACJ investigator ID card modal, added `FlagRemanenciaRiemannBadgeReadAfterCamila`, and wired the one-time `Hotel_AuxDeskPhone` ring + blank `CctvFrame_Feed` power-on cue.
-- **Deferred:** Complete Evidence 3 design, telephone answering/conversation, full Hotel response, and exit authorization (`07.54+`).
+- **07.53D (Cerrado tras verificación integral):** `Hotel_Evidence_RiemannRemains` reubicado en `Remanencia_MaleTerritorialStash` (`(-26.42, -50.00, 14.68)`), `Stash_RiemannBadge` (`clue:remanencia-hotel-riemann-badge-07`) bloqueado hasta la revelación de Camila (`FlagRemanenciaLaptopMemoryLegDisclosed`), `BoxCollider` ajustado y raycast dedicado en `FirstPersonPlayer`, modal UACJ 1994–1998, persistencia transaccional con rollback completo de `FlagRemanenciaRiemannBadgeReadAfterCamila`, contrato de tres evidencias en `HasCompletedPrimaryHotelEvidence()`, rol explícito `HotelSurveillanceMonitor` en `RemanenciaTemporalOpticalReveal`, timbre único de `Hotel_AuxDeskPhone` y pantalla en blanco fosforado sin carga óptica `111-B`.
+- **Diferido (`07.54+`):** Conversación telefónica completa, retención en la estación de monitoreo, respuesta integral del Hotel bajo umbral de 3 evidencias y autorización de salida.

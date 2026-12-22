@@ -13,6 +13,12 @@ namespace MyVirtualCommunity.Client.Remanencia
     /// selected game performance profile (30 FPS or 60 FPS) with zero FPS/VSync/pacing gating.
     /// Restores the original renderer material cleanly on disable/destroy.
     /// </summary>
+    public enum OpticalRevealSurfaceRole
+    {
+        TemporalOpticalReveal = 0,
+        HotelSurveillanceMonitor = 1
+    }
+
     public sealed class RemanenciaTemporalOpticalReveal : MonoBehaviour
     {
         public const float MinValidatedDepthM = 0.150f;
@@ -45,6 +51,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private bool flipHorizontalUv = true;
 
         [Header("Lifecycle & Payload")]
+        [SerializeField] private OpticalRevealSurfaceRole surfaceRole = OpticalRevealSurfaceRole.TemporalOpticalReveal;
         [SerializeField] private bool autoStartOnLoad = true;
         [SerializeField] private string messagePayload = "111-B";
 
@@ -158,6 +165,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         public float FrontFaceNormalSign { get => frontFaceNormalSign; set => frontFaceNormalSign = value >= 0f ? 1f : -1f; }
         public bool FlipHorizontalUv { get => flipHorizontalUv; set => flipHorizontalUv = value; }
         public bool AutoStartOnLoad { get => autoStartOnLoad; set => autoStartOnLoad = value; }
+        public OpticalRevealSurfaceRole SurfaceRole { get => surfaceRole; set => surfaceRole = value; }
+        public bool IsHotelSurveillanceMonitor => surfaceRole == OpticalRevealSurfaceRole.HotelSurveillanceMonitor;
 
         public string MessagePayload
         {
@@ -309,20 +318,12 @@ namespace MyVirtualCommunity.Client.Remanencia
         private void Start()
         {
             hasStarted = true;
-            // 07.53D: Surveillance monitor (CctvFrame_Feed) stays dark before the post-Camila badge read
-            // and restores a blank powered-on screen afterwards. It never auto-starts the optical payload.
-            if (string.Equals(gameObject.name, "CctvFrame_Feed", StringComparison.Ordinal))
+            // 07.53D: Explicit Hotel surveillance monitor role stays dark before the post-Camila badge read
+            // and restores a blank powered-on screen afterwards. It never auto-starts the optical payload
+            // and never depends on GameObject.name.
+            if (IsHotelSurveillanceMonitor)
             {
-                if (Application.isPlaying &&
-                    PlayerProgressionService.Shared != null &&
-                    PlayerProgressionService.Shared.HasReadRemanenciaRiemannBadgeAfterCamila())
-                {
-                    PowerOnBlankDisplay();
-                }
-                else
-                {
-                    PowerOffDisplay();
-                }
+                SyncHotelSurveillanceDisplayFromProgression();
                 return;
             }
 
@@ -341,14 +342,37 @@ namespace MyVirtualCommunity.Client.Remanencia
 
         private void OnEnable()
         {
-            if (string.Equals(gameObject.name, "CctvFrame_Feed", StringComparison.Ordinal))
+            if (IsHotelSurveillanceMonitor)
             {
+                if (hasStarted)
+                {
+                    SyncHotelSurveillanceDisplayFromProgression();
+                }
                 return;
             }
             if (hasStarted && autoStartOnLoad && ShouldEnforceEvidenceGate())
             {
                 SubscribeToProgressionGate();
                 EvaluateEvidenceGateAndActivateIfReady();
+            }
+        }
+
+        /// <summary>
+        /// Evaluates persistent progression state for the Hotel surveillance monitor role
+        /// without starting temporal optical modulation or relying on GameObject.name.
+        /// </summary>
+        public void SyncHotelSurveillanceDisplayFromProgression()
+        {
+            if (!IsHotelSurveillanceMonitor) return;
+            if (Application.isPlaying &&
+                PlayerProgressionService.Shared != null &&
+                PlayerProgressionService.Shared.HasReadRemanenciaRiemannBadgeAfterCamila())
+            {
+                PowerOnBlankDisplay();
+            }
+            else
+            {
+                PowerOffDisplay();
             }
         }
 
@@ -426,6 +450,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
 
             targetScreenRenderer.sharedMaterial = poweredOffStandbyMaterial;
+            isEvidenceUnlockedActivated = false;
         }
 
         private bool IsRequiredEvidenceRecorded()

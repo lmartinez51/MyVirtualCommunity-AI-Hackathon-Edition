@@ -5,10 +5,12 @@
 **Territory:** **Nivel 0 — Hotel de las Palomas**  
 **Version:** 0.1 — consolidated creature narrative direction  
 **Date:** December 20, 2026  
-**Status:** Approved narrative direction with implementation gaps explicitly identified  
+**Status:** Superseded for production behavior by ambient fauna (`07.53C.8` / `17b08cf`) and static den evidence placement (`07.53D`)
 **Related documents:** [Narrative Foundation](../foundation/REMANENCIA_NIVEL_0_NARRATIVE_FOUNDATION.md) · [Implementation Roadmap](../foundation/REMANENCIA_NIVEL_0_IMPLEMENTATION_ROADMAP.md)
 
-> This document records the current intended story roles of the female and male creatures and the evidence associated with them. It is not a frozen script or a complete technical specification. Creative direction may evolve; implementation status must remain evidence-based.
+> **Production reconciliation (`07.53D`):** Both creatures operate exclusively as **ambient fauna** (`RemanenciaAmbientFaunaBehavior`: roam, detect, evade, recover, resume roaming). Carrying, generic scavenging, refuge transport, territorial defense, and stash defense are retired/historical only. `Hotel_Evidence_RiemannRemains` (`-06`) and Camila-gated `Stash_RiemannBadge` (`-07`) reside statically inside `BackroomsLevel1_Root/Remanencia_MaleTerritorialStash`; `ElRiman_AbandonedLeftShoe` is environmental coherence only and `Stash_JMASBadge` is a non-interactive visual easter egg. The first valid post-Camila badge read triggers one auxiliary `Hotel_AuxDeskPhone` ring and a blank-powered-on `HotelSurveillanceMonitor` (`07.53D`); the full Hotel telephone response (`07.54`) remains deferred under the three-primary-evidence threshold (`HasCompletedPrimaryHotelEvidence()`).
+>
+> The historical design sections below are preserved for creative context only.
 
 ## 1. Narrative Purpose
 

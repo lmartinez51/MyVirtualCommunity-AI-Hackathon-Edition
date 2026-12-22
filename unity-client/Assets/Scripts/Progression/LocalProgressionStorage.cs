@@ -109,6 +109,12 @@ namespace MyVirtualCommunity.Client.Progression
         public bool HasBackupFile => File.Exists(BackupFilePath);
 
         /// <summary>
+        /// Optional deterministic write interceptor for automated tests exercising rollback on persistence failure.
+        /// Remains null in production.
+        /// </summary>
+        public Func<ProgressionSaveData, ProgressionSaveResult> SaveInterceptorForTesting { get; set; }
+
+        /// <summary>
         /// Loads local progression from the primary file, falling back to the verified backup
         /// only when the primary file is missing, malformed, or truncated (never downgrading an
         /// unsupported newer schema file).
@@ -200,6 +206,11 @@ namespace MyVirtualCommunity.Client.Progression
         /// </summary>
         public ProgressionSaveResult Save(ProgressionSaveData data, bool archiveUnreadableExisting = false)
         {
+            if (SaveInterceptorForTesting != null)
+            {
+                return SaveInterceptorForTesting(data);
+            }
+
             if (data == null)
             {
                 return new ProgressionSaveResult(false, PrimaryFilePath, false, string.Empty, "ProgressionSaveData is null.");
