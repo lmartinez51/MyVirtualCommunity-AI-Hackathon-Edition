@@ -266,6 +266,39 @@ namespace MyVirtualCommunity.PlayModeTests
 
             try
             {
+                // 0. Validate node classification invariant across both production graphs
+                void AssertGraphPortalAndEvidenceRules(RemanenciaFaunaRouteGraph graph)
+                {
+                    var portalZoneIds = new HashSet<string>();
+                    for (int i = 0; i < graph.Zones.Count; i++)
+                    {
+                        if (graph.Zones[i].IsPortalThreshold)
+                        {
+                            portalZoneIds.Add(graph.Zones[i].Id);
+                        }
+                    }
+
+                    for (int i = 0; i < graph.Nodes.Count; i++)
+                    {
+                        RemanenciaFaunaRouteNode node = graph.Nodes[i];
+                        if (portalZoneIds.Contains(node.ZoneId))
+                        {
+                            Assert.IsFalse(
+                                node.AllowAmbientDestination,
+                                $"Portal threshold node '{node.Id}' (zone '{node.ZoneId}') in '{graph.GraphName}' must not allow ambient destination.");
+                        }
+                        if (node.Id == "MaintCorr_RemainsApproach")
+                        {
+                            Assert.IsFalse(
+                                node.AllowAmbientDestination,
+                                $"Protected evidence node '{node.Id}' must not allow ambient destination.");
+                        }
+                    }
+                }
+
+                AssertGraphPortalAndEvidenceRules(maleBoot.MaleRouteGraph);
+                AssertGraphPortalAndEvidenceRules(femaleBoot.FemaleRouteGraph);
+
                 // Female obstruction phase (single-exit alcove verified from WestServiceAnnexBuilder.cs)
                 Vector3 fSetupPos = new Vector3(-18.20f, -50.00f, 25.20f); // Storage_SouthClear
                 Vector3 fBlockPos = new Vector3(-17.95f, -50.00f, 26.15f); // Blocks single route to FemaleDen
@@ -277,7 +310,7 @@ namespace MyVirtualCommunity.PlayModeTests
                 yield return new WaitForSeconds(5.0f);
                 Vector3 fBlockedPos = female.transform.position;
                 int fRecBefore = female.RecoveryTransitionsCount;
-                Debug.Log($"[07.53C.11][Female][Obstruction] state={female.CurrentState} dest='{female.CurrentDestinationNodeId}' retries={female.BlockedRetryCount} outcome={fMotor.MovementOutcome} blocker={fMotor.LastBlockingCollider?.name} pos={fBlockedPos} playerPos={observerRoot.position}");
+                Debug.Log($"[07.53C.12][Female][Obstruction] state={female.CurrentState} dest='{female.CurrentDestinationNodeId}' retries={female.BlockedRetryCount} outcome={fMotor.MovementOutcome} blocker={fMotor.LastBlockingCollider?.name} pos={fBlockedPos} playerPos={observerRoot.position}");
                 Assert.AreEqual(RemanenciaAmbientFaunaState.Evading, female.CurrentState, "Female must be in Evading while blocked.");
                 Assert.GreaterOrEqual(female.BlockedRetryCount, 1, "Female must record at least 1 blocked retry.");
                 Assert.LessOrEqual(female.BlockedRetryCount, 8, "Female blocked route must not spam retries.");
@@ -290,7 +323,7 @@ namespace MyVirtualCommunity.PlayModeTests
                 Assert.IsTrue(fMotor.LastBlockingCollider.transform.IsChildOf(observerRoot),
                     $"Female blocker '{fMotor.LastBlockingCollider.name}' must belong to player hierarchy.");
 
-                // Physically move player out via Supply Storage doorway and south down Service Spine (> 10.5m recoveryDistance)
+                // Physically move player out via Supply Storage doorway and south down Service Spine (> 10.5m XZ recoveryDistance)
                 yield return MovePlayerAlongPath(observerRoot, new[]
                 {
                     new Vector3(-18.40f, -50.00f, 25.60f),
@@ -299,22 +332,48 @@ namespace MyVirtualCommunity.PlayModeTests
                     new Vector3(-20.50f, -50.00f, 13.80f),
                 }, 4.0f, "FemaleClearPath");
                 femaleBoot.FemalePerceptionSensor.EvaluateNow();
-                float fClearDist = Vector3.Distance(observerRoot.position, female.transform.position);
-                Debug.Log($"[07.53C.11][Female][PlayerCleared] playerPos={observerRoot.position} femalePos={female.transform.position} dist={fClearDist:F2}m req>={female.Profile.recoveryDistance:F1}m");
-                Assert.GreaterOrEqual(fClearDist, female.Profile.recoveryDistance,
-                    $"Player must physically clear Female recoveryDistance ({female.Profile.recoveryDistance:F1}m, actual={fClearDist:F2}m).");
+                float fClearDistXZ = Vector2.Distance(
+                    new Vector2(observerRoot.position.x, observerRoot.position.z),
+                    new Vector2(female.transform.position.x, female.transform.position.z));
+                bool fSameFloor = RemanenciaFaunaRoutePlanner.IsSameFloor(observerRoot.position, female.transform.position);
+                Debug.Log($"[07.53C.12][Female][PlayerCleared] playerPos={observerRoot.position} femalePos={female.transform.position} sameFloor={fSameFloor} distXZ={fClearDistXZ:F2}m req>={female.Profile.recoveryDistance:F1}m");
+                Assert.IsTrue(fSameFloor, "Player and Female should remain on the same floor during clearance check.");
+                Assert.GreaterOrEqual(fClearDistXZ, female.Profile.recoveryDistance,
+                    $"Player must physically clear Female XZ recoveryDistance ({female.Profile.recoveryDistance:F1}m, actual={fClearDistXZ:F2}m).");
 
-                float wF = 0f;
-                while ((female.RecoveryTransitionsCount <= fRecBefore || Vector3.Distance(female.transform.position, fBlockedPos) < 1.5f) && wF < 25f)
+                // Phase A: wait for RecoveryTransitionsCount to increment
+                float wFRec = 0f;
+                while (female.RecoveryTransitionsCount <= fRecBefore && wFRec < 12f)
                 {
-                    wF += Time.deltaTime;
+                    wFRec += Time.deltaTime;
                     yield return null;
                 }
-                float fPostClearDisp = Vector3.Distance(fBlockedPos, female.transform.position);
-                Debug.Log($"[07.53C.11][Female][ObstructionCleared] newPos={female.transform.position} disp={fPostClearDisp:F2}m recCount={female.RecoveryTransitionsCount} state={female.CurrentState} t={wF:F1}s");
                 Assert.Greater(female.RecoveryTransitionsCount, fRecBefore, "Female must complete recovery transition after player clears recoveryDistance.");
-                Assert.GreaterOrEqual(fPostClearDisp, 1.5f, $"Female must physically move >= 1.5m after obstruction is cleared (actual={fPostClearDisp:F2}m).");
-                Assert.AreNotEqual(RemanenciaAmbientFaunaState.Inactive, female.CurrentState);
+
+                // Phase B: snapshot strictly AT recovery completion, then verify resumed Roaming + movement
+                Vector3 fPosAfterRecovery = female.transform.position;
+                int fDestsAfterRecovery = female.DestinationsReachedCount;
+                bool fSawRoaming = female.CurrentState == RemanenciaAmbientFaunaState.Roaming;
+                float wFRoam = 0f;
+                float fPostRecDispXZ = 0f;
+                while (wFRoam < 25f)
+                {
+                    if (female.CurrentState == RemanenciaAmbientFaunaState.Roaming) fSawRoaming = true;
+                    fPostRecDispXZ = Vector2.Distance(
+                        new Vector2(fPosAfterRecovery.x, fPosAfterRecovery.z),
+                        new Vector2(female.transform.position.x, female.transform.position.z));
+                    if (fSawRoaming && (fPostRecDispXZ >= 1.5f || female.DestinationsReachedCount > fDestsAfterRecovery))
+                    {
+                        break;
+                    }
+                    wFRoam += Time.deltaTime;
+                    yield return null;
+                }
+                Debug.Log($"[07.53C.12][Female][PostRecovery] posAfterRec={fPosAfterRecovery} finalPos={female.transform.position} postRecDispXZ={fPostRecDispXZ:F2}m sawRoaming={fSawRoaming} recCount={female.RecoveryTransitionsCount} dests={fDestsAfterRecovery}->{female.DestinationsReachedCount} state={female.CurrentState} t={wFRoam:F1}s");
+                Assert.IsTrue(fSawRoaming, "Female must re-enter Roaming after completing recovery.");
+                Assert.IsTrue(
+                    fPostRecDispXZ >= 1.5f || female.DestinationsReachedCount > fDestsAfterRecovery,
+                    $"Female must physically move >= 1.5m XZ or reach a destination AFTER recovery (dispXZ={fPostRecDispXZ:F2}m, dests={fDestsAfterRecovery}->{female.DestinationsReachedCount}).");
 
                 // Male obstruction phase (single-exit alcove verified from WestServiceAnnexBuilder.cs)
                 Vector3 mSetupPos = new Vector3(-25.20f, -50.00f, 15.20f); // MaleDen
@@ -327,7 +386,7 @@ namespace MyVirtualCommunity.PlayModeTests
                 yield return new WaitForSeconds(5.0f);
                 Vector3 mBlockedPos = male.transform.position;
                 int mRecBefore = male.RecoveryTransitionsCount;
-                Debug.Log($"[07.53C.11][Male][Obstruction] state={male.CurrentState} dest='{male.CurrentDestinationNodeId}' retries={male.BlockedRetryCount} outcome={mMotor.MovementOutcome} blocker={mMotor.LastBlockingCollider?.name} pos={mBlockedPos} playerPos={observerRoot.position}");
+                Debug.Log($"[07.53C.12][Male][Obstruction] state={male.CurrentState} dest='{male.CurrentDestinationNodeId}' retries={male.BlockedRetryCount} outcome={mMotor.MovementOutcome} blocker={mMotor.LastBlockingCollider?.name} pos={mBlockedPos} playerPos={observerRoot.position}");
                 Assert.AreEqual(RemanenciaAmbientFaunaState.Evading, male.CurrentState, "Male must be in Evading while blocked.");
                 Assert.GreaterOrEqual(male.BlockedRetryCount, 1, "Male must record at least 1 blocked retry.");
                 Assert.LessOrEqual(male.BlockedRetryCount, 8, "Male blocked route must not spam retries.");
@@ -340,7 +399,7 @@ namespace MyVirtualCommunity.PlayModeTests
                 Assert.IsTrue(mMotor.LastBlockingCollider.transform.IsChildOf(observerRoot),
                     $"Male blocker '{mMotor.LastBlockingCollider.name}' must belong to player hierarchy.");
 
-                // Physically move player out around MidColumn, through portal into Service Spine, and north (> 11.5m recoveryDistance)
+                // Physically move player out around MidColumn, through portal into Service Spine, and north (> 11.5m XZ recoveryDistance)
                 yield return MovePlayerAlongPath(observerRoot, new[]
                 {
                     new Vector3(-25.20f, -50.00f, 18.40f),
@@ -349,22 +408,48 @@ namespace MyVirtualCommunity.PlayModeTests
                     new Vector3(-20.50f, -50.00f, 27.60f),
                 }, 4.0f, "MaleClearPath");
                 maleBoot.MalePerceptionSensor.EvaluateNow();
-                float mClearDist = Vector3.Distance(observerRoot.position, male.transform.position);
-                Debug.Log($"[07.53C.11][Male][PlayerCleared] playerPos={observerRoot.position} malePos={male.transform.position} dist={mClearDist:F2}m req>={male.Profile.recoveryDistance:F1}m");
-                Assert.GreaterOrEqual(mClearDist, male.Profile.recoveryDistance,
-                    $"Player must physically clear Male recoveryDistance ({male.Profile.recoveryDistance:F1}m, actual={mClearDist:F2}m).");
+                float mClearDistXZ = Vector2.Distance(
+                    new Vector2(observerRoot.position.x, observerRoot.position.z),
+                    new Vector2(male.transform.position.x, male.transform.position.z));
+                bool mSameFloor = RemanenciaFaunaRoutePlanner.IsSameFloor(observerRoot.position, male.transform.position);
+                Debug.Log($"[07.53C.12][Male][PlayerCleared] playerPos={observerRoot.position} malePos={male.transform.position} sameFloor={mSameFloor} distXZ={mClearDistXZ:F2}m req>={male.Profile.recoveryDistance:F1}m");
+                Assert.IsTrue(mSameFloor, "Player and Male should remain on the same floor during clearance check.");
+                Assert.GreaterOrEqual(mClearDistXZ, male.Profile.recoveryDistance,
+                    $"Player must physically clear Male XZ recoveryDistance ({male.Profile.recoveryDistance:F1}m, actual={mClearDistXZ:F2}m).");
 
-                float wM = 0f;
-                while ((male.RecoveryTransitionsCount <= mRecBefore || Vector3.Distance(male.transform.position, mBlockedPos) < 1.5f) && wM < 25f)
+                // Phase A: wait for RecoveryTransitionsCount to increment
+                float wMRec = 0f;
+                while (male.RecoveryTransitionsCount <= mRecBefore && wMRec < 12f)
                 {
-                    wM += Time.deltaTime;
+                    wMRec += Time.deltaTime;
                     yield return null;
                 }
-                float mPostClearDisp = Vector3.Distance(mBlockedPos, male.transform.position);
-                Debug.Log($"[07.53C.11][Male][ObstructionCleared] newPos={male.transform.position} disp={mPostClearDisp:F2}m recCount={male.RecoveryTransitionsCount} state={male.CurrentState} t={wM:F1}s");
                 Assert.Greater(male.RecoveryTransitionsCount, mRecBefore, "Male must complete recovery transition after player clears recoveryDistance.");
-                Assert.GreaterOrEqual(mPostClearDisp, 1.5f, $"Male must physically move >= 1.5m after obstruction is cleared (actual={mPostClearDisp:F2}m).");
-                Assert.AreNotEqual(RemanenciaAmbientFaunaState.Inactive, male.CurrentState);
+
+                // Phase B: snapshot strictly AT recovery completion, then verify resumed Roaming + movement
+                Vector3 mPosAfterRecovery = male.transform.position;
+                int mDestsAfterRecovery = male.DestinationsReachedCount;
+                bool mSawRoaming = male.CurrentState == RemanenciaAmbientFaunaState.Roaming;
+                float wMRoam = 0f;
+                float mPostRecDispXZ = 0f;
+                while (wMRoam < 25f)
+                {
+                    if (male.CurrentState == RemanenciaAmbientFaunaState.Roaming) mSawRoaming = true;
+                    mPostRecDispXZ = Vector2.Distance(
+                        new Vector2(mPosAfterRecovery.x, mPosAfterRecovery.z),
+                        new Vector2(male.transform.position.x, male.transform.position.z));
+                    if (mSawRoaming && (mPostRecDispXZ >= 1.5f || male.DestinationsReachedCount > mDestsAfterRecovery))
+                    {
+                        break;
+                    }
+                    wMRoam += Time.deltaTime;
+                    yield return null;
+                }
+                Debug.Log($"[07.53C.12][Male][PostRecovery] posAfterRec={mPosAfterRecovery} finalPos={male.transform.position} postRecDispXZ={mPostRecDispXZ:F2}m sawRoaming={mSawRoaming} recCount={male.RecoveryTransitionsCount} dests={mDestsAfterRecovery}->{male.DestinationsReachedCount} state={male.CurrentState} t={wMRoam:F1}s");
+                Assert.IsTrue(mSawRoaming, "Male must re-enter Roaming after completing recovery.");
+                Assert.IsTrue(
+                    mPostRecDispXZ >= 1.5f || male.DestinationsReachedCount > mDestsAfterRecovery,
+                    $"Male must physically move >= 1.5m XZ or reach a destination AFTER recovery (dispXZ={mPostRecDispXZ:F2}m, dests={mDestsAfterRecovery}->{male.DestinationsReachedCount}).");
             }
             finally
             {

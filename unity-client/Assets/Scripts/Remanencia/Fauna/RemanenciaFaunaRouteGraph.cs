@@ -168,7 +168,8 @@ namespace MyVirtualCommunity.Client.Remanencia
                 throw new InvalidOperationException($"Zone '{zoneId}' does not exist in graph '{GraphName}'.");
             }
 
-            var node = new RemanenciaFaunaRouteNode(id, zoneId, worldPos, allowAmbientDestination);
+            bool effectiveAllowAmbientDestination = allowAmbientDestination && !zone.IsPortalThreshold;
+            var node = new RemanenciaFaunaRouteNode(id, zoneId, worldPos, effectiveAllowAmbientDestination);
             _nodeOrder[id] = _nodes.Count;
             _nodes.Add(node);
             _nodeMap[id] = node;
