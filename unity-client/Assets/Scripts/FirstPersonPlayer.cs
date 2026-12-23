@@ -167,9 +167,14 @@ namespace MyVirtualCommunity.Client.World
             return IsInBackroomsOrTransitioning() || transform.position.y < -35.0f;
         }
 
+        public bool IsUndergroundOrTunnelHud()
+        {
+            return SewerTunnelDoorController.IsPlayerInTunnel || IsPlayerInUndergroundSewer();
+        }
+
         public bool IsAerialViewSuppressed()
         {
-            return ShouldSuppressSurfaceHudAndAerialModes() || SewerTunnelDoorController.IsPlayerInTunnel;
+            return ShouldSuppressSurfaceHudAndAerialModes() || IsUndergroundOrTunnelHud();
         }
 
         // UI & State Machine (Authoritative mutually exclusive primary states)
@@ -1310,7 +1315,7 @@ namespace MyVirtualCommunity.Client.World
                         return;
                     }
 
-                    if (!inBackroomsNow && WasToggleMapPressed())
+                    if (!inBackroomsNow && !IsAerialViewSuppressed() && WasToggleMapPressed())
                     {
                         ShowMinimap = !showMinimap;
                     }
@@ -3715,11 +3720,11 @@ namespace MyVirtualCommunity.Client.World
                     DrawReticle();
                     DrawHUD();
                     bool inBackroomsHud = IsInBackroomsMode();
-                    bool inSewerTunnelHud = SewerTunnelDoorController.IsPlayerInTunnel;
+                    bool inUndergroundHud = IsUndergroundOrTunnelHud();
                     if (!inBackroomsHud)
                     {
                         if (showCompass) DrawCompassStrip();
-                        if (!inSewerTunnelHud)
+                        if (!inUndergroundHud)
                         {
                             if (showLandmarkHUD) DrawNearbyLandmarksHUD();
                             if (showMinimap) DrawCorridorMinimap();
@@ -3995,7 +4000,7 @@ namespace MyVirtualCommunity.Client.World
             {
                 Rect hintsRect = new Rect(15, Screen.height - 34, 960, 26);
                 string hints;
-                if (SewerTunnelDoorController.IsPlayerInTunnel)
+                if (IsUndergroundOrTunnelHud())
                 {
                     hints = isEs
                         ? "WASD: Caminar | Shift: Correr | F: Linterna | E: Interactuar | J: Diario | Tab: Ratón | F11: Pantalla | F1: Guía"

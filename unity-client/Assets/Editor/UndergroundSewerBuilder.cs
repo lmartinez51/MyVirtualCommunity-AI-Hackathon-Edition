@@ -174,7 +174,7 @@ namespace MyVirtualCommunity.Editor
             Material stencilClausuradoMat = CreateOrGetAlphaDecalMat("Assets/Settings/Sewer/Sewer_Stencil_Clausurado.mat",
                 "Assets/Textures/Sewer/T_Sewer_Stencil_Clausurado.png", Color.white);
             Material manholeVentGlowMat = CreateOrGetEmissiveMat("Assets/Settings/Sewer/Sewer_ManholeVentGlow.mat",
-                new Color(0.86f, 0.92f, 1.0f), new Color(1.9f, 2.1f, 2.4f));
+                new Color(0.75f, 0.80f, 0.85f), new Color(0.85f, 0.90f, 0.95f));
 
             AssetDatabase.SaveAssets();
 
@@ -551,10 +551,13 @@ namespace MyVirtualCommunity.Editor
                 }
 
                 // Side upper masonry walls & flat perforated ceiling framing the real circular chimney opening
-                float upperH = ArchCrownY - ArchSpringY;
-                float upperMidY = ArchSpringY + upperH * 0.5f;
-                CreateBox("ShaftBay_UpperWall_S", go.transform, new Vector3(manholeHoleX, upperMidY, centerZ - TunnelHalfW - 0.14f), new Vector3(bayHalfX * 2f + 0.08f, upperH + 0.04f, 0.28f), brickMat, true);
-                CreateBox("ShaftBay_UpperWall_N", go.transform, new Vector3(manholeHoleX, upperMidY, centerZ + TunnelHalfW + 0.14f), new Vector3(bayHalfX * 2f + 0.08f, upperH + 0.04f, 0.28f), brickMat, true);
+                // Start strictly at wallTopY (above Wall_South/Wall_North) with slight outward Z offset to prevent coplanar Z-fighting.
+                float wallTopY = wallCenterY + wallH * 0.5f;
+                float upperTopY = ArchCrownY + 0.02f;
+                float upperH = Mathf.Max(0.10f, upperTopY - wallTopY);
+                float upperMidY = wallTopY + upperH * 0.5f;
+                CreateBox("ShaftBay_UpperWall_S", go.transform, new Vector3(manholeHoleX, upperMidY, centerZ - TunnelHalfW - 0.144f), new Vector3(bayHalfX * 2f, upperH, 0.28f), brickMat, true);
+                CreateBox("ShaftBay_UpperWall_N", go.transform, new Vector3(manholeHoleX, upperMidY, centerZ + TunnelHalfW + 0.144f), new Vector3(bayHalfX * 2f, upperH, 0.28f), brickMat, true);
 
                 BuildCeilingWithCircularShaftAperture(go.transform, "ShaftBay_Ceiling",
                     bayXMin - 0.04f, bayXMax + 0.04f, centerZ - TunnelHalfW - 0.28f, centerZ + TunnelHalfW + 0.28f,
@@ -846,7 +849,12 @@ namespace MyVirtualCommunity.Editor
             go.transform.position = centerFloor;
             go.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
 
-            CreateBoxLocal("DarkBacking", go.transform, new Vector3(0f, 1.35f, 1.15f), new Vector3(3.8f, 3.0f, 0.3f), wallMat, true);
+            // Sealed concrete enclosure behind the iron bars (closes upper arch crescent & prevents sky/light leaks)
+            CreateBoxLocal("DarkBacking", go.transform, new Vector3(0f, 1.65f, 1.15f), new Vector3(4.0f, 3.50f, 0.30f), wallMat, true);
+            CreateBoxLocal("ArchClosure_Top", go.transform, new Vector3(0f, 2.74f, 0.08f), new Vector3(3.80f, 0.72f, 0.20f), wallMat, true);
+            CreateBoxLocal("Recess_Ceiling", go.transform, new Vector3(0f, 2.72f, 0.60f), new Vector3(3.80f, 0.24f, 1.25f), wallMat, true);
+            CreateBoxLocal("Recess_WallL", go.transform, new Vector3(-1.82f, 1.45f, 0.60f), new Vector3(0.24f, 3.10f, 1.25f), wallMat, true);
+            CreateBoxLocal("Recess_WallR", go.transform, new Vector3(1.82f, 1.45f, 0.60f), new Vector3(0.24f, 3.10f, 1.25f), wallMat, true);
             CreateBoxLocal("Frame_Top", go.transform, new Vector3(0f, 2.35f, 0f), new Vector3(3.5f, 0.14f, 0.14f), ironMat, true);
             for (float bx = -1.55f; bx <= 1.56f; bx += 0.28f)
             {
@@ -955,29 +963,38 @@ namespace MyVirtualCommunity.Editor
                     new Vector3(colPos.x, VaultBasinWaterY + 0.42f, colPos.z), new Vector3(0.90f, 0.90f, 0.90f), mossMat, false);
                 stain.transform.localRotation = Quaternion.Euler(0f, angleDeg + 22.5f, 0f);
 
-                // Rusted Iron Guardrail on inner lip (side i==5 leaves an exact 1.60m centered opening for the SW staircase with flanking rails!)
+                // Level, firmly anchored Industrial Iron Guardrail on inner lip (side i==5 leaves an exact 1.60m centered opening for the SW staircase)
                 float railR = rIn + 0.09f;
                 float railLen = 2f * rIn * Mathf.Tan(Mathf.PI / sides);
                 if (i != 5)
                 {
-                    float sagRoll = (i == 2) ? 3.2f : ((i == 7) ? -2.4f : 0f);
                     var topRail = CreateBoxLocal($"Vault_RailTop_{i}", vault.transform,
                         new Vector3(faceDir.x * railR, WalkwayY + 0.96f, faceDir.z * railR),
                         new Vector3(railLen, 0.06f, 0.06f), rustedIronMat, true);
-                    topRail.transform.localRotation = Quaternion.Euler(0f, angleDeg, sagRoll);
+                    topRail.transform.localRotation = Quaternion.Euler(0f, angleDeg, 0f);
 
                     var midRail = CreateBoxLocal($"Vault_RailMid_{i}", vault.transform,
                         new Vector3(faceDir.x * railR, WalkwayY + 0.50f, faceDir.z * railR),
                         new Vector3(railLen, 0.045f, 0.045f), rustedIronMat, false);
-                    midRail.transform.localRotation = Quaternion.Euler(0f, angleDeg, sagRoll * 0.5f);
+                    midRail.transform.localRotation = Quaternion.Euler(0f, angleDeg, 0f);
 
-                    // Vertical rail posts (skip one middle post on side 2 to look decades old & damaged!)
-                    for (int p = -1; p <= 1; p++)
+                    // Low steel toe-board / kickplate seated flush on concrete balcony floor
+                    var kickRail = CreateBoxLocal($"Vault_RailKick_{i}", vault.transform,
+                        new Vector3(faceDir.x * railR, WalkwayY + 0.05f, faceDir.z * railR),
+                        new Vector3(railLen, 0.10f, 0.035f), darkIronMat, false);
+                    kickRail.transform.localRotation = Quaternion.Euler(0f, angleDeg, 0f);
+
+                    // 5 evenly spaced vertical posts anchored in bolted steel baseplates flush on the balcony floor
+                    for (int p = -2; p <= 2; p++)
                     {
-                        if (i == 2 && p == 0) continue;
-                        Vector3 postPos = faceDir * railR + faceRight * (p * railLen * 0.34f) + Vector3.up * (WalkwayY + 0.48f);
-                        var post = CreateBoxLocal($"Vault_RailPost_{i}_{p}", vault.transform, postPos, new Vector3(0.055f, 0.96f, 0.055f), rustedIronMat, false);
+                        Vector3 postXZ = faceDir * railR + faceRight * (p * railLen * 0.21f);
+                        var post = CreateBoxLocal($"Vault_RailPost_{i}_{p}", vault.transform,
+                            postXZ + Vector3.up * (WalkwayY + 0.48f), new Vector3(0.055f, 0.98f, 0.055f), rustedIronMat, false);
                         post.transform.localRotation = Quaternion.Euler(0f, angleDeg, 0f);
+
+                        var basePlate = CreateBoxLocal($"Vault_RailBase_{i}_{p}", vault.transform,
+                            postXZ + Vector3.up * (WalkwayY + 0.012f), new Vector3(0.13f, 0.024f, 0.13f), darkIronMat, false);
+                        basePlate.transform.localRotation = Quaternion.Euler(0f, angleDeg, 0f);
                     }
                 }
                 else
@@ -999,10 +1016,18 @@ namespace MyVirtualCommunity.Editor
                             fCenter + Vector3.up * (WalkwayY + 0.50f), new Vector3(flankLen, 0.045f, 0.045f), rustedIronMat, false);
                         midFlank.transform.localRotation = Quaternion.Euler(0f, angleDeg, 0f);
 
-                        Vector3 outerPostPos = faceDir * railR + faceRight * (sgn * (halfEdge - 0.08f)) + Vector3.up * (WalkwayY + 0.48f);
-                        var outerPost = CreateBoxLocal($"Vault_RailPost_5_Outer_{sideTag}", vault.transform, outerPostPos,
-                            new Vector3(0.055f, 0.96f, 0.055f), rustedIronMat, false);
+                        var kickFlank = CreateBoxLocal($"Vault_RailKick_5_{sideTag}", vault.transform,
+                            fCenter + Vector3.up * (WalkwayY + 0.05f), new Vector3(flankLen, 0.10f, 0.035f), darkIronMat, false);
+                        kickFlank.transform.localRotation = Quaternion.Euler(0f, angleDeg, 0f);
+
+                        Vector3 outerPostPos = faceDir * railR + faceRight * (sgn * (halfEdge - 0.08f));
+                        var outerPost = CreateBoxLocal($"Vault_RailPost_5_Outer_{sideTag}", vault.transform,
+                            outerPostPos + Vector3.up * (WalkwayY + 0.48f), new Vector3(0.055f, 0.98f, 0.055f), rustedIronMat, false);
                         outerPost.transform.localRotation = Quaternion.Euler(0f, angleDeg, 0f);
+
+                        var outerBase = CreateBoxLocal($"Vault_RailBase_5_Outer_{sideTag}", vault.transform,
+                            outerPostPos + Vector3.up * (WalkwayY + 0.012f), new Vector3(0.13f, 0.024f, 0.13f), darkIronMat, false);
+                        outerBase.transform.localRotation = Quaternion.Euler(0f, angleDeg, 0f);
                     }
                 }
             }
@@ -1250,13 +1275,14 @@ namespace MyVirtualCommunity.Editor
                     new Vector2(i1.x * 0.25f, i1.y * 0.25f),
                     new Vector2(i0.x * 0.25f, i0.y * 0.25f));
 
-                // Inner vertical drop skirt facing inward toward the flooded cistern!
+                // Inner vertical drop skirt facing INWARD toward the flooded cistern!
+                // Winding i0(top) -> i1(top) -> i1(bot) -> i0(bot) produces inward-facing normal (visible from below).
                 float segLen = Vector2.Distance(i0, i1);
                 AddQuadMesh(verts, tris, uvs,
-                    new Vector3(i1.x, topY, i1.y),
                     new Vector3(i0.x, topY, i0.y),
-                    new Vector3(i0.x, botY, i0.y),
+                    new Vector3(i1.x, topY, i1.y),
                     new Vector3(i1.x, botY, i1.y),
+                    new Vector3(i0.x, botY, i0.y),
                     new Vector2(0f, 0.28f), new Vector2(segLen * 0.4f, 0.28f),
                     new Vector2(segLen * 0.4f, 0f), new Vector2(0f, 0f));
 
@@ -1746,27 +1772,28 @@ namespace MyVirtualCommunity.Editor
             ladderRoot.transform.position = new Vector3(shaftCenterXZ.x, WalkwayY, shaftCenterXZ.y);
             ladderRoot.transform.rotation = Quaternion.Euler(0f, ladderYaw, 0f);
 
-            // 1. REAL Hollow 16-sided Circular Brick Chimney Tube rising from ceiling aperture (-0.70m) up cleanly to -0.22m (below street asphalt slab!)
+            // 1. REAL Hollow 16-sided Circular Brick Chimney Tube rising from ceiling aperture (-0.70m) up cleanly to -0.42m
+            //    (safely 5 cm below the deepest -0.37m street/sidewalk slab so no bright surface slab can ever intersect the lid!)
             float chimneyBotLocalY = (ArchCrownY - 0.10f) - WalkwayY; // +2.50m above WalkwayY (protrudes 10cm below ceiling!)
-            float chimneyTopLocalY = (-0.22f) - WalkwayY;             // +2.98m above WalkwayY (cleanly under street slab underside!)
+            float chimneyTopLocalY = (-0.42f) - WalkwayY;             // +2.78m above WalkwayY (cleanly below street slab underside!)
             BuildHollowBrickChimneyMesh("Shaft_OpenHollowChimney", ladderRoot.transform,
-                chimneyBotLocalY, chimneyTopLocalY, innerR: 0.44f, outerR: 0.66f, brickMat, darkIronMat, ventGlowMat);
+                chimneyBotLocalY, chimneyTopLocalY, innerR: 0.44f, outerR: 0.66f, brickMat, coverMat, darkIronMat, ventGlowMat);
 
-            // 2. Complete Unbroken Rusted-Iron Wall Ladder climbing from WalkwayY (0.0m) ALL THE WAY UP INSIDE THE OPEN SHAFT (+2.94m)!
+            // 2. Complete Unbroken Rusted-Iron Wall Ladder climbing from WalkwayY (0.0m) cleanly up beneath the lid (+2.74m)!
             // Local -Z is the wall/shaft back side; local +Z faces inward toward the walkway/player!
-            float ladderH = 2.94f;
+            float ladderH = 2.74f;
             float ladderZ = -0.35f; // Fits cleanly inside the 0.44m radius circular brick shaft!
             CreateBoxLocal("Ladder_RailL", ladderRoot.transform, new Vector3(-0.21f, ladderH * 0.5f, ladderZ), new Vector3(0.045f, ladderH, 0.045f), rustedIronMat, false);
             CreateBoxLocal("Ladder_RailR", ladderRoot.transform, new Vector3(+0.21f, ladderH * 0.5f, ladderZ), new Vector3(0.045f, ladderH, 0.045f), rustedIronMat, false);
 
-            // 10 continuous horizontal rungs climbing straight up into the hollow brick chimney
-            for (int r = 0; r < 10; r++)
+            // 9 continuous horizontal rungs climbing straight up into the hollow brick chimney
+            for (int r = 0; r < 9; r++)
             {
                 float ry = 0.24f + r * 0.29f;
                 CreateBoxLocal($"Ladder_Rung_{r}", ladderRoot.transform, new Vector3(0f, ry, ladderZ + 0.01f), new Vector3(0.44f, 0.036f, 0.036f), rustedIronMat, false);
             }
             // Bolted wall standoff anchor brackets securing the ladder rails cleanly to the masonry wall & chimney wall
-            foreach (float ay in new[] { 0.45f, 1.40f, 2.35f, 2.82f })
+            foreach (float ay in new[] { 0.45f, 1.35f, 2.25f, 2.62f })
             {
                 CreateBoxLocal($"Ladder_BracketL_{ay:F1}", ladderRoot.transform, new Vector3(-0.21f, ay, ladderZ - 0.11f), new Vector3(0.04f, 0.04f, 0.22f), darkIronMat, false);
                 CreateBoxLocal($"Ladder_BracketR_{ay:F1}", ladderRoot.transform, new Vector3(+0.21f, ay, ladderZ - 0.11f), new Vector3(0.04f, 0.04f, 0.22f), darkIronMat, false);
@@ -1789,7 +1816,7 @@ namespace MyVirtualCommunity.Editor
         /// and a dark cast-iron street manhole lid underside at the top with 2 glowing street-light pick vent slots!
         /// </summary>
         private static void BuildHollowBrickChimneyMesh(string name, Transform parent, float botY, float topY,
-            float innerR, float outerR, Material brickMat, Material darkIronMat, Material ventGlowMat)
+            float innerR, float outerR, Material brickMat, Material coverMat, Material darkIronMat, Material ventGlowMat)
         {
             const int segs = 16;
             var verts = new List<Vector3>();
@@ -1828,20 +1855,25 @@ namespace MyVirtualCommunity.Editor
             }
             CreateMeshObject(name, parent, verts, tris, uvs, brickMat, ShadowCastingMode.TwoSided);
 
-            // Dark cast-iron underside of the street manhole cover capping the VERY TOP of the open brick chimney
+            // Textured cast-iron underside of the street manhole cover capping the VERY TOP of the open brick chimney
             var lidUnder = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             lidUnder.name = "Shaft_TopManholeLidUnderside";
             lidUnder.transform.SetParent(parent, false);
-            lidUnder.transform.localPosition = new Vector3(0f, topY - 0.01f, 0f);
+            lidUnder.transform.localPosition = new Vector3(0f, topY - 0.012f, 0f);
             lidUnder.transform.localScale = new Vector3(innerR * 2.04f, 0.018f, innerR * 2.04f);
-            lidUnder.GetComponent<MeshRenderer>().sharedMaterial = darkIronMat;
+            lidUnder.GetComponent<MeshRenderer>().sharedMaterial = coverMat;
             UnityEngine.Object.DestroyImmediate(lidUnder.GetComponent<Collider>());
+
+            // Dark cast-iron reinforcement crossbars underneath the lid so every manhole reads as cast iron from below
+            float ribLen = innerR * 1.80f;
+            CreateBoxLocal("Shaft_TopLidCrossA", parent, new Vector3(0f, topY - 0.024f, 0f), new Vector3(ribLen, 0.014f, 0.045f), darkIronMat, false);
+            CreateBoxLocal("Shaft_TopLidCrossB", parent, new Vector3(0f, topY - 0.024f, 0f), new Vector3(0.045f, 0.014f, ribLen), darkIronMat, false);
 
             // 2 subtle glowing street-light pick-hole vent slots in the top iron lid underside!
             if (ventGlowMat != null)
             {
-                CreateBoxLocal("Shaft_LidVentSlot_0", parent, new Vector3(-0.18f, topY - 0.03f, 0.08f), new Vector3(0.085f, 0.012f, 0.028f), ventGlowMat, false);
-                CreateBoxLocal("Shaft_LidVentSlot_1", parent, new Vector3(+0.18f, topY - 0.03f, -0.08f), new Vector3(0.085f, 0.012f, 0.028f), ventGlowMat, false);
+                CreateBoxLocal("Shaft_LidVentSlot_0", parent, new Vector3(-0.18f, topY - 0.028f, 0.08f), new Vector3(0.085f, 0.012f, 0.028f), ventGlowMat, false);
+                CreateBoxLocal("Shaft_LidVentSlot_1", parent, new Vector3(+0.18f, topY - 0.028f, -0.08f), new Vector3(0.085f, 0.012f, 0.028f), ventGlowMat, false);
             }
         }
 

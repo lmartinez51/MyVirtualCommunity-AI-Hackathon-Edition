@@ -404,6 +404,11 @@ namespace MyVirtualCommunity.Client.World
         /// alcove directly behind the doorframe so players see the real clandestine tunnel when
         /// El Señor or the player swings the metal door open.
         /// </summary>
+        private float ResolveDoorLocalCenterX()
+        {
+            return doorHingePivot != null ? doorHingePivot.localPosition.x + 0.50f : 0f;
+        }
+
         public void EnsureTunnelPreviewAlcoveForRuntime()
         {
             if (tunnelPreviewInitialized)
@@ -420,18 +425,19 @@ namespace MyVirtualCommunity.Client.World
                 legacyRecess.gameObject.SetActive(false);
             }
 
-            // Carve an unobstructed doorway opening through the parent Gardenias East sewer branch wall.
+            // Carve an unobstructed doorway opening centered on the actual door pivot/leaf through the parent Gardenias East branch wall.
             if (transform.parent != null)
             {
-                float openMinX = transform.position.x - 0.50f;
-                float openMaxX = transform.position.x + 0.50f;
+                float openCenterX = transform.position.x + ResolveDoorLocalCenterX();
+                float openMinX = openCenterX - 0.50f;
+                float openMaxX = openCenterX + 0.50f;
                 float openMinY = transform.position.y;
                 float openMaxY = transform.position.y + 2.00f;
 
                 CarveHorizontalBoxAroundOpening(transform.parent, "Wall_North", openMinX, openMaxX, openMinY, openMaxY, keepCollider: true);
                 CarveHorizontalBoxAroundOpening(transform.parent, "SludgeSkirt_N", openMinX, openMaxX, openMinY, openMaxY, keepCollider: false);
                 CarveHorizontalBoxAroundOpening(transform.parent, "ShaftBay_UpperWall_N", openMinX, openMaxX, openMinY, openMaxY, keepCollider: true);
-                CarvePipeAroundOpening(transform.parent, "UtilityPipe_North", openMinX - 0.12f, openMaxX + 0.12f);
+                CarvePipeAroundOpening(transform.parent, "UtilityPipe_North", openMinX - 0.13f, openMaxX + 0.13f);
             }
 
             BuildTunnelPreviewAlcove();
@@ -567,7 +573,7 @@ namespace MyVirtualCommunity.Client.World
 
             tunnelPreviewAlcove = new GameObject("TunnelPreview_Alcove");
             tunnelPreviewAlcove.transform.SetParent(transform, false);
-            tunnelPreviewAlcove.transform.localPosition = Vector3.zero;
+            tunnelPreviewAlcove.transform.localPosition = new Vector3(ResolveDoorLocalCenterX(), 0f, 0f);
             tunnelPreviewAlcove.transform.localRotation = Quaternion.identity;
 
             EnsurePreviewTexturePairs();
