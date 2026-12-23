@@ -101,13 +101,13 @@ namespace MyVirtualCommunity.Editor
             Assert.AreEqual(dirMat, pubDir.GetComponent<Renderer>().sharedMaterial);
             Assert.IsNull(pubDir.GetComponent<Collider>(), "Public directory sign must be non-colliding.");
 
-            // 3 & 4. 07.6 Room Registration Record STILL contains 111-B AND physical Room111B_Plaque_111B remains present
+            // 3 & 4. 07.6 Room Registration Record contains 106-B AND physical Room111B_Plaque_111B remains present
             Transform regRecord = root.transform.Find("Hotel_Narrative_Evidence/Hotel_Evidence_RoomRegistrationRecord");
             Assert.IsNotNull(regRecord);
             SecretContainmentArtifactDescriptor regDesc = regRecord.GetComponent<SecretContainmentArtifactDescriptor>();
             Assert.IsNotNull(regDesc);
-            Assert.IsTrue(regDesc.loreEs.Contains("111-B") && regDesc.loreEn.Contains("111-B"),
-                "07.6 Room Registration Record must continue to reference 111-B.");
+            Assert.IsTrue(regDesc.loreEs.Contains("106-B") && regDesc.loreEn.Contains("106-B"),
+                "07.6 Room Registration Record must reference 106-B.");
             Assert.IsNotNull(root.transform.Find("Backrooms_Architecture/Hotel_Room111B_Anomaly/Room111B_Signage/Room111B_Plaque_111B"),
                 "Physical Room111B_Plaque_111B must remain intact.");
 

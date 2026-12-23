@@ -81,6 +81,9 @@ namespace MyVirtualCommunity.Client.Progression
         public const string FlagRemanenciaHotelExitPermitConversationId = "remanencia_hotel_exit_permit_conversation_id";
         public const string FlagRemanenciaHotelExitPermitTurnId = "remanencia_hotel_exit_permit_turn_id";
 
+        // Remanencia Nivel 0 — One-time CAM 03 live CCTV strobe ladder-fall event
+        public const string FlagRemanenciaCam03LadderFallen = "remanencia_cam03_ladder_fallen";
+
         public const string HotelCallStateDepartureReady = "DEPARTURE_REQUEST_READY";
         public const string HotelCallStateExitReady = "EXIT_READY";
         public const string HotelCallStateTransitioning = "TRANSITIONING";

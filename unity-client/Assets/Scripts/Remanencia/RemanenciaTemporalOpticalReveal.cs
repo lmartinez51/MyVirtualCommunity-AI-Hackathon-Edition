@@ -53,7 +53,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         [Header("Lifecycle & Payload")]
         [SerializeField] private OpticalRevealSurfaceRole surfaceRole = OpticalRevealSurfaceRole.TemporalOpticalReveal;
         [SerializeField] private bool autoStartOnLoad = true;
-        [SerializeField] private string messagePayload = "111-B";
+        [SerializeField] private string messagePayload = "106-B";
 
         [Header("Progression Gate (Pista 2 -> Pista 3)")]
         [SerializeField] private bool gateOnRequiredEvidence = false;

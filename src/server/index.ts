@@ -2405,6 +2405,19 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
           typeof body.playerId === 'string' && body.playerId.trim() !== ''
             ? body.playerId.trim()
             : DEFAULT_PLAYER_ID;
+        const returnAnchor: 'hotel_street_exit' | 'surface_start' =
+          body.returnAnchor === 'surface_start' ? 'surface_start' : 'hotel_street_exit';
+
+        let relocatedPlayer: Awaited<ReturnType<NonNullable<typeof worldCore.relocatePlayerToCanonicalAnchor>>> = null;
+        if (typeof worldCore.relocatePlayerToCanonicalAnchor === 'function') {
+          try {
+            relocatedPlayer = await worldCore.relocatePlayerToCanonicalAnchor(requesterId, returnAnchor);
+          } catch (err) {
+            if (!(err instanceof WorldCoreHttpError && err.errorCode === 'not-supported')) {
+              throw err;
+            }
+          }
+        }
 
         const released =
           secretVaultOccupantPlayerId === null || secretVaultOccupantPlayerId === requesterId;
@@ -2420,6 +2433,8 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
             secretVaultOccupantPlayerId !== null && secretVaultOccupantPlayerId !== requesterId,
           occupantPlayerId: secretVaultOccupantPlayerId ?? '',
           modeForPlayer: secretVaultOccupantPlayerId === null ? 'backrooms' : 'decoy_empty',
+          returnAnchor,
+          playerPosition: relocatedPlayer?.position ?? null,
         });
         return;
       }

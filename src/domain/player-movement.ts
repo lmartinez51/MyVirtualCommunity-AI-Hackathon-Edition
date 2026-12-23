@@ -38,6 +38,23 @@ export const DEFAULT_PLAYER_SPAWN_POSITION: Vector3D = Object.freeze({
 });
 
 /**
+ * Matches SecretBackroomsTransitionController.streetExitReturnPosition in BorderCorridorScene.unity.
+ */
+export const HOTEL_STREET_EXIT_RETURN_POSITION: Vector3D = Object.freeze({
+  x: -11.2,
+  y: 0.24,
+  z: -11.99,
+});
+
+export type CanonicalPlayerReturnAnchor = 'hotel_street_exit' | 'surface_start';
+
+export function resolveCanonicalReturnAnchorPosition(anchor: CanonicalPlayerReturnAnchor): Vector3D {
+  return anchor === 'surface_start'
+    ? DEFAULT_PLAYER_SPAWN_POSITION
+    : HOTEL_STREET_EXIT_RETURN_POSITION;
+}
+
+/**
  * Matches FirstPersonPlayer.cs serialized walkSpeed (4.5 m/s) and sprintSpeed (7.0 m/s).
  */
 export const PLAYER_WALK_SPEED_MPS = 4.5;

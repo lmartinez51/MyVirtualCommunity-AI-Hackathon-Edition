@@ -90,8 +90,8 @@ namespace MyVirtualCommunity.Client.Progression
                 [ProgressionIds.ClueRemanenciaHotelRegister02] = new LocalizedEntryMetadata(
                     "Hoja de Registro de Habitaciones (Fragmento)",
                     "Room Registration Sheet (Fragment)",
-                    "Hoja dañada de registro hallada junto a las habitaciones 109 y 110. Anota cuartos aún vacíos y una habitación inexistente ('111-B') con fechas incompletas anteriores al fin de la obra; contradicción sin causa verificada.",
-                    "Damaged room ledger sheet found near Rooms 109 and 110. Lists unfinished empty rooms alongside a non-existent '111-B' entry with incomplete dates recorded before construction ended—an unresolved contradiction.",
+                    "Hoja dañada de registro hallada junto a las habitaciones 109 y 110. Anota cuartos aún vacíos y una habitación inexistente ('106-B') con fechas incompletas anteriores al fin de la obra; contradicción sin causa verificada.",
+                    "Damaged room ledger sheet found near Rooms 109 and 110. Lists unfinished empty rooms alongside a non-existent '106-B' entry with incomplete dates recorded before construction ended—an unresolved contradiction.",
                     new Color(0.88f, 0.82f, 0.68f)),
 
                 [ProgressionIds.ClueRemanenciaHotelMaintenance03] = new LocalizedEntryMetadata(

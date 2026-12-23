@@ -51,6 +51,7 @@ import {
   NpcSocialInteractionParticipation,
 } from '../domain/npc-social-interaction.js';
 import {
+  CanonicalPlayerReturnAnchor,
   DEFAULT_PLAYER_ID,
   PlayerMovementIntent,
   PlayerMovementStepResult,
@@ -58,6 +59,7 @@ import {
   UnauthorizedPlayerIdentityError,
   applyAuthoritativePlayerMovement,
   createInitialPlayerState,
+  resolveCanonicalReturnAnchorPosition,
 } from '../domain/player-movement.js';
 import {
   EL_RIMAN_NPC_ID,
@@ -1229,5 +1231,41 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       }
     }
     return stepResult;
+  }
+
+  public async relocatePlayerToCanonicalAnchor(
+    playerId: string,
+    anchor: CanonicalPlayerReturnAnchor,
+    serverTimeMs?: number
+  ): Promise<PlayerSpatialState | null> {
+    const normalizedId = typeof playerId === 'string' ? playerId.trim() : '';
+    const existing = normalizedId ? this.players.get(normalizedId) ?? null : null;
+    if (!existing) {
+      return null;
+    }
+
+    const effectiveNowMs =
+      typeof serverTimeMs === 'number' && Number.isFinite(serverTimeMs) ? serverTimeMs : this.nowFn();
+    const anchorPos = resolveCanonicalReturnAnchorPosition(anchor);
+
+    const relocated: PlayerSpatialState = Object.freeze({
+      playerId: existing.playerId,
+      position: anchorPos,
+      lastMovementServerTimeMs: effectiveNowMs,
+      lastSequenceNumber: existing.lastSequenceNumber,
+      updatedAt: new Date(effectiveNowMs).toISOString(),
+    });
+    this.players.set(normalizedId, relocated);
+
+    // Release any stale NPC interaction pauses held by this player before/during the Hotel visit
+    const currentWorldIso = await this.getCurrentWorldTime();
+    for (const [npcId, intervals] of this.interactionPauseIntervals.entries()) {
+      const hasOpen = intervals.some((iv) => iv.playerId === normalizedId && iv.endedAtMs === null);
+      if (hasOpen) {
+        await this.releaseNpcMovementFromInteraction(normalizedId, npcId, currentWorldIso);
+      }
+    }
+
+    return relocated;
   }
 }

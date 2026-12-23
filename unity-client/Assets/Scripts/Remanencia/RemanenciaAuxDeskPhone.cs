@@ -22,14 +22,38 @@ namespace MyVirtualCommunity.Client.Remanencia
         [SerializeField] private AudioSource ringAudioSource;
         [SerializeField] private float ringVolume = 0.42f;
 
+        [Header("1990s Lower Illuminated Button LEDs (Narrative-Ready)")]
+        [SerializeField] private Renderer speakerLedRenderer;
+        [SerializeField] private Renderer messageLedRenderer;
+        [SerializeField] private Renderer callLedRenderer;
+
+        private static readonly int BaseColorPropId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorPropId = Shader.PropertyToID("_Color");
+        private static readonly int EmissionColorPropId = Shader.PropertyToID("_EmissionColor");
+
+        private static readonly Color SpeakerLedOffColor = new Color(0.10f, 0.16f, 0.12f, 1f);
+        private static readonly Color SpeakerLedOnBaseColor = new Color(0.22f, 0.92f, 0.46f, 1f);
+        private static readonly Color SpeakerLedOnEmissionColor = new Color(0.18f, 2.20f, 0.80f, 1f);
+
+        private static readonly Color MessageLedOffColor = new Color(0.18f, 0.11f, 0.08f, 1f);
+        private static readonly Color MessageLedOnBaseColor = new Color(0.98f, 0.56f, 0.16f, 1f);
+        private static readonly Color MessageLedOnEmissionColor = new Color(2.40f, 1.05f, 0.18f, 1f);
+
+        private static readonly Color CallLedOffColor = new Color(0.20f, 0.07f, 0.07f, 1f);
+        private static readonly Color CallLedOnBaseColor = new Color(1.00f, 0.24f, 0.14f, 1f);
+        private static readonly Color CallLedOnEmissionColor = new Color(2.80f, 0.42f, 0.18f, 1f);
+
         private AudioLowPassFilter lowPassFilter;
         private AudioClip proceduralRingClip;
         private AudioListener cachedListener;
         private Transform cachedPlayerRoot;
+        private MaterialPropertyBlock ledPropertyBlock;
         private float currentOcclusion01;
         private float currentAppliedVolume;
         private float currentAppliedCutoffHz = ClearLowPassCutoffHz;
         private float acousticSampleTimer;
+        private float ringStartTime;
+        private float currentCallLedIntensity;
 
         private static readonly Vector3[] PhoneSampleOffsets =
         {
@@ -44,11 +68,16 @@ namespace MyVirtualCommunity.Client.Remanencia
         public float CurrentOcclusion01 => currentOcclusion01;
         public float CurrentAppliedVolume => currentAppliedVolume;
         public float CurrentAppliedCutoffHz => currentAppliedCutoffHz;
+        public bool IsSpeakerLedLit { get; private set; }
+        public bool IsMessageLedLit { get; private set; }
+        public bool IsCallLedLit { get; private set; }
 
         private void Awake()
         {
             EnsureAudioSource();
             EnsureAnswerCollider();
+            ResolveLedRenderers();
+            ApplyInitialLedStates();
         }
 
         private void Start()
@@ -92,6 +121,94 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 lowPassFilter.cutoffFrequency = currentAppliedCutoffHz;
             }
+
+            // Pulse the lower CALL indicator in sync with the 2.4 s dual-burst vintage ring cadence.
+            float phase = (Time.unscaledTime - ringStartTime) % 2.4f;
+            if (phase < 0f) phase += 2.4f;
+            bool inBurst = (phase >= 0.05f && phase <= 0.75f) || (phase >= 1.25f && phase <= 1.95f);
+            float targetCallIntensity = inBurst ? 1.0f : 0.18f;
+            currentCallLedIntensity = Mathf.Lerp(currentCallLedIntensity, targetCallIntensity, Mathf.Clamp01(Time.unscaledDeltaTime * 18f));
+            IsCallLedLit = true;
+            ApplyLedState(callLedRenderer, true, CallLedOffColor, CallLedOnBaseColor, CallLedOnEmissionColor, currentCallLedIntensity);
+        }
+
+        public void SetSpeakerLed(bool lit)
+        {
+            IsSpeakerLedLit = lit;
+            ResolveLedRenderers();
+            ApplyLedState(speakerLedRenderer, lit, SpeakerLedOffColor, SpeakerLedOnBaseColor, SpeakerLedOnEmissionColor, lit ? 1.0f : 0f);
+        }
+
+        public void SetMessageLed(bool lit)
+        {
+            IsMessageLedLit = lit;
+            ResolveLedRenderers();
+            ApplyLedState(messageLedRenderer, lit, MessageLedOffColor, MessageLedOnBaseColor, MessageLedOnEmissionColor, lit ? 1.0f : 0f);
+        }
+
+        public void SetCallLed(bool lit)
+        {
+            IsCallLedLit = lit;
+            currentCallLedIntensity = lit ? 1.0f : 0f;
+            ResolveLedRenderers();
+            ApplyLedState(callLedRenderer, lit, CallLedOffColor, CallLedOnBaseColor, CallLedOnEmissionColor, currentCallLedIntensity);
+        }
+
+        public void SetLedRenderers(Renderer speaker, Renderer message, Renderer call)
+        {
+            speakerLedRenderer = speaker;
+            messageLedRenderer = message;
+            callLedRenderer = call;
+            ApplyInitialLedStates();
+        }
+
+        private void ResolveLedRenderers()
+        {
+            if (speakerLedRenderer == null) speakerLedRenderer = FindChildRenderer("PhoneBtn_Speaker_Led");
+            if (messageLedRenderer == null) messageLedRenderer = FindChildRenderer("PhoneBtn_Message_Led");
+            if (callLedRenderer == null) callLedRenderer = FindChildRenderer("PhoneBtn_Call_Led");
+        }
+
+        private Renderer FindChildRenderer(string childName)
+        {
+            Transform[] children = GetComponentsInChildren<Transform>(includeInactive: true);
+            for (int i = 0; i < children.Length; i++)
+            {
+                if (children[i] != null && string.Equals(children[i].name, childName, System.StringComparison.Ordinal))
+                {
+                    return children[i].GetComponent<Renderer>();
+                }
+            }
+            return null;
+        }
+
+        private void ApplyInitialLedStates()
+        {
+            ApplyLedState(speakerLedRenderer, IsSpeakerLedLit, SpeakerLedOffColor, SpeakerLedOnBaseColor, SpeakerLedOnEmissionColor, IsSpeakerLedLit ? 1.0f : 0f);
+            ApplyLedState(messageLedRenderer, IsMessageLedLit, MessageLedOffColor, MessageLedOnBaseColor, MessageLedOnEmissionColor, IsMessageLedLit ? 1.0f : 0f);
+            ApplyLedState(callLedRenderer, IsCallLedLit, CallLedOffColor, CallLedOnBaseColor, CallLedOnEmissionColor, IsCallLedLit ? currentCallLedIntensity : 0f);
+        }
+
+        private void ApplyLedState(
+            Renderer targetRenderer,
+            bool lit,
+            Color offColor,
+            Color onBaseColor,
+            Color onEmissionColor,
+            float intensity)
+        {
+            if (targetRenderer == null) return;
+            if (ledPropertyBlock == null) ledPropertyBlock = new MaterialPropertyBlock();
+
+            float k = lit ? Mathf.Clamp01(intensity) : 0f;
+            Color baseCol = Color.Lerp(offColor, onBaseColor, k);
+            Color emissCol = lit ? onEmissionColor * k : Color.black;
+
+            targetRenderer.GetPropertyBlock(ledPropertyBlock);
+            ledPropertyBlock.SetColor(BaseColorPropId, baseCol);
+            ledPropertyBlock.SetColor(ColorPropId, baseCol);
+            ledPropertyBlock.SetColor(EmissionColorPropId, emissCol);
+            targetRenderer.SetPropertyBlock(ledPropertyBlock);
         }
 
         public bool IsWithinInteractionRange(Vector3 playerPosition)
@@ -151,11 +268,13 @@ namespace MyVirtualCommunity.Client.Remanencia
             }
 
             ResetAcousticState();
+            ringStartTime = Time.unscaledTime;
             ringAudioSource.Stop();
             ringAudioSource.clip = proceduralRingClip;
             ringAudioSource.volume = ringVolume;
             ringAudioSource.loop = true;
             ringAudioSource.Play();
+            SetCallLed(true);
         }
 
         public void StopRing()
@@ -166,6 +285,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 ringAudioSource.Stop();
             }
             ResetAcousticState();
+            SetCallLed(false);
         }
 
         public void ResetCueCountForTesting()

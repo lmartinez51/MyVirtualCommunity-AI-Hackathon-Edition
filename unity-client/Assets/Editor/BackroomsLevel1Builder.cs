@@ -3105,21 +3105,21 @@ namespace MyVirtualCommunity.Editor
 
             // =========================================================================
             // 2. EVIDENCE 02 — THE ROOM REGISTRATION RECORD (North Corridor, Rooms 109-110)
+            //    Pure static environmental paper sheet (no [E] prompt, no popup window).
             //    Mounted on Corridor wall between Room 110 plaque (-5.05) & Room 109 door (-2.6)
             // =========================================================================
-            GameObject evReg = EnsureInspectableEvidenceSheet(
+            GameObject evReg = EnsureHotelBox(
                 narrativeRoot,
                 "Hotel_Evidence_RoomRegistrationRecord",
                 new Vector3(-3.85f, BaseY + 1.44f, 28.67f),
                 Quaternion.Euler(0f, 180f, 0f),
                 new Vector3(0.34f, 0.44f, 0.014f),
                 regMat,
-                ProgressionIds.ClueRemanenciaHotelRegister02,
-                "Hoja de Registro de Habitaciones (Fragmento)",
-                "Room Registration Sheet (Fragment)",
-                "Registro arrancado de una bitácora sin encabezado. Anota las habitaciones 107 a 110 como asignadas, junto a un cuarto '111-B' y fechas incompletas de estancias previas a que la obra concluyera.",
-                "Torn ledger page with no letterhead. Lists Rooms 107 through 110 as assigned alongside a '111-B' entry, bearing incomplete stay dates recorded before construction was ever finished.",
-                new Color(0.88f, 0.82f, 0.68f));
+                keepCollider: false);
+            SecretContainmentArtifactDescriptor oldRegDesc = evReg.GetComponent<SecretContainmentArtifactDescriptor>();
+            if (oldRegDesc != null) UnityEngine.Object.DestroyImmediate(oldRegDesc);
+            Collider oldRegCol = evReg.GetComponent<Collider>();
+            if (oldRegCol != null) UnityEngine.Object.DestroyImmediate(oldRegCol);
             EnsureHotelBox(evReg.transform, "TapeStrip_Top", new Vector3(-3.85f, BaseY + 1.65f, 28.662f), Quaternion.Euler(0f, 0f, 4f), new Vector3(0.07f, 0.022f, 0.005f), mats.AgedCeramicPatch, keepCollider: false);
 
             // =========================================================================
@@ -4240,16 +4240,19 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(16.0f, BaseY + 2.525f, 27.60f), Quaternion.identity,
                 new Vector3(outerT, 0.65f, 1.64f), wallConcrete, keepCollider: true);
 
-            // Restrained unfinished structural concrete recess jambs (blends as a solid recessed dead end from corridor approach)
-            EnsureHotelBox(openingGroup, "Room111B_Opening_RevealS",
-                new Vector3(16.00f, BaseY + 1.10f, 26.815f), Quaternion.identity,
-                new Vector3(0.27f, 2.20f, 0.03f), baseboardConcrete, keepCollider: false);
-            EnsureHotelBox(openingGroup, "Room111B_Opening_RevealN",
-                new Vector3(16.00f, BaseY + 1.10f, 28.385f), Quaternion.identity,
-                new Vector3(0.27f, 2.20f, 0.03f), baseboardConcrete, keepCollider: false);
-            EnsureHotelBox(openingGroup, "Room111B_Opening_RevealTop",
-                new Vector3(16.00f, BaseY + 2.205f, 27.60f), Quaternion.identity,
-                new Vector3(0.27f, 0.03f, 1.60f), baseboardConcrete, keepCollider: false);
+            // Remove dark doorway frame & floor cue so the concealed opening blends seamlessly from down the corridor
+            string[] retiredOpeningParts =
+            {
+                "Room111B_Opening_RevealS",
+                "Room111B_Opening_RevealN",
+                "Room111B_Opening_RevealTop",
+                "Room111B_Opening_FloorJointCue"
+            };
+            for (int i = 0; i < retiredOpeningParts.Length; i++)
+            {
+                Transform retired = openingGroup.Find(retiredOpeningParts[i]);
+                if (retired != null) UnityEngine.Object.DestroyImmediate(retired.gameObject);
+            }
 
             // Offset concrete shadow-baffle wall (X = +17.55, thickness 0.24m -> West face +17.43, East +17.67)
             // Reads as a solid recessed concrete dead-end wall from corridor approach X <= +13.5
@@ -4263,11 +4266,6 @@ namespace MyVirtualCommunity.Editor
             // Transverse shoulder sealing the step-out from baffle X = +17.55 to corridor East wall X = +19.01 at Z = +25.40
             EnsureHotelWallSegment(openingGroup, "Room111B_Baffle_EastShoulder",
                 new Vector2(17.55f, 25.40f), new Vector2(19.01f, 25.40f), wallT, wallConcrete, baseboardConcrete);
-
-            // Subtle dark concrete floor expansion seam visible only on close inspection inside the recess (zero bright cue from afar)
-            EnsureHotelBox(openingGroup, "Room111B_Opening_FloorJointCue",
-                new Vector3(16.42f, BaseY + 0.002f, 26.82f), Quaternion.identity,
-                new Vector3(0.84f, 0.004f, 0.032f), baseboardConcrete, keepCollider: false);
 
             // =========================================================================
             // SUBGROUP 2: Room111B_EastCorridor
@@ -4420,8 +4418,8 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            // Centered crisp 5x7 stencil lettering "111-B" at scale 5 (total width 145px inside 192px)
-            DrawBitmapTextCentered(tex, w, h, "111-B", (h - 7 * 5) / 2, 5, ink, fadeLastChar: false);
+            // Centered crisp 5x7 stencil lettering "106-B" at scale 5 (total width 145px inside 192px)
+            DrawBitmapTextCentered(tex, w, h, "106-B", (h - 7 * 5) / 2, 5, ink, fadeLastChar: false);
 
             tex.Apply();
             byte[] pngBytes = tex.EncodeToPNG();
@@ -4746,103 +4744,23 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(21.86f, BaseY + 0.0025f, 22.40f), Quaternion.Euler(0f, 1.4f, 0f),
                 new Vector3(4.92f, 0.005f, 4.46f), floorTileMat, keepCollider: false);
 
-            // 2A. Modest Double Bed (South Wall, X in [20.56, 21.96], Z in [20.02, 21.80])
-            Transform bedGroup = EnsureHotelSubgroup(furnGroup, "Room111B_Furn_DoubleBed");
-            EnsureHotelBox(bedGroup, "DoubleBed_Base",
-                new Vector3(21.26f, BaseY + 0.20f, 20.91f), Quaternion.identity,
-                new Vector3(1.40f, 0.40f, 1.78f), woodMat, keepCollider: true);
-            EnsureHotelBox(bedGroup, "DoubleBed_Headboard",
-                new Vector3(21.26f, BaseY + 0.54f, 20.05f), Quaternion.identity,
-                new Vector3(1.46f, 1.08f, 0.06f), woodMat, keepCollider: false);
-            EnsureHotelBox(bedGroup, "DoubleBed_Mattress",
-                new Vector3(21.26f, BaseY + 0.47f, 20.92f), Quaternion.identity,
-                new Vector3(1.34f, 0.16f, 1.70f), linenMat, keepCollider: false);
-            EnsureHotelBox(bedGroup, "DoubleBed_BlanketFold",
-                new Vector3(21.26f, BaseY + 0.505f, 21.38f), Quaternion.identity,
-                new Vector3(1.37f, 0.145f, 0.81f), blanketMat, keepCollider: false);
-            EnsureHotelBox(bedGroup, "DoubleBed_PillowW",
-                new Vector3(20.92f, BaseY + 0.60f, 20.28f), Quaternion.Euler(8f, 0f, 0f),
-                new Vector3(0.54f, 0.11f, 0.34f), linenMat, keepCollider: false);
-            EnsureHotelBox(bedGroup, "DoubleBed_PillowE",
-                new Vector3(21.60f, BaseY + 0.60f, 20.28f), Quaternion.Euler(8f, 0f, 0f),
-                new Vector3(0.54f, 0.11f, 0.34f), linenMat, keepCollider: false);
+            // Remove legacy guest-room furniture (DoubleBed, BedsideW/E, Wardrobe, Desk, Chair) — keep FloorFinish & WallMirror only
+            string[] retiredRoomFurn =
+            {
+                "Room111B_Furn_DoubleBed",
+                "Room111B_Furn_BedsideW",
+                "Room111B_Furn_BedsideE",
+                "Room111B_Furn_Wardrobe",
+                "Room111B_Furn_Desk",
+                "Room111B_Furn_Chair"
+            };
+            for (int i = 0; i < retiredRoomFurn.Length; i++)
+            {
+                Transform oldFurn = furnGroup.Find(retiredRoomFurn[i]);
+                if (oldFurn != null) UnityEngine.Object.DestroyImmediate(oldFurn.gameObject);
+            }
 
-            // 2B. Two Simple Bedside Tables flanking bed along South wall
-            Transform bedsideW = EnsureHotelSubgroup(furnGroup, "Room111B_Furn_BedsideW");
-            EnsureHotelBox(bedsideW, "BedsideW_Body",
-                new Vector3(20.25f, BaseY + 0.28f, 20.25f), Quaternion.identity,
-                new Vector3(0.46f, 0.56f, 0.46f), woodMat, keepCollider: true);
-            EnsureHotelBox(bedsideW, "BedsideW_Top",
-                new Vector3(20.25f, BaseY + 0.575f, 20.25f), Quaternion.identity,
-                new Vector3(0.50f, 0.03f, 0.50f), woodMat, keepCollider: false);
-            EnsureHotelBox(bedsideW, "BedsideW_Pull",
-                new Vector3(20.25f, BaseY + 0.42f, 20.49f), Quaternion.identity,
-                new Vector3(0.10f, 0.02f, 0.02f), industrialMetal, keepCollider: false);
-
-            Transform bedsideE = EnsureHotelSubgroup(furnGroup, "Room111B_Furn_BedsideE");
-            EnsureHotelBox(bedsideE, "BedsideE_Body",
-                new Vector3(22.28f, BaseY + 0.28f, 20.25f), Quaternion.identity,
-                new Vector3(0.46f, 0.56f, 0.46f), woodMat, keepCollider: true);
-            EnsureHotelBox(bedsideE, "BedsideE_Top",
-                new Vector3(22.28f, BaseY + 0.575f, 20.25f), Quaternion.identity,
-                new Vector3(0.50f, 0.03f, 0.50f), woodMat, keepCollider: false);
-            EnsureHotelBox(bedsideE, "BedsideE_Pull",
-                new Vector3(22.28f, BaseY + 0.42f, 20.49f), Quaternion.identity,
-                new Vector3(0.10f, 0.02f, 0.02f), industrialMetal, keepCollider: false);
-
-            // 2C. Modest Built-In Wardrobe / Closet (NW West Wall, Subtle Discrepancy #2: impossible inset depth)
-            Transform wardrobe = EnsureHotelSubgroup(furnGroup, "Room111B_Furn_Wardrobe");
-            EnsureHotelBox(wardrobe, "Wardrobe_Carcass",
-                new Vector3(19.46f, BaseY + 1.09f, 24.10f), Quaternion.identity,
-                new Vector3(0.64f, 2.18f, 1.32f), woodMat, keepCollider: true);
-            EnsureHotelBox(wardrobe, "Wardrobe_DoorS",
-                new Vector3(19.785f, BaseY + 1.08f, 23.78f), Quaternion.identity,
-                new Vector3(0.024f, 2.04f, 0.60f), woodMat, keepCollider: false);
-            EnsureHotelBox(wardrobe, "Wardrobe_DoorN",
-                new Vector3(19.785f, BaseY + 1.08f, 24.42f), Quaternion.identity,
-                new Vector3(0.024f, 2.04f, 0.60f), woodMat, keepCollider: false);
-            EnsureHotelBox(wardrobe, "Wardrobe_CenterGap",
-                new Vector3(19.796f, BaseY + 1.08f, 24.10f), Quaternion.identity,
-                new Vector3(0.008f, 2.04f, 0.014f), industrialMetal, keepCollider: false);
-            EnsureHotelBox(wardrobe, "Wardrobe_HandleS",
-                new Vector3(19.805f, BaseY + 1.08f, 24.03f), Quaternion.identity,
-                new Vector3(0.02f, 0.14f, 0.02f), industrialMetal, keepCollider: false);
-            EnsureHotelBox(wardrobe, "Wardrobe_HandleN",
-                new Vector3(19.805f, BaseY + 1.08f, 24.17f), Quaternion.identity,
-                new Vector3(0.02f, 0.14f, 0.02f), industrialMetal, keepCollider: false);
-
-            // 2D. Compact Writing Desk (North Wall, X in [20.92, 22.18], Z in [24.22, 24.76])
-            Transform desk = EnsureHotelSubgroup(furnGroup, "Room111B_Furn_Desk");
-            EnsureHotelBox(desk, "Desk_Top",
-                new Vector3(21.55f, BaseY + 0.74f, 24.49f), Quaternion.identity,
-                new Vector3(1.26f, 0.05f, 0.54f), woodMat, keepCollider: true);
-            EnsureHotelBox(desk, "Desk_LegW",
-                new Vector3(20.96f, BaseY + 0.36f, 24.49f), Quaternion.identity,
-                new Vector3(0.06f, 0.72f, 0.50f), woodMat, keepCollider: true);
-            EnsureHotelBox(desk, "Desk_LegE",
-                new Vector3(22.14f, BaseY + 0.36f, 24.49f), Quaternion.identity,
-                new Vector3(0.06f, 0.72f, 0.50f), woodMat, keepCollider: true);
-            EnsureHotelBox(desk, "Desk_DrawerBox",
-                new Vector3(21.92f, BaseY + 0.58f, 24.49f), Quaternion.identity,
-                new Vector3(0.38f, 0.24f, 0.48f), woodMat, keepCollider: false);
-            EnsureHotelBox(desk, "Desk_DrawerPull",
-                new Vector3(21.92f, BaseY + 0.58f, 24.24f), Quaternion.identity,
-                new Vector3(0.09f, 0.02f, 0.02f), industrialMetal, keepCollider: false);
-
-            // 2E. Simple Wooden Chair neatly tucked under desk (X in [21.33, 21.77], Z in [24.18, 24.58])
-            Transform chair = EnsureHotelSubgroup(furnGroup, "Room111B_Furn_Chair");
-            EnsureHotelBox(chair, "Chair_Seat",
-                new Vector3(21.55f, BaseY + 0.45f, 24.38f), Quaternion.identity,
-                new Vector3(0.44f, 0.04f, 0.40f), woodMat, keepCollider: true);
-            EnsureHotelBox(chair, "Chair_Backrest",
-                new Vector3(21.55f, BaseY + 0.69f, 24.20f), Quaternion.identity,
-                new Vector3(0.44f, 0.46f, 0.04f), woodMat, keepCollider: false);
-            EnsureHotelBox(chair, "Chair_LegSW", new Vector3(21.36f, BaseY + 0.225f, 24.21f), Quaternion.identity, new Vector3(0.04f, 0.45f, 0.04f), woodMat, keepCollider: false);
-            EnsureHotelBox(chair, "Chair_LegSE", new Vector3(21.74f, BaseY + 0.225f, 24.21f), Quaternion.identity, new Vector3(0.04f, 0.45f, 0.04f), woodMat, keepCollider: false);
-            EnsureHotelBox(chair, "Chair_LegNW", new Vector3(21.36f, BaseY + 0.225f, 24.55f), Quaternion.identity, new Vector3(0.04f, 0.45f, 0.04f), woodMat, keepCollider: false);
-            EnsureHotelBox(chair, "Chair_LegNE", new Vector3(21.74f, BaseY + 0.225f, 24.55f), Quaternion.identity, new Vector3(0.04f, 0.45f, 0.04f), woodMat, keepCollider: false);
-
-            // 2F. Restrained Wall Mirror above desk (North Wall, zero reflection camera/RT cost)
+            // 2F. Restrained Wall Mirror above desk position (North Wall, zero reflection camera/RT cost)
             Transform mirror = EnsureHotelSubgroup(furnGroup, "Room111B_Furn_WallMirror");
             EnsureHotelBox(mirror, "WallMirror_Frame",
                 new Vector3(21.55f, BaseY + 1.46f, 24.775f), Quaternion.identity,
@@ -4874,9 +4792,8 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(24.25f, BaseY + 2.315f, 22.40f), Quaternion.identity,
                 new Vector3(0.50f, 0.015f, 1.29f), agedCeramic, keepCollider: false);
 
-            EnsureHotelBox(thresholdGroup, "Threshold_FloorSeam",
-                new Vector3(23.08f, BaseY + 0.006f, 22.40f), Quaternion.identity,
-                new Vector3(2.86f, 0.005f, 0.048f), industrialMetal, keepCollider: false);
+            Transform oldFloorSeam = thresholdGroup.Find("Threshold_FloorSeam");
+            if (oldFloorSeam != null) UnityEngine.Object.DestroyImmediate(oldFloorSeam.gameObject);
             EnsureHotelBox(thresholdGroup, "Threshold_SillPlate",
                 new Vector3(23.98f, BaseY + 0.0065f, 22.40f), Quaternion.identity,
                 new Vector3(0.12f, 0.007f, 1.32f), elevatorMetal, keepCollider: false);
@@ -6051,11 +5968,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
             DrawBitmapTextCentered(tex, w, h, "REGISTRO", h - 30, 2, ink, false);
-            DrawBitmapTextCentered(tex, 74, h, "107", 184, 2, ink, false);
-            DrawBitmapTextCentered(tex, 74, h, "108", 158, 2, ink, false);
-            DrawBitmapTextCentered(tex, 74, h, "109", 132, 2, ink, false);
-            DrawBitmapTextCentered(tex, 74, h, "110", 106, 2, ink, false);
-            DrawBitmapTextCentered(tex, 74, h, "111-B", 80, 2, new Color(0.48f, 0.18f, 0.16f), false);
+            DrawBitmapTextCentered(tex, 74, h, "106-B", 184, 2, ink, false);
+            DrawBitmapTextCentered(tex, 74, h, "107", 158, 2, ink, false);
+            DrawBitmapTextCentered(tex, 74, h, "108", 132, 2, ink, false);
+            DrawBitmapTextCentered(tex, 74, h, "109", 106, 2, ink, false);
+            DrawBitmapTextCentered(tex, 74, h, "110", 80, 2, ink, false);
             tex.Apply();
             byte[] pngBytes = tex.EncodeToPNG();
             if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))

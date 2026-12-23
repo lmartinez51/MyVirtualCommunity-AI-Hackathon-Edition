@@ -947,10 +947,26 @@ namespace MyVirtualCommunity.Client.World
                 }
             }
 
-            // 4. Release authoritative occupancy on World Core
+            // 4. Release authoritative occupancy and relocate player-1 to the matching canonical surface anchor on World Core
+            //    BEFORE clearing isPlayerInBackrooms, so subsequent surface movement intents never snap back to a stale Azucenas position.
+            if (cachedApiClient == null)
+            {
+                cachedApiClient = FindFirstObjectByType<ApiClient>();
+            }
             if (cachedApiClient != null)
             {
-                cachedApiClient.LeaveSecretVault("player-1");
+                bool leaveResolved = false;
+                string returnAnchor = recordNormalReturnMilestone ? "hotel_street_exit" : "surface_start";
+                cachedApiClient.LeaveSecretVault(
+                    "player-1",
+                    _ => { leaveResolved = true; },
+                    _ => { leaveResolved = true; },
+                    returnAnchor);
+                float leaveWaitLimit = Time.unscaledTime + 1.2f;
+                while (!leaveResolved && Time.unscaledTime < leaveWaitLimit)
+                {
+                    yield return null;
+                }
             }
 
             isPlayerInBackrooms = false;

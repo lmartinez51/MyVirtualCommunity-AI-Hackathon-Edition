@@ -24,6 +24,8 @@ namespace MyVirtualCommunity.Client.World
         public void ApplyCapturedExteriorTexture(Texture capturedTexture)
         {
             if (capturedTexture == null || unifiedGlassPane == null) return;
+            // Preserve the photoreal Day/Night Av. Juárez smoked-glass view when present.
+            if (unifiedGlassPane.GetComponent<Remanencia.RemanenciaJuarezPortalController>() != null) return;
 
             if (runtimeMat == null && unifiedGlassPane.sharedMaterial != null)
             {

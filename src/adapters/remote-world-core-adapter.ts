@@ -44,6 +44,7 @@ import {
   NpcSocialInteractionParticipation,
 } from '../domain/npc-social-interaction.js';
 import {
+  CanonicalPlayerReturnAnchor,
   PlayerMovementIntent,
   PlayerMovementStepResult,
   PlayerSpatialState,
@@ -711,6 +712,18 @@ export class RemoteWorldCoreAdapter implements WorldCorePort {
     throw new WorldCoreHttpError(
       501,
       'Remote World Core does not support authoritative player movement integration.',
+      'not-supported'
+    );
+  }
+
+  public async relocatePlayerToCanonicalAnchor(
+    _playerId: string,
+    _anchor: CanonicalPlayerReturnAnchor,
+    _serverTimeMs?: number
+  ): Promise<PlayerSpatialState | null> {
+    throw new WorldCoreHttpError(
+      501,
+      'Remote World Core does not support authoritative player return-anchor relocation.',
       'not-supported'
     );
   }

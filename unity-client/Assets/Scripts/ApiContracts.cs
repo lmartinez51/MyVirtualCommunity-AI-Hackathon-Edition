@@ -1597,6 +1597,7 @@ namespace MyVirtualCommunity.Client.Api
     public class SecretVaultOccupancyRequestDto
     {
         public string playerId;
+        public string returnAnchor;
     }
 
     [Serializable]

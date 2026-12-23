@@ -98,8 +98,9 @@ namespace MyVirtualCommunity.Client.World
 
         private IEnumerator PollBusinessStatusLoop()
         {
-            // Small initial delay so ApiClient finishes configuring BaseUrl from launch args
-            yield return new WaitForSeconds(0.35f);
+            // Yield a single frame so ApiClient finishes Awake() / BaseUrl setup, then query immediately
+            // so shutters snap to their authoritative state on startup without visibly opening/closing.
+            yield return null;
 
             while (true)
             {
@@ -159,6 +160,15 @@ namespace MyVirtualCommunity.Client.World
             {
                 targetClosed = !status.isOpen;
             }
+
+            // On first authoritative Play-mode sync, snap immediately so storefronts do not visibly
+            // roll open/closed every time the player enters the game outside business hours.
+            if (Application.isPlaying && !hasAppliedInitialAuthoritativeState)
+            {
+                hasAppliedInitialAuthoritativeState = true;
+                bool immediateClosed = targetClosed && !IsPlayerInsideWalkableStoreInterior(null);
+                SetClosedImmediate(immediateClosed);
+            }
         }
 
         private void Update()
@@ -208,15 +218,13 @@ namespace MyVirtualCommunity.Client.World
                         latestBackendStatus = latestBusinessLifecycleState;
                         targetClosed = linkedPoint.shutterClosedPermitted;
 
-                        // Snap closed immediately on first authoritative Play-mode sync when store is closed
+                        // Snap immediately on first authoritative Play-mode sync (open or closed)
                         if (Application.isPlaying && !hasAppliedInitialAuthoritativeState)
                         {
                             hasAppliedInitialAuthoritativeState = true;
-                            if (targetClosed && !IsPlayerInsideWalkableStoreInterior(playerTransformOverride))
-                            {
-                                SetClosedImmediate(true);
-                                return;
-                            }
+                            bool immediateClosed = targetClosed && !IsPlayerInsideWalkableStoreInterior(playerTransformOverride);
+                            SetClosedImmediate(immediateClosed);
+                            return;
                         }
                     }
                     else

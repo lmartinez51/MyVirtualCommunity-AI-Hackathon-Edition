@@ -695,11 +695,16 @@ namespace MyVirtualCommunity.Client.Api
                 onError));
         }
 
-        public void LeaveSecretVault(string playerId, Action<SecretVaultStatusResponseDto> onSuccess = null, Action<string> onError = null)
+        public void LeaveSecretVault(
+            string playerId,
+            Action<SecretVaultStatusResponseDto> onSuccess = null,
+            Action<string> onError = null,
+            string returnAnchor = "hotel_street_exit")
         {
             var payload = new SecretVaultOccupancyRequestDto
             {
-                playerId = string.IsNullOrEmpty(playerId) ? "player-1" : playerId
+                playerId = string.IsNullOrEmpty(playerId) ? "player-1" : playerId,
+                returnAnchor = string.IsNullOrEmpty(returnAnchor) ? "hotel_street_exit" : returnAnchor
             };
             StartCoroutine(SendPostRequest<SecretVaultOccupancyRequestDto, SecretVaultStatusResponseDto>(
                 "/api/secret-vault/leave",

@@ -913,6 +913,11 @@ namespace MyVirtualCommunity.Client.World
             currentAimedArtifact = null;
             verticalVelocity = 0f;
             verticalRotation = 0f;
+            wasMovingLastTick = false;
+            lastPlanarMoveDirection = Vector2.zero;
+            lastActualPlanarMoveDirection = Vector2.zero;
+            lastSprintState = false;
+            hasReconciledServerPosition = false;
 
             if (playerCamera != null)
             {

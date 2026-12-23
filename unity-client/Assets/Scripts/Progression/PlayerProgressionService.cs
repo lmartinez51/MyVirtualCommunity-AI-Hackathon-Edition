@@ -953,6 +953,26 @@ namespace MyVirtualCommunity.Client.Progression
             return true;
         }
 
+        public bool HasRemanenciaCam03LadderFallen()
+        {
+            return string.Equals(
+                GetEvolvingFlag(ProgressionIds.FlagRemanenciaCam03LadderFallen),
+                "true",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
+        /// Transactionally persists that the one-time CAM 03 live ladder-fall event has occurred
+        /// and was witnessed by the player. Idempotent once committed; rolls back cleanly on save failure.
+        /// </summary>
+        public bool RecordRemanenciaCam03LadderFallen(bool autoSave = true)
+        {
+            if (HasRemanenciaCam03LadderFallen()) return true;
+            return TryCommitFlagsTransactionally(
+                autoSave,
+                (ProgressionIds.FlagRemanenciaCam03LadderFallen, "true"));
+        }
+
         /// <summary>
         /// Records the first valid Riemann badge reading after Camila's missing-leg disclosure (07.53D / 07.53D.1).
         /// Requires HasDisclosedRemanenciaLaptopLegMemory(). Records ClueRemanenciaHotelRiemannBadge07

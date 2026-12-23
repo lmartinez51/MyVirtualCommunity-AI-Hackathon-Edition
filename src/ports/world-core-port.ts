@@ -16,6 +16,7 @@ import {
   NpcSocialInteractionParticipation,
 } from '../domain/npc-social-interaction.js';
 import {
+  CanonicalPlayerReturnAnchor,
   PlayerMovementIntent,
   PlayerMovementStepResult,
   PlayerSpatialState,
@@ -223,6 +224,17 @@ export interface WorldCorePort {
     movementIntent: PlayerMovementIntent,
     serverTimeMs?: number
   ): Promise<PlayerMovementStepResult>;
+
+  /**
+   * Relocates a player to a server-owned canonical surface return anchor
+   * (e.g., after leaving Remanencia / BackroomsLevel1Scene) without accepting
+   * arbitrary client-supplied coordinates.
+   */
+  relocatePlayerToCanonicalAnchor?(
+    playerId: string,
+    anchor: CanonicalPlayerReturnAnchor,
+    serverTimeMs?: number
+  ): Promise<PlayerSpatialState | null>;
 
   /**
    * Authoritatively suspends an NPC's autonomous patrol or business local roaming
