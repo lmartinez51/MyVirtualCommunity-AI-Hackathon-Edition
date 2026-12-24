@@ -139,6 +139,13 @@ namespace MyVirtualCommunity.Client.World
         {
             if (!Application.isPlaying) return;
 
+            Camera mainCam = Camera.main;
+            if (mainCam != null && Mathf.Abs(mainCam.transform.position.y - transform.position.y) > 15f)
+            {
+                // Player is underground (Hotel / Sewer); skip off-screen 4s CPU pixel redraw + GPU Texture2D.Apply upload.
+                return;
+            }
+
             bool currentNight = IsNightModeActive();
             if (currentNight != lastAppliedNightState)
             {

@@ -825,9 +825,9 @@ namespace MyVirtualCommunity.Editor
             // Wooden step-ladder abandoned in the North-Central Corridor
             CreateStepLadder(propsRoot.transform, new Vector3(9.4f, BaseY, 7.2f), 26f, darkMahoganyMat);
             // Water cooler removed per user visual review (2026-12-01).
-            // Sparse damp cardboard archive box stack in far SE corner (the North stack at (2.0, 10.9) that
-            // supported Archive Case 06 was removed alongside Artifact #9 per user review 2026-12-01).
-            CreateCardboardStack(propsRoot.transform, new Vector3(18.6f, BaseY, -10.8f), 14f, cardboardMat);
+            // Room 103 cardboard archive box stack removed per user visual review (2026-12-23).
+            Transform retiredRoom103Stack = propsRoot.transform.Find("BackroomsProp_CardboardStack");
+            if (retiredRoom103Stack != null) UnityEngine.Object.DestroyImmediate(retiredRoom103Stack.gameObject);
             // Real fire extinguisher mounted on the Room 103 corridor wall (error audit 2026-11-30:
             // the old red prism floated in mid-air with no wall behind it).
             BuildFireExtinguisher(propsRoot.transform);
@@ -864,9 +864,9 @@ namespace MyVirtualCommunity.Editor
             BuildBorderClockTerminal(realityRoot.transform, new Vector3(-11.10f, BaseY + 1.52f, -4.16f), 180f,
                 rackSteelMat, weatherScreenMat, alexaRingMat);
 
-            // 6F. [Creative Bridge #2] 90s Stainless-Steel Public Wall Payphone (Future AI/Voice mystery calls)
-            BuildWallPayphoneTerminal(realityRoot.transform, new Vector3(19.72f, BaseY + 1.38f, -8.40f), -90f,
-                aluminumMat, obsidianMat, redThreadMat, antiqueBrassMat);
+            // 6F. [Creative Bridge #2] Room 103 wall payphone removed per user visual review (2026-12-23).
+            Transform retiredRoom103Payphone = realityRoot.transform.Find("RealityBridge_PayphoneTerminal");
+            if (retiredRoom103Payphone != null) UnityEngine.Object.DestroyImmediate(retiredRoom103Payphone.gameObject);
 
             // 6G. [Creative Bridge #3] Wall-Mounted Street-Cam Digital Frame (Future Fideicomiso live feed snapshot)
             BuildStreetCamPhotoFrame(realityRoot.transform, new Vector3(-16.32f, BaseY + 1.50f, 0.20f), 90f,
@@ -7749,16 +7749,16 @@ namespace MyVirtualCommunity.Editor
             root.transform.position = pos;
             root.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            // Weighted lectern base + slim post (reading surface ~1.05 m, standing height)
+            // Weighted lectern base + raised post (reading surface ~1.35 m so QR sits higher on screen for easy mobile scanning)
             CreateBox("NewspaperPedestal_Base", root.transform, new Vector3(0f, 0.02f, 0f), new Vector3(0.46f, 0.04f, 0.40f), woodMat, keepCollider: true);
-            CreateBox("NewspaperPedestal_Post", root.transform, new Vector3(0f, 0.50f, -0.05f), new Vector3(0.05f, 0.92f, 0.05f), metalMat, keepCollider: false);
+            CreateBox("NewspaperPedestal_Post", root.transform, new Vector3(0f, 0.65f, -0.05f), new Vector3(0.05f, 1.22f, 0.05f), metalMat, keepCollider: false);
 
             // Slanted reading board (-38 deg back-tilt: faces ~52 deg up from horizontal so the
             // normal aligns perpendicularly with a standing player's downward sightline and avoids
             // perspective skew on an external mobile camera without blocking corridor clearance).
             GameObject board = new GameObject("Newspaper_TiltedBoard");
             board.transform.SetParent(root.transform, false);
-            board.transform.localPosition = new Vector3(0f, 1.02f, 0f);
+            board.transform.localPosition = new Vector3(0f, 1.32f, 0f);
             board.transform.localRotation = Quaternion.Euler(-38f, 0f, 0f);
 
             CreateBox("Newspaper_Board", board.transform, Vector3.zero, new Vector3(0.46f, 0.36f, 0.02f), woodMat, keepCollider: false);

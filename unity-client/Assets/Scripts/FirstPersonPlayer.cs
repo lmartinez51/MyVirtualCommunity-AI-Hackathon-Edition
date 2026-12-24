@@ -579,6 +579,11 @@ namespace MyVirtualCommunity.Client.World
             get => targetFramerate;
             set
             {
+                if (value == 30 && RemanenciaTemporalOpticalReveal.IsAnySurveillanceMonitorBlocking30Fps)
+                {
+                    Debug.Log("[FirstPersonPlayer] 30 FPS blocked while inside the surveillance room with active optical reveal.");
+                    return;
+                }
                 targetFramerate = (value == 30) ? 30 : 60;
                 ApplyThermalSafeFramerateCap(targetFramerate);
                 PlayerPrefs.SetInt("mvc_target_fps", targetFramerate);
@@ -599,6 +604,9 @@ namespace MyVirtualCommunity.Client.World
         private GUIStyle cachedHudTimeStyle;
         private GUIStyle cachedHudFpsStyle;
         private GUIStyle cachedHudStatusStyle;
+        private GUIStyle cachedNameplateStyle;
+        private int cachedFpsLabelValue = -1;
+        private string cachedFpsLabelText = "[30 FPS]";
 
         public void ApplyPlayerDisplayMode(bool useBorderlessFullscreen, bool persistPreference = true)
         {
@@ -3959,7 +3967,7 @@ namespace MyVirtualCommunity.Client.World
             }
 
             // Language Switcher in HUD
-            if (GUILayout.Button(currentLanguage.ToUpper(), GUILayout.Width(45), GUILayout.Height(24)))
+            if (GUILayout.Button(isEs ? "ES" : "EN", GUILayout.Width(45), GUILayout.Height(24)))
             {
                 CurrentLanguage = isEs ? "en" : "es";
             }
@@ -3976,7 +3984,12 @@ namespace MyVirtualCommunity.Client.World
                     normal = { textColor = new Color(0.45f, 0.85f, 1f) }
                 };
             }
-            GUILayout.Label($"[{currentFpsDisplay} FPS]", cachedHudFpsStyle);
+            if (currentFpsDisplay != cachedFpsLabelValue)
+            {
+                cachedFpsLabelValue = currentFpsDisplay;
+                cachedFpsLabelText = $"[{currentFpsDisplay} FPS]";
+            }
+            GUILayout.Label(cachedFpsLabelText, cachedHudFpsStyle);
 
             GUILayout.Space(10);
 
@@ -4116,15 +4129,18 @@ namespace MyVirtualCommunity.Client.World
                 float badgeHeight = 22f;
                 Rect badgeRect = new Rect(screenX - (badgeWidth * 0.5f), screenY - (badgeHeight * 0.5f), badgeWidth, badgeHeight);
 
-                GUIStyle nameplateStyle = new GUIStyle(GUI.skin.box)
+                if (cachedNameplateStyle == null)
                 {
-                    fontSize = 11,
-                    fontStyle = isNearby ? FontStyle.Bold : FontStyle.Normal,
-                    alignment = TextAnchor.MiddleCenter,
-                    normal = { textColor = nameplateTextColor }
-                };
+                    cachedNameplateStyle = new GUIStyle(GUI.skin.box)
+                    {
+                        fontSize = 11,
+                        alignment = TextAnchor.MiddleCenter
+                    };
+                }
+                cachedNameplateStyle.fontStyle = isNearby ? FontStyle.Bold : FontStyle.Normal;
+                cachedNameplateStyle.normal.textColor = nameplateTextColor;
 
-                GUI.Box(badgeRect, labelText, nameplateStyle);
+                GUI.Box(badgeRect, labelText, cachedNameplateStyle);
             }
         }
 
@@ -4517,13 +4533,27 @@ namespace MyVirtualCommunity.Client.World
 
             GUILayout.Space(10);
 
+            bool block30FpsHere = RemanenciaTemporalOpticalReveal.IsAnySurveillanceMonitorBlocking30Fps;
+            bool prevGuiEnabled = GUI.enabled;
+            if (block30FpsHere) GUI.enabled = false;
             if (targetFramerate == 30) GUI.backgroundColor = new Color(0.4f, 0.9f, 0.5f);
             if (GUILayout.Button(isEs ? "30 FPS (Modo Laptop Fría / Batería)" : "30 FPS (Cool Laptop / Eco Mode)", GUILayout.Height(28)))
             {
                 TargetFramerate = 30;
             }
+            GUI.enabled = prevGuiEnabled;
             GUI.backgroundColor = prevBg;
             GUILayout.EndHorizontal();
+
+            if (block30FpsHere)
+            {
+                GUILayout.Space(2);
+                GUILayout.Label(
+                    isEs
+                        ? "60 FPS requerido temporalmente dentro de la sala de vigilancia."
+                        : "60 FPS temporarily required inside the surveillance room.",
+                    GetMutedStyle());
+            }
 
             GUILayout.Space(4);
             string fpsExplanation = isEs

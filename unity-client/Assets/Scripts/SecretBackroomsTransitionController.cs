@@ -975,15 +975,8 @@ namespace MyVirtualCommunity.Client.World
             {
                 completedExitCount++;
                 hasCompletedSuccessfulEscape = true;
-                if (outerStreetDoor == null)
-                {
-                    GameObject doorGo = GameObject.Find("BuildingA_SouthBay_StorageDoor");
-                    if (doorGo != null) outerStreetDoor = doorGo.GetComponent<SecretKeypadDoorController>();
-                }
-                if (outerStreetDoor != null)
-                {
-                    outerStreetDoor.SetSessionEntryDisabled(true);
-                }
+                // Keep the exterior keypad door usable after escaping so players can re-enter the code
+                // and discover only the empty, veil-less utility room behind it (no re-entry to the Hotel).
             }
             RefreshThresholdVeilVisibility();
             if (Application.isPlaying && recordNormalReturnMilestone)

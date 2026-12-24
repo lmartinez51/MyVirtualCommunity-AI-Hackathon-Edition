@@ -145,10 +145,10 @@ namespace MyVirtualCommunity.Editor.Tests
                 Material mat = feed.GetComponent<MeshRenderer>().sharedMaterial;
                 Assert.IsNotNull(mat);
 
-                // 1. Initial stationary state -> m = 0.150, fade gain = 1.0
+                // 1. Initial stationary state -> m = 0.190, fade gain = 1.0
                 Assert.IsFalse(reveal.IsMovementSuppressed);
                 Assert.AreEqual(1f, reveal.FadeInGain, 1e-5f);
-                Assert.AreEqual(0.150f, reveal.EffectiveModulationDepthM, 1e-4f);
+                Assert.AreEqual(0.190f, reveal.EffectiveModulationDepthM, 1e-4f);
                 Vector4 bgVec = mat.GetVector("_BgColor");
                 Vector4 lowStat = mat.GetVector("_LowColor");
                 Vector4 highStat = mat.GetVector("_HighColor");
@@ -234,7 +234,7 @@ namespace MyVirtualCommunity.Editor.Tests
 
                 Assert.IsFalse(reveal.IsFadingIn);
                 Assert.AreEqual(1f, reveal.FadeInGain, 1e-4f);
-                Assert.AreEqual(0.150f, reveal.EffectiveModulationDepthM, 1e-4f);
+                Assert.AreEqual(0.190f, reveal.EffectiveModulationDepthM, 1e-4f);
                 Assert.AreEqual(lowStat.x, mat.GetVector("_LowColor").x, 1e-5f);
                 Assert.AreEqual(highStat.x, mat.GetVector("_HighColor").x, 1e-5f);
 
@@ -262,7 +262,7 @@ namespace MyVirtualCommunity.Editor.Tests
                 reveal.EndReveal();
                 Assert.IsFalse(reveal.IsMovementSuppressed, "EndReveal must clear runtime suppression.");
                 Assert.AreEqual(1f, reveal.FadeInGain, 1e-5f, "EndReveal must reset fade gain.");
-                Assert.AreEqual(0.150f, reveal.ModulationDepthM, 1e-4f, "Serialized m = 0.150 must remain intact.");
+                Assert.AreEqual(0.190f, reveal.ModulationDepthM, 1e-4f, "Serialized m = 0.190 must remain intact.");
             }
             finally
             {
@@ -299,9 +299,14 @@ namespace MyVirtualCommunity.Editor.Tests
 
                 Assert.IsFalse(reveal.IsPacingSuppressed);
                 Assert.AreEqual(0, reveal.PacingSuppressionCount);
-                Assert.AreEqual(0.150f, reveal.EffectiveModulationDepthM, 1e-4f);
+                Assert.AreEqual(0.190f, reveal.EffectiveModulationDepthM, 1e-4f);
 
-                // 1. Frame pacing spike (33 ms > 1.35 * 16.67 ms = 22.5 ms) -> suppress to neutral
+                // 1. Single isolated spike must NOT suppress; 2 consecutive slow frames (> 22.5 ms) suppress to neutral
+                reveal.UpdatePacingSuppression(0.033f);
+                reveal.StepFrame(0.033f);
+                Assert.IsFalse(reveal.IsPacingSuppressed, "A single isolated pacing spike must not trigger suppression.");
+                Assert.AreEqual(0, reveal.PacingSuppressionCount);
+
                 reveal.UpdatePacingSuppression(0.033f);
                 reveal.StepFrame(0.033f);
                 Assert.IsTrue(reveal.IsPacingSuppressed);
@@ -319,7 +324,7 @@ namespace MyVirtualCommunity.Editor.Tests
                     Assert.AreEqual(0f, reveal.EffectiveModulationDepthM, 1e-5f);
                 }
 
-                // 3. Clean frames past 300 ms restore on next Phase-A boundary
+                // 3. Clean frames past 300 ms restore on next Phase-A boundary with smooth fade-in (not instant 0.190)
                 for (int i = 0; i < 12 && reveal.IsPacingSuppressed; i++)
                 {
                     reveal.UpdatePacingSuppression(1f / 60f);
@@ -327,7 +332,17 @@ namespace MyVirtualCommunity.Editor.Tests
                 }
                 Assert.IsFalse(reveal.IsPacingSuppressed, "Clean pacing >= 300 ms must restore reveal.");
                 Assert.AreEqual(1f, reveal.CurrentPolarity, 1e-4f, "Pacing recovery must resume cleanly on Phase A (+1).");
-                Assert.AreEqual(0.150f, reveal.EffectiveModulationDepthM, 1e-4f);
+                Assert.IsTrue(reveal.IsFadingIn, "Pacing recovery must fade in smoothly instead of jumping to full depth.");
+                Assert.Less(reveal.EffectiveModulationDepthM, 0.05f, "First frame after recovery must start near zero depth.");
+
+                // 4. Advance through fade-in to reach full 0.190
+                for (int i = 0; i < 45; i++)
+                {
+                    reveal.UpdatePacingSuppression(1f / 60f);
+                    reveal.StepFrame(1f / 60f);
+                }
+                Assert.IsFalse(reveal.IsFadingIn);
+                Assert.AreEqual(0.190f, reveal.EffectiveModulationDepthM, 1e-4f);
             }
             finally
             {
@@ -366,13 +381,13 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.IsTrue(reveal.IsLiveCalibrationEnabled);
                 Assert.IsTrue(reveal.ShowCalibrationHud);
 
-                Assert.AreEqual(0.150f, reveal.CalibratedDepthM, 1e-4f);
+                Assert.AreEqual(0.190f, reveal.CalibratedDepthM, 1e-4f);
 
                 reveal.AdjustCalibrationDepthM(0.005f);
-                Assert.AreEqual(0.155f, reveal.CalibratedDepthM, 1e-4f);
+                Assert.AreEqual(0.195f, reveal.CalibratedDepthM, 1e-4f);
 
                 reveal.AdjustCalibrationDepthM(-0.001f);
-                Assert.AreEqual(0.154f, reveal.CalibratedDepthM, 1e-4f);
+                Assert.AreEqual(0.194f, reveal.CalibratedDepthM, 1e-4f);
 
                 reveal.SetCalibrationDepthM(0.01f);
                 Assert.AreEqual(0.050f, reveal.CalibratedDepthM, 1e-4f);
@@ -446,14 +461,14 @@ namespace MyVirtualCommunity.Editor.Tests
                 reveal.StepFrame(1f / 60f); // frame 1 -> -1
                 reveal.StepFrame(1f / 60f); // frame 2 -> +1
                 Assert.AreEqual(1f, reveal.CurrentPolarity, 1e-5f);
-                Assert.AreEqual(0.150f, reveal.EffectiveModulationDepthM, 1e-4f);
+                Assert.AreEqual(0.190f, reveal.EffectiveModulationDepthM, 1e-4f);
 
                 // Capture Phase A screen-space projection
                 reveal.ProcessCameraPreRender(mainCam);
                 Assert.AreEqual(0f, mat.GetFloat("_UseLockedClipMatrix"), 1e-4f);
                 Vector2[] phaseAPx = reveal.ProjectLocalVerticesToScreenPixels(mainCam, corners, 1920, 1080);
 
-                // Sudden movement right after orphan Phase A (+1): must emit 1 closing Phase B (-1) at 0.150 locked to Phase-A pixels
+                // Sudden movement right after orphan Phase A (+1): must emit 1 closing Phase B (-1) at 0.190 locked to Phase-A pixels
                 mainCam.transform.position += mainCam.transform.right * 0.25f + mainCam.transform.forward * 0.10f;
                 mainCam.transform.Rotate(0f, 4.0f, 0f);
                 reveal.UpdateMovementSuppression(true, 1f / 60f);
@@ -463,7 +478,7 @@ namespace MyVirtualCommunity.Editor.Tests
                 Assert.IsTrue(reveal.IsClosingOrphanPhaseA, "Sudden movement after orphan Phase A must trigger 1-frame Closing Phase B.");
                 Assert.AreEqual(1, reveal.ClosingPairCount);
                 Assert.AreEqual(-1f, reveal.CurrentPolarity, 1e-5f);
-                Assert.AreEqual(0.150f, reveal.EffectiveModulationDepthM, 1e-4f);
+                Assert.AreEqual(0.190f, reveal.EffectiveModulationDepthM, 1e-4f);
 
                 reveal.ProcessCameraPreRender(mainCam);
                 Assert.AreEqual(1f, mat.GetFloat("_UseLockedClipMatrix"), 1e-4f, "Closing Phase B must lock screen-space projection to Phase A.");
@@ -581,20 +596,14 @@ namespace MyVirtualCommunity.Editor.Tests
                     Assert.AreEqual(0f, mat.GetFloat("_InterferenceStrength"), 1e-5f);
                 }
 
-                // 6. Pacing spike while stationary active -> triggers second pulse and decays back to 0
+                // 6. Even 2 consecutive pacing spikes while stationary must NOT fire the movement-only interference glitch
                 reveal.UpdatePacingSuppression(0.033f);
                 reveal.StepFrame(0.033f);
-                Assert.IsTrue(reveal.IsInterferencePulseActive);
-                Assert.AreEqual(2, reveal.InterferencePulseCount);
-                Assert.AreEqual(1f, reveal.InterferenceStrength, 1e-4f);
-                Assert.AreEqual(1f, mat.GetFloat("_InterferenceStrength"), 1e-4f);
-
-                for (int i = 0; i < 20; i++)
-                {
-                    reveal.UpdatePacingSuppression(1f / 60f);
-                    reveal.StepFrame(1f / 60f);
-                }
-                Assert.IsFalse(reveal.IsInterferencePulseActive);
+                reveal.UpdatePacingSuppression(0.033f);
+                reveal.StepFrame(0.033f);
+                Assert.IsTrue(reveal.IsPacingSuppressed);
+                Assert.IsFalse(reveal.IsInterferencePulseActive, "Pacing spikes without movement must not trigger interference glitch.");
+                Assert.AreEqual(1, reveal.InterferencePulseCount);
                 Assert.AreEqual(0f, reveal.InterferenceStrength, 1e-5f);
                 Assert.AreEqual(0f, mat.GetFloat("_InterferenceStrength"), 1e-5f);
 

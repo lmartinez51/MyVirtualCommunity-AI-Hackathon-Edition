@@ -70,6 +70,56 @@ namespace MyVirtualCommunity.Editor
                 EditorApplication.Exit(1);
             }
         }
+
+        [MenuItem("MyVirtualCommunity/Build Windows Development (Optical A/B Test)")]
+        public static void BuildWindowsDevelopmentExecutable()
+        {
+            const string devBuildOutputFolder = "Builds/Windows_OpticalAB";
+            const string devExecutableName = "MyVirtualCommunity_OpticalAB.exe";
+
+            Debug.Log("================================================================================");
+            Debug.Log("[WindowsStandaloneBuilder] STARTING WINDOWS DEVELOPMENT BUILD (OPTICAL A/B TEST)");
+            Debug.Log("================================================================================");
+
+            string destinationDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", devBuildOutputFolder));
+            if (!Directory.Exists(destinationDir))
+            {
+                Directory.CreateDirectory(destinationDir);
+            }
+
+            string destinationPath = Path.Combine(destinationDir, devExecutableName);
+            Debug.Log($"Target development executable path: {destinationPath}");
+
+            BuildPlayerOptions buildPlayerOptions = new BuildPlayerOptions
+            {
+                scenes = BuildScenes,
+                locationPathName = destinationPath,
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.Development
+            };
+
+            BuildReport report = BuildPipeline.BuildPlayer(buildPlayerOptions);
+            BuildSummary summary = report.summary;
+
+            if (summary.result == BuildResult.Succeeded)
+            {
+                Debug.Log("================================================================================");
+                Debug.Log($"[WindowsStandaloneBuilder] DEV BUILD SUCCEEDED!");
+                Debug.Log($"Total Build Duration: {summary.totalTime.TotalSeconds:F1} seconds");
+                Debug.Log($"Total Build Size:     {summary.totalSize / (1024 * 1024)} MB");
+                Debug.Log($"Output Location:      {destinationPath}");
+                Debug.Log("================================================================================");
+                if (Application.isBatchMode) EditorApplication.Exit(0);
+            }
+            else
+            {
+                Debug.LogError("================================================================================");
+                Debug.LogError($"[WindowsStandaloneBuilder] DEV BUILD FAILED: {summary.result}");
+                Debug.LogError($"Total Errors: {summary.totalErrors}, Warnings: {summary.totalWarnings}");
+                Debug.LogError("================================================================================");
+                if (Application.isBatchMode) EditorApplication.Exit(1);
+            }
+        }
     }
 }
 

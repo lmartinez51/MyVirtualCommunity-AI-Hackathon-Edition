@@ -43,6 +43,8 @@ namespace MyVirtualCommunity.Client.Remanencia
         private GUIStyle overlaySubtitleStyle;
         private GUIStyle overlayBodyStyle;
         private GUIStyle retryButtonStyle;
+        private int cachedCountdownWholeSeconds = -1;
+        private string cachedCountdownText = "15:00";
 
         public float TotalDurationSeconds => totalDurationSeconds;
         public float RemainingSeconds => remainingSeconds;
@@ -411,8 +413,13 @@ namespace MyVirtualCommunity.Client.Remanencia
             GUI.Label(new Rect(panelX + 12f, panelY + 6f, panelW - 24f, 16f), labelText, headerStyle);
 
             timerDigitsStyle.normal.textColor = accentColor;
-            string digitsText = FormatCountdown(remainingSeconds);
-            GUI.Label(new Rect(panelX + 12f, panelY + 20f, panelW - 24f, 28f), digitsText, timerDigitsStyle);
+            int wholeSeconds = Mathf.CeilToInt(Mathf.Max(0f, remainingSeconds));
+            if (wholeSeconds != cachedCountdownWholeSeconds)
+            {
+                cachedCountdownWholeSeconds = wholeSeconds;
+                cachedCountdownText = FormatCountdown(remainingSeconds);
+            }
+            GUI.Label(new Rect(panelX + 12f, panelY + 20f, panelW - 24f, 28f), cachedCountdownText, timerDigitsStyle);
 
             // Horizontal progress bar
             const float barH = 6f;
