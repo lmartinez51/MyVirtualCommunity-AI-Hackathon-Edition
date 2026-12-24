@@ -54,9 +54,9 @@ namespace MyVirtualCommunity.Editor.Tests
             var reveal = feedTr.GetComponent<RemanenciaTemporalOpticalReveal>();
             Assert.IsNotNull(reveal);
             Assert.IsTrue(reveal.enabled);
-            Assert.IsTrue(reveal.AutoStartOnLoad);
-            Assert.AreEqual(0.150f, reveal.ModulationDepthM, 1e-4f);
-            Assert.AreEqual("111-B", reveal.MessagePayload);
+            Assert.IsFalse(reveal.AutoStartOnLoad, "Hotel surveillance monitor is progression-gated (surfaceRole), not auto-started.");
+            Assert.AreEqual(0.190f, reveal.ModulationDepthM, 1e-4f);
+            Assert.AreEqual("106-B", reveal.MessagePayload);
             Assert.IsFalse(reveal.FlipHorizontalUv, "flipHorizontalUv must remain 0.");
             Assert.AreEqual(0.50f, reveal.BackgroundLumaSrgb, 1e-4f);
             Assert.IsTrue(reveal.LinearAverage);
@@ -103,11 +103,11 @@ namespace MyVirtualCommunity.Editor.Tests
             Transform movedPhone = tableGo.transform.Find("Hotel_AuxDeskPhone");
             Assert.IsNotNull(movedPhone);
             Assert.AreEqual(-49.24f, movedPhone.position.y, 1e-3f);
-            Assert.AreEqual(7, movedPhone.childCount);
+            Assert.GreaterOrEqual(movedPhone.childCount, 7, "Detailed 1990s desk phone model must keep at least its original parts.");
 
             var allPhones = Object.FindObjectsByType<RemanenciaAuxDeskPhone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             Assert.AreEqual(1, allPhones.Length, "Exactly one Hotel_AuxDeskPhone instance must exist.");
-            Assert.IsFalse(allPhones[0].enabled);
+            Assert.IsTrue(allPhones[0].enabled, "Hotel_AuxDeskPhone is the active ringing telephone (simplified exit flow).");
 
             // 5. Bilingual sign above Housekeeping Storage entrance (Z = 14.90)
             GameObject signGo = GameObject.Find($"{hkPath}/Hotel_Sign_SurveillanceRoom");
@@ -122,7 +122,8 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsNotNull(GameObject.Find($"{hkPath}/NorthWing_FutureAnchor_WestFrameTop"));
             Assert.IsNotNull(GameObject.Find($"{hkPath}/NorthWing_Housekeeping_StorageWallE_Transom"));
             Assert.IsNotNull(GameObject.Find($"{hkPath}/NorthWing_Housekeeping_UtilityWallE_South"));
-            Assert.AreEqual(5, GameObject.Find("BackroomsLevel1_Root/Backrooms_RealityBridgeObjects").transform.childCount);
+            // 4 children since the room-103 payphone terminal was removed.
+            Assert.AreEqual(4, GameObject.Find("BackroomsLevel1_Root/Backrooms_RealityBridgeObjects").transform.childCount);
             Assert.AreEqual(18, Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
         }
 

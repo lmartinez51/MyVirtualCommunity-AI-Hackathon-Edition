@@ -34,7 +34,7 @@ namespace MyVirtualCommunity.Editor.Tests
             try
             {
                 var reveal = go.AddComponent<RemanenciaTemporalOpticalReveal>();
-                Assert.AreEqual("111-B", reveal.MessagePayload);
+                Assert.AreEqual("106-B", reveal.MessagePayload);
                 Assert.AreEqual(0.174f, reveal.ModulationDepthM, 1e-4f);
                 Assert.AreEqual(2, reveal.FramesPerCycleN);
                 Assert.IsTrue(reveal.LinearAverage);
@@ -133,11 +133,11 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsNotNull(cctvReveal);
             Assert.IsTrue(cctvReveal.enabled);
             Assert.AreSame(feedMr, cctvReveal.TargetScreenRenderer);
-            Assert.IsTrue(cctvReveal.AutoStartOnLoad);
-            // Validated surveillance station optical settings (07.51 narrative alignment):
-            // payload "111-B" with depth 0.150 and no horizontal flip.
-            Assert.AreEqual("111-B", cctvReveal.MessagePayload);
-            Assert.AreEqual(0.150f, cctvReveal.ModulationDepthM, 1e-4f);
+            Assert.IsFalse(cctvReveal.AutoStartOnLoad, "Hotel surveillance monitor is progression-gated, not auto-started.");
+            // Validated surveillance station optical settings (ghost-pulse tuning):
+            // payload "106-B" with depth 0.190 and no horizontal flip.
+            Assert.AreEqual("106-B", cctvReveal.MessagePayload);
+            Assert.AreEqual(0.190f, cctvReveal.ModulationDepthM, 1e-4f);
             Assert.AreEqual(1.0f, cctvReveal.FrontFaceNormalSign, 1e-4f, "CctvFrame_Feed front face is local +Z.");
             Assert.AreEqual(0.58f / 0.36f, cctvReveal.ScreenAspect, 1e-3f);
 
@@ -156,11 +156,12 @@ namespace MyVirtualCommunity.Editor.Tests
             // surveillance console in 0a67866; look it up by its full path there.
             var auxPhone = GameObject.Find("BackroomsLevel1_Root/Backrooms_Architecture/Hotel_NorthWing_M1/NorthWing_HousekeepingCore/Housekeeping_SurveillanceConsole/Hotel_AuxDeskPhone")?.GetComponent<RemanenciaAuxDeskPhone>();
             Assert.IsNotNull(auxPhone);
-            Assert.IsFalse(auxPhone.enabled, "Aux desk phone must be disabled in 07.39A.");
+            Assert.IsTrue(auxPhone.enabled, "Aux desk phone is the active ringing telephone (simplified exit flow).");
 
             // Protected invariants
             GameObject realityRoot = GameObject.Find("BackroomsLevel1_Root/Backrooms_RealityBridgeObjects");
-            Assert.AreEqual(5, realityRoot.transform.childCount);
+            // 4 children since the room-103 payphone terminal was removed.
+            Assert.AreEqual(4, realityRoot.transform.childCount);
             Assert.AreEqual(18, Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length);
         }
 
