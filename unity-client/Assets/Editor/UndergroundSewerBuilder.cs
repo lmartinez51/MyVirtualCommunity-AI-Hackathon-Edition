@@ -849,8 +849,8 @@ namespace MyVirtualCommunity.Editor
             go.transform.position = centerFloor;
             go.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
 
-            // Sealed concrete enclosure behind the iron bars (closes upper arch crescent & prevents sky/light leaks)
-            CreateBoxLocal("DarkBacking", go.transform, new Vector3(0f, 1.65f, 1.15f), new Vector3(4.0f, 3.50f, 0.30f), wallMat, true);
+            // Sealed concrete enclosure behind the iron bars (closes upper arch crescent & prevents sky/light leaks, stays below street asphalt)
+            CreateBoxLocal("DarkBacking", go.transform, new Vector3(0f, 1.375f, 1.15f), new Vector3(4.0f, 2.95f, 0.30f), wallMat, true);
             CreateBoxLocal("ArchClosure_Top", go.transform, new Vector3(0f, 2.74f, 0.08f), new Vector3(3.80f, 0.72f, 0.20f), wallMat, true);
             CreateBoxLocal("Recess_Ceiling", go.transform, new Vector3(0f, 2.72f, 0.60f), new Vector3(3.80f, 0.24f, 1.25f), wallMat, true);
             CreateBoxLocal("Recess_WallL", go.transform, new Vector3(-1.82f, 1.45f, 0.60f), new Vector3(0.24f, 3.10f, 1.25f), wallMat, true);

@@ -3123,22 +3123,21 @@ namespace MyVirtualCommunity.Editor
             EnsureHotelBox(evReg.transform, "TapeStrip_Top", new Vector3(-3.85f, BaseY + 1.65f, 28.662f), Quaternion.Euler(0f, 0f, 4f), new Vector3(0.07f, 0.022f, 0.005f), mats.AgedCeramicPatch, keepCollider: false);
 
             // =========================================================================
-            // 3. EVIDENCE 03 — THE MAINTENANCE RECORD (North Wing Maintenance Access Corridor)
-            //    Mounted on West-facing divider wall just North of Service Panel Box (-8.74, 21.6)
+            // 3. MAINTENANCE RECORD (North Wing Maintenance Access Corridor)
+            //    Visual-only readable log sheet (no inspection card / collider)
             // =========================================================================
-            GameObject evMaint = EnsureInspectableEvidenceSheet(
+            GameObject evMaint = EnsureHotelBox(
                 narrativeRoot,
                 "Hotel_Evidence_MaintenanceRecord",
                 new Vector3(-8.73f, BaseY + 1.46f, 22.45f),
                 Quaternion.Euler(0f, -90f, 0f),
                 new Vector3(0.34f, 0.44f, 0.014f),
                 maintMat,
-                ProgressionIds.ClueRemanenciaHotelMaintenance03,
-                "Parte de Mantenimiento — Obra Norte",
-                "Maintenance Log — North Wing Works",
-                "Hoja de servicio fijada junto al tablero: 'Manchas grisáceas en juntas secas del concreto. Cortes eléctricos sin falla en línea. Dos resanes anotados el día 14 ya estaban hechos antes del daño; pasillo mide 1.4 m más que en plano.'",
-                "Service sheet fixed near the panel: 'Greyish stains along dry concrete joints. Power drops with no line fault. Two patches logged on the 14th appeared before the damage; corridor measures 1.4 m longer than drawn.'",
-                new Color(0.84f, 0.76f, 0.64f));
+                keepCollider: false);
+            SecretContainmentArtifactDescriptor oldMaintDesc = evMaint.GetComponent<SecretContainmentArtifactDescriptor>();
+            if (oldMaintDesc != null) UnityEngine.Object.DestroyImmediate(oldMaintDesc);
+            Collider oldMaintCol = evMaint.GetComponent<Collider>();
+            if (oldMaintCol != null) UnityEngine.Object.DestroyImmediate(oldMaintCol);
             EnsureHotelBox(evMaint.transform, "TapeStrip_Top", new Vector3(-8.738f, BaseY + 1.67f, 22.45f), Quaternion.Euler(0f, -90f, -3f), new Vector3(0.07f, 0.022f, 0.005f), mats.AgedCeramicPatch, keepCollider: false);
 
             // =========================================================================
@@ -5988,35 +5987,40 @@ namespace MyVirtualCommunity.Editor
         {
             string fullPath = Path.GetFullPath(Path.Combine(Application.dataPath, "..", assetPath));
             Directory.CreateDirectory(Path.GetDirectoryName(fullPath));
-            const int w = 192, h = 256;
+            const int w = 512, h = 640;
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
 
-            Color paper = new Color(0.75f, 0.74f, 0.70f);
-            Color rule = new Color(0.55f, 0.56f, 0.54f);
-            Color ink = new Color(0.17f, 0.18f, 0.19f);
+            Color paper = new Color(0.76f, 0.75f, 0.71f);
+            Color rule = new Color(0.54f, 0.55f, 0.53f);
+            Color ink = new Color(0.13f, 0.14f, 0.16f);
             Color smudge = new Color(0.46f, 0.47f, 0.45f);
 
             for (int y = 0; y < h; y++)
             {
                 for (int x = 0; x < w; x++)
                 {
-                    float grain = (PeriodicHash(x, y, w, h, 7603) - 0.5f) * 0.05f;
+                    float grain = (PeriodicHash(x, y, w, h, 7603) - 0.5f) * 0.04f;
                     Color c = paper;
-                    if (x < 6 || x >= w - 6 || y < 6 || y >= h - 6) c = rule * 0.85f;
-                    else if (y > 20 && y < h - 36 && y % 20 == 0) c = rule;
-                    else if (y > 24 && y < h - 44 && (y % 20 >= 6 && y % 20 <= 11) && x > 18 && x < w - 22)
-                    {
-                        float stroke = PeriodicHash(x / 2, y / 2, w, h, 7623);
-                        if (stroke > 0.56f) c = ink;
-                    }
+                    if (x < 14 || x >= w - 14 || y < 14 || y >= h - 14) c = rule * 0.85f;
+                    else if (y == h - 98 || y == h - 100) c = ink * 0.85f;
+                    else if (y > 88 && y < h - 140 && (y % 54 == 0)) c = rule;
                     // Subtle dry greyish residue smudge on lower-left margin
-                    float dx = (x - 36f) / 34f;
-                    float dy = (y - 38f) / 30f;
-                    if (dx * dx + dy * dy < 1.0f) c = Color.Lerp(c, smudge, 0.45f * (1f - (dx * dx + dy * dy)));
+                    float dx = (x - 90f) / 88f;
+                    float dy = (y - 96f) / 76f;
+                    if (dx * dx + dy * dy < 1.0f) c = Color.Lerp(c, smudge, 0.38f * (1f - (dx * dx + dy * dy)));
                     tex.SetPixel(x, y, new Color(Mathf.Clamp01(c.r + grain), Mathf.Clamp01(c.g + grain), Mathf.Clamp01(c.b + grain)));
                 }
             }
-            DrawBitmapTextCentered(tex, w, h, "MANTENIMIENTO", h - 28, 2, ink, false);
+            DrawBitmapTextCentered(tex, w, h, "MANTENIMIENTO", h - 58, 4, ink, false);
+            DrawBitmapTextCentered(tex, w, h, "OBRA ALA NORTE", h - 92, 2, ink, false);
+            DrawBitmapTextCentered(tex, w, h, "14 OCT  MANCHAS EN JUNTAS", h - 148, 2, ink, false);
+            DrawBitmapTextCentered(tex, w, h, "14 OCT  CORTE ELECTRICO", h - 202, 2, ink, false);
+            DrawBitmapTextCentered(tex, w, h, "14 OCT  SIN FALLA EN LINEA", h - 256, 2, ink, false);
+            DrawBitmapTextCentered(tex, w, h, "15 OCT  RESANES PREVIOS", h - 310, 2, ink, false);
+            DrawBitmapTextCentered(tex, w, h, "15 OCT  AL DANO REPORTADO", h - 364, 2, ink, false);
+            DrawBitmapTextCentered(tex, w, h, "16 OCT  PASILLO +1.4 M", h - 418, 2, ink, false);
+            DrawBitmapTextCentered(tex, w, h, "17 OCT  REVISAR TABLERO", h - 472, 2, ink, false);
+            DrawBitmapTextCentered(tex, w, h, "FIRMA: JEFE DE TURNO", h - 548, 2, ink, false);
             tex.Apply();
             byte[] pngBytes = tex.EncodeToPNG();
             if (!File.Exists(fullPath) || !System.Linq.Enumerable.SequenceEqual(File.ReadAllBytes(fullPath), pngBytes))

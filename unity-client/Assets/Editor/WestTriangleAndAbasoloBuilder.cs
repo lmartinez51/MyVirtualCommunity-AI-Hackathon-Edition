@@ -3208,8 +3208,7 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            // 4. Calle Azucenas East & Manuel Doblado & Herrera North & Service lanes
-            EmitDashedCenter(net.azSpine, 2.6f, 3.6f, p => p.x < 13.0f || p.x > 84.0f, wVerts, wTris, wUvs);
+            // 4. Calle Azucenas East (single-lane, no dashed centerline) & Manuel Doblado & Herrera North & Service lanes
             EmitEdgeStripes(net.azSpine, _ => 3.80f, p => p.x < 13.0f || p.x > 84.0f, wVerts, wTris, wUvs);
             EmitCrosswalkBars(wVerts, wTris, wUvs, new Vector2(11.10f, -33.00f), Vector2.right, 3.3f, 2.0f, yMark);
 
