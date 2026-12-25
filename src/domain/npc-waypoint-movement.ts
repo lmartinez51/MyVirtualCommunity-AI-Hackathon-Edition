@@ -32,6 +32,7 @@ import {
   WitnessClassification,
   getNpcActorClassification,
 } from './npc-actor-archetypes.js';
+import { getNpcModeSpeedMps } from './npc-locomotion-profiles.js';
 import {
   BRIDGE_PATROL_PROFILES,
   BUSINESS_AUTONOMY_DOMAINS,
@@ -822,8 +823,9 @@ function buildRoute(id: string, waypointIds: readonly string[], speedMps: number
     }
 
     const dist = calculateDistance(fromWp.position, toWp.position);
-    // At least 5 seconds per segment for clear visual presence
-    const dur = Math.max(5, Math.round(dist / speedMps));
+    // Duration directly reflects profile speed in m/s (no artificial 5s per-segment inflation)
+    const effectiveSpeed = Math.max(0.1, speedMps);
+    const dur = Math.max(0.5, Math.round((dist / effectiveSpeed) * 100) / 100);
 
     segments.push(Object.freeze({
       fromWaypointId: fromId,
@@ -841,37 +843,45 @@ function buildRoute(id: string, waypointIds: readonly string[], speedMps: number
     waypointIds: Object.freeze([...waypointIds]),
     segments: Object.freeze(segments),
     totalDistanceMeters: Math.round(totalDistance * 100) / 100,
-    totalDurationSeconds: totalDuration,
+    totalDurationSeconds: Math.round(totalDuration * 100) / 100,
   });
 }
 
 export const CORRIDOR_ROUTES: Readonly<Record<string, Route>> = Object.freeze({
   // 1. Elena Ramos: Kiosk <-> Plaza
-  route_elena_kiosk_to_plaza: buildRoute('route_elena_kiosk_to_plaza', ['wp_elena_kiosk', 'wp_bridge_plaza'], 0.5),
-  route_elena_plaza_to_kiosk: buildRoute('route_elena_plaza_to_kiosk', ['wp_bridge_plaza', 'wp_elena_kiosk'], 0.5),
+  route_elena_kiosk_to_plaza: buildRoute(
+    'route_elena_kiosk_to_plaza',
+    ['wp_elena_kiosk', 'wp_bridge_plaza'],
+    getNpcModeSpeedMps('elena-border-concierge', 'walk')
+  ),
+  route_elena_plaza_to_kiosk: buildRoute(
+    'route_elena_plaza_to_kiosk',
+    ['wp_bridge_plaza', 'wp_elena_kiosk'],
+    getNpcModeSpeedMps('elena-border-concierge', 'walk')
+  ),
 
   // 2. Carlos Méndez: Pharmacy Counter <-> Dining Benches
   route_carlos_to_lunch: buildRoute(
     'route_carlos_to_lunch',
     ['wp_carlos_counter', 'wp_farmacia_storefront', 'wp_east_sidewalk_mid', 'wp_east_dining_benches'],
-    0.8
+    getNpcModeSpeedMps('carlos-farmacia-attendant', 'walk')
   ),
   route_carlos_to_counter: buildRoute(
     'route_carlos_to_counter',
     ['wp_east_dining_benches', 'wp_east_sidewalk_mid', 'wp_farmacia_storefront', 'wp_carlos_counter'],
-    0.8
+    getNpcModeSpeedMps('carlos-farmacia-attendant', 'walk')
   ),
 
   // 3. Valeria Domínguez: Óptica Counter <-> Legacy Workshop (preserved) + Verified Rear Calibration Workstation (Increment 5.23.1)
   route_valeria_to_workshop: buildRoute(
     'route_valeria_to_workshop',
     ['wp_valeria_storefront', 'wp_optica_entrance', 'wp_optica_workshop'],
-    0.6
+    getNpcModeSpeedMps('valeria-optica-attendant', 'walk')
   ),
   route_valeria_to_counter: buildRoute(
     'route_valeria_to_counter',
     ['wp_optica_workshop', 'wp_optica_entrance', 'wp_valeria_storefront'],
-    0.6
+    getNpcModeSpeedMps('valeria-optica-attendant', 'walk')
   ),
   route_valeria_to_calibration: buildRoute(
     'route_valeria_to_calibration',
@@ -886,7 +896,7 @@ export const CORRIDOR_ROUTES: Readonly<Record<string, Route>> = Object.freeze({
       'wp_optica_rear_room_north',
       'wp_optica_calibration_station',
     ],
-    1.1
+    getNpcModeSpeedMps('valeria-optica-attendant', 'walk')
   ),
   route_valeria_from_calibration: buildRoute(
     'route_valeria_from_calibration',
@@ -901,32 +911,56 @@ export const CORRIDOR_ROUTES: Readonly<Record<string, Route>> = Object.freeze({
       'wp_optica_door_approach',
       'wp_valeria_storefront',
     ],
-    1.1
+    getNpcModeSpeedMps('valeria-optica-attendant', 'walk')
   ),
 
-  // 4. Mateo Navarro: Queue Entry <-> Toll Plaza Approach
+  // 4. Mateo Navarro: Queue Advance (explicit queue_advance mode, distinct from normal patrol walk)
   route_mateo_advance_queue: buildRoute(
     'route_mateo_advance_queue',
     ['wp_mateo_queue_entry', 'wp_canopy_waiting', 'wp_bridge_toll_plaza'],
-    0.7
+    getNpcModeSpeedMps('mateo-student', 'queue_advance')
   ),
   route_mateo_return_queue: buildRoute(
     'route_mateo_return_queue',
     ['wp_bridge_toll_plaza', 'wp_canopy_waiting', 'wp_mateo_queue_entry'],
-    0.7
+    getNpcModeSpeedMps('mateo-student', 'queue_advance')
   ),
 
   // 5. Sofía Alarcón: Queue Mid <-> Canopy Waiting
-  route_sofia_to_canopy: buildRoute('route_sofia_to_canopy', ['wp_sofia_queue_mid', 'wp_canopy_waiting'], 0.6),
-  route_sofia_to_queue: buildRoute('route_sofia_to_queue', ['wp_canopy_waiting', 'wp_sofia_queue_mid'], 0.6),
+  route_sofia_to_canopy: buildRoute(
+    'route_sofia_to_canopy',
+    ['wp_sofia_queue_mid', 'wp_canopy_waiting'],
+    getNpcModeSpeedMps('sofia-cross-border-retail', 'walk')
+  ),
+  route_sofia_to_queue: buildRoute(
+    'route_sofia_to_queue',
+    ['wp_canopy_waiting', 'wp_sofia_queue_mid'],
+    getNpcModeSpeedMps('sofia-cross-border-retail', 'walk')
+  ),
 
   // 6. Don Héctor Méndez: Stand <-> Woodcarving Workbench
-  route_hector_to_bench: buildRoute('route_hector_to_bench', ['wp_hector_stand', 'wp_hector_bench'], 0.4),
-  route_hector_to_stand: buildRoute('route_hector_to_stand', ['wp_hector_bench', 'wp_hector_stand'], 0.4),
+  route_hector_to_bench: buildRoute(
+    'route_hector_to_bench',
+    ['wp_hector_stand', 'wp_hector_bench'],
+    getNpcModeSpeedMps('hector-artisan', 'walk')
+  ),
+  route_hector_to_stand: buildRoute(
+    'route_hector_to_stand',
+    ['wp_hector_bench', 'wp_hector_stand'],
+    getNpcModeSpeedMps('hector-artisan', 'walk')
+  ),
 
   // 7. Lic. Patricia Morales: Municipal Desk <-> Public Works Inspection
-  route_patricia_to_inspection: buildRoute('route_patricia_to_inspection', ['wp_patricia_desk', 'wp_west_inspection'], 0.6),
-  route_patricia_to_desk: buildRoute('route_patricia_to_desk', ['wp_west_inspection', 'wp_patricia_desk'], 0.6),
+  route_patricia_to_inspection: buildRoute(
+    'route_patricia_to_inspection',
+    ['wp_patricia_desk', 'wp_west_inspection'],
+    getNpcModeSpeedMps('patricia-citizen-rep', 'walk')
+  ),
+  route_patricia_to_desk: buildRoute(
+    'route_patricia_to_desk',
+    ['wp_west_inspection', 'wp_patricia_desk'],
+    getNpcModeSpeedMps('patricia-citizen-rep', 'walk')
+  ),
 });
 
 // ---------------------------------------------------------------------------
@@ -1242,7 +1276,8 @@ function evaluateSingleNpcMovementBase(
       : Date.parse(evaluatedAt);
 
   const civil: CivilTime = deriveCivilTime(evaluatedAt, profile.timeZone);
-  const totalSecondsInDay = civil.hour * 3600 + civil.minute * 60 + civil.second;
+  const subSecondMs = ((rawEvaluatedAtMs % 1000) + 1000) % 1000;
+  const totalSecondsInDay = civil.hour * 3600 + civil.minute * 60 + civil.second + subSecondMs / 1000;
 
   const primaryWp = CORRIDOR_WAYPOINTS[profile.primaryWaypointId]!;
 
@@ -1308,7 +1343,7 @@ function evaluateSingleNpcMovementBase(
         controlMode: valeriaLifecycleRes.controlMode,
         currentSpeedMps:
           valeriaLifecycleRes.movementState === 'moving'
-            ? (valeriaLifecycleRes.actualSpeedMps ?? 1.1)
+            ? (valeriaLifecycleRes.actualSpeedMps ?? getNpcModeSpeedMps('valeria-optica-attendant', 'walk'))
             : 0,
         patrolDirection: valeriaLifecycleRes.patrolDirection,
         patrolCycleIndex: valeriaLifecycleRes.patrolCycleIndex,

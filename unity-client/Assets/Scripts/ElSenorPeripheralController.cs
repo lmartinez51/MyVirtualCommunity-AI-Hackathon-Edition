@@ -1652,17 +1652,21 @@ namespace MyVirtualCommunity.Client.World
                 else if (sampledContinuousWalk)
                 {
                     // Smoothly track the continuous polyline position at steady walk pace
-                    // without ever stalling or stopping at waypoint corners.
-                    float stepSpeed = Mathf.Clamp(WalkSpeedMps * _progressionRateScale + distXZ * 1.6f, 0.9f, 2.2f);
+                    // with bounded progressive catch-up (max 1.25x walk speed = 1.50 m/s).
+                    float stepSpeed = Mathf.Clamp(
+                        WalkSpeedMps * _progressionRateScale + distXZ * 0.45f,
+                        WalkSpeedMps * 0.85f,
+                        WalkSpeedMps * 1.25f);
                     Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
                     nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
                     transform.position = nextPos;
                 }
                 else if (distXZ > 0.002f)
                 {
+                    float maxCatchUp = Mathf.Max(_authoritativeSpeedMps * 1.25f, _authoritativeSpeedMps + 0.25f);
                     float stepSpeed = activelyMoving
-                        ? Mathf.Max(_authoritativeSpeedMps, Mathf.Min(2.2f, _authoritativeSpeedMps + distXZ * 1.4f))
-                        : 1.8f;
+                        ? Mathf.Max(_authoritativeSpeedMps, Mathf.Min(maxCatchUp, _authoritativeSpeedMps + distXZ * 0.45f))
+                        : Mathf.Min(1.20f, Mathf.Max(0.45f, distXZ * 1.4f));
                     Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
                     nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
                     transform.position = nextPos;

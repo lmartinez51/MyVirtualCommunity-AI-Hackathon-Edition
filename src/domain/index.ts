@@ -11,6 +11,7 @@ export * from './citizen-report.js';
 export * from './sam-mask-overlay.js';
 export * from './npc-activity.js';
 export * from './npc-actor-archetypes.js';
+export * from './npc-locomotion-profiles.js';
 export * from './time-of-day.js';
 export * from './npc-waypoint-movement.js';
 export * from './npc-autonomous-locomotion.js';

@@ -199,7 +199,7 @@ describe('Increment 5.23.1 — Valeria Indoor/Outdoor Autonomous Locomotion & Sc
       assert.ok(stepDist <= 0.65, `Discontinuity detected at +${s}s: jumped ${stepDist.toFixed(3)}m`);
 
       if (snap.movementState === 'moving') {
-        assert.strictEqual(snap.currentSpeedMps, 1.1);
+        assert.strictEqual(snap.currentSpeedMps, 1.05);
         assert.ok(snap.activeSegmentEndPosition, 'Must expose activeSegmentEndPosition while moving');
       } else {
         assert.strictEqual(snap.currentSpeedMps, 0);

@@ -80,6 +80,7 @@ namespace MyVirtualCommunity.Client.Remanencia
         private RemanenciaCreatureOneShotAction _activeOneShot = RemanenciaCreatureOneShotAction.None;
         private RemanenciaCreatureLocomotionMotor _locomotionMotor;
         private bool _carryPosePaused;
+        private float _locomotionSpeedScale = 1.0f;
         private int _activeOneShotHash;
         private bool _oneShotStateEntered;
         private float _oneShotSpeedMultiplier = 1f;
@@ -104,10 +105,35 @@ namespace MyVirtualCommunity.Client.Remanencia
         public bool IsInProtectedTransaction => IsProtectedTransaction(_activeOneShot);
         public bool IsTurning => _activeOneShot == RemanenciaCreatureOneShotAction.TurnLeft90 ||
                                  _activeOneShot == RemanenciaCreatureOneShotAction.TurnRight90;
+        public static bool IsCyclicLocomotionState(RemanenciaCreatureLocomotionState state) =>
+            state == RemanenciaCreatureLocomotionState.Walk ||
+            state == RemanenciaCreatureLocomotionState.Creep ||
+            state == RemanenciaCreatureLocomotionState.Run ||
+            state == RemanenciaCreatureLocomotionState.ClimbUp ||
+            state == RemanenciaCreatureLocomotionState.CarryMove ||
+            state == RemanenciaCreatureLocomotionState.CarryClimb;
+
         public float PlaybackSpeed => playbackSpeed;
-        public float EffectivePlaybackSpeed => _activeOneShot != RemanenciaCreatureOneShotAction.None
-            ? playbackSpeed * _oneShotSpeedMultiplier
-            : playbackSpeed;
+        public float LocomotionSpeedScale => _locomotionSpeedScale;
+        public float EffectivePlaybackSpeed
+        {
+            get
+            {
+                if (_activeOneShot != RemanenciaCreatureOneShotAction.None)
+                {
+                    return playbackSpeed * _oneShotSpeedMultiplier;
+                }
+                if (_carryPosePaused)
+                {
+                    return 0f;
+                }
+                if (IsCyclicLocomotionState(_currentLocomotion))
+                {
+                    return playbackSpeed * _locomotionSpeedScale;
+                }
+                return playbackSpeed;
+            }
+        }
 
         public bool HasValidAnimator
         {
@@ -230,9 +256,25 @@ namespace MyVirtualCommunity.Client.Remanencia
             playbackSpeed = Mathf.Clamp(speed, 0.05f, 4.0f);
             if (targetAnimator != null)
             {
-                targetAnimator.speed = _carryPosePaused && _activeOneShot == RemanenciaCreatureOneShotAction.None
-                    ? 0f
-                    : EffectivePlaybackSpeed;
+                targetAnimator.speed = EffectivePlaybackSpeed;
+            }
+        }
+
+        /// <summary>
+        /// Dynamically scales playback speed of cyclic locomotion clips (Walk, Creep, Run,
+        /// ClimbUp, CarryMove, CarryClimb) to match actual motor displacement speed.
+        /// Never alters protected one-shots, paused carry poses, or idle loops.
+        /// </summary>
+        public void SetLocomotionSpeedScale(float scale)
+        {
+            _locomotionSpeedScale = Mathf.Clamp(scale, 0.25f, 3.0f);
+            if (_activeOneShot != RemanenciaCreatureOneShotAction.None || _carryPosePaused)
+            {
+                return;
+            }
+            if (targetAnimator != null)
+            {
+                targetAnimator.speed = EffectivePlaybackSpeed;
             }
         }
 
@@ -259,7 +301,11 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             _currentLocomotion = state;
             _carryPosePaused = false;
-            targetAnimator.speed = playbackSpeed;
+            if (!IsCyclicLocomotionState(state))
+            {
+                _locomotionSpeedScale = 1.0f;
+            }
+            targetAnimator.speed = EffectivePlaybackSpeed;
             if (alreadyPlaying) return;
 
             float fade = crossFadeSeconds >= 0f ? crossFadeSeconds : defaultCrossFadeSeconds;
@@ -542,7 +588,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                 _currentLocomotion = _returnLocomotion;
                 _carryPosePaused = false;
 
-                targetAnimator.speed = playbackSpeed;
+                targetAnimator.speed = EffectivePlaybackSpeed;
                 targetAnimator.Play(GetStateFullPathHash(_returnLocomotion), BaseLayerIndex, 0f);
                 targetAnimator.Update(0f);
 

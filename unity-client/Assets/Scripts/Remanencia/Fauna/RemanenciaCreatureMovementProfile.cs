@@ -38,6 +38,34 @@ namespace MyVirtualCommunity.Client.Remanencia
         [Min(10f)] public float rotationSpeedDeg = 220f;
         [Min(0.01f)] public float arrivalTolerance = 0.06f;
 
+        [Header("Animator Clip Reference Speeds (m/s)")]
+        [Min(0.05f)] public float walkClipReferenceSpeed = 0.42f;
+        [Min(0.05f)] public float creepClipReferenceSpeed = 0.20f;
+        [Min(0.05f)] public float runClipReferenceSpeed = 1.25f;
+        [Min(0.05f)] public float climbClipReferenceSpeed = 0.34f;
+        [Min(0.05f)] public float carryClipReferenceSpeed = 0.32f;
+        [Min(0.05f)] public float carryClimbClipReferenceSpeed = 0.26f;
+        [Range(0.25f, 1.0f)] public float minAnimatorSpeedScale = 0.45f;
+        [Range(1.0f, 3.0f)] public float maxAnimatorSpeedScale = 2.0f;
+
+        /// <summary>
+        /// Reference physical translation speed (m/s) at which a cyclic locomotion clip
+        /// plays at speed scale 1.0 without foot sliding.
+        /// </summary>
+        public float GetClipReferenceSpeed(RemanenciaCreatureLocomotionState state)
+        {
+            return state switch
+            {
+                RemanenciaCreatureLocomotionState.Walk => Mathf.Max(0.05f, walkClipReferenceSpeed),
+                RemanenciaCreatureLocomotionState.Creep => Mathf.Max(0.05f, creepClipReferenceSpeed),
+                RemanenciaCreatureLocomotionState.Run => Mathf.Max(0.05f, runClipReferenceSpeed),
+                RemanenciaCreatureLocomotionState.ClimbUp => Mathf.Max(0.05f, climbClipReferenceSpeed),
+                RemanenciaCreatureLocomotionState.CarryMove => Mathf.Max(0.05f, carryClipReferenceSpeed),
+                RemanenciaCreatureLocomotionState.CarryClimb => Mathf.Max(0.05f, carryClimbClipReferenceSpeed),
+                _ => Mathf.Max(0.05f, walkClipReferenceSpeed),
+            };
+        }
+
         [Header("3D Collision Envelope (07.49G.1)")]
         public bool enableCollisionAvoidance = true;
         [Min(0.02f)] public float capsuleRadius = 0.165f;
@@ -76,6 +104,14 @@ namespace MyVirtualCommunity.Client.Remanencia
                 capsuleCenterY > 0.01f &&
                 collisionSkinWidth > 0.0005f)
             {
+                if (walkClipReferenceSpeed < 0.05f) walkClipReferenceSpeed = 0.42f;
+                if (creepClipReferenceSpeed < 0.05f) creepClipReferenceSpeed = 0.20f;
+                if (runClipReferenceSpeed < 0.05f) runClipReferenceSpeed = 1.25f;
+                if (climbClipReferenceSpeed < 0.05f) climbClipReferenceSpeed = 0.34f;
+                if (carryClipReferenceSpeed < 0.05f) carryClipReferenceSpeed = 0.32f;
+                if (carryClimbClipReferenceSpeed < 0.05f) carryClimbClipReferenceSpeed = 0.26f;
+                if (minAnimatorSpeedScale < 0.25f || minAnimatorSpeedScale > 1.0f) minAnimatorSpeedScale = 0.45f;
+                if (maxAnimatorSpeedScale < 1.0f || maxAnimatorSpeedScale > 3.0f) maxAnimatorSpeedScale = 2.0f;
                 if (rotationSweepStepDeg < 0.5f) rotationSweepStepDeg = DefaultRotationSweepStepDeg;
                 if (dynamicBlockGraceSeconds <= 0.1f) dynamicBlockGraceSeconds = DefaultDynamicBlockGraceSeconds;
                 if (defaultTranslationHeadingToleranceDeg <= 1f)
@@ -177,6 +213,14 @@ namespace MyVirtualCommunity.Client.Remanencia
             carryClimbSpeed = carryClimbSpeed,
             rotationSpeedDeg = rotationSpeedDeg,
             arrivalTolerance = arrivalTolerance,
+            walkClipReferenceSpeed = walkClipReferenceSpeed,
+            creepClipReferenceSpeed = creepClipReferenceSpeed,
+            runClipReferenceSpeed = runClipReferenceSpeed,
+            climbClipReferenceSpeed = climbClipReferenceSpeed,
+            carryClipReferenceSpeed = carryClipReferenceSpeed,
+            carryClimbClipReferenceSpeed = carryClimbClipReferenceSpeed,
+            minAnimatorSpeedScale = minAnimatorSpeedScale,
+            maxAnimatorSpeedScale = maxAnimatorSpeedScale,
             enableCollisionAvoidance = enableCollisionAvoidance,
             capsuleRadius = capsuleRadius,
             capsuleCenterY = capsuleCenterY,

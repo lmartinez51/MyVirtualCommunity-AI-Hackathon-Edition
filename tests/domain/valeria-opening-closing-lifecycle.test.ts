@@ -195,7 +195,7 @@ describe('Increment 5.23.2 — Valeria Business Opening/Closing Lifecycle & Inte
       if (cur.businessLifecycleState === 'returning_inside_for_close') {
         sawReturning = true;
         assert.strictEqual(cur.movementState, 'moving');
-        assert.strictEqual(cur.currentSpeedMps, 1.1);
+        assert.strictEqual(cur.currentSpeedMps, 1.05);
         assert.strictEqual(cur.destinationWaypointId, VALERIA_OFF_DUTY_STATION_WAYPOINT_ID);
       }
       if (
@@ -380,7 +380,7 @@ describe('Increment 5.23.2 — Valeria Business Opening/Closing Lifecycle & Inte
       assert.deepStrictEqual(released.position, frozenSnap.position);
       assert.strictEqual(released.activeTaskId, VALERIA_CALIBRATION_TASK_ID);
       assert.strictEqual(released.destinationWaypointId, VALERIA_CALIBRATION_STATION_WAYPOINT_ID);
-      assert.strictEqual(released.currentSpeedMps, 1.1);
+      assert.strictEqual(released.currentSpeedMps, 1.05);
 
       // 1 second after release -> moved ~1.10 m (zero catch-up burst!)
       const plus1s = (await wc.getNpcMovement('valeria-optica-attendant', tEnd + 1000))!;
@@ -466,7 +466,7 @@ describe('Increment 5.23.2 — Valeria Business Opening/Closing Lifecycle & Inte
       assert.deepStrictEqual(relC.position, beforeC.position);
       assert.strictEqual(relC.businessLifecycleState, 'returning_inside_for_close');
       assert.strictEqual(relC.destinationWaypointId, VALERIA_OFF_DUTY_STATION_WAYPOINT_ID);
-      assert.strictEqual(relC.currentSpeedMps, 1.1);
+      assert.strictEqual(relC.currentSpeedMps, 1.05);
       assert.strictEqual(relC.shutterClosedPermitted, false);
 
       const arrivedC = (await wc.getNpcMovement('valeria-optica-attendant', tEnd + 15_000))!;
@@ -519,7 +519,7 @@ describe('Increment 5.23.2 — Valeria Business Opening/Closing Lifecycle & Inte
       assert.deepStrictEqual(relD.position, beforeD.position);
       assert.strictEqual(relD.businessLifecycleState, 'closing_pending');
       assert.strictEqual(relD.movementState, 'moving');
-      assert.strictEqual(relD.currentSpeedMps, 1.1);
+      assert.strictEqual(relD.currentSpeedMps, 1.05);
       assert.strictEqual(relD.shutterClosedPermitted, false);
 
       let prevD = relD;

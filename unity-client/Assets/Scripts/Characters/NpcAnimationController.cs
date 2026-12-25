@@ -183,6 +183,8 @@ namespace MyVirtualCommunity.Client.World
         private Quaternion _initRightLegRot = Quaternion.identity;
         private Quaternion _initLeftKneeRot = Quaternion.identity;
         private Quaternion _initRightKneeRot = Quaternion.identity;
+        private Quaternion _initLeftFootRot = Quaternion.identity;
+        private Quaternion _initRightFootRot = Quaternion.identity;
         private Quaternion _initLeftHandRot = Quaternion.identity;
         private Quaternion _initRightHandRot = Quaternion.identity;
         private Quaternion _initLeftCrutchRot = Quaternion.identity;
@@ -191,6 +193,14 @@ namespace MyVirtualCommunity.Client.World
         private Quaternion _initPelvisRot = Quaternion.identity;
         private Vector3 _initFallbackChildPos = Vector3.zero;
         private Quaternion _initFallbackChildRot = Quaternion.identity;
+
+        // Extensible presentation-only locomotion profile & turn anticipation tracking
+        private NpcLocomotionPresentationProfile _locomotionProfile;
+        private NpcLocomotionPresentationProfile _explicitProfileOverride;
+        private NpcLocomotionProfileOverride _profileOverrideComponent;
+        private float _lastRootYawDeg = 0f;
+        private bool _hasLastRootYaw = false;
+        private float _smoothedTurnRateDegPerSec = 0f;
 
         // Crutch Savant ("El Riman") single-leg crutch gait & silent outstretched right-hand state
         private float _crutchGaitPhase = 0f;
@@ -245,6 +255,38 @@ namespace MyVirtualCommunity.Client.World
         public bool IsPlayerDialogueOpen => _isPlayerDialogueOpen;
         public bool HasAmbientGlanceTarget => _hasAmbientGlanceTarget;
         public Vector3 AmbientGlanceWorldPosition => _ambientGlanceWorldPos;
+        public NpcLocomotionPresentationProfile ActiveLocomotionProfile
+        {
+            get
+            {
+                if (_locomotionProfile == null) ResolveActiveLocomotionProfile();
+                return _locomotionProfile;
+            }
+        }
+        public float CurrentWalkCyclePhase => _walkCyclePhase;
+        public float CurrentCadenceStepsPerMinute =>
+            ActiveLocomotionProfile.ComputeStepsPerMinute(_isWalkingLatched ? Mathf.Max(_reportedVisualSpeed, _smoothedVisualSpeed) : 0f);
+
+        /// <summary>
+        /// Explicitly overrides the presentation-only locomotion profile at runtime
+        /// (useful for future NPCs, prefabs, or automated extensibility verification).
+        /// </summary>
+        public void SetLocomotionProfileOverride(NpcLocomotionPresentationProfile customProfile)
+        {
+            _explicitProfileOverride = customProfile != null ? customProfile.Clone() : null;
+            ResolveActiveLocomotionProfile();
+        }
+
+        private void ResolveActiveLocomotionProfile()
+        {
+            if (_profileOverrideComponent == null)
+            {
+                _profileOverrideComponent = GetComponent<NpcLocomotionProfileOverride>();
+            }
+            NpcLocomotionPresentationProfile chosenOverride = _explicitProfileOverride
+                ?? (_profileOverrideComponent != null ? _profileOverrideComponent.Profile : null);
+            _locomotionProfile = NpcLocomotionProfileRegistry.Resolve(characterId, _actorArchetype, chosenOverride);
+        }
 
         /// <summary>
         /// Explicitly notifies the controller whether the player currently has an active dialogue
@@ -337,6 +379,7 @@ namespace MyVirtualCommunity.Client.World
             characterId = npcId ?? "";
             animationRole = ResolveRole(characterId);
             ComputeDeterministicPhaseOffsets(characterId);
+            ResolveActiveLocomotionProfile();
         }
 
         /// <summary>
@@ -588,7 +631,12 @@ namespace MyVirtualCommunity.Client.World
             _activityState = string.IsNullOrEmpty(activityState) ? "available" : activityState;
             if (!string.IsNullOrEmpty(actorArchetype))
             {
+                bool archChanged = !string.Equals(_actorArchetype, actorArchetype, StringComparison.OrdinalIgnoreCase);
                 _actorArchetype = actorArchetype;
+                if (archChanged)
+                {
+                    ResolveActiveLocomotionProfile();
+                }
             }
             _currentWaypointId = currentWaypointId ?? "";
             _canInteract = canInteract;
@@ -727,8 +775,25 @@ namespace MyVirtualCommunity.Client.World
             }
             _socialConversationBlend = Mathf.MoveTowards(_socialConversationBlend, targetSocialBlend, dt * 3.2f);
 
+            NpcLocomotionPresentationProfile activeProfile = ActiveLocomotionProfile;
+            float blendRate = _isWalkingLatched ? activeProfile.startBlendRate : activeProfile.stopBlendRate;
             float targetLocomotionWeight = _isWalkingLatched ? 1f : 0f;
-            _locomotionBlend = Mathf.MoveTowards(_locomotionBlend, targetLocomotionWeight, dt * 14.0f);
+            _locomotionBlend = Mathf.MoveTowards(_locomotionBlend, targetLocomotionWeight, dt * blendRate);
+
+            // Track root yaw angular velocity for smooth turn anticipation (yaw + subtle bank)
+            float curRootYawDeg = transform.eulerAngles.y;
+            if (_hasLastRootYaw && dt > 0.0001f)
+            {
+                float deltaYaw = Mathf.DeltaAngle(_lastRootYawDeg, curRootYawDeg);
+                float rawTurnRate = Mathf.Clamp(deltaYaw / dt, -180f, 180f);
+                _smoothedTurnRateDegPerSec = Mathf.Lerp(_smoothedTurnRateDegPerSec, rawTurnRate, Mathf.Clamp01(dt * 8.0f));
+            }
+            else
+            {
+                _smoothedTurnRateDegPerSec = 0f;
+                _hasLastRootYaw = true;
+            }
+            _lastRootYawDeg = curRootYawDeg;
 
             UpdateHeadTrackingAngles(dt);
 
@@ -738,7 +803,7 @@ namespace MyVirtualCommunity.Client.World
                 {
                     ApplyLadderClimbPresentation(dt);
                 }
-                else if (animationRole == NpcAnimationRole.CrutchSavant)
+                else if (activeProfile.gaitStrategy == NpcGaitStrategy.CrutchSwingThrough)
                 {
                     ApplyCrutchSavantPresentation(dt);
                 }
@@ -833,6 +898,8 @@ namespace MyVirtualCommunity.Client.World
                 if (bobbleheadCharacter.RightLegRoot != null) _initRightLegRot = bobbleheadCharacter.RightLegRoot.localRotation;
                 if (bobbleheadCharacter.LeftLowerLeg != null) _initLeftKneeRot = bobbleheadCharacter.LeftLowerLeg.localRotation;
                 if (bobbleheadCharacter.RightLowerLeg != null) _initRightKneeRot = bobbleheadCharacter.RightLowerLeg.localRotation;
+                if (bobbleheadCharacter.LeftFoot != null) _initLeftFootRot = bobbleheadCharacter.LeftFoot.localRotation;
+                if (bobbleheadCharacter.RightFoot != null) _initRightFootRot = bobbleheadCharacter.RightFoot.localRotation;
                 if (bobbleheadCharacter.LeftHand != null) _initLeftHandRot = bobbleheadCharacter.LeftHand.localRotation;
                 if (bobbleheadCharacter.RightHand != null) _initRightHandRot = bobbleheadCharacter.RightHand.localRotation;
                 if (bobbleheadCharacter.LeftCrutchPivot != null) _initLeftCrutchRot = bobbleheadCharacter.LeftCrutchPivot.localRotation;
@@ -915,8 +982,9 @@ namespace MyVirtualCommunity.Client.World
                 return;
             }
 
-            // Direct physical speed tracking (eliminates phase lag between body translation and leg swing)
-            _smoothedVisualSpeed = Mathf.Lerp(_smoothedVisualSpeed, _reportedVisualSpeed, Mathf.Clamp01(dt * 18f));
+            // Direct physical speed tracking using the resolved presentation profile smoothing rate
+            float speedSmooth = ActiveLocomotionProfile.speedSmoothingRate;
+            _smoothedVisualSpeed = Mathf.Lerp(_smoothedVisualSpeed, _reportedVisualSpeed, Mathf.Clamp01(dt * speedSmooth));
             bool authMoving = string.Equals(_movementState, "moving", StringComparison.OrdinalIgnoreCase);
 
             bool wantsWalk = (authMoving && _reportedVisualSpeed >= walkStartSpeedThreshold) ||
@@ -1387,13 +1455,14 @@ namespace MyVirtualCommunity.Client.World
         /// </summary>
         private void ApplyCrutchSavantPresentation(float dt)
         {
+            NpcLocomotionPresentationProfile profile = ActiveLocomotionProfile;
             if (_locomotionBlend > 0.01f)
             {
                 float gaitSpeed = _reportedVisualSpeed > 0.02f
                     ? Mathf.Min(_reportedVisualSpeed, 1.8f)
                     : (_isWalkingLatched ? Mathf.Clamp(_smoothedVisualSpeed, 0f, 1.8f) : 0f);
-                // Calibrated to ~1.18 cycles/sec at 0.73 m/s crutch speed (~0.62m swing-through stride)
-                _crutchGaitPhase += dt * gaitSpeed * 10.2f;
+                // Synchronized to physical speed and crutch stride length from presentation profile
+                _crutchGaitPhase += dt * profile.ComputeCyclePhaseRateRadPerSec(gaitSpeed);
             }
 
             // Evaluate whether a passerby is near while stationary at his wall spot and NOT in conversation
@@ -1494,9 +1563,10 @@ namespace MyVirtualCommunity.Client.World
             Vector3 walkForearmREuler = new Vector3(-16.0f - Mathf.Max(0f, -sinC) * 8.0f, 0f, 0f);
             Vector3 walkHeadEuler = new Vector3(2.8f + cosC * 1.2f, 0f, 0f);
 
-            // Single intact Right Leg swings through with knee clearance; Left amputated thigh stump only gently sways
-            float rightHipPitch = (-legWave * 22.0f) * _locomotionBlend;
-            float rightKneeBend = (Mathf.Max(0f, Mathf.Cos(_crutchGaitPhase - 1.30f)) * 28.0f) * _locomotionBlend;
+            // Single intact Right Leg swings through with knee clearance and ankle pitch; Left amputated thigh stump only gently sways
+            float rightHipPitch = (-legWave * profile.maxHipSwingDegrees) * _locomotionBlend;
+            float rightKneeBend = (Mathf.Max(0f, Mathf.Cos(_crutchGaitPhase - 1.30f)) * profile.maxKneeFlexionDegrees) * _locomotionBlend;
+            float rightFootPitch = EvaluateAnklePitchDegrees(_crutchGaitPhase - 1.30f, profile) * _locomotionBlend;
             float leftStumpPitch = Mathf.Lerp(5.5f, 7.0f - legWave * 5.0f, _locomotionBlend);
 
             // Blend stationary/begging <-> crutch locomotion
@@ -1631,6 +1701,14 @@ namespace MyVirtualCommunity.Client.World
                     limbDamping);
             }
 
+            if (bobbleheadCharacter.RightFoot != null)
+            {
+                bobbleheadCharacter.RightFoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.RightFoot.localRotation,
+                    _initRightFootRot * Quaternion.Euler(rightFootPitch, 0f, 0f),
+                    limbDamping);
+            }
+
             if (bobbleheadCharacter.HeadHinge != null)
             {
                 float playerLookStrength = Mathf.Clamp01((Mathf.Abs(_currentHeadTrackYaw) + Mathf.Abs(_currentHeadTrackPitch)) / 6f);
@@ -1644,16 +1722,58 @@ namespace MyVirtualCommunity.Client.World
             }
         }
 
+        private static float EvaluateAnklePitchDegrees(float legPhaseRad, NpcLocomotionPresentationProfile profile)
+        {
+            // Normalize phase into [0, 1):
+            // 0.00 = initial heel strike (dorsiflexion), 0.15..0.38 = flat stance weight transfer,
+            // 0.38..0.52 = heel-off / toe-off plantarflexion, 0.52..0.88 = swing clearance, 0.88..1.00 = prep for next heel strike
+            float u = Mathf.Repeat(legPhaseRad / (2f * Mathf.PI), 1f);
+            if (u < 0.14f)
+            {
+                float t = u / 0.14f;
+                return Mathf.Lerp(profile.heelStrikePitchDegrees, 0f, Mathf.SmoothStep(0f, 1f, t));
+            }
+            if (u < 0.36f)
+            {
+                return 0f;
+            }
+            if (u < 0.52f)
+            {
+                float t = (u - 0.36f) / 0.16f;
+                return Mathf.Lerp(0f, profile.toeOffPitchDegrees, Mathf.SmoothStep(0f, 1f, t));
+            }
+            if (u < 0.82f)
+            {
+                float t = (u - 0.52f) / 0.30f;
+                return Mathf.Lerp(profile.toeOffPitchDegrees * 0.45f, profile.swingFootClearanceDegrees, Mathf.SmoothStep(0f, 1f, t));
+            }
+            float tEnd = (u - 0.82f) / 0.18f;
+            return Mathf.Lerp(profile.swingFootClearanceDegrees, profile.heelStrikePitchDegrees, Mathf.SmoothStep(0f, 1f, tEnd));
+        }
+
+        private static float EvaluateKneeFlexionDegrees(float legPhaseRad, NpcLocomotionPresentationProfile profile)
+        {
+            float u = Mathf.Repeat(legPhaseRad / (2f * Mathf.PI), 1f);
+            // Small loading-response flexion right after heel strike + primary flexion peak during swing
+            float loading = (u < 0.22f) ? Mathf.Sin((u / 0.22f) * Mathf.PI) * (profile.maxKneeFlexionDegrees * 0.28f) : 0f;
+            float swing = (u >= 0.44f && u < 0.96f)
+                ? Mathf.Sin(((u - 0.44f) / 0.52f) * Mathf.PI) * profile.maxKneeFlexionDegrees
+                : 0f;
+            return Mathf.Max(loading, swing);
+        }
+
         private void ApplyArticulatedPresentation(float dt)
         {
-            // Advance gait cycle directly proportional to actual physical displacement per frame
-            // (zero artificial speed floor when stationary so legs never churn in place)
+            NpcLocomotionPresentationProfile profile = ActiveLocomotionProfile;
+
+            // Advance gait cycle phase strictly from effective physical speed & profile step length
+            // (zero artificial churn when stationary)
             if (_locomotionBlend > 0.01f)
             {
                 float gaitSpeed = _reportedVisualSpeed > 0.02f
                     ? Mathf.Min(_reportedVisualSpeed, 4.5f)
                     : (_isWalkingLatched ? Mathf.Clamp(_smoothedVisualSpeed, 0f, 4.5f) : 0f);
-                _walkCyclePhase += dt * gaitSpeed * walkReferenceFrequency;
+                _walkCyclePhase += dt * profile.ComputeCyclePhaseRateRadPerSec(gaitSpeed);
             }
 
             float breath = Mathf.Sin(_breathPhase + _phaseOffsetRad);
@@ -1675,25 +1795,45 @@ namespace MyVirtualCommunity.Client.World
                 out Vector3 idleForearmREuler,
                 out Vector3 idleHeadEuler);
 
-            // Compute walk cycle targets
-            float sinW = Mathf.Sin(_walkCyclePhase);
-            float cosW = Mathf.Cos(_walkCyclePhase);
+            // Biomechanical two-leg cycle (L and R offset by PI radians = half full cycle = 1 step)
+            float leftPhase = _walkCyclePhase;
+            float rightPhase = _walkCyclePhase + Mathf.PI;
+            float sinW = Mathf.Sin(leftPhase);
+            float doubleSin = Mathf.Abs(Mathf.Sin(leftPhase));
+            float turnNorm = Mathf.Clamp(_smoothedTurnRateDegPerSec / 90f, -1f, 1f);
 
-            float legSwing = sinW * maxLegSwingDegrees * _locomotionBlend;
-            float leftKnee = Mathf.Max(0f, cosW) * maxKneeBendDegrees * _locomotionBlend;
-            float rightKnee = Mathf.Max(0f, -cosW) * maxKneeBendDegrees * _locomotionBlend;
+            float leftLegSwing = -Mathf.Cos(leftPhase) * profile.maxHipSwingDegrees * _locomotionBlend;
+            float rightLegSwing = -Mathf.Cos(rightPhase) * profile.maxHipSwingDegrees * _locomotionBlend;
+            float leftKnee = EvaluateKneeFlexionDegrees(leftPhase, profile) * _locomotionBlend;
+            float rightKnee = EvaluateKneeFlexionDegrees(rightPhase, profile) * _locomotionBlend;
+            float leftFootPitch = EvaluateAnklePitchDegrees(leftPhase, profile) * _locomotionBlend;
+            float rightFootPitch = EvaluateAnklePitchDegrees(rightPhase, profile) * _locomotionBlend;
 
-            Vector3 walkPelvisOffset = new Vector3(0f, Mathf.Abs(sinW) * 0.014f, 0f);
-            Vector3 walkTorsoEuler = new Vector3(2.2f, -sinW * 2.4f, 0f);
-            Vector3 walkArmLEuler = new Vector3(-sinW * maxArmSwingDegrees, 0f, -6f);
-            Vector3 walkArmREuler = new Vector3(sinW * maxArmSwingDegrees, 0f, 6f);
-            Vector3 walkForearmLEuler = new Vector3(-8f - Mathf.Max(0f, -sinW) * 14f, 0f, 0f);
-            Vector3 walkForearmREuler = new Vector3(-8f - Mathf.Max(0f, sinW) * 14f, 0f, 0f);
-            Vector3 walkHeadEuler = new Vector3(1.2f, sinW * 1.8f, 0f);
+            Vector3 walkPelvisOffset = new Vector3(
+                sinW * profile.pelvisSwayMeters,
+                doubleSin * profile.pelvisBobMeters,
+                0f);
+            Vector3 walkPelvisEuler = new Vector3(
+                0f,
+                Mathf.Cos(leftPhase) * profile.pelvisYawDegrees,
+                sinW * profile.pelvisRollDegrees);
+            Vector3 walkTorsoEuler = new Vector3(
+                profile.torsoForwardLeanDegrees,
+                (-Mathf.Cos(leftPhase) * profile.torsoCounterTwistDegrees) + (turnNorm * profile.turnAnticipationYawDegrees),
+                -turnNorm * profile.turnAnticipationBankDegrees);
+            Vector3 walkArmLEuler = new Vector3(Mathf.Cos(leftPhase) * profile.maxArmSwingDegrees, 0f, -6f);
+            Vector3 walkArmREuler = new Vector3(Mathf.Cos(rightPhase) * profile.maxArmSwingDegrees, 0f, 6f);
+            Vector3 walkForearmLEuler = new Vector3(-6f - Mathf.Max(0f, -Mathf.Cos(leftPhase)) * profile.elbowFlexionDegrees, 0f, 0f);
+            Vector3 walkForearmREuler = new Vector3(-6f - Mathf.Max(0f, -Mathf.Cos(rightPhase)) * profile.elbowFlexionDegrees, 0f, 0f);
+            float headComp = 1f - profile.headStabilizationFactor;
+            Vector3 walkHeadEuler = new Vector3(
+                1.0f * headComp,
+                (Mathf.Cos(leftPhase) * profile.torsoCounterTwistDegrees * headComp) + (turnNorm * profile.turnAnticipationYawDegrees * 0.45f),
+                0f);
 
             // Blend smoothly between stationary posture and locomotion gait using _locomotionBlend
             Vector3 targetPelvisOffset = Vector3.Lerp(idlePelvisOffset, walkPelvisOffset, _locomotionBlend);
-            Vector3 targetPelvisEuler = Vector3.Lerp(idlePelvisEuler, Vector3.zero, _locomotionBlend);
+            Vector3 targetPelvisEuler = Vector3.Lerp(idlePelvisEuler, walkPelvisEuler, _locomotionBlend);
             Vector3 targetTorsoEuler = Vector3.Lerp(idleTorsoEuler, walkTorsoEuler, _locomotionBlend);
             Vector3 targetArmLEuler = Vector3.Lerp(idleArmLEuler, walkArmLEuler, _locomotionBlend);
             Vector3 targetArmREuler = Vector3.Lerp(idleArmREuler, walkArmREuler, _locomotionBlend);
@@ -1702,9 +1842,6 @@ namespace MyVirtualCommunity.Client.World
             Vector3 targetHeadBaseEuler = Vector3.Lerp(idleHeadEuler, walkHeadEuler, _locomotionBlend);
 
             float idleReturnDamping = Mathf.Clamp01(dt * 10.0f);
-            // Following BobbleheadAnimator.AnimateWalkCycle from the reference project:
-            // apply active walking limb targets directly (no sluggish Slerp lag) once blended in,
-            // while using smooth Slerp only when transitioning or returning to Idle.
             float limbDamping = (_isWalkingLatched && _locomotionBlend > 0.85f) ? 1.0f : idleReturnDamping;
 
             if (bobbleheadCharacter.Pelvis != null)
@@ -1771,7 +1908,7 @@ namespace MyVirtualCommunity.Client.World
             {
                 bobbleheadCharacter.LeftLegRoot.localRotation = Quaternion.Slerp(
                     bobbleheadCharacter.LeftLegRoot.localRotation,
-                    _initLeftLegRot * Quaternion.Euler(legSwing, 0f, 0f),
+                    _initLeftLegRot * Quaternion.Euler(leftLegSwing, 0f, 0f),
                     limbDamping);
             }
 
@@ -1779,7 +1916,7 @@ namespace MyVirtualCommunity.Client.World
             {
                 bobbleheadCharacter.RightLegRoot.localRotation = Quaternion.Slerp(
                     bobbleheadCharacter.RightLegRoot.localRotation,
-                    _initRightLegRot * Quaternion.Euler(-legSwing, 0f, 0f),
+                    _initRightLegRot * Quaternion.Euler(rightLegSwing, 0f, 0f),
                     limbDamping);
             }
 
@@ -1796,6 +1933,22 @@ namespace MyVirtualCommunity.Client.World
                 bobbleheadCharacter.RightLowerLeg.localRotation = Quaternion.Slerp(
                     bobbleheadCharacter.RightLowerLeg.localRotation,
                     _initRightKneeRot * Quaternion.Euler(rightKnee, 0f, 0f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.LeftFoot != null)
+            {
+                bobbleheadCharacter.LeftFoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.LeftFoot.localRotation,
+                    _initLeftFootRot * Quaternion.Euler(leftFootPitch, 0f, 0f),
+                    limbDamping);
+            }
+
+            if (bobbleheadCharacter.RightFoot != null)
+            {
+                bobbleheadCharacter.RightFoot.localRotation = Quaternion.Slerp(
+                    bobbleheadCharacter.RightFoot.localRotation,
+                    _initRightFootRot * Quaternion.Euler(rightFootPitch, 0f, 0f),
                     limbDamping);
             }
 
@@ -2322,6 +2475,8 @@ namespace MyVirtualCommunity.Client.World
             float secondary01 = ((hash / 1000u) % 1000u) / 1000f;
 
             _phaseOffsetRad = normalized01 * Mathf.PI * 2f;
+            _walkCyclePhase = _phaseOffsetRad;
+            _crutchGaitPhase = _phaseOffsetRad;
             _breathRateScale = 0.90f + normalized01 * 0.20f;
             _swayRateScale = 0.88f + secondary01 * 0.24f;
         }

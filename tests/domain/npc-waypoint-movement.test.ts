@@ -59,7 +59,7 @@ describe('Deterministic NPC Waypoint Movement & Spatial Presence (Domain Tests)'
           assert.ok(CORRIDOR_WAYPOINTS[seg.fromWaypointId]);
           assert.ok(CORRIDOR_WAYPOINTS[seg.toWaypointId]);
           assert.ok(seg.distanceMeters > 0);
-          assert.ok(seg.durationSeconds >= 5);
+          assert.ok(seg.durationSeconds >= 0.5, `Segment ${seg.fromWaypointId}->${seg.toWaypointId} duration must be >= 0.5s`);
         }
       }
     });
@@ -173,8 +173,8 @@ describe('Deterministic NPC Waypoint Movement & Spatial Presence (Domain Tests)'
       assert.strictEqual(snapMorning.position.x, 19.2);
       assert.strictEqual(snapMorning.position.z, 39.5);
 
-      // 13:30:05 CST -> moving towards Plaza
-      const tHandover = new Date('2026-11-04T20:30:05Z');
+      // 13:30:01 CST -> moving towards Plaza (2.87m at 1.00 m/s = 2.87s)
+      const tHandover = new Date('2026-11-04T20:30:01Z');
       const snapHandover = evaluateNpcMovement(profile, tHandover);
       assert.strictEqual(snapHandover.movementState, 'moving');
       assert.strictEqual(snapHandover.destinationWaypointId, 'wp_bridge_plaza');
@@ -270,8 +270,8 @@ describe('Deterministic NPC Waypoint Movement & Spatial Presence (Domain Tests)'
   describe('9. Authoritative movementStartTime UTC Contract (Increment 5.17.0 Task A)', () => {
     it('evaluates movementStartTime as true UTC instant under Standard Time (Nov 4, 2026, 13:30 CST -> 20:30 UTC)', () => {
       const profile = NPC_MOVEMENT_PROFILES['elena-border-concierge']!;
-      // Nov 4, 2026, 13:30:03 local Ciudad Juarez time (UTC-7)
-      const tStandard = new Date('2026-11-04T20:30:03.000Z');
+      // Nov 4, 2026, 13:30:01 local Ciudad Juarez time (UTC-7)
+      const tStandard = new Date('2026-11-04T20:30:01.000Z');
       const snap = evaluateNpcMovement(profile, tStandard);
 
       assert.strictEqual(snap.movementState, 'moving');
@@ -281,7 +281,7 @@ describe('Deterministic NPC Waypoint Movement & Spatial Presence (Domain Tests)'
     it('evaluates movementStartTime as true UTC instant under Daylight Time (Jul 4, 2026, 13:30 CDT -> 19:30 UTC)', () => {
       const profile = NPC_MOVEMENT_PROFILES['elena-border-concierge']!;
       // Jul 4, 2026 is a Saturday (day 6), Elena works daily, departs at 13:30 local time (UTC-6)
-      const tDaylight = new Date('2026-07-04T19:30:03.000Z');
+      const tDaylight = new Date('2026-07-04T19:30:01.000Z');
       const snap = evaluateNpcMovement(profile, tDaylight);
 
       assert.strictEqual(snap.movementState, 'moving');
@@ -292,7 +292,7 @@ describe('Deterministic NPC Waypoint Movement & Spatial Presence (Domain Tests)'
       const profile = NPC_MOVEMENT_PROFILES['elena-border-concierge']!;
       // Elena has shift handover transition daily at 13:30 local time.
       // Standard time Nov 4 13:30 local time is Nov 4 20:30 UTC.
-      const t = new Date('2026-11-04T20:30:03.000Z');
+      const t = new Date('2026-11-04T20:30:01.000Z');
       const snap = evaluateNpcMovement(profile, t);
 
       assert.strictEqual(snap.movementState, 'moving');
@@ -305,7 +305,7 @@ describe('Deterministic NPC Waypoint Movement & Spatial Presence (Domain Tests)'
 
     it('produces identical movementStartTime on repeated evaluations with identical input', () => {
       const profile = NPC_MOVEMENT_PROFILES['elena-border-concierge']!;
-      const t = new Date('2026-11-04T20:30:03.000Z');
+      const t = new Date('2026-11-04T20:30:01.000Z');
       const snap1 = evaluateNpcMovement(profile, t);
       const snap2 = evaluateNpcMovement(profile, t);
 

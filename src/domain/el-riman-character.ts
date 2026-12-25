@@ -43,6 +43,7 @@ import {
   DEFAULT_FIXED_BONANZA_CODE,
   formatCodeAsBanxicoFixRate,
 } from './bonanza-secret-code.js';
+import { getNpcModeSpeedMps } from './npc-locomotion-profiles.js';
 
 export const EL_RIMAN_NPC_ID = 'el-riman' as const;
 export const EL_RIMAN_CANONICAL_NAME = 'El Riman' as const;
@@ -55,7 +56,7 @@ export const EL_RIMAN_PLACE_ID = 'corridor:av-juarez-mexico-magico-wall' as cons
  */
 export const EL_RIMAN_SECRET_DOOR_COMBINATION = DEFAULT_FIXED_BONANZA_CODE;
 
-export const EL_RIMAN_CRUTCH_SPEED_MPS = 0.7277; // 47.30m / 65s realistic axillary-crutch swing-through pace
+export const EL_RIMAN_CRUTCH_SPEED_MPS = getNpcModeSpeedMps('el-riman', 'crutch_swing'); // 47.30m / 65s realistic axillary-crutch swing-through pace
 export const EL_RIMAN_TRANSIT_DURATION_SECONDS = 65;
 
 export const EL_RIMAN_STATION_START_HOUR = 9;

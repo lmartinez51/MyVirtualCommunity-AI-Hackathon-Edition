@@ -855,6 +855,7 @@ namespace MyVirtualCommunity.Client.Remanencia
                     pos.x + unconstrainedDirXZ.x * unconstrainedStep,
                     pos.y,
                     pos.z + unconstrainedDirXZ.z * unconstrainedStep);
+                SyncAnimatorSpeedToDisplacement(dt > 0.0001f ? unconstrainedStep / dt : 0f, ResolveGroundLocomotionState());
                 if (distXZ - unconstrainedStep <= tol * 0.5f)
                 {
                     transform.position = new Vector3(dest.x, pos.y, dest.z);
@@ -1013,6 +1014,7 @@ namespace MyVirtualCommunity.Client.Remanencia
 
             ApplyActiveAnimationState();
             transform.position = candidatePos;
+            SyncAnimatorSpeedToDisplacement(dt > 0.0001f ? desiredStep / dt : 0f, ResolveGroundLocomotionState());
 
             if (distXZ - desiredStep <= tol * 0.5f)
             {
@@ -1337,6 +1339,9 @@ namespace MyVirtualCommunity.Client.Remanencia
                 : Mathf.Max(0.01f, profile.climbSpeed);
             float step = Mathf.Min(dist, climbVel * dt);
             transform.position = pos + (delta / dist) * step;
+            SyncAnimatorSpeedToDisplacement(
+                dt > 0.0001f ? step / dt : 0f,
+                IsCarryGaitEnforced ? RemanenciaCreatureLocomotionState.CarryClimb : RemanenciaCreatureLocomotionState.ClimbUp);
 
             if (dist - step <= tol * 0.5f)
             {
@@ -1385,6 +1390,7 @@ namespace MyVirtualCommunity.Client.Remanencia
             RemanenciaCreatureAnimationDriver driver = AnimationDriver;
             if (driver == null) return;
 
+            driver.SetLocomotionSpeedScale(1.0f);
             if (IsCarryGaitEnforced)
             {
                 driver.SetCarrySafeIdlePose(_carryClimbPoseInterrupted);
@@ -1393,6 +1399,33 @@ namespace MyVirtualCommunity.Client.Remanencia
             {
                 driver.SetLocomotionState(_stopIdleState);
             }
+        }
+
+        private RemanenciaCreatureLocomotionState ResolveGroundLocomotionState()
+        {
+            RemanenciaCreatureGait activeGait = IsCarryGaitEnforced
+                ? RemanenciaCreatureGait.Carry
+                : _activeWaypoint.gait;
+            return activeGait switch
+            {
+                RemanenciaCreatureGait.Creep => RemanenciaCreatureLocomotionState.Creep,
+                RemanenciaCreatureGait.Run => RemanenciaCreatureLocomotionState.Run,
+                RemanenciaCreatureGait.Carry => RemanenciaCreatureLocomotionState.CarryMove,
+                _ => RemanenciaCreatureLocomotionState.Walk,
+            };
+        }
+
+        private void SyncAnimatorSpeedToDisplacement(float actualSpeedMps, RemanenciaCreatureLocomotionState activeState)
+        {
+            RemanenciaCreatureAnimationDriver driver = AnimationDriver;
+            if (driver == null) return;
+            EnsureProfileReady();
+            float refSpeed = profile.GetClipReferenceSpeed(activeState);
+            float scale = Mathf.Clamp(
+                actualSpeedMps / Mathf.Max(0.05f, refSpeed),
+                profile.minAnimatorSpeedScale,
+                profile.maxAnimatorSpeedScale);
+            driver.SetLocomotionSpeedScale(scale);
         }
 
         private bool BeginCarryRootTurn(int direction, float speedMultiplier)

@@ -198,7 +198,7 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
         maxZByNpc[npcId] = Math.max(maxZByNpc[npcId]!, m.position.z);
         currentPositions[npcId] = m.position;
 
-        // C^0 continuity check: step displacement over 1s must never jump (> max speed 3.85m/s + tolerance)
+        // C^0 continuity check: step displacement over 1s must never jump (> max speed 1.55m/s + tolerance)
         if (prevPositions && prevPositions[npcId]) {
           const prev = prevPositions[npcId]!;
           const stepDist = Math.hypot(
@@ -207,7 +207,7 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
             m.position.z - prev.z
           );
           assert.ok(
-            stepDist <= 4.35,
+            stepDist <= 2.15,
             `Positional discontinuity for ${npcId} at sec=${sec}: jumped ${stepDist.toFixed(3)}m`
           );
         }
@@ -504,8 +504,8 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
       mateoAfter1s!.position.z - mateoInitial!.position.z
     );
     assert.ok(
-      stepAfterResume > 2.0 && stepAfterResume < 3.9,
-      `Expected smooth 1s step (~3.45m/s) after resume, got ${stepAfterResume.toFixed(3)}m`
+      stepAfterResume > 0.7 && stepAfterResume < 1.85,
+      `Expected smooth 1s step (~1.30m/s) after resume, got ${stepAfterResume.toFixed(3)}m`
     );
 
     // 3 seconds after closing (+93s), resuming transitions back to normal patrolling
@@ -815,12 +815,12 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
   });
 
   it('12H. Personal-space separation, collision-aware yielding, walking speeds & corridor safety (Increment 5.22.1)', () => {
-    // 1. Tuned walking speeds relative to player walkSpeed (4.5 m/s)
-    assert.strictEqual(BRIDGE_PATROL_PROFILES['mateo-student']!.preferredSpeedMps, 3.45);
-    assert.strictEqual(BRIDGE_PATROL_PROFILES['sofia-cross-border-retail']!.preferredSpeedMps, 3.85);
-    assert.strictEqual(BRIDGE_PATROL_PROFILES['hector-artisan']!.preferredSpeedMps, 2.85);
-    assert.strictEqual(BUSINESS_LOCAL_AUTONOMY_PROFILES['carlos-farmacia-attendant']!.preferredSpeedMps, 1.25);
-    assert.strictEqual(BUSINESS_LOCAL_AUTONOMY_PROFILES['valeria-optica-attendant']!.preferredSpeedMps, 1.10);
+    // 1. Calibrated walking speeds from unified NPC physical locomotion profiles
+    assert.strictEqual(BRIDGE_PATROL_PROFILES['mateo-student']!.preferredSpeedMps, 1.30);
+    assert.strictEqual(BRIDGE_PATROL_PROFILES['sofia-cross-border-retail']!.preferredSpeedMps, 1.48);
+    assert.strictEqual(BRIDGE_PATROL_PROFILES['hector-artisan']!.preferredSpeedMps, 0.92);
+    assert.strictEqual(BUSINESS_LOCAL_AUTONOMY_PROFILES['carlos-farmacia-attendant']!.preferredSpeedMps, 1.08);
+    assert.strictEqual(BUSINESS_LOCAL_AUTONOMY_PROFILES['valeria-optica-attendant']!.preferredSpeedMps, 1.05);
 
     // 2. Same-direction overlap -> deterministic lateral / longitudinal separation >= MIN_PERSONAL_SPACE_METERS
     const closeSameDir = {

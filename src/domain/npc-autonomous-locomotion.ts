@@ -37,6 +37,7 @@
 
 import { CivilTime } from './civil-time.js';
 import { NPC_ACTOR_CLASSIFICATION_ROSTER } from './npc-actor-archetypes.js';
+import { getNpcModeSpeedMps } from './npc-locomotion-profiles.js';
 import { NpcActivitySnapshot } from './npc-activity.js';
 import { PlayerSpatialState, isValidCorridorVector3 } from './player-movement.js';
 import { BilingualText } from './synthetic-witness.js';
@@ -762,14 +763,14 @@ export const BRIDGE_PATROL_PROFILES: Readonly<Record<string, BridgePatrolBehavio
     canonicalName: resolveAuthoritativeCanonicalName('mateo-student'),
     behaviorProfileType: 'bridge_patrol',
     primaryWaypointId: 'wp_mateo_queue_entry',
-    preferredSpeedMps: 3.45, // Steady ordinary pedestrian pace (~76.7% of player 4.5 m/s walkSpeed)
+    preferredSpeedMps: getNpcModeSpeedMps('mateo-student', 'walk'), // 1.30 m/s steady student walk
     minPauseSeconds: 3,
     maxPauseSeconds: 6,
     turnaroundPauseSeconds: Object.freeze({ min: 2, max: 4 }),
     initialDirection: 'northbound',
     initialLoopPhase: 0.02, // Starts on East South Approach (northbound Ciudad Juárez -> El Paso)
     lateralLaneOffsetMeters: 0.30,
-    nominalCycleDurationSeconds: 290,
+    nominalCycleDurationSeconds: 770,
     observationFocus: Object.freeze({
       en: 'Traversing the Paso del Norte pedestrian bridge and observing crossing flow',
       es: 'Recorriendo el andador peatonal del Puente Paso del Norte y observando el flujo',
@@ -783,14 +784,14 @@ export const BRIDGE_PATROL_PROFILES: Readonly<Record<string, BridgePatrolBehavio
     canonicalName: resolveAuthoritativeCanonicalName('sofia-cross-border-retail'),
     behaviorProfileType: 'bridge_patrol',
     primaryWaypointId: 'wp_sofia_queue_mid',
-    preferredSpeedMps: 3.85, // Brisk, purposeful commuter pace (~85.6% of player 4.5 m/s walkSpeed)
+    preferredSpeedMps: getNpcModeSpeedMps('sofia-cross-border-retail', 'walk'), // 1.48 m/s brisk purposeful walk
     minPauseSeconds: 2,
     maxPauseSeconds: 5,
     turnaroundPauseSeconds: Object.freeze({ min: 2, max: 3 }),
     initialDirection: 'southbound',
     initialLoopPhase: 0.62, // Starts on West Walkway (southbound El Paso -> Ciudad Juárez)
     lateralLaneOffsetMeters: -0.32,
-    nominalCycleDurationSeconds: 255,
+    nominalCycleDurationSeconds: 670,
     observationFocus: Object.freeze({
       en: 'Crossing the Paso del Norte pedestrian walkway at a brisk commuter pace',
       es: 'Cruzando el andador peatonal del Puente Paso del Norte a paso ágil',
@@ -804,14 +805,14 @@ export const BRIDGE_PATROL_PROFILES: Readonly<Record<string, BridgePatrolBehavio
     canonicalName: resolveAuthoritativeCanonicalName('hector-artisan'),
     behaviorProfileType: 'bridge_patrol',
     primaryWaypointId: 'wp_hector_stand',
-    preferredSpeedMps: 2.85, // Relaxed, credible walking pace (~63.3% of player 4.5 m/s walkSpeed)
+    preferredSpeedMps: getNpcModeSpeedMps('hector-artisan', 'walk'), // 0.92 m/s relaxed artisan walk
     minPauseSeconds: 4,
     maxPauseSeconds: 8,
     turnaroundPauseSeconds: Object.freeze({ min: 3, max: 5 }),
     initialDirection: 'northbound',
     initialLoopPhase: 0.28, // Starts on East Walkway mid-span (northbound toward crest)
     lateralLaneOffsetMeters: -0.22,
-    nominalCycleDurationSeconds: 350,
+    nominalCycleDurationSeconds: 1080,
     observationFocus: Object.freeze({
       en: 'Walking at a relaxed artisan pace across the Paso del Norte pedestrian bridge',
       es: 'Caminando a paso tranquilo de artesano por todo el andador del Puente Paso del Norte',
@@ -828,7 +829,7 @@ export const BUSINESS_LOCAL_AUTONOMY_PROFILES: Readonly<Record<string, BusinessL
     behaviorProfileType: 'business_local_autonomy',
     domainId: 'domain:farmacias-benavides',
     primaryWaypointId: 'wp_carlos_counter',
-    preferredSpeedMps: 1.25,
+    preferredSpeedMps: getNpcModeSpeedMps('carlos-farmacia-attendant', 'walk'),
     workStationDwellSeconds: Object.freeze({ min: 10, max: 18 }),
     localInspectionDwellSeconds: Object.freeze({ min: 5, max: 8 }),
     nominalCycleDurationSeconds: 70,
@@ -894,7 +895,7 @@ export const BUSINESS_LOCAL_AUTONOMY_PROFILES: Readonly<Record<string, BusinessL
     behaviorProfileType: 'business_local_autonomy',
     domainId: 'domain:optica-fashion',
     primaryWaypointId: 'wp_valeria_storefront',
-    preferredSpeedMps: 1.10,
+    preferredSpeedMps: getNpcModeSpeedMps('valeria-optica-attendant', 'walk'),
     workStationDwellSeconds: Object.freeze({ min: 11, max: 19 }),
     localInspectionDwellSeconds: Object.freeze({ min: 5, max: 8 }),
     nominalCycleDurationSeconds: 85,

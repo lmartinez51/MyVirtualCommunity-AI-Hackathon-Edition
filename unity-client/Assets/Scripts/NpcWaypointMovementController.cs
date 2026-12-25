@@ -243,13 +243,14 @@ namespace MyVirtualCommunity.Client.World
 
             if (target.movementState == "moving" && !target.isSuspendedByPlayerInteraction)
             {
-                float baseSpeed = target.authoritativeSpeedMps > 0.05f ? target.authoritativeSpeedMps : 2.5f;
-                return distXZ > 0.20f
-                    ? Mathf.Max(baseSpeed, Mathf.Min(positionLerpSpeed, baseSpeed + distXZ * 1.6f))
+                float baseSpeed = target.authoritativeSpeedMps > 0.05f ? target.authoritativeSpeedMps : 1.05f;
+                float maxCatchUp = Mathf.Min(positionLerpSpeed, Mathf.Max(baseSpeed * 1.28f, baseSpeed + 0.30f));
+                return distXZ > 0.15f
+                    ? Mathf.Max(baseSpeed, Mathf.Min(maxCatchUp, baseSpeed + distXZ * 0.55f))
                     : baseSpeed;
             }
 
-            return positionLerpSpeed;
+            return Mathf.Min(positionLerpSpeed, 1.45f);
         }
 
         private readonly Dictionary<string, NpcPresentationTarget> managedNpcs = new Dictionary<string, NpcPresentationTarget>(StringComparer.OrdinalIgnoreCase);

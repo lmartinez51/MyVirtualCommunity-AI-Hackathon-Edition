@@ -68,6 +68,7 @@ import {
   Waypoint,
 } from './npc-waypoint-movement.js';
 import { NpcInteractionContext } from './npc-interaction-context.js';
+import { getNpcModeSpeedMps } from './npc-locomotion-profiles.js';
 
 export const EL_SENOR_NPC_ID = 'el-senor-de-los-suelos' as const;
 export const EL_SENOR_CANONICAL_NAME = 'El Señor de Los Suelos' as const;
@@ -82,7 +83,7 @@ export const EL_SENOR_PLACE_ID = 'sewer:el-nudo-cisterna' as const;
  */
 export const EL_SENOR_TEST_MODE: boolean = false;
 
-export const EL_SENOR_WALK_SPEED_MPS = 1.2;
+export const EL_SENOR_WALK_SPEED_MPS = getNpcModeSpeedMps('el-senor-de-los-suelos', 'walk');
 export const EL_SENOR_MANHOLE_DESCEND_SECONDS = 12;
 export const EL_SENOR_MANHOLE_ASCEND_SECONDS = 12;
 export const EL_SENOR_WAIT_SECONDS = 60;
