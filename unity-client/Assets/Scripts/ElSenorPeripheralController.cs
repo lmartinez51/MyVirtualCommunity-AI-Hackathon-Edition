@@ -1652,21 +1652,21 @@ namespace MyVirtualCommunity.Client.World
                 else if (sampledContinuousWalk)
                 {
                     // Smoothly track the continuous polyline position at steady walk pace
-                    // with bounded progressive catch-up (max 1.25x walk speed = 1.50 m/s).
+                    // bounded strictly by World Core's unified 1.25x recovery policy.
+                    float maxCatchUp = NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(WalkSpeedMps);
                     float stepSpeed = Mathf.Clamp(
-                        WalkSpeedMps * _progressionRateScale + distXZ * 0.45f,
+                        WalkSpeedMps * _progressionRateScale + distXZ * NpcLocomotionRecoveryPolicy.DefaultProportionalGain,
                         WalkSpeedMps * 0.85f,
-                        WalkSpeedMps * 1.25f);
+                        maxCatchUp);
                     Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
                     nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
                     transform.position = nextPos;
                 }
                 else if (distXZ > 0.002f)
                 {
-                    float maxCatchUp = Mathf.Max(_authoritativeSpeedMps * 1.25f, _authoritativeSpeedMps + 0.25f);
                     float stepSpeed = activelyMoving
-                        ? Mathf.Max(_authoritativeSpeedMps, Mathf.Min(maxCatchUp, _authoritativeSpeedMps + distXZ * 0.45f))
-                        : Mathf.Min(1.20f, Mathf.Max(0.45f, distXZ * 1.4f));
+                        ? NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(_authoritativeSpeedMps, distXZ)
+                        : NpcLocomotionRecoveryPolicy.ComputeStationarySettleSpeed(WalkSpeedMps, distXZ);
                     Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
                     nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
                     transform.position = nextPos;

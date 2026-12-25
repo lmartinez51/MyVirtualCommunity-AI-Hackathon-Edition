@@ -140,7 +140,7 @@ describe('Deterministic NPC Waypoint Movement & Spatial Presence (Domain Tests)'
 
       // Halfway back
       const returnDur = CORRIDOR_ROUTES['route_elena_plaza_to_kiosk']!.totalDurationSeconds;
-      const tReturnMid = new Date(tReturn0.getTime() + Math.floor(returnDur / 2) * 1000);
+      const tReturnMid = new Date(tReturn0.getTime() + Math.round((returnDur / 2) * 1000));
       const snapReturnMid = evaluateNpcMovement(profile, tReturnMid);
       assert.strictEqual(snapReturnMid.movementState, 'moving');
       assert.ok(snapReturnMid.progression > 0.4 && snapReturnMid.progression < 0.6);

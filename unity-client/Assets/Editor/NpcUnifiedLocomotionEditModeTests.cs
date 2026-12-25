@@ -230,6 +230,165 @@ namespace MyVirtualCommunity.Editor.Tests
                 UnityEngine.Object.DestroyImmediate(go);
             }
         }
+
+        [Test]
+        public void RecoveryPolicy_BoundsAllNineNpcsAndGenericFallbackTo125Percent()
+        {
+            (string id, float walkSpeed)[] cases =
+            {
+                ("elena-border-concierge", 1.00f),
+                ("carlos-farmacia-attendant", 1.08f),
+                ("valeria-optica-attendant", 1.05f),
+                ("mateo-student", 1.30f),
+                ("sofia-cross-border-retail", 1.48f),
+                ("hector-artisan", 0.92f),
+                ("patricia-citizen-rep", 1.05f),
+                ("el-riman", 0.7277f),
+                ("el-senor-de-los-suelos", 1.20f),
+                ("future-npc-generic", 1.05f),
+            };
+
+            foreach (var c in cases)
+            {
+                float maxCap = NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(c.walkSpeed);
+                Assert.AreEqual(c.walkSpeed * 1.25f, maxCap, 0.001f, $"{c.id} cap must be exactly 1.25x.");
+
+                // Even with large lag (5.0m), step speed must NEVER exceed 1.25x
+                float bounded = NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(c.walkSpeed, 5.0f);
+                Assert.LessOrEqual(bounded, maxCap + 0.0001f, $"{c.id} bounded step speed exceeded 1.25x cap.");
+                Assert.GreaterOrEqual(bounded, c.walkSpeed - 0.0001f);
+
+                // Stationary settle must never exceed authorized catch-up
+                float settle = NpcLocomotionRecoveryPolicy.ComputeStationarySettleSpeed(c.walkSpeed, 5.0f);
+                Assert.LessOrEqual(settle, maxCap + 0.0001f, $"{c.id} stationary settle exceeded 1.25x cap.");
+            }
+        }
+
+        [Test]
+        public void BiomechanicsAndVisualEvidence_AllProfiles_ArticulateWithoutDrift()
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine("=== UNIFIED LOCOMOTION BIOMECHANICAL & VISUAL TELEMETRY ===");
+
+            (string id, float speed, string label)[] humanoids =
+            {
+                ("hector-artisan", 0.92f, "Slow"),
+                ("valeria-optica-attendant", 1.05f, "Normal"),
+                ("sofia-cross-border-retail", 1.48f, "Agile"),
+                ("el-senor-de-los-suelos", 1.20f, "SewerKeeper"),
+            };
+
+            foreach (var h in humanoids)
+            {
+                var go = new GameObject($"Bio_{h.id}");
+                try
+                {
+                    var pt = go.AddComponent<InteractionPoint>();
+                    pt.characterId = h.id;
+                    var bob = go.AddComponent<BobbleheadCharacter>();
+                    bob.Initialize(BobbleheadConfig.CreatePlayerConfig());
+                    var anim = go.AddComponent<NpcAnimationController>();
+                    anim.Bind(pt, bob, bob.VisualRoot);
+                    anim.SyncPresentationInputs("moving", "available_in_transit", "in_transit", "available", "wp", true, h.speed);
+
+                    float minFootPitch = 999f, maxFootPitch = -999f, maxKnee = 0f, maxHip = 0f, minShoeY = 999f;
+                    Quaternion initFootL = bob.LeftFoot.localRotation;
+                    Quaternion initKneeL = bob.LeftLowerLeg.localRotation;
+                    Quaternion initHipL = bob.LeftLegRoot.localRotation;
+
+                    // 500 frames (~8.33s at 60 Hz) verifying zero rotation accumulation & full gait envelope
+                    for (int i = 0; i < 500; i++)
+                    {
+                        anim.StepPresentation(1f / 60f);
+                        float footDelta = Vector3.SignedAngle(
+                            initFootL * Vector3.forward,
+                            bob.LeftFoot.localRotation * Vector3.forward,
+                            Vector3.right);
+                        // Use localRotation.eulerAngles.x normalized to [-180, 180]
+                        float fx = NormalizeAngle(bob.LeftFoot.localEulerAngles.x);
+                        float kx = NormalizeAngle(bob.LeftLowerLeg.localEulerAngles.x);
+                        float hx = Mathf.Abs(NormalizeAngle(bob.LeftLegRoot.localEulerAngles.x));
+                        if (fx < minFootPitch) minFootPitch = fx;
+                        if (fx > maxFootPitch) maxFootPitch = fx;
+                        if (kx > maxKnee) maxKnee = kx;
+                        if (hx > maxHip) maxHip = hx;
+                        if (bob.LeftFoot.position.y < minShoeY) minShoeY = bob.LeftFoot.position.y;
+                    }
+
+                    Assert.Less(minFootPitch, -4f, $"{h.id} must dorsiflex at heel strike / swing clearance.");
+                    Assert.Greater(maxFootPitch, 8f, $"{h.id} must plantarflex at toe-off.");
+                    Assert.Greater(maxKnee, 15f, $"{h.id} must flex knee during swing.");
+                    Assert.Less(maxHip, 45f, $"{h.id} hip must not accumulate unbounded rotation.");
+
+                    // Stop and verify clean return to neutral rest pose
+                    anim.SyncPresentationInputs("stationary", "available_normal", "normal_service", "available", "wp", true, 0f);
+                    for (int i = 0; i < 90; i++) anim.StepPresentation(1f / 60f);
+                    Assert.IsFalse(anim.IsWalkingActive);
+                    Assert.Less(Quaternion.Angle(bob.LeftFoot.localRotation, initFootL), 2.5f);
+                    Assert.Less(Quaternion.Angle(bob.LeftLowerLeg.localRotation, initKneeL), 2.5f);
+                    Assert.Less(Quaternion.Angle(bob.LeftLegRoot.localRotation, initHipL), 3.0f);
+
+                    sb.AppendLine($"[{h.label}] {h.id}: speed={h.speed:F2} m/s | step={anim.ActiveLocomotionProfile.stepLengthMeters:F2}m | cadence={anim.ActiveLocomotionProfile.ComputeStepsPerMinute(h.speed):F1} spm | hipMax={maxHip:F1}° | kneeMax={maxKnee:F1}° | ankle=[{minFootPitch:F1}°, {maxFootPitch:F1}°] | minShoeY={minShoeY:F3}m");
+                }
+                finally
+                {
+                    UnityEngine.Object.DestroyImmediate(go);
+                }
+            }
+
+            // El Riman CrutchSwingThrough telemetry
+            var rGo = new GameObject("Bio_ElRiman");
+            try
+            {
+                var pt = rGo.AddComponent<InteractionPoint>();
+                pt.characterId = "el-riman";
+                var bob = rGo.AddComponent<BobbleheadCharacter>();
+                bob.Initialize(BobbleheadConfig.CreateElRimanConfig());
+                var anim = rGo.AddComponent<NpcAnimationController>();
+                anim.Bind(pt, bob, bob.VisualRoot);
+                anim.SyncPresentationInputs("moving", "available_in_transit", "in_transit", "available", "wp", true, 0.7277f);
+                float maxCrutch = 0f, maxRightKnee = 0f;
+                for (int i = 0; i < 240; i++)
+                {
+                    anim.StepPresentation(1f / 60f);
+                    float cx = Mathf.Abs(NormalizeAngle(bob.LeftCrutchPivot.localEulerAngles.x));
+                    float rkx = NormalizeAngle(bob.RightLowerLeg.localEulerAngles.x);
+                    if (cx > maxCrutch) maxCrutch = cx;
+                    if (rkx > maxRightKnee) maxRightKnee = rkx;
+                }
+                Assert.Greater(maxCrutch, 10f);
+                Assert.Greater(maxRightKnee, 15f);
+                Assert.IsNull(bob.LeftLowerLeg, "El Riman must keep unilateral left-leg amputation.");
+                sb.AppendLine($"[CrutchSavant] el-riman: speed=0.7277 m/s | stride={anim.ActiveLocomotionProfile.crutchStrideLengthMeters:F2}m | cadence={anim.ActiveLocomotionProfile.ComputeStepsPerMinute(0.7277f):F1} cycles/min | crutchMax={maxCrutch:F1}° | rightKneeMax={maxRightKnee:F1}°");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(rGo);
+            }
+
+            // Remanencia creatures telemetry
+            var male = RemanenciaCreatureMovementProfile.CreateMaleDefault();
+            var female = RemanenciaCreatureMovementProfile.CreateFemaleDefault();
+            sb.AppendLine($"[CreatureMale] walk={male.walkSpeed:F2} (scale={male.walkSpeed / male.GetClipReferenceSpeed(RemanenciaCreatureLocomotionState.Walk):F2}) | creep={male.creepSpeed:F2} (scale={male.creepSpeed / male.GetClipReferenceSpeed(RemanenciaCreatureLocomotionState.Creep):F2}) | run={male.runSpeed:F2} (scale={male.runSpeed / male.GetClipReferenceSpeed(RemanenciaCreatureLocomotionState.Run):F2}) | climb={male.climbSpeed:F2} (scale={male.climbSpeed / male.GetClipReferenceSpeed(RemanenciaCreatureLocomotionState.ClimbUp):F2})");
+            sb.AppendLine($"[CreatureFemale] walk={female.walkSpeed:F2} (scale={female.walkSpeed / female.GetClipReferenceSpeed(RemanenciaCreatureLocomotionState.Walk):F2}) | creep={female.creepSpeed:F2} (scale={female.creepSpeed / female.GetClipReferenceSpeed(RemanenciaCreatureLocomotionState.Creep):F2}) | run={female.runSpeed:F2} (scale={female.runSpeed / female.GetClipReferenceSpeed(RemanenciaCreatureLocomotionState.Run):F2}) | climb={female.climbSpeed:F2} (scale={female.climbSpeed / female.GetClipReferenceSpeed(RemanenciaCreatureLocomotionState.ClimbUp):F2}) | carry={female.carrySpeed:F2} (scale={female.carrySpeed / female.GetClipReferenceSpeed(RemanenciaCreatureLocomotionState.CarryMove):F2}) | carryClimb={female.carryClimbSpeed:F2} (scale={female.carryClimbSpeed / female.GetClipReferenceSpeed(RemanenciaCreatureLocomotionState.CarryClimb):F2})");
+
+            string evidencePath = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\scratch\locomotion_visual_evidence.txt";
+            System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(evidencePath));
+            System.IO.File.WriteAllText(evidencePath, sb.ToString());
+        }
+
+        private static float NormalizeAngle(float deg)
+        {
+            float a = deg % 360f;
+            if (a > 180f) a -= 360f;
+            if (a < -180f) a += 360f;
+            return a;
+        }
+    }
+
+    internal static class BobbleheadTestExt
+    {
+        public static Transform LeftKneeOrNull(this BobbleheadCharacter b) => b.LeftLowerLeg;
     }
 }
 #endif

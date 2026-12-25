@@ -4,6 +4,8 @@ import {
   GENERIC_HUMANOID_LOCOMOTION_PROFILE,
   CATEGORY_DEFAULT_LOCOMOTION_PROFILES,
   NPC_PHYSICAL_LOCOMOTION_PROFILES,
+  DEFAULT_CATCH_UP_MULTIPLIER,
+  computeMaxCatchUpSpeedMps,
   resolveNpcLocomotionProfile,
   getNpcModeSpeedMps,
   registerNpcLocomotionProfile,
@@ -42,8 +44,13 @@ describe('Unified Extensible NPC Locomotion Profiles', () => {
         profile.walkSpeedMps >= minV && profile.walkSpeedMps <= maxV,
         `${npcId} walkSpeedMps=${profile.walkSpeedMps} outside [${minV}, ${maxV}]`
       );
+      assert.strictEqual(
+        profile.maxCatchUpSpeedMps,
+        computeMaxCatchUpSpeedMps(profile.walkSpeedMps),
+        `${npcId} must adhere strictly to unified ${DEFAULT_CATCH_UP_MULTIPLIER}x catch-up policy`
+      );
       assert.ok(profile.maxCatchUpSpeedMps >= profile.walkSpeedMps);
-      assert.ok(profile.maxCatchUpSpeedMps <= 2.0, `${npcId} catch-up cap should remain natural (<=2.0)`);
+      assert.ok(profile.maxCatchUpSpeedMps <= 1.86, `${npcId} catch-up cap should remain natural (<=1.86)`);
       assert.ok(profile.slowCarefulSpeedMps <= profile.walkSpeedMps);
       assert.ok(profile.briskSpeedMps >= profile.walkSpeedMps);
       assert.ok(profile.queueAdvanceSpeedMps > 0 && profile.queueAdvanceSpeedMps < profile.walkSpeedMps);
@@ -91,7 +98,41 @@ describe('Unified Extensible NPC Locomotion Profiles', () => {
     assert.strictEqual(getNpcModeSpeedMps(futureId, 'queue_advance'), 0.62);
 
     assert.strictEqual(unregisterNpcLocomotionProfile(futureId), true);
+    assert.strictEqual(unregisterNpcLocomotionProfile(futureId), false);
     assert.strictEqual(resolveNpcLocomotionProfile(futureId).profileId, GENERIC_HUMANOID_LOCOMOTION_PROFILE.profileId);
+
+    // Idempotency, replacement, and invalid-input guards
+    assert.throws(() => registerNpcLocomotionProfile('   ', {
+      ...GENERIC_HUMANOID_LOCOMOTION_PROFILE,
+      profileId: 'invalid',
+    }));
+    registerNpcLocomotionProfile(futureId, {
+      ...GENERIC_HUMANOID_LOCOMOTION_PROFILE,
+      profileId: 'locomotion:future-v1',
+      walkSpeedMps: 1.12,
+      maxCatchUpSpeedMps: computeMaxCatchUpSpeedMps(1.12),
+    });
+    // Repeat exact same registration (idempotent)
+    registerNpcLocomotionProfile(futureId, {
+      ...GENERIC_HUMANOID_LOCOMOTION_PROFILE,
+      profileId: 'locomotion:future-v1',
+      walkSpeedMps: 1.12,
+      maxCatchUpSpeedMps: computeMaxCatchUpSpeedMps(1.12),
+    });
+    assert.strictEqual(resolveNpcLocomotionProfile(futureId).profileId, 'locomotion:future-v1');
+    // Replace with v2
+    registerNpcLocomotionProfile(futureId, {
+      ...GENERIC_HUMANOID_LOCOMOTION_PROFILE,
+      profileId: 'locomotion:future-v2',
+      walkSpeedMps: 1.24,
+      maxCatchUpSpeedMps: computeMaxCatchUpSpeedMps(1.24),
+    });
+    assert.strictEqual(resolveNpcLocomotionProfile(futureId).profileId, 'locomotion:future-v2');
+    assert.strictEqual(getNpcModeSpeedMps(futureId, 'walk'), 1.24);
+    assert.strictEqual(
+      GENERIC_HUMANOID_LOCOMOTION_PROFILE.maxCatchUpSpeedMps,
+      computeMaxCatchUpSpeedMps(GENERIC_HUMANOID_LOCOMOTION_PROFILE.walkSpeedMps)
+    );
   });
 
   it('computes route segment durations directly from profile speeds without artificial 5s inflation', () => {

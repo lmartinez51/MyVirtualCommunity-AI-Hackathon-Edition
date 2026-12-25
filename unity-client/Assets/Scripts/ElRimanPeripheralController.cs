@@ -542,10 +542,9 @@ namespace MyVirtualCommunity.Client.World
             }
             else if (distXZ > 0.002f)
             {
-                float maxCatchUp = Mathf.Max(_authoritativeSpeedMps * 1.28f, _authoritativeSpeedMps + 0.20f);
                 float stepSpeed = activelyMoving
-                    ? Mathf.Max(_authoritativeSpeedMps, Mathf.Min(maxCatchUp, _authoritativeSpeedMps + distXZ * 0.45f))
-                    : Mathf.Min(0.95f, Mathf.Max(0.35f, distXZ * 1.2f));
+                    ? NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(_authoritativeSpeedMps, distXZ)
+                    : NpcLocomotionRecoveryPolicy.ComputeStationarySettleSpeed(CrutchSpeedMps, distXZ);
                 Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
                 nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
                 transform.position = nextPos;

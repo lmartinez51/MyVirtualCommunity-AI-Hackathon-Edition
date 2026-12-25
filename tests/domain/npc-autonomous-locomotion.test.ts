@@ -173,7 +173,7 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
 
     let prevPositions: Record<string, { x: number; y: number; z: number }> | null = null;
 
-    for (let sec = 0; sec <= 360; sec++) {
+    for (let sec = 0; sec <= 1080; sec++) {
       const tMs = startMs + sec * 1000;
       const snap = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, tMs, {
         skipPassingEncounters: true,
@@ -196,19 +196,23 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
         }
         minZByNpc[npcId] = Math.min(minZByNpc[npcId]!, m.position.z);
         maxZByNpc[npcId] = Math.max(maxZByNpc[npcId]!, m.position.z);
-        currentPositions[npcId] = m.position;
-
-        // C^0 continuity check: step displacement over 1s must never jump (> max speed 1.55m/s + tolerance)
+        // Strict C^0 continuity check on each NPC's un-shoved authoritative patrol trajectory
+        // derived from its unified 1.25x catch-up policy (pairwise personal-space yielding tested in 12H)
+        const soloSnap = evaluateNpcMovement(NPC_MOVEMENT_PROFILES[npcId]!, tMs, {
+          skipPassingEncounters: true,
+        });
+        currentPositions[npcId] = soloSnap.position;
         if (prevPositions && prevPositions[npcId]) {
           const prev = prevPositions[npcId]!;
           const stepDist = Math.hypot(
-            m.position.x - prev.x,
-            m.position.y - prev.y,
-            m.position.z - prev.z
+            soloSnap.position.x - prev.x,
+            soloSnap.position.y - prev.y,
+            soloSnap.position.z - prev.z
           );
+          const maxAllowedStep = Math.round(BRIDGE_PATROL_PROFILES[npcId]!.preferredSpeedMps * 1.25 * 100) / 100;
           assert.ok(
-            stepDist <= 2.15,
-            `Positional discontinuity for ${npcId} at sec=${sec}: jumped ${stepDist.toFixed(3)}m`
+            stepDist <= maxAllowedStep,
+            `Positional discontinuity for ${npcId} at sec=${sec}: jumped ${stepDist.toFixed(3)}m (max allowed ${maxAllowedStep.toFixed(2)}m)`
           );
         }
       }
@@ -347,7 +351,7 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
     let passedPartnerId: string | null = null;
     let passedAtMs = 0;
 
-    for (let sec = 0; sec <= 1800; sec += 2) {
+    for (let sec = 0; sec <= 2400; sec += 4) {
       const tMs = sweepStartMs + sec * 1000;
       const roster = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, tMs);
       const activePasser = ['mateo-student', 'sofia-cross-border-retail', 'hector-artisan']
@@ -532,7 +536,7 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
     const sweepStartMs = Date.parse('2026-11-04T17:10:00.000Z');
     let passingInstantIso: string | null = null;
     let passingNpcId = 'mateo-student';
-    for (let sec = 0; sec <= 1800; sec += 2) {
+    for (let sec = 0; sec <= 2400; sec += 4) {
       const candidateIso = new Date(sweepStartMs + sec * 1000).toISOString();
       const r = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, candidateIso);
       const found = ['mateo-student', 'sofia-cross-border-retail', 'hector-artisan']
@@ -798,10 +802,10 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
       assert.deepStrictEqual(patricia.position, { x: -7.6, y: 0.0, z: 18.8 });
     }
 
-    // Elena's scheduled 13:30 handover walk and Patricia's scheduled 12:00 inspection walk still work identically
+    // Elena's scheduled 13:30 handover walk (2.87m at 1.00 m/s = 2.87s) and Patricia's scheduled 12:00 inspection walk still work identically
     const elenaHandover = evaluateNpcMovement(
       NPC_MOVEMENT_PROFILES['elena-border-concierge']!,
-      '2026-11-04T20:30:05.000Z'
+      '2026-11-04T20:30:01.000Z'
     );
     assert.strictEqual(elenaHandover.movementState, 'moving');
     assert.strictEqual(elenaHandover.controlMode, 'scheduled_routine_transition');

@@ -142,5 +142,49 @@ namespace MyVirtualCommunity.Client.World
             profile = customProfile != null ? customProfile.Clone() : new NpcLocomotionPresentationProfile();
         }
     }
+
+    /// <summary>
+    /// Shared Unity presentation-side recovery ceiling helper.
+    /// Does NOT store authoritative per-NPC speeds; strictly bounds catch-up interpolation
+    /// to World Core's unified 1.25x policy (or an explicit server maxCatchUpSpeedMps).
+    /// </summary>
+    public static class NpcLocomotionRecoveryPolicy
+    {
+        public const float DefaultCatchUpMultiplier = 1.25f;
+        public const float DefaultStationarySettleMultiplier = 1.10f;
+        public const float DefaultProportionalGain = 0.45f;
+
+        public static float ComputeMaxCatchUpSpeed(float authoritativeSpeedMps, float authoritativeMaxCatchUpMps = 0f)
+        {
+            float baseSpeed = Mathf.Max(0f, authoritativeSpeedMps);
+            if (baseSpeed <= 0.0001f) return 0f;
+            float policyCeiling = baseSpeed * DefaultCatchUpMultiplier;
+            if (authoritativeMaxCatchUpMps > 0.01f)
+            {
+                return Mathf.Max(baseSpeed, Mathf.Min(policyCeiling, authoritativeMaxCatchUpMps));
+            }
+            return policyCeiling;
+        }
+
+        public static float ComputeBoundedStepSpeed(
+            float authoritativeSpeedMps,
+            float distXZ,
+            float authoritativeMaxCatchUpMps = 0f,
+            float proportionalGain = DefaultProportionalGain)
+        {
+            float baseSpeed = Mathf.Max(0f, authoritativeSpeedMps);
+            if (baseSpeed <= 0.0001f) return 0f;
+            float maxCatchUp = ComputeMaxCatchUpSpeed(baseSpeed, authoritativeMaxCatchUpMps);
+            float rawTarget = baseSpeed + Mathf.Max(0f, distXZ) * Mathf.Max(0f, proportionalGain);
+            return Mathf.Clamp(rawTarget, baseSpeed, maxCatchUp);
+        }
+
+        public static float ComputeStationarySettleSpeed(float baseReferenceSpeedMps, float distXZ)
+        {
+            float refSpeed = Mathf.Max(0.10f, baseReferenceSpeedMps);
+            float ceiling = refSpeed * DefaultStationarySettleMultiplier;
+            return Mathf.Clamp(Mathf.Max(0f, distXZ) * 1.20f, Mathf.Min(0.35f, ceiling), ceiling);
+        }
+    }
 }
 

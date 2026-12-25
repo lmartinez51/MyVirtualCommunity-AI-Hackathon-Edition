@@ -4367,7 +4367,9 @@ export function applyRosterPersonalSpaceSeparation<T extends PersonalSpaceSnapLi
             movementState: 'waiting',
             currentSpeedMps: 0,
             autonomousBehaviorState:
-              yielder.behaviorProfileType === 'bridge_patrol' ? 'paused' : 'idle_observation',
+              yielder.autonomousBehaviorState === 'passing_encounter'
+                ? 'passing_encounter'
+                : yielder.behaviorProfileType === 'bridge_patrol' ? 'paused' : 'idle_observation',
             withinAuthorizedDomain: true,
           });
         } else {
@@ -4389,7 +4391,9 @@ export function applyRosterPersonalSpaceSeparation<T extends PersonalSpaceSnapLi
             movementState: 'waiting',
             currentSpeedMps: 0,
             autonomousBehaviorState:
-              yielder.behaviorProfileType === 'bridge_patrol' ? 'paused' : 'idle_observation',
+              yielder.autonomousBehaviorState === 'passing_encounter'
+                ? 'passing_encounter'
+                : yielder.behaviorProfileType === 'bridge_patrol' ? 'paused' : 'idle_observation',
             withinAuthorizedDomain: isPositionAuthorizedForNpc(yielder, resolvedPos),
           });
         }
