@@ -422,7 +422,12 @@ namespace MyVirtualCommunity.Client.World
         private Vector3 _activeSegmentEnd = FirstNightSurfaceEntry;
         private bool _hasActiveSegmentEnd = false;
         private float _authoritativeSpeedMps = 0f;
+        private float _authoritativeMaxCatchUpSpeedMps = 0f;
+        private NpcPositionResyncReason _lastResyncReason = NpcPositionResyncReason.None;
         private float _secondsSinceTargetUpdate = 0f;
+        public NpcPositionResyncReason LastResyncReason => _lastResyncReason;
+        public float AuthoritativeMaxCatchUpSpeedMps => _authoritativeMaxCatchUpSpeedMps;
+        public float VisualSpeedMps => _visualSpeedMps;
         private bool _isSuspendedByDialogue = false;
         private Vector3 _lastFramePosition = FirstNightSurfaceEntry;
         private float _visualSpeedMps = 0f;
@@ -626,8 +631,10 @@ namespace MyVirtualCommunity.Client.World
         /// Applies an authoritative state snapshot received from
         /// GET /api/world/peripheral-npcs/el-senor-de-los-suelos/state
         /// (or from the local fallback, which fills the same DTO shape).
+        /// Distance alone NEVER triggers a snap; snaps require initial placement,
+        /// stage transition, manhole shaft handoff, or explicit resync.
         /// </summary>
-        public void ApplyAuthoritativeState(ElSenorWorldStateDto dto)
+        public void ApplyAuthoritativeState(ElSenorWorldStateDto dto, bool forceResync = false)
         {
             if (dto == null) return;
 
@@ -639,6 +646,11 @@ namespace MyVirtualCommunity.Client.World
             _activityState = string.IsNullOrEmpty(dto.activityState) ? "off_duty" : dto.activityState;
             _currentWaypointId = dto.currentWaypointId ?? "";
             _authoritativeSpeedMps = Mathf.Max(0f, dto.currentSpeedMps);
+            _authoritativeMaxCatchUpSpeedMps = _authoritativeSpeedMps > 0.05f
+                ? NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(_authoritativeSpeedMps, dto.maxCatchUpSpeedMps)
+                : (!float.IsNaN(dto.maxCatchUpSpeedMps) && !float.IsInfinity(dto.maxCatchUpSpeedMps) && dto.maxCatchUpSpeedMps > 0.01f
+                    ? dto.maxCatchUpSpeedMps
+                    : NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(WalkSpeedMps));
             _isSuspendedByDialogue = dto.isSuspendedByPlayerInteraction || _isDialogueOpen;
             _secondsSinceTargetUpdate = 0f;
 
@@ -799,17 +811,33 @@ namespace MyVirtualCommunity.Client.World
                 _doorOpenedByKeyholder = false;
             }
 
-            // Snap cleanly when transitioning off_stage -> on_stage, on first sync, or across large simulated-clock jumps (>10m)
-            float jumpDistXZ = Vector2.Distance(
-                new Vector2(transform.position.x, transform.position.z),
-                new Vector2(_targetPosition.x, _targetPosition.z));
+            // Snap ONLY on initial placement, off_stage -> on_stage transition, or explicit resync.
             bool inManholeTransit = IsManholeTransitPhase(_presencePhase);
             if (!inManholeTransit)
             {
                 _occludedAcrossVault = false;
                 _hasLastTransitStage = false;
             }
-            if (_isCurrentlyPresent && (!wasPresent || !_hasSnappedInitialPosition || (!inManholeTransit && jumpDistXZ > 10.0f)))
+
+            NpcPositionResyncReason resyncReason = NpcPositionResyncReason.None;
+            if (_isCurrentlyPresent)
+            {
+                if (!_hasSnappedInitialPosition)
+                {
+                    resyncReason = NpcPositionResyncReason.InitialPlacement;
+                }
+                else if (!wasPresent)
+                {
+                    resyncReason = NpcPositionResyncReason.StageTransition;
+                }
+                else if (forceResync || dto.forceResync)
+                {
+                    resyncReason = NpcPositionResyncReason.ExplicitAuthoritativeResync;
+                }
+            }
+            _lastResyncReason = resyncReason;
+
+            if (_isCurrentlyPresent && resyncReason != NpcPositionResyncReason.None)
             {
                 Vector3 grounded = _targetPosition;
                 if (!inManholeTransit)
@@ -1400,7 +1428,7 @@ namespace MyVirtualCommunity.Client.World
             DateTime? anchor = EL_SENOR_TEST_MODE ? _testAnchorLocal : null;
             ElSenorWorldStateDto dto = EvaluateLocalFallback(local, isFirstNight, hasPaid, anchor);
             dto.isSuspendedByPlayerInteraction = _isDialogueOpen;
-            ApplyAuthoritativeState(dto);
+            ApplyAuthoritativeState(dto, forceResync: true);
         }
 
         private static string NormalizeManholeId(string id)
@@ -1534,7 +1562,12 @@ namespace MyVirtualCommunity.Client.World
 
         private void Update()
         {
-            float dt = Time.deltaTime;
+            StepVisualMovement(Time.deltaTime);
+        }
+
+        public void StepVisualMovement(float dt)
+        {
+            if (dt < 0f) dt = 0f;
             _secondsSinceLastServerSync += dt;
             _secondsSinceTargetUpdate += dt;
 
@@ -1601,8 +1634,9 @@ namespace MyVirtualCommunity.Client.World
                 _lastTransitWasUndergroundStage = isUndergroundStage;
                 _hasLastTransitStage = true;
 
-                if (crossedShaftHandoff || Vector3.Distance(transform.position, goal) > 1.0f)
+                if (crossedShaftHandoff)
                 {
+                    _lastResyncReason = NpcPositionResyncReason.ManholeShaftHandoff;
                     transform.position = goal;
                 }
                 else
@@ -1640,23 +1674,19 @@ namespace MyVirtualCommunity.Client.World
 
                 goal.y = ResolveGroundedSurfaceY(goal);
 
-                float dist3D = Vector3.Distance(transform.position, goal);
                 float distXZ = Vector2.Distance(
                     new Vector2(transform.position.x, transform.position.z),
                     new Vector2(goal.x, goal.z));
 
-                if (dist3D > 10.0f)
+                if (sampledContinuousWalk)
                 {
-                    transform.position = goal;
-                }
-                else if (sampledContinuousWalk)
-                {
-                    // Smoothly track the continuous polyline position at steady walk pace
+                    // Smoothly track the continuous polyline position at the authoritative walk pace
                     // bounded strictly by World Core's unified 1.25x recovery policy.
-                    float maxCatchUp = NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(WalkSpeedMps);
+                    float walkBase = _authoritativeSpeedMps > 0.05f ? _authoritativeSpeedMps : WalkSpeedMps;
+                    float maxCatchUp = NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(walkBase, _authoritativeMaxCatchUpSpeedMps);
                     float stepSpeed = Mathf.Clamp(
-                        WalkSpeedMps * _progressionRateScale + distXZ * NpcLocomotionRecoveryPolicy.DefaultProportionalGain,
-                        WalkSpeedMps * 0.85f,
+                        walkBase * _progressionRateScale + distXZ * NpcLocomotionRecoveryPolicy.DefaultProportionalGain,
+                        walkBase * 0.85f,
                         maxCatchUp);
                     Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
                     nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
@@ -1665,7 +1695,7 @@ namespace MyVirtualCommunity.Client.World
                 else if (distXZ > 0.002f)
                 {
                     float stepSpeed = activelyMoving
-                        ? NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(_authoritativeSpeedMps, distXZ)
+                        ? NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(_authoritativeSpeedMps, distXZ, _authoritativeMaxCatchUpSpeedMps)
                         : NpcLocomotionRecoveryPolicy.ComputeStationarySettleSpeed(WalkSpeedMps, distXZ);
                     Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
                     nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
@@ -1680,9 +1710,8 @@ namespace MyVirtualCommunity.Client.World
                     new Vector2(transform.position.x, transform.position.z),
                     new Vector2(_lastFramePosition.x, _lastFramePosition.z));
                 float instantSpeed = dt > 0.0001f ? (movedXZ / dt) : 0f;
-                targetVisualSpeed = sampledContinuousWalk
-                    ? Mathf.Max(instantSpeed, WalkSpeedMps * 0.92f)
-                    : instantSpeed;
+                // Visual gait tracks measured displacement directly (no artificial 92% speed floor).
+                targetVisualSpeed = instantSpeed;
             }
 
             if (desiredHeading.sqrMagnitude > 0.001f)

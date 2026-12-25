@@ -43,7 +43,7 @@ import {
   DEFAULT_FIXED_BONANZA_CODE,
   formatCodeAsBanxicoFixRate,
 } from './bonanza-secret-code.js';
-import { getNpcModeSpeedMps } from './npc-locomotion-profiles.js';
+import { computeMaxCatchUpSpeedMps, getNpcModeSpeedMps } from './npc-locomotion-profiles.js';
 
 export const EL_RIMAN_NPC_ID = 'el-riman' as const;
 export const EL_RIMAN_CANONICAL_NAME = 'El Riman' as const;
@@ -339,6 +339,7 @@ export interface ElRimanWorldStateSnapshot {
   readonly position: Vector3D;
   readonly forwardHeading: { readonly x: number; readonly z: number };
   readonly currentSpeedMps: number;
+  readonly maxCatchUpSpeedMps: number;
   readonly progression: number;
   readonly currentWaypointId: string;
   readonly destinationWaypointId: string | null;
@@ -594,6 +595,7 @@ export function evaluateElRimanWorldState(
     position,
     forwardHeading,
     currentSpeedMps,
+    maxCatchUpSpeedMps: computeMaxCatchUpSpeedMps(EL_RIMAN_CRUTCH_SPEED_MPS),
     progression,
     currentWaypointId,
     destinationWaypointId,
@@ -696,6 +698,7 @@ export function buildElRimanMovementSnapshot(
       ? 'player_interaction_suspended'
       : 'scheduled_routine_transition',
     currentSpeedMps: state.currentSpeedMps,
+    maxCatchUpSpeedMps: state.maxCatchUpSpeedMps,
     isSuspendedByPlayerInteraction: state.isSuspendedByPlayerInteraction,
     suspendedByPlayerId: state.suspendedByPlayerId,
     withinAuthorizedDomain: state.isPresentInScene,

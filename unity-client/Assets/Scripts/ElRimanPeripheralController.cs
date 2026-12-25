@@ -203,7 +203,12 @@ namespace MyVirtualCommunity.Client.World
         private Vector3 _activeSegmentEnd = SouthOriginPosition;
         private bool _hasActiveSegmentEnd = false;
         private float _authoritativeSpeedMps = 0f;
+        private float _authoritativeMaxCatchUpSpeedMps = 0f;
+        private NpcPositionResyncReason _lastResyncReason = NpcPositionResyncReason.None;
         private float _secondsSinceTargetUpdate = 0f;
+        public NpcPositionResyncReason LastResyncReason => _lastResyncReason;
+        public float AuthoritativeMaxCatchUpSpeedMps => _authoritativeMaxCatchUpSpeedMps;
+        public float VisualSpeedMps => _visualSpeedMps;
         private bool _isSuspendedByDialogue = false;
         private bool _isPerformingMorningSignGlance = false;
         private Vector3 _lastFramePosition = SouthOriginPosition;
@@ -325,8 +330,10 @@ namespace MyVirtualCommunity.Client.World
 
         /// <summary>
         /// Applies an authoritative state snapshot received from GET /api/world/peripheral-npcs/el-riman/state.
+        /// Distance alone NEVER triggers a snap; snaps require initial placement, stage transition,
+        /// or explicit resynchronization (<paramref name="forceResync"/> or <c>dto.forceResync</c>).
         /// </summary>
-        public void ApplyAuthoritativeState(ElRimanWorldStateDto dto)
+        public void ApplyAuthoritativeState(ElRimanWorldStateDto dto, bool forceResync = false)
         {
             if (dto == null) return;
 
@@ -337,6 +344,11 @@ namespace MyVirtualCommunity.Client.World
             _activityState = string.IsNullOrEmpty(dto.activityState) ? "off_duty" : dto.activityState;
             _currentWaypointId = dto.currentWaypointId ?? "";
             _authoritativeSpeedMps = Mathf.Max(0f, dto.currentSpeedMps);
+            _authoritativeMaxCatchUpSpeedMps = _authoritativeSpeedMps > 0.05f
+                ? NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(_authoritativeSpeedMps, dto.maxCatchUpSpeedMps)
+                : (!float.IsNaN(dto.maxCatchUpSpeedMps) && !float.IsInfinity(dto.maxCatchUpSpeedMps) && dto.maxCatchUpSpeedMps > 0.01f
+                    ? dto.maxCatchUpSpeedMps
+                    : NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(CrutchSpeedMps));
             _isSuspendedByDialogue = dto.isSuspendedByPlayerInteraction || _isDialogueOpen;
             _secondsSinceTargetUpdate = 0f;
 
@@ -385,11 +397,26 @@ namespace MyVirtualCommunity.Client.World
                 }
             }
 
-            // Snap cleanly when transitioning off_stage -> on_stage, on first sync, or across large simulated-clock jumps (>10m)
-            float jumpDistXZ = Vector2.Distance(
-                new Vector2(transform.position.x, transform.position.z),
-                new Vector2(_targetPosition.x, _targetPosition.z));
-            if (_isCurrentlyPresent && (!wasPresent || !_hasSnappedInitialPosition || jumpDistXZ > 10.0f))
+            // Snap ONLY on initial placement, off_stage -> on_stage transition, or explicit resync.
+            NpcPositionResyncReason resyncReason = NpcPositionResyncReason.None;
+            if (_isCurrentlyPresent)
+            {
+                if (!_hasSnappedInitialPosition)
+                {
+                    resyncReason = NpcPositionResyncReason.InitialPlacement;
+                }
+                else if (!wasPresent)
+                {
+                    resyncReason = NpcPositionResyncReason.StageTransition;
+                }
+                else if (forceResync || dto.forceResync)
+                {
+                    resyncReason = NpcPositionResyncReason.ExplicitAuthoritativeResync;
+                }
+            }
+            _lastResyncReason = resyncReason;
+
+            if (_isCurrentlyPresent && resyncReason != NpcPositionResyncReason.None)
             {
                 Vector3 grounded = _targetPosition;
                 grounded.y = ResolveGroundedSurfaceY(grounded);
@@ -429,7 +456,7 @@ namespace MyVirtualCommunity.Client.World
         /// Deterministic evaluation for an explicit civil time-of-day in seconds (0..86400).
         /// Exposed for automated schedule verification tests.
         /// </summary>
-        public void ApplyDeterministicSecondsOfDay(double secOfDay)
+        public void ApplyDeterministicSecondsOfDay(double secOfDay, bool forceResync = true)
         {
             var dto = new ElRimanWorldStateDto
             {
@@ -497,12 +524,17 @@ namespace MyVirtualCommunity.Client.World
                 dto.activeSegmentEndPosition = dto.position;
             }
 
-            ApplyAuthoritativeState(dto);
+            ApplyAuthoritativeState(dto, forceResync);
         }
 
         private void Update()
         {
-            float dt = Time.deltaTime;
+            StepVisualMovement(Time.deltaTime);
+        }
+
+        public void StepVisualMovement(float dt)
+        {
+            if (dt < 0f) dt = 0f;
             _secondsSinceLastServerSync += dt;
             _secondsSinceTargetUpdate += dt;
 
@@ -536,14 +568,10 @@ namespace MyVirtualCommunity.Client.World
                 new Vector2(transform.position.x, transform.position.z),
                 new Vector2(goal.x, goal.z));
 
-            if (distXZ > 10.0f)
-            {
-                transform.position = goal;
-            }
-            else if (distXZ > 0.002f)
+            if (distXZ > 0.002f)
             {
                 float stepSpeed = activelyMoving
-                    ? NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(_authoritativeSpeedMps, distXZ)
+                    ? NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(_authoritativeSpeedMps, distXZ, _authoritativeMaxCatchUpSpeedMps)
                     : NpcLocomotionRecoveryPolicy.ComputeStationarySettleSpeed(CrutchSpeedMps, distXZ);
                 Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
                 nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));

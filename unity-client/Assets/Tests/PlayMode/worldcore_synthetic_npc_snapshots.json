@@ -1,0 +1,142 @@
+{
+  "generatedBy": "tests/domain/npc-locomotion-profiles.test.ts",
+  "catchUpMultiplier": 1.25,
+  "npcsList": [
+    {
+      "npcId": "future-npc-scenario-a",
+      "canonicalName": "Synthetic future-npc-scenario-a",
+      "actorArchetype": "",
+      "movementState": "moving",
+      "currentWaypointId": "wp_future_start",
+      "destinationWaypointId": "wp_future_end",
+      "activeRouteId": "route_future",
+      "position": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      },
+      "forwardHeading": {
+        "x": 0,
+        "z": 1
+      },
+      "activeSegmentEndPosition": {
+        "x": 0,
+        "y": 0.2,
+        "z": 12
+      },
+      "currentSpeedMps": 1.05,
+      "maxCatchUpSpeedMps": 1.31,
+      "progression": 0,
+      "activityState": "available",
+      "behaviorProfileType": "bridge_patrol",
+      "autonomousBehaviorState": "patrolling",
+      "controlMode": "autonomous_bridge_patrol",
+      "patrolDirection": "northbound",
+      "withinAuthorizedDomain": true,
+      "isSuspendedByPlayerInteraction": false,
+      "forceResync": true
+    },
+    {
+      "npcId": "future-npc-scenario-b",
+      "canonicalName": "Synthetic future-npc-scenario-b",
+      "actorArchetype": "public_servant",
+      "movementState": "moving",
+      "currentWaypointId": "wp_future_start",
+      "destinationWaypointId": "wp_future_end",
+      "activeRouteId": "route_future",
+      "position": {
+        "x": 2,
+        "y": 0.2,
+        "z": 0
+      },
+      "forwardHeading": {
+        "x": 0,
+        "z": 1
+      },
+      "activeSegmentEndPosition": {
+        "x": 2,
+        "y": 0.2,
+        "z": 12
+      },
+      "currentSpeedMps": 1.02,
+      "maxCatchUpSpeedMps": 1.28,
+      "progression": 0,
+      "activityState": "available",
+      "behaviorProfileType": "bridge_patrol",
+      "autonomousBehaviorState": "patrolling",
+      "controlMode": "autonomous_bridge_patrol",
+      "patrolDirection": "northbound",
+      "withinAuthorizedDomain": true,
+      "isSuspendedByPlayerInteraction": false,
+      "forceResync": true
+    },
+    {
+      "npcId": "future-npc-scenario-c",
+      "canonicalName": "Synthetic future-npc-scenario-c",
+      "actorArchetype": "community_player_proxy",
+      "movementState": "moving",
+      "currentWaypointId": "wp_future_start",
+      "destinationWaypointId": "wp_future_end",
+      "activeRouteId": "route_future",
+      "position": {
+        "x": 4,
+        "y": 0.2,
+        "z": 0
+      },
+      "forwardHeading": {
+        "x": 0,
+        "z": 1
+      },
+      "activeSegmentEndPosition": {
+        "x": 4,
+        "y": 0.2,
+        "z": 12
+      },
+      "currentSpeedMps": 1.18,
+      "maxCatchUpSpeedMps": 1.48,
+      "progression": 0,
+      "activityState": "available",
+      "behaviorProfileType": "bridge_patrol",
+      "autonomousBehaviorState": "patrolling",
+      "controlMode": "autonomous_bridge_patrol",
+      "patrolDirection": "northbound",
+      "withinAuthorizedDomain": true,
+      "isSuspendedByPlayerInteraction": false,
+      "forceResync": true
+    },
+    {
+      "npcId": "future-npc-scenario-d",
+      "canonicalName": "Synthetic future-npc-scenario-d",
+      "actorArchetype": "business_attendant",
+      "movementState": "moving",
+      "currentWaypointId": "wp_future_start",
+      "destinationWaypointId": "wp_future_end",
+      "activeRouteId": "route_future",
+      "position": {
+        "x": 6,
+        "y": 0.2,
+        "z": 0
+      },
+      "forwardHeading": {
+        "x": 0,
+        "z": 1
+      },
+      "activeSegmentEndPosition": {
+        "x": 6,
+        "y": 0.2,
+        "z": 12
+      },
+      "currentSpeedMps": 1.05,
+      "maxCatchUpSpeedMps": 1.31,
+      "progression": 0,
+      "activityState": "available",
+      "behaviorProfileType": "bridge_patrol",
+      "autonomousBehaviorState": "patrolling",
+      "controlMode": "autonomous_bridge_patrol",
+      "patrolDirection": "northbound",
+      "withinAuthorizedDomain": true,
+      "isSuspendedByPlayerInteraction": false,
+      "forceResync": true
+    }
+  ]
+}

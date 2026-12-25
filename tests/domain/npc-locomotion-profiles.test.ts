@@ -1,5 +1,7 @@
 import { describe, it, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   GENERIC_HUMANOID_LOCOMOTION_PROFILE,
   CATEGORY_DEFAULT_LOCOMOTION_PROFILES,
@@ -79,6 +81,24 @@ describe('Unified Extensible NPC Locomotion Profiles', () => {
     assert.strictEqual(getNpcModeSpeedMps(futureId, 'walk', 'community_artisan'), 0.92);
 
     // Tier 1 runtime custom registration overrides category & fallback
+    // Contractual policy: 1.18 * 1.25 = 1.475 -> rounded to 2 decimals away from zero = 1.48
+    assert.strictEqual(computeMaxCatchUpSpeedMps(1.18), 1.48);
+    assert.throws(
+      () => registerNpcLocomotionProfile(futureId, {
+        profileId: 'locomotion:future-npc-bad-catchup',
+        category: 'community_commuter',
+        walkSpeedMps: 1.18,
+        slowCarefulSpeedMps: 0.88,
+        briskSpeedMps: 1.38,
+        queueAdvanceSpeedMps: 0.62,
+        maxCatchUpSpeedMps: 1.52,
+        accelerationMps2: 1.85,
+        decelerationMps2: 2.2,
+        defaultMode: 'walk',
+      }),
+      /Inconsistent maxCatchUpSpeedMps/
+    );
+
     registerNpcLocomotionProfile(futureId, {
       profileId: 'locomotion:future-npc-custom',
       category: 'community_commuter',
@@ -86,7 +106,7 @@ describe('Unified Extensible NPC Locomotion Profiles', () => {
       slowCarefulSpeedMps: 0.88,
       briskSpeedMps: 1.38,
       queueAdvanceSpeedMps: 0.62,
-      maxCatchUpSpeedMps: 1.52,
+      maxCatchUpSpeedMps: computeMaxCatchUpSpeedMps(1.18),
       accelerationMps2: 1.85,
       decelerationMps2: 2.2,
       defaultMode: 'walk',
@@ -96,6 +116,47 @@ describe('Unified Extensible NPC Locomotion Profiles', () => {
     assert.strictEqual(resolvedCustom.profileId, 'locomotion:future-npc-custom');
     assert.strictEqual(getNpcModeSpeedMps(futureId, 'walk'), 1.18);
     assert.strictEqual(getNpcModeSpeedMps(futureId, 'queue_advance'), 0.62);
+    assert.strictEqual(resolvedCustom.maxCatchUpSpeedMps, 1.48);
+
+    // Invalid numeric field guards (zero, negative, NaN, Infinity)
+    for (const badVal of [0, -1.0, Number.NaN, Number.POSITIVE_INFINITY]) {
+      assert.throws(() => computeMaxCatchUpSpeedMps(badVal));
+      assert.throws(() => registerNpcLocomotionProfile(futureId, {
+        ...GENERIC_HUMANOID_LOCOMOTION_PROFILE,
+        profileId: 'locomotion:invalid-walk',
+        walkSpeedMps: badVal,
+      }));
+      assert.throws(() => registerNpcLocomotionProfile(futureId, {
+        ...GENERIC_HUMANOID_LOCOMOTION_PROFILE,
+        profileId: 'locomotion:invalid-accel',
+        accelerationMps2: badVal,
+      }));
+      assert.throws(() => registerNpcLocomotionProfile(futureId, {
+        ...GENERIC_HUMANOID_LOCOMOTION_PROFILE,
+        profileId: 'locomotion:invalid-decel',
+        decelerationMps2: badVal,
+      }));
+    }
+
+    // Exact decimal rounding parity cases (shared with C# EditMode test)
+    const parityCases: ReadonlyArray<[number, number]> = [
+      [0.7277, 0.91],
+      [0.92, 1.15],
+      [1.00, 1.25],
+      [1.05, 1.31],
+      [1.08, 1.35],
+      [1.18, 1.48],
+      [1.20, 1.50],
+      [1.30, 1.63],
+      [1.48, 1.85],
+    ];
+    for (const [walk, expected] of parityCases) {
+      assert.strictEqual(
+        computeMaxCatchUpSpeedMps(walk),
+        expected,
+        `Expected computeMaxCatchUpSpeedMps(${walk}) === ${expected}`
+      );
+    }
 
     assert.strictEqual(unregisterNpcLocomotionProfile(futureId), true);
     assert.strictEqual(unregisterNpcLocomotionProfile(futureId), false);
@@ -157,5 +218,79 @@ describe('Unified Extensible NPC Locomotion Profiles', () => {
         assert.ok(outEnd < retStart, `Schedule overlap for ${npcId} transition ${tr.id}: outEnd=${outEnd} >= retStart=${retStart}`);
       }
     }
+  });
+
+  it('exports real World Core resolver snapshot fixture for Unity PlayMode contract validation', () => {
+    const npcA = 'future-npc-scenario-a';
+    const npcB = 'future-npc-scenario-b';
+    const npcC = 'future-npc-scenario-c';
+    const npcD = 'future-npc-scenario-d';
+
+    registerNpcLocomotionProfile(npcC, {
+      profileId: 'locomotion:future-npc-scenario-c',
+      category: 'community_commuter',
+      walkSpeedMps: 1.18,
+      slowCarefulSpeedMps: 0.88,
+      briskSpeedMps: 1.38,
+      queueAdvanceSpeedMps: 0.62,
+      maxCatchUpSpeedMps: computeMaxCatchUpSpeedMps(1.18),
+      accelerationMps2: 1.85,
+      decelerationMps2: 2.2,
+      defaultMode: 'walk',
+    });
+
+    const resolved = [
+      { npcId: npcA, x: 0, actorArchetype: '', profile: resolveNpcLocomotionProfile(npcA) },
+      { npcId: npcB, x: 2, actorArchetype: 'public_servant', profile: resolveNpcLocomotionProfile(npcB, 'public_servant') },
+      { npcId: npcC, x: 4, actorArchetype: 'community_player_proxy', profile: resolveNpcLocomotionProfile(npcC, 'community_commuter') },
+      { npcId: npcD, x: 6, actorArchetype: 'business_attendant', profile: resolveNpcLocomotionProfile(npcD, 'business_attendant') },
+    ];
+
+    const fixture = {
+      generatedBy: 'tests/domain/npc-locomotion-profiles.test.ts',
+      catchUpMultiplier: DEFAULT_CATCH_UP_MULTIPLIER,
+      npcsList: resolved.map(({ npcId, x, actorArchetype, profile }) => ({
+        npcId,
+        canonicalName: `Synthetic ${npcId}`,
+        actorArchetype,
+        movementState: 'moving',
+        currentWaypointId: 'wp_future_start',
+        destinationWaypointId: 'wp_future_end',
+        activeRouteId: 'route_future',
+        position: { x, y: 0.2, z: 0 },
+        forwardHeading: { x: 0, z: 1 },
+        activeSegmentEndPosition: { x, y: 0.2, z: 12 },
+        currentSpeedMps: profile.walkSpeedMps,
+        maxCatchUpSpeedMps: profile.maxCatchUpSpeedMps,
+        progression: 0,
+        activityState: 'available',
+        behaviorProfileType: 'bridge_patrol',
+        autonomousBehaviorState: 'patrolling',
+        controlMode: 'autonomous_bridge_patrol',
+        patrolDirection: 'northbound',
+        withinAuthorizedDomain: true,
+        isSuspendedByPlayerInteraction: false,
+        forceResync: true,
+      })),
+    };
+
+    const fixturePath = path.resolve(
+      process.cwd(),
+      'unity-client/Assets/Tests/PlayMode/worldcore_synthetic_npc_snapshots.json'
+    );
+    const serialized = `${JSON.stringify(fixture, null, 2)}\n`;
+    const existing = fs.existsSync(fixturePath) ? fs.readFileSync(fixturePath, 'utf8') : '';
+    if (existing !== serialized) {
+      fs.writeFileSync(fixturePath, serialized, 'utf8');
+    }
+
+    assert.strictEqual(fixture.npcsList[0]!.currentSpeedMps, 1.05);
+    assert.strictEqual(fixture.npcsList[0]!.maxCatchUpSpeedMps, 1.31);
+    assert.strictEqual(fixture.npcsList[1]!.currentSpeedMps, 1.02);
+    assert.strictEqual(fixture.npcsList[1]!.maxCatchUpSpeedMps, 1.28);
+    assert.strictEqual(fixture.npcsList[2]!.currentSpeedMps, 1.18);
+    assert.strictEqual(fixture.npcsList[2]!.maxCatchUpSpeedMps, 1.48);
+    assert.strictEqual(fixture.npcsList[3]!.currentSpeedMps, 1.05);
+    assert.strictEqual(fixture.npcsList[3]!.maxCatchUpSpeedMps, 1.31);
   });
 });

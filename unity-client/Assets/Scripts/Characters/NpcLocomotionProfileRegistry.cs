@@ -5,9 +5,18 @@ namespace MyVirtualCommunity.Client.World
 {
     /// <summary>
     /// Central three-tier registry resolving presentation-only locomotion profiles:
-    /// 1. Explicit per-object override or registered per-NPC profile.
+    /// 1. Explicit per-object override (<see cref="NpcLocomotionProfileOverride"/>) or globally registered per-NPC profile.
     /// 2. Archetype / category default profile.
     /// 3. Generic humanoid fallback profile (never fails for future NPCs).
+    ///
+    /// Lifecycle contract:
+    /// - Entries registered via <see cref="RegisterProfile"/> are GLOBAL definitions keyed by <c>npcId</c>,
+    ///   NOT owned by any single GameObject instance. Destroying or disabling an NPC GameObject does NOT
+    ///   remove its global definition; newly spawned instances of the same <c>npcId</c> continue resolving it.
+    /// - Per-instance overrides belong on <see cref="NpcLocomotionProfileOverride"/>, which is destroyed
+    ///   automatically with its GameObject without affecting global registry entries.
+    /// - Call <see cref="UnregisterProfile"/> or <see cref="ClearCustomProfiles"/> explicitly to remove global
+    ///   definitions (e.g., on domain teardown or test TearDown).
     ///
     /// Adding new NPCs (including custom gaits) requires only calling RegisterProfile
     /// or attaching NpcLocomotionProfileOverride — zero edits to NpcAnimationController.

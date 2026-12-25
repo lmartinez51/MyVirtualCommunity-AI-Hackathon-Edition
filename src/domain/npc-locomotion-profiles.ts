@@ -49,8 +49,15 @@ export interface NpcPhysicalLocomotionProfile {
 
 export const DEFAULT_CATCH_UP_MULTIPLIER = 1.25;
 
+/**
+ * Contractual 1.25x catch-up ceiling rounded to 2 decimals away from zero
+ * (exact parity with C# NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed).
+ */
 export function computeMaxCatchUpSpeedMps(walkSpeedMps: number): number {
-  return Math.round(walkSpeedMps * DEFAULT_CATCH_UP_MULTIPLIER * 100) / 100;
+  if (!Number.isFinite(walkSpeedMps) || walkSpeedMps <= 0) {
+    throw new Error(`Invalid walkSpeedMps=${walkSpeedMps}: must be a positive finite number.`);
+  }
+  return Math.round((walkSpeedMps * DEFAULT_CATCH_UP_MULTIPLIER + 1e-12) * 100) / 100;
 }
 
 /**
@@ -290,13 +297,50 @@ export function registerNpcLocomotionProfile(
   if (!key) {
     throw new Error('registerNpcLocomotionProfile requires a non-empty npcId.');
   }
-  if (!Number.isFinite(profile.walkSpeedMps) || profile.walkSpeedMps <= 0) {
-    throw new Error(`Invalid walkSpeedMps for "${key}": must be a positive finite number.`);
+  if (!profile || typeof profile.profileId !== 'string' || !profile.profileId.trim()) {
+    throw new Error(`registerNpcLocomotionProfile for "${key}" requires a non-empty profileId.`);
   }
-  if (!Number.isFinite(profile.maxCatchUpSpeedMps) || profile.maxCatchUpSpeedMps < profile.walkSpeedMps) {
-    throw new Error(`Invalid maxCatchUpSpeedMps for "${key}": must be >= walkSpeedMps.`);
+
+  const numericChecks: ReadonlyArray<[string, number]> = [
+    ['walkSpeedMps', profile.walkSpeedMps],
+    ['slowCarefulSpeedMps', profile.slowCarefulSpeedMps],
+    ['briskSpeedMps', profile.briskSpeedMps],
+    ['queueAdvanceSpeedMps', profile.queueAdvanceSpeedMps],
+    ['maxCatchUpSpeedMps', profile.maxCatchUpSpeedMps],
+    ['accelerationMps2', profile.accelerationMps2],
+    ['decelerationMps2', profile.decelerationMps2],
+  ];
+  for (const [field, value] of numericChecks) {
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new Error(`Invalid ${field} for "${key}": must be a positive finite number (got ${value}).`);
+    }
   }
-  customLocomotionProfiles.set(key, Object.freeze({ ...profile, npcId: key }));
+  if (profile.slowCarefulSpeedMps > profile.walkSpeedMps) {
+    throw new Error(
+      `Invalid slowCarefulSpeedMps for "${key}": ${profile.slowCarefulSpeedMps} exceeds walkSpeedMps ${profile.walkSpeedMps}.`
+    );
+  }
+  if (profile.briskSpeedMps < profile.walkSpeedMps) {
+    throw new Error(
+      `Invalid briskSpeedMps for "${key}": ${profile.briskSpeedMps} is below walkSpeedMps ${profile.walkSpeedMps}.`
+    );
+  }
+
+  const expectedMaxCatchUp = computeMaxCatchUpSpeedMps(profile.walkSpeedMps);
+  if (Math.abs(profile.maxCatchUpSpeedMps - expectedMaxCatchUp) > 1e-6) {
+    throw new Error(
+      `Inconsistent maxCatchUpSpeedMps for "${key}": got ${profile.maxCatchUpSpeedMps}, expected ${expectedMaxCatchUp} (${DEFAULT_CATCH_UP_MULTIPLIER}x of ${profile.walkSpeedMps} rounded to 2 decimals).`
+    );
+  }
+
+  customLocomotionProfiles.set(
+    key,
+    Object.freeze({
+      ...profile,
+      npcId: key,
+      maxCatchUpSpeedMps: expectedMaxCatchUp,
+    })
+  );
 }
 
 export function unregisterNpcLocomotionProfile(npcId: string): boolean {

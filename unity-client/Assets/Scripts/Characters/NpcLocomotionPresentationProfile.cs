@@ -128,8 +128,11 @@ namespace MyVirtualCommunity.Client.World
     }
 
     /// <summary>
-    /// Optional component allowing any future NPC prefab or GameObject to override its
-    /// locomotion presentation profile directly in the Inspector without touching central code.
+    /// Optional per-instance component allowing any future NPC prefab or GameObject
+    /// to override its locomotion presentation profile directly in the Inspector without
+    /// touching central code. Its lifecycle is bound strictly to this GameObject instance:
+    /// destroying the GameObject discards this override without altering global definitions
+    /// stored in <see cref="NpcLocomotionProfileRegistry"/>.
     /// </summary>
     public sealed class NpcLocomotionProfileOverride : MonoBehaviour
     {
@@ -144,9 +147,24 @@ namespace MyVirtualCommunity.Client.World
     }
 
     /// <summary>
+    /// Explicit reason authorizing an instant transform snap instead of bounded 1.25x locomotion.
+    /// Distance alone NEVER authorizes a teleport/snap during ordinary movement.
+    /// </summary>
+    public enum NpcPositionResyncReason
+    {
+        None = 0,
+        InitialPlacement = 1,
+        StageTransition = 2,
+        ExplicitAuthoritativeResync = 3,
+        ManholeShaftHandoff = 4
+    }
+
+    /// <summary>
     /// Shared Unity presentation-side recovery ceiling helper.
-    /// Does NOT store authoritative per-NPC speeds; strictly bounds catch-up interpolation
-    /// to World Core's unified 1.25x policy (or an explicit server maxCatchUpSpeedMps).
+    /// Contractual parity with World Core `computeMaxCatchUpSpeedMps` (TypeScript):
+    ///   maxCatchUpSpeedMps = Round(walkSpeedMps * 1.25, 2, MidpointRounding.AwayFromZero).
+    /// Note: <see cref="DefaultStationarySettleMultiplier"/> (1.10x) applies ONLY to near-stationary
+    /// arrival settling and is intentionally distinct from active locomotion catch-up (1.25x).
     /// </summary>
     public static class NpcLocomotionRecoveryPolicy
     {
@@ -154,12 +172,30 @@ namespace MyVirtualCommunity.Client.World
         public const float DefaultStationarySettleMultiplier = 1.10f;
         public const float DefaultProportionalGain = 0.45f;
 
+        /// <summary>
+        /// Rounds a positive value * 1.25 to 2 decimals away from zero using exact decimal arithmetic,
+        /// matching World Core's `computeMaxCatchUpSpeedMps`.
+        /// </summary>
+        public static float ComputeContractMaxCatchUpSpeed(float authoritativeSpeedMps)
+        {
+            if (float.IsNaN(authoritativeSpeedMps) || float.IsInfinity(authoritativeSpeedMps) || authoritativeSpeedMps <= 0.0001f)
+            {
+                return 0f;
+            }
+            decimal baseDec = (decimal)authoritativeSpeedMps;
+            decimal rounded = Math.Round(baseDec * 1.25m, 2, MidpointRounding.AwayFromZero);
+            return (float)rounded;
+        }
+
         public static float ComputeMaxCatchUpSpeed(float authoritativeSpeedMps, float authoritativeMaxCatchUpMps = 0f)
         {
+            if (float.IsNaN(authoritativeSpeedMps) || float.IsInfinity(authoritativeSpeedMps)) return 0f;
             float baseSpeed = Mathf.Max(0f, authoritativeSpeedMps);
             if (baseSpeed <= 0.0001f) return 0f;
-            float policyCeiling = baseSpeed * DefaultCatchUpMultiplier;
-            if (authoritativeMaxCatchUpMps > 0.01f)
+            float policyCeiling = ComputeContractMaxCatchUpSpeed(baseSpeed);
+            if (!float.IsNaN(authoritativeMaxCatchUpMps) &&
+                !float.IsInfinity(authoritativeMaxCatchUpMps) &&
+                authoritativeMaxCatchUpMps > 0.01f)
             {
                 return Mathf.Max(baseSpeed, Mathf.Min(policyCeiling, authoritativeMaxCatchUpMps));
             }
@@ -172,18 +208,27 @@ namespace MyVirtualCommunity.Client.World
             float authoritativeMaxCatchUpMps = 0f,
             float proportionalGain = DefaultProportionalGain)
         {
+            if (float.IsNaN(authoritativeSpeedMps) || float.IsInfinity(authoritativeSpeedMps)) return 0f;
             float baseSpeed = Mathf.Max(0f, authoritativeSpeedMps);
             if (baseSpeed <= 0.0001f) return 0f;
             float maxCatchUp = ComputeMaxCatchUpSpeed(baseSpeed, authoritativeMaxCatchUpMps);
-            float rawTarget = baseSpeed + Mathf.Max(0f, distXZ) * Mathf.Max(0f, proportionalGain);
+            float safeDist = (!float.IsNaN(distXZ) && !float.IsInfinity(distXZ)) ? Mathf.Max(0f, distXZ) : 0f;
+            float safeGain = (!float.IsNaN(proportionalGain) && !float.IsInfinity(proportionalGain)) ? Mathf.Max(0f, proportionalGain) : 0f;
+            float rawTarget = baseSpeed + safeDist * safeGain;
             return Mathf.Clamp(rawTarget, baseSpeed, maxCatchUp);
         }
 
+        /// <summary>
+        /// Separate bounded settle speed for bringing a stationary/waiting NPC cleanly onto its exact anchor.
+        /// </summary>
         public static float ComputeStationarySettleSpeed(float baseReferenceSpeedMps, float distXZ)
         {
-            float refSpeed = Mathf.Max(0.10f, baseReferenceSpeedMps);
+            float refSpeed = (!float.IsNaN(baseReferenceSpeedMps) && !float.IsInfinity(baseReferenceSpeedMps))
+                ? Mathf.Max(0.10f, baseReferenceSpeedMps)
+                : 1.05f;
+            float safeDist = (!float.IsNaN(distXZ) && !float.IsInfinity(distXZ)) ? Mathf.Max(0f, distXZ) : 0f;
             float ceiling = refSpeed * DefaultStationarySettleMultiplier;
-            return Mathf.Clamp(Mathf.Max(0f, distXZ) * 1.20f, Mathf.Min(0.35f, ceiling), ceiling);
+            return Mathf.Clamp(safeDist * 1.20f, Mathf.Min(0.35f, ceiling), ceiling);
         }
     }
 }

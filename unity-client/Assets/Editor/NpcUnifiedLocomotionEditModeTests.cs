@@ -251,7 +251,8 @@ namespace MyVirtualCommunity.Editor.Tests
             foreach (var c in cases)
             {
                 float maxCap = NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(c.walkSpeed);
-                Assert.AreEqual(c.walkSpeed * 1.25f, maxCap, 0.001f, $"{c.id} cap must be exactly 1.25x.");
+                float expectedCap = NpcLocomotionRecoveryPolicy.ComputeContractMaxCatchUpSpeed(c.walkSpeed);
+                Assert.AreEqual(expectedCap, maxCap, 0.0001f, $"{c.id} cap must match contractual 1.25x rounded to 2 decimals.");
 
                 // Even with large lag (5.0m), step speed must NEVER exceed 1.25x
                 float bounded = NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(c.walkSpeed, 5.0f);
@@ -375,6 +376,43 @@ namespace MyVirtualCommunity.Editor.Tests
             string evidencePath = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\scratch\locomotion_visual_evidence.txt";
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(evidencePath));
             System.IO.File.WriteAllText(evidencePath, sb.ToString());
+        }
+
+        [Test]
+        public void RecoveryPolicy_ExactDecimalParityWithWorldCore_AndInvalidGuards()
+        {
+            var parityCases = new (float walk, float expected)[]
+            {
+                (0.7277f, 0.91f),
+                (0.92f, 1.15f),
+                (1.00f, 1.25f),
+                (1.05f, 1.31f),
+                (1.08f, 1.35f),
+                (1.18f, 1.48f),
+                (1.20f, 1.50f),
+                (1.30f, 1.63f),
+                (1.48f, 1.85f),
+            };
+
+            foreach (var c in parityCases)
+            {
+                float contract = NpcLocomotionRecoveryPolicy.ComputeContractMaxCatchUpSpeed(c.walk);
+                float effective = NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(c.walk);
+                Assert.AreEqual(c.expected, contract, 0.0001f, $"Contract mismatch for walk={c.walk}");
+                Assert.AreEqual(c.expected, effective, 0.0001f, $"Effective mismatch for walk={c.walk}");
+                // Server value lower than ceiling is honored; server value higher than ceiling is clamped to policy
+                Assert.AreEqual(c.walk, NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(c.walk, c.walk * 0.5f), 0.0001f);
+                Assert.AreEqual(c.expected, NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(c.walk, c.expected + 0.5f), 0.0001f);
+            }
+
+            // Invalid numeric guards
+            Assert.AreEqual(0f, NpcLocomotionRecoveryPolicy.ComputeContractMaxCatchUpSpeed(0f));
+            Assert.AreEqual(0f, NpcLocomotionRecoveryPolicy.ComputeContractMaxCatchUpSpeed(-1.2f));
+            Assert.AreEqual(0f, NpcLocomotionRecoveryPolicy.ComputeContractMaxCatchUpSpeed(float.NaN));
+            Assert.AreEqual(0f, NpcLocomotionRecoveryPolicy.ComputeContractMaxCatchUpSpeed(float.PositiveInfinity));
+            Assert.AreEqual(0f, NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(float.NaN, 5f));
+            Assert.AreEqual(1.31f, NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(1.05f, float.NaN), 0.0001f);
+            Assert.AreEqual(1.31f, NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(1.05f, float.PositiveInfinity), 0.0001f);
         }
 
         private static float NormalizeAngle(float deg)

@@ -68,7 +68,7 @@ import {
   Waypoint,
 } from './npc-waypoint-movement.js';
 import { NpcInteractionContext } from './npc-interaction-context.js';
-import { getNpcModeSpeedMps } from './npc-locomotion-profiles.js';
+import { computeMaxCatchUpSpeedMps, getNpcModeSpeedMps } from './npc-locomotion-profiles.js';
 
 export const EL_SENOR_NPC_ID = 'el-senor-de-los-suelos' as const;
 export const EL_SENOR_CANONICAL_NAME = 'El Señor de Los Suelos' as const;
@@ -925,6 +925,7 @@ export interface ElSenorWorldStateSnapshot {
   readonly position: Vector3D;
   readonly forwardHeading: { readonly x: number; readonly z: number };
   readonly currentSpeedMps: number;
+  readonly maxCatchUpSpeedMps: number;
   /** Progress (0..1) inside the current phase. */
   readonly progression: number;
   readonly currentWaypointId: string;
@@ -1366,6 +1367,7 @@ export function evaluateElSenorWorldState(
     position,
     forwardHeading,
     currentSpeedMps,
+    maxCatchUpSpeedMps: computeMaxCatchUpSpeedMps(EL_SENOR_WALK_SPEED_MPS),
     progression,
     currentWaypointId,
     destinationWaypointId,
@@ -1473,6 +1475,7 @@ export function buildElSenorMovementSnapshot(
       state.presencePhase === 'off_stage' ? 'off_duty' : 'fixed_station',
     controlMode: 'scheduled_routine_transition',
     currentSpeedMps: state.currentSpeedMps,
+    maxCatchUpSpeedMps: state.maxCatchUpSpeedMps,
     isSuspendedByPlayerInteraction: false,
     suspendedByPlayerId: null,
     withinAuthorizedDomain: state.isPresentInScene,

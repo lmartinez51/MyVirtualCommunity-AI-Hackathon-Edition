@@ -32,7 +32,11 @@ import {
   WitnessClassification,
   getNpcActorClassification,
 } from './npc-actor-archetypes.js';
-import { getNpcModeSpeedMps } from './npc-locomotion-profiles.js';
+import {
+  computeMaxCatchUpSpeedMps,
+  getNpcModeSpeedMps,
+  resolveNpcLocomotionProfile,
+} from './npc-locomotion-profiles.js';
 import {
   BRIDGE_PATROL_PROFILES,
   BUSINESS_AUTONOMY_DOMAINS,
@@ -151,6 +155,7 @@ export interface NpcMovementSnapshot {
   readonly autonomousBehaviorState?: NpcAutonomousBehaviorState;
   readonly controlMode?: NpcMovementControlMode;
   readonly currentSpeedMps?: number;
+  readonly maxCatchUpSpeedMps?: number;
   readonly patrolDirection?: PatrolDirection;
   readonly patrolCycleIndex?: number;
   readonly isSuspendedByPlayerInteraction?: boolean;
@@ -1345,6 +1350,12 @@ function evaluateSingleNpcMovementBase(
           valeriaLifecycleRes.movementState === 'moving'
             ? (valeriaLifecycleRes.actualSpeedMps ?? getNpcModeSpeedMps('valeria-optica-attendant', 'walk'))
             : 0,
+        maxCatchUpSpeedMps:
+          valeriaLifecycleRes.movementState === 'moving'
+            ? computeMaxCatchUpSpeedMps(
+                valeriaLifecycleRes.actualSpeedMps ?? getNpcModeSpeedMps('valeria-optica-attendant', 'walk')
+              )
+            : resolveNpcLocomotionProfile('valeria-optica-attendant').maxCatchUpSpeedMps,
         patrolDirection: valeriaLifecycleRes.patrolDirection,
         patrolCycleIndex: valeriaLifecycleRes.patrolCycleIndex,
         isSuspendedByPlayerInteraction: valeriaLifecycleRes.isSuspendedByPlayerInteraction,
@@ -1438,6 +1449,7 @@ function evaluateSingleNpcMovementBase(
           autonomousBehaviorState: 'scheduled_station_task',
           controlMode: 'scheduled_routine_transition',
           currentSpeedMps: 0,
+          maxCatchUpSpeedMps: resolveNpcLocomotionProfile(profile.npcId).maxCatchUpSpeedMps,
           patrolDirection: 'none',
           patrolCycleIndex: 0,
           isSuspendedByPlayerInteraction: false,
@@ -1579,6 +1591,10 @@ function evaluateSingleNpcMovementBase(
         autonomousBehaviorState: scheduledBehaviorState,
         controlMode: 'scheduled_routine_transition',
         currentSpeedMps: movementState === 'moving' ? activeSegmentSpeedMps : 0,
+        maxCatchUpSpeedMps:
+          movementState === 'moving' && activeSegmentSpeedMps > 0
+            ? computeMaxCatchUpSpeedMps(activeSegmentSpeedMps)
+            : resolveNpcLocomotionProfile(profile.npcId).maxCatchUpSpeedMps,
         patrolDirection:
           behaviorProfileType === 'bridge_patrol'
             ? forwardHeading.z >= 0
@@ -1646,6 +1662,7 @@ function evaluateSingleNpcMovementBase(
       autonomousBehaviorState: patrolRes.autonomousBehaviorState,
       controlMode: patrolRes.controlMode,
       currentSpeedMps: patrolRes.movementState === 'moving' ? bridgeProfile.preferredSpeedMps : 0,
+      maxCatchUpSpeedMps: computeMaxCatchUpSpeedMps(bridgeProfile.preferredSpeedMps),
       activeSegmentEndPosition: Object.freeze(patrolRes.activeSegmentEndPosition ?? patrolRes.position),
       patrolDirection: patrolRes.patrolDirection,
       patrolCycleIndex: patrolRes.patrolCycleIndex,
@@ -1703,6 +1720,10 @@ function evaluateSingleNpcMovementBase(
         bizRes.movementState === 'moving'
           ? (bizRes.actualSpeedMps ?? businessProfile.preferredSpeedMps)
           : 0,
+      maxCatchUpSpeedMps:
+        bizRes.movementState === 'moving'
+          ? computeMaxCatchUpSpeedMps(bizRes.actualSpeedMps ?? businessProfile.preferredSpeedMps)
+          : computeMaxCatchUpSpeedMps(businessProfile.preferredSpeedMps),
       patrolDirection: bizRes.patrolDirection,
       patrolCycleIndex: bizRes.patrolCycleIndex,
       isSuspendedByPlayerInteraction: bizRes.isSuspendedByPlayerInteraction,
@@ -1764,6 +1785,7 @@ function evaluateSingleNpcMovementBase(
     autonomousBehaviorState: fixedState,
     controlMode: 'fixed_station_anchor',
     currentSpeedMps: 0,
+    maxCatchUpSpeedMps: resolveNpcLocomotionProfile(profile.npcId).maxCatchUpSpeedMps,
     patrolDirection: 'none',
     patrolCycleIndex: 0,
     isSuspendedByPlayerInteraction: false,

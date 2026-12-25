@@ -85,6 +85,8 @@ namespace MyVirtualCommunity.Client.World
             public bool shutterClosedPermitted = false;
             public bool hasAuthoritativeLifecycleShutter = false;
             public float authoritativeSpeedMps = 0f;
+            public float authoritativeMaxCatchUpSpeedMps = 0f;
+            public NpcPositionResyncReason lastResyncReason = NpcPositionResyncReason.None;
             public float secondsSinceTargetUpdate = 0f;
             public Vector3 activeSegmentEndPosition = Vector3.zero;
             public bool hasActiveSegmentEnd = false;
@@ -245,11 +247,27 @@ namespace MyVirtualCommunity.Client.World
             {
                 float baseSpeed = target.authoritativeSpeedMps > 0.05f ? target.authoritativeSpeedMps : 1.05f;
                 return distXZ > 0.15f
-                    ? Mathf.Min(positionLerpSpeed, NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(baseSpeed, distXZ))
+                    ? Mathf.Min(positionLerpSpeed, NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(baseSpeed, distXZ, target.authoritativeMaxCatchUpSpeedMps))
                     : baseSpeed;
             }
 
             return Mathf.Min(positionLerpSpeed, NpcLocomotionRecoveryPolicy.ComputeStationarySettleSpeed(1.05f, distXZ));
+        }
+
+        public NpcPositionResyncReason GetTargetResyncReason(string npcId)
+        {
+            if (string.IsNullOrEmpty(npcId)) return NpcPositionResyncReason.None;
+            return managedNpcs.TryGetValue(npcId, out NpcPresentationTarget target)
+                ? target.lastResyncReason
+                : NpcPositionResyncReason.None;
+        }
+
+        public float GetTargetAuthoritativeMaxCatchUpSpeed(string npcId)
+        {
+            if (string.IsNullOrEmpty(npcId)) return 0f;
+            return managedNpcs.TryGetValue(npcId, out NpcPresentationTarget target)
+                ? target.authoritativeMaxCatchUpSpeedMps
+                : 0f;
         }
 
         private readonly Dictionary<string, NpcPresentationTarget> managedNpcs = new Dictionary<string, NpcPresentationTarget>(StringComparer.OrdinalIgnoreCase);
@@ -757,6 +775,12 @@ namespace MyVirtualCommunity.Client.World
                     target.movementState == "moving" && !dto.isSuspendedByPlayerInteraction && dto.currentSpeedMps > 0.05f
                         ? dto.currentSpeedMps
                         : 0f;
+                target.authoritativeMaxCatchUpSpeedMps =
+                    target.authoritativeSpeedMps > 0.05f
+                        ? NpcLocomotionRecoveryPolicy.ComputeMaxCatchUpSpeed(target.authoritativeSpeedMps, dto.maxCatchUpSpeedMps)
+                        : (!float.IsNaN(dto.maxCatchUpSpeedMps) && !float.IsInfinity(dto.maxCatchUpSpeedMps) && dto.maxCatchUpSpeedMps > 0.01f
+                            ? dto.maxCatchUpSpeedMps
+                            : 0f);
                 target.secondsSinceTargetUpdate = 0f;
                 if (dto.activeSegmentEndPosition != null &&
                     (Mathf.Abs(dto.activeSegmentEndPosition.x) > 0.0001f ||
@@ -826,7 +850,19 @@ namespace MyVirtualCommunity.Client.World
                 }
 
                 target.hasReceivedAuthoritativeSnapshot = true;
-                bool shouldSnapTarget = snapImmediately || (hadAuthoritativeSnapshotBefore && horizontalJumpXZ > 12.0f);
+                // Distance alone NEVER authorizes a snap during ordinary locomotion.
+                // Snaps require initial placement or an explicit resynchronization request.
+                NpcPositionResyncReason resyncReason = NpcPositionResyncReason.None;
+                if (!hadAuthoritativeSnapshotBefore)
+                {
+                    resyncReason = NpcPositionResyncReason.InitialPlacement;
+                }
+                else if (snapImmediately || dto.forceResync)
+                {
+                    resyncReason = NpcPositionResyncReason.ExplicitAuthoritativeResync;
+                }
+                target.lastResyncReason = resyncReason;
+                bool shouldSnapTarget = resyncReason != NpcPositionResyncReason.None;
 
                 if (shouldSnapTarget && target.point != null)
                 {

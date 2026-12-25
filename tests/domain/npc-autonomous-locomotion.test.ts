@@ -196,23 +196,20 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
         }
         minZByNpc[npcId] = Math.min(minZByNpc[npcId]!, m.position.z);
         maxZByNpc[npcId] = Math.max(maxZByNpc[npcId]!, m.position.z);
-        // Strict C^0 continuity check on each NPC's un-shoved authoritative patrol trajectory
-        // derived from its unified 1.25x catch-up policy (pairwise personal-space yielding tested in 12H)
-        const soloSnap = evaluateNpcMovement(NPC_MOVEMENT_PROFILES[npcId]!, tMs, {
-          skipPassingEncounters: true,
-        });
-        currentPositions[npcId] = soloSnap.position;
+        // Strict C^0 continuity check on FINAL roster positions AFTER applyRosterPersonalSpaceSeparation()
+        // derived from each NPC's unified 1.25x catch-up policy
+        currentPositions[npcId] = m.position;
         if (prevPositions && prevPositions[npcId]) {
           const prev = prevPositions[npcId]!;
           const stepDist = Math.hypot(
-            soloSnap.position.x - prev.x,
-            soloSnap.position.y - prev.y,
-            soloSnap.position.z - prev.z
+            m.position.x - prev.x,
+            m.position.y - prev.y,
+            m.position.z - prev.z
           );
           const maxAllowedStep = Math.round(BRIDGE_PATROL_PROFILES[npcId]!.preferredSpeedMps * 1.25 * 100) / 100;
           assert.ok(
             stepDist <= maxAllowedStep,
-            `Positional discontinuity for ${npcId} at sec=${sec}: jumped ${stepDist.toFixed(3)}m (max allowed ${maxAllowedStep.toFixed(2)}m)`
+            `Positional discontinuity on final roster for ${npcId} at sec=${sec}: jumped ${stepDist.toFixed(3)}m (max allowed ${maxAllowedStep.toFixed(2)}m)`
           );
         }
       }

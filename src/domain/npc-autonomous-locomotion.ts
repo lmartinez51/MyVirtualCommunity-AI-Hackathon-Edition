@@ -4322,8 +4322,70 @@ export function applyRosterPersonalSpaceSeparation<T extends PersonalSpaceSnapLi
         const rx = fz;
         const rz = -fx;
 
+        // Canonical heading aligned toward +Z so lateral passing sides never flip when NPCs cross
+        const cSign = fz < 0 || (Math.abs(fz) < 1e-4 && fx < 0) ? -1 : 1;
+        const cfx = fx * cSign;
+        const cfz = fz * cSign;
+        const crx = cfz;
+        const crz = -cfx;
+
         const toYielderX = yielder.position.x - keeper.position.x;
         const toYielderZ = yielder.position.z - keeper.position.z;
+        const along = toYielderX * cfx + toYielderZ * cfz;
+        const latCurrent = toYielderX * crx + toYielderZ * crz;
+
+        // Preferred: smooth symmetric lateral passing inside the 2.01 m walkway (prevents sudden longitudinal shoves/ping-pong)
+        if (Math.abs(along) < minSeparationMeters && !keeper.isSuspendedByPlayerInteraction) {
+          const latTarget = Math.sqrt(Math.max(0, minSeparationMeters * minSeparationMeters - along * along)) + 0.02;
+          const preferredSign =
+            Math.abs(latCurrent) > 0.25
+              ? (latCurrent >= 0 ? 1 : -1)
+              : (keeper.npcId.localeCompare(yielder.npcId) <= 0 ? 1 : -1);
+          const signsToTry: readonly number[] = [preferredSign, -preferredSign];
+          let appliedSymmetricPass = false;
+
+          for (const passSign of signsToTry) {
+            const targetLat = passSign * latTarget;
+            const totalLatDelta = targetLat - latCurrent;
+            const halfDelta = totalLatDelta * 0.5;
+            const keeperLatCandidate: Vector3D = {
+              x: Math.round((keeper.position.x - crx * halfDelta) * 1000) / 1000,
+              y: keeper.position.y,
+              z: Math.round((keeper.position.z - crz * halfDelta) * 1000) / 1000,
+            };
+            const yielderLatCandidate: Vector3D = {
+              x: Math.round((yielder.position.x + crx * halfDelta) * 1000) / 1000,
+              y: yielder.position.y,
+              z: Math.round((yielder.position.z + crz * halfDelta) * 1000) / 1000,
+            };
+            const splitDist = Math.hypot(
+              yielderLatCandidate.x - keeperLatCandidate.x,
+              yielderLatCandidate.z - keeperLatCandidate.z
+            );
+            if (
+              splitDist >= minSeparationMeters &&
+              isPositionAuthorizedForNpc(keeper, keeperLatCandidate) &&
+              isPositionAuthorizedForNpc(yielder, yielderLatCandidate)
+            ) {
+              npcs[keeper.npcId] = Object.freeze({
+                ...keeper,
+                position: keeperLatCandidate,
+                withinAuthorizedDomain: true,
+              });
+              npcs[yielder.npcId] = Object.freeze({
+                ...yielder,
+                position: yielderLatCandidate,
+                withinAuthorizedDomain: true,
+              });
+              appliedSymmetricPass = true;
+              break;
+            }
+          }
+          if (appliedSymmetricPass) {
+            continue;
+          }
+        }
+
         const sideDot = toYielderX * rx + toYielderZ * rz;
         const latDir = sideDot >= 0 ? 1 : -1;
 

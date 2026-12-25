@@ -290,6 +290,8 @@ namespace MyVirtualCommunity.Client.Api
         public Vector3Dto position;
         public HeadingDto forwardHeading;
         public float currentSpeedMps;
+        public float maxCatchUpSpeedMps;
+        public bool forceResync;
         public float progression;
         public string currentWaypointId;
         public string destinationWaypointId;
@@ -380,6 +382,8 @@ namespace MyVirtualCommunity.Client.Api
         public Vector3Dto position;
         public HeadingDto forwardHeading;
         public float currentSpeedMps;
+        public float maxCatchUpSpeedMps;
+        public bool forceResync;
         public float progression;
         public string currentWaypointId;
         public string destinationWaypointId;
@@ -1056,6 +1060,8 @@ namespace MyVirtualCommunity.Client.Api
         public string autonomousBehaviorState;  // "patrolling" | "observing" | "paused" | "turning_around" | "passing_encounter" | "player_interaction_paused" | "resuming" | "working_stationary" | "local_roaming" | "idle_observation" | "customer_awareness" | "returning_to_station" | "customer_interaction" | "off_duty" | "fixed_station"
         public string controlMode;              // "autonomous_bridge_patrol" | "autonomous_business_local" | "scheduled_routine_transition" | "player_interaction_suspended" | "fixed_station_anchor"
         public float currentSpeedMps;
+        public float maxCatchUpSpeedMps;
+        public bool forceResync;
         public string patrolDirection;          // "northbound" | "southbound" | "none"
         public int patrolCycleIndex;
         public bool isSuspendedByPlayerInteraction;
