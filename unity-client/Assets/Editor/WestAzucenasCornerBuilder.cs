@@ -1225,7 +1225,7 @@ namespace MyVirtualCommunity.Editor
             mr.sharedMaterial = concreteMat;
 
             float yLow = RoadTopY + 0.016f;
-            float yHigh = SidewalkTopY;
+            float yHigh = SidewalkTopY + 0.004f; // Lift 4mm above sidewalk slab to eliminate side-cheek z-fighting
 
             // Main quad + side sloped cheek triangles
             var v = new Vector3[]

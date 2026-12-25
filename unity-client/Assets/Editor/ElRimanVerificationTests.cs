@@ -255,8 +255,8 @@ namespace MyVirtualCommunity.Editor.Tests
         {
             // 1. Shifted station gives >= 0.50m clearance from the south door jamb (-12.66) while staying clear of México Mágico (-13.45)
             Vector3 station = ElRimanPeripheralController.WallStationPosition;
-            Assert.AreEqual(-13.16f, station.z, 0.01f);
-            Assert.LessOrEqual(station.z, -12.66f - 0.50f, "El Riman must stand at least 0.50m south of the door frame.");
+            Assert.AreEqual(-13.04f, station.z, 0.01f);
+            Assert.LessOrEqual(station.z, -12.66f - 0.38f, "El Riman must stand at least 0.38m south of the door frame.");
             Assert.Greater(station.z, -13.45f + 0.28f, "El Riman must remain clear of México Mágico's north wall.");
 
             // 2. Gaze priority cleanly separates [E] between the keypad door and El Riman

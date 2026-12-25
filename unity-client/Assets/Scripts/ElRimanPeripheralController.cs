@@ -154,7 +154,7 @@ namespace MyVirtualCommunity.Client.World
     public class ElRimanPeripheralController : MonoBehaviour
     {
         public static readonly Vector3 SouthOriginPosition = new Vector3(-8.85f, 0.20f, -58.50f);
-        public static readonly Vector3 WallStationPosition = new Vector3(-11.52f, 0.20f, -13.16f);
+        public static readonly Vector3 WallStationPosition = new Vector3(-11.44f, 0.20f, -13.04f);
         public static readonly Vector3 WallStationForward = Vector3.right; // +X facing Avenida Benito Juárez
         public static readonly Vector3 BonanzaDeadSignWorldPosition = new Vector3(-10.70f, 2.34f, -19.32f);
         public const float MorningGlanceStartZ = -22.30f;
@@ -174,7 +174,7 @@ namespace MyVirtualCommunity.Client.World
             new Vector3(-7.70f, 0.20f, -38.26f),
             new Vector3(-7.70f, 0.20f, -26.11f),
             new Vector3(-8.50f, 0.20f, -14.80f),
-            new Vector3(-11.52f, 0.20f, -13.16f)
+            new Vector3(-11.44f, 0.20f, -13.04f)
         };
 
         [Header("References")]
