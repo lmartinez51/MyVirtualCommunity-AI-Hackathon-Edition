@@ -469,6 +469,18 @@ namespace MyVirtualCommunity.Client.World
         private bool _isRequestInFlight = false;
         private int _requestGeneration = 0;
         private const float RequestInFlightTimeoutSeconds = 13.0f;
+        private bool _hasPollStartedMonotonicSec = false;
+        private double _pollStartedMonotonicSec = 0.0;
+        private double _requestStartedMonotonicSec = 0.0;
+        private bool _hasLastPollAttemptMonotonicSec = false;
+        private double _lastPollAttemptMonotonicSec = 0.0;
+        private bool _hasLastFallbackTickMonotonicSec = false;
+        private double _lastFallbackTickMonotonicSec = 0.0;
+
+        private Func<double> _monotonicClockProvider = NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds;
+        private Func<DateTime> _fallbackUtcNowProvider = () => DateTime.UtcNow;
+        private Action<string, Action<ElSenorStateResponseDto>, Action<string>> _stateTransportOverride;
+
         public NpcSnapshotAuthority ActiveAuthority => _clockCoordinator.ActiveAuthority;
         public DateTime LastWorldCoreWatermarkUtc => _clockCoordinator.LastWorldCoreWatermarkUtc;
         public DateTime LastLocalFallbackWatermarkUtc => _clockCoordinator.LastLocalFallbackWatermarkUtc;
@@ -476,15 +488,42 @@ namespace MyVirtualCommunity.Client.World
         public int RejectedInvalidSnapshotCount { get; private set; }
         public int RejectedMissingSnapshotCount { get; private set; }
         public float SecondsSinceLastServerSync => _secondsSinceLastServerSync;
+        public bool IsRequestInFlight => _isRequestInFlight;
+        public int CurrentRequestGeneration => _requestGeneration;
+        public int DispatchedRequestCount { get; private set; }
+        public int FallbackApplyCount { get; private set; }
+        public int IgnoredLateCallbackCount { get; private set; }
         public bool IsWorldCoreAvailableNow => _clockCoordinator.IsWorldCoreAvailable(
-            NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds(),
+            GetMonotonicNowSeconds(),
             ServerUnavailabilityThresholdSeconds);
+
+        private double GetMonotonicNowSeconds()
+        {
+            return _monotonicClockProvider != null
+                ? _monotonicClockProvider()
+                : NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds();
+        }
+
+        /// <summary>
+        /// Configures deterministic clock and transport hooks for asynchronous PlayMode tests
+        /// exercising the real <see cref="PollStateRoutine"/> loop without altering ApiClient.
+        /// Passing <c>null</c> preserves/restores the production default for that hook.
+        /// </summary>
+        public void ConfigureAsyncRuntimeForTesting(
+            Func<double> monotonicClockProvider,
+            Func<DateTime> fallbackUtcNowProvider,
+            Action<string, Action<ElSenorStateResponseDto>, Action<string>> stateTransportOverride)
+        {
+            _monotonicClockProvider = monotonicClockProvider ?? NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds;
+            _fallbackUtcNowProvider = fallbackUtcNowProvider ?? (() => DateTime.UtcNow);
+            _stateTransportOverride = stateTransportOverride;
+        }
 
         public void SimulateServerSilenceSecondsForTesting(float elapsedSeconds)
         {
             _clockCoordinator.ShiftWorldCoreAvailabilityForTesting(elapsedSeconds);
             _secondsSinceLastServerSync = _clockCoordinator.HasWorldCoreAvailability
-                ? (float)_clockCoordinator.GetSecondsSinceLastWorldCoreResponse(NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds())
+                ? (float)_clockCoordinator.GetSecondsSinceLastWorldCoreResponse(GetMonotonicNowSeconds())
                 : 999f;
         }
 
@@ -617,21 +656,46 @@ namespace MyVirtualCommunity.Client.World
             yield return null;
             while (enabled)
             {
-                if (apiClient == null)
+                double nowMono = GetMonotonicNowSeconds();
+                if (!_hasPollStartedMonotonicSec)
                 {
-                    apiClient = FindAnyObjectByType<ApiClient>();
+                    _pollStartedMonotonicSec = nowMono;
+                    _hasPollStartedMonotonicSec = true;
                 }
 
-                if (apiClient != null && !_isRequestInFlight)
+                // 1. Timeout in-flight request strictly by monotonic runtime clock.
+                if (_isRequestInFlight && (nowMono - _requestStartedMonotonicSec) >= RequestInFlightTimeoutSeconds)
                 {
-                    _isRequestInFlight = true;
-                    int reqGen = ++_requestGeneration;
-                    bool done = false;
-                    apiClient.GetElSenorState(
-                        "player-1",
-                        res =>
+                    _requestGeneration++;
+                    _isRequestInFlight = false;
+                }
+
+                // 2. Dispatch next request on poll cadence without overlapping an in-flight request.
+                double pollCadence = Mathf.Max(0.5f, pollIntervalSeconds);
+                if (!_isRequestInFlight &&
+                    (!_hasLastPollAttemptMonotonicSec || (nowMono - _lastPollAttemptMonotonicSec) >= pollCadence))
+                {
+                    if (_stateTransportOverride == null && apiClient == null)
+                    {
+                        apiClient = FindAnyObjectByType<ApiClient>();
+                    }
+
+                    if (_stateTransportOverride != null || apiClient != null)
+                    {
+                        _isRequestInFlight = true;
+                        _requestStartedMonotonicSec = nowMono;
+                        _hasLastPollAttemptMonotonicSec = true;
+                        _lastPollAttemptMonotonicSec = nowMono;
+                        int reqGen = ++_requestGeneration;
+                        DispatchedRequestCount++;
+
+                        Action<ElSenorStateResponseDto> onSuccess = res =>
                         {
-                            if (reqGen != _requestGeneration) return;
+                            if (reqGen != _requestGeneration)
+                            {
+                                IgnoredLateCallbackCount++;
+                                return;
+                            }
                             _isRequestInFlight = false;
                             if (res != null && res.success && res.state != null)
                             {
@@ -641,33 +705,64 @@ namespace MyVirtualCommunity.Client.World
                                     authority: NpcSnapshotAuthority.WorldCore,
                                     requireTimestamp: true);
                             }
-                            done = true;
-                        },
-                        _ =>
-                        {
-                            if (reqGen != _requestGeneration) return;
-                            _isRequestInFlight = false;
-                            done = true;
-                        });
+                        };
 
-                    float waited = 0f;
-                    while (!done && waited < RequestInFlightTimeoutSeconds)
-                    {
-                        waited += Time.unscaledDeltaTime;
-                        yield return null;
-                    }
-                    if (!done)
-                    {
-                        _requestGeneration++;
-                        _isRequestInFlight = false;
+                        Action<string> onError = _ =>
+                        {
+                            if (reqGen != _requestGeneration)
+                            {
+                                IgnoredLateCallbackCount++;
+                                return;
+                            }
+                            _isRequestInFlight = false;
+                        };
+
+                        if (_stateTransportOverride != null)
+                        {
+                            _stateTransportOverride("player-1", onSuccess, onError);
+                        }
+                        else
+                        {
+                            apiClient.GetElSenorState("player-1", onSuccess, onError);
+                        }
                     }
                 }
 
-                // Deterministic local fallback if World Core is unavailable for > ServerUnavailabilityThresholdSeconds.
-                // A valid HTTP response carrying a duplicate timestamp (e.g., paused clock) keeps World Core available.
-                TryApplyLocalFallbackIfWorldCoreUnavailable(DateTime.UtcNow);
+                // 3. Evaluate availability and controlled fallback independently of HTTP wait.
+                //    Allows LocalFallback to activate past 3.5 s even while a request stays pending.
+                EvaluatePendingAvailabilityAndFallback(nowMono);
 
-                yield return new WaitForSecondsRealtime(Mathf.Max(0.5f, pollIntervalSeconds));
+                yield return null;
+            }
+        }
+
+        private void EvaluatePendingAvailabilityAndFallback(double nowMono)
+        {
+            if (_clockCoordinator.IsWorldCoreAvailable(nowMono, ServerUnavailabilityThresholdSeconds))
+            {
+                _hasLastFallbackTickMonotonicSec = false;
+                return;
+            }
+
+            if (!_clockCoordinator.HasWorldCoreAvailability &&
+                _isRequestInFlight &&
+                (nowMono - _pollStartedMonotonicSec) <= ServerUnavailabilityThresholdSeconds)
+            {
+                return;
+            }
+
+            double fallbackCadence = Mathf.Max(0.5f, pollIntervalSeconds);
+            if (_hasLastFallbackTickMonotonicSec && (nowMono - _lastFallbackTickMonotonicSec) < fallbackCadence)
+            {
+                return;
+            }
+
+            _hasLastFallbackTickMonotonicSec = true;
+            _lastFallbackTickMonotonicSec = nowMono;
+            DateTime fallbackUtc = _fallbackUtcNowProvider != null ? _fallbackUtcNowProvider() : DateTime.UtcNow;
+            if (TryApplyLocalFallbackIfWorldCoreUnavailable(fallbackUtc))
+            {
+                FallbackApplyCount++;
             }
         }
 
@@ -721,9 +816,10 @@ namespace MyVirtualCommunity.Client.World
             {
                 _clockCoordinator.RecordWorldCoreAvailability(
                     clockRes,
-                    NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds());
+                    GetMonotonicNowSeconds());
                 _hasServerSync = true;
                 _secondsSinceLastServerSync = 0f;
+                _hasLastFallbackTickMonotonicSec = false;
             }
             if (clockRes == SnapshotAcceptResult.DuplicateTimestamp)
             {
@@ -1670,7 +1766,7 @@ namespace MyVirtualCommunity.Client.World
         {
             if (dt < 0f) dt = 0f;
             _secondsSinceLastServerSync = _clockCoordinator.HasWorldCoreAvailability
-                ? (float)_clockCoordinator.GetSecondsSinceLastWorldCoreResponse(NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds())
+                ? (float)_clockCoordinator.GetSecondsSinceLastWorldCoreResponse(GetMonotonicNowSeconds())
                 : 999f;
             _secondsSinceTargetUpdate += dt;
 
