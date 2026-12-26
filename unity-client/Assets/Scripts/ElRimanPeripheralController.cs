@@ -214,6 +214,8 @@ namespace MyVirtualCommunity.Client.World
         private Vector3 _lastFramePosition = SouthOriginPosition;
         private float _visualSpeedMps = 0f;
 
+        public const float ServerUnavailabilityThresholdSeconds = 3.5f;
+
         private readonly NpcAuthorityClockCoordinator _clockCoordinator = new NpcAuthorityClockCoordinator();
         private bool _isRequestInFlight = false;
         private int _requestGeneration = 0;
@@ -225,6 +227,27 @@ namespace MyVirtualCommunity.Client.World
         public int RejectedInvalidSnapshotCount { get; private set; }
         public int RejectedMissingSnapshotCount { get; private set; }
         public float SecondsSinceLastServerSync => _secondsSinceLastServerSync;
+        public bool IsWorldCoreAvailableNow => _clockCoordinator.IsWorldCoreAvailable(
+            NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds(),
+            ServerUnavailabilityThresholdSeconds);
+
+        public void SimulateServerSilenceSecondsForTesting(float elapsedSeconds)
+        {
+            _clockCoordinator.ShiftWorldCoreAvailabilityForTesting(elapsedSeconds);
+            _secondsSinceLastServerSync = _clockCoordinator.HasWorldCoreAvailability
+                ? (float)_clockCoordinator.GetSecondsSinceLastWorldCoreResponse(NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds())
+                : 999f;
+        }
+
+        public bool TryApplyLocalFallbackIfWorldCoreUnavailable(DateTime utcNow)
+        {
+            if (IsWorldCoreAvailableNow)
+            {
+                return false;
+            }
+            ApplyDeterministicLocalClockFallback(utcNow, forceResync: false);
+            return true;
+        }
 
         public string CurrentPresencePhase => _presencePhase;
         public bool IsPresentInScene => _isCurrentlyPresent;
@@ -313,16 +336,11 @@ namespace MyVirtualCommunity.Client.World
                             _isRequestInFlight = false;
                             if (res != null && res.success && res.state != null)
                             {
-                                SnapshotAcceptResult acceptRes = ApplyAuthoritativeStateDetailed(
+                                ApplyAuthoritativeStateDetailed(
                                     res.state,
                                     forceResync: false,
                                     authority: NpcSnapshotAuthority.WorldCore,
                                     requireTimestamp: true);
-                                if (NpcAuthorityClockCoordinator.IsFreshAcceptance(acceptRes))
-                                {
-                                    _hasServerSync = true;
-                                    _secondsSinceLastServerSync = 0f;
-                                }
                             }
                             done = true;
                         },
@@ -347,11 +365,9 @@ namespace MyVirtualCommunity.Client.World
                     }
                 }
 
-                // Deterministic local fallback if backend is offline for > 3.5 seconds (non-forced resync)
-                if (!_hasServerSync || _secondsSinceLastServerSync > 3.5f)
-                {
-                    ApplyDeterministicLocalClockFallback(DateTime.UtcNow, forceResync: false);
-                }
+                // Deterministic local fallback if World Core is unavailable for > ServerUnavailabilityThresholdSeconds.
+                // A valid HTTP response carrying a duplicate timestamp (e.g., paused clock) keeps World Core available.
+                TryApplyLocalFallbackIfWorldCoreUnavailable(DateTime.UtcNow);
 
                 yield return new WaitForSecondsRealtime(Mathf.Max(0.5f, pollIntervalSeconds));
             }
@@ -400,15 +416,20 @@ namespace MyVirtualCommunity.Client.World
                 RejectedMissingSnapshotCount++;
                 return clockRes;
             }
-            if (clockRes == SnapshotAcceptResult.DuplicateTimestamp && !forceResync && !dto.forceResync)
+            if (authority == NpcSnapshotAuthority.WorldCore &&
+                NpcAuthorityClockCoordinator.IsValidServerAvailabilityResponse(clockRes))
             {
-                return clockRes;
-            }
-
-            if (authority == NpcSnapshotAuthority.WorldCore && NpcAuthorityClockCoordinator.IsFreshAcceptance(clockRes))
-            {
+                _clockCoordinator.RecordWorldCoreAvailability(
+                    clockRes,
+                    NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds());
                 _hasServerSync = true;
                 _secondsSinceLastServerSync = 0f;
+            }
+            if (clockRes == SnapshotAcceptResult.DuplicateTimestamp)
+            {
+                // Strict idempotency: keep World Core availability/authority updated above,
+                // but NEVER re-apply duplicate state or snap, even if forceResync is true.
+                return clockRes;
             }
 
             bool wasPresent = _isCurrentlyPresent;
@@ -536,10 +557,6 @@ namespace MyVirtualCommunity.Client.World
         /// </summary>
         public void ApplyDeterministicSecondsOfDay(double secOfDay, bool forceResync = true, string evaluatedAtIso = null)
         {
-            if (forceResync)
-            {
-                _clockCoordinator.ResetAuthority(NpcSnapshotAuthority.LocalFallback);
-            }
             var dto = new ElRimanWorldStateDto
             {
                 npcId = ElRimanRuntimeSpawner.CharacterId,
@@ -622,7 +639,9 @@ namespace MyVirtualCommunity.Client.World
         public void StepVisualMovement(float dt)
         {
             if (dt < 0f) dt = 0f;
-            _secondsSinceLastServerSync += dt;
+            _secondsSinceLastServerSync = _clockCoordinator.HasWorldCoreAvailability
+                ? (float)_clockCoordinator.GetSecondsSinceLastWorldCoreResponse(NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds())
+                : 999f;
             _secondsSinceTargetUpdate += dt;
 
             if (!_isCurrentlyPresent)

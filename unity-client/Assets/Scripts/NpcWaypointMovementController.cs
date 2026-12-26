@@ -252,6 +252,21 @@ namespace MyVirtualCommunity.Client.World
         public int RejectedStaleSnapshotCount { get; private set; }
         public int RejectedInvalidSnapshotCount { get; private set; }
         public int RejectedMissingSnapshotCount { get; private set; }
+        public bool IsWorldCoreAvailableNow => rosterClockCoordinator.IsWorldCoreAvailable(
+            NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds(),
+            StaleThresholdSeconds);
+
+        public void SimulateServerSilenceSecondsForTesting(float elapsedSeconds)
+        {
+            rosterClockCoordinator.ShiftWorldCoreAvailabilityForTesting(elapsedSeconds);
+            timeSinceLastSnapshot = rosterClockCoordinator.HasWorldCoreAvailability
+                ? (float)rosterClockCoordinator.GetSecondsSinceLastWorldCoreResponse(NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds())
+                : StaleThresholdSeconds + 1f;
+            if (timeSinceLastSnapshot > StaleThresholdSeconds && movementAuthorityState == AuthoritativeMovementState.Fresh)
+            {
+                movementAuthorityState = AuthoritativeMovementState.Stale;
+            }
+        }
 
         public void SetActivePlayerInteractionNpc(string npcId)
         {
@@ -774,8 +789,19 @@ namespace MyVirtualCommunity.Client.World
                 RejectedMissingSnapshotCount++;
                 return false;
             }
+            if (authority == NpcSnapshotAuthority.WorldCore &&
+                NpcAuthorityClockCoordinator.IsValidServerAvailabilityResponse(rosterClock))
+            {
+                rosterClockCoordinator.RecordWorldCoreAvailability(
+                    rosterClock,
+                    NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds());
+                movementAuthorityState = AuthoritativeMovementState.Fresh;
+                timeSinceLastSnapshot = 0f;
+            }
             if (rosterClock == SnapshotAcceptResult.DuplicateTimestamp)
             {
+                // Strict idempotency: valid duplicate HTTP response keeps World Core available/Fresh,
+                // but does NOT re-apply npcList or snap any NPC transform.
                 return true;
             }
 
@@ -837,8 +863,18 @@ namespace MyVirtualCommunity.Client.World
                     RejectedMissingSnapshotCount++;
                     return false;
                 }
-                if (npcClock == SnapshotAcceptResult.DuplicateTimestamp && !forceClockReset)
+                if (authority == NpcSnapshotAuthority.WorldCore &&
+                    NpcAuthorityClockCoordinator.IsValidServerAvailabilityResponse(npcClock))
                 {
+                    target.clockCoordinator.RecordWorldCoreAvailability(
+                        npcClock,
+                        NpcAuthorityClockCoordinator.GetMonotonicRuntimeSeconds());
+                    movementAuthorityState = AuthoritativeMovementState.Fresh;
+                    timeSinceLastSnapshot = 0f;
+                }
+                if (npcClock == SnapshotAcceptResult.DuplicateTimestamp)
+                {
+                    // Strict idempotency: never re-apply duplicate state or snap, even if forceResync is true.
                     return true;
                 }
 

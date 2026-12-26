@@ -2,13 +2,16 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using NUnit.Framework;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
 using MyVirtualCommunity.Character;
 using MyVirtualCommunity.Client.Api;
 using MyVirtualCommunity.Client.World;
+using Debug = UnityEngine.Debug;
 
 namespace MyVirtualCommunity.PlayMode.Tests
 {
@@ -72,23 +75,178 @@ namespace MyVirtualCommunity.PlayMode.Tests
                 Assert.AreEqual(expansionsAfterFirst, NpcGroundingUtility.BufferExpansionCount,
                     "Expanded buffer must be reused without reallocating on subsequent calls.");
 
-                // Warm up cache/JIT and measure real GC allocations over 1,000 steady-state calls
-                yield return null;
-                long gcBytesTotal = 0;
-                long managedBefore = GC.GetTotalMemory(false);
-                using (var gcRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame"))
+                // Warm up cache/JIT before entering the dedicated measurement frame
+                for (int i = 0; i < 64; i++)
                 {
-                    for (int i = 0; i < 1000; i++)
+                    NpcGroundingUtility.ResolveGroundedSurfaceY(probePos);
+                }
+
+                yield return null;
+
+                const int queryCount = 1200;
+                float sumY = 0f;
+                int validCount = 0;
+                long managedBefore = 0L;
+                long managedAfter = 0L;
+                var samples = new List<ProfilerRecorderSample>(16);
+
+                using (var gcRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame", 16))
+                {
+                    // Flush StartNew overhead into a separate frame before measuring
+                    yield return null;
+                    int samplesBefore = gcRecorder.Count;
+
+                    // Dedicated pure steady-state frame: ZERO logs, assertions, delegates, or string ops inside managedBefore..managedAfter.
+                    managedBefore = GC.GetTotalMemory(false);
+                    for (int i = 0; i < queryCount; i++)
                     {
                         float y = NpcGroundingUtility.ResolveGroundedSurfaceY(probePos);
-                        Assert.AreEqual(0.0f, y, 0.01f);
+                        sumY += y;
+                        validCount += (Mathf.Abs(y) <= 0.01f) ? 1 : 0;
                     }
-                    gcBytesTotal = gcRecorder.LastValue;
-                }
-                long managedDelta = GC.GetTotalMemory(false) - managedBefore;
-                Debug.Log($"[NpcGroundingPerf] 1000 steady-state queries | cap={NpcGroundingUtility.CurrentBufferCapacity} | expansions={NpcGroundingUtility.BufferExpansionCount} | overflow={NpcGroundingUtility.ExceptionalOverflowFallbackCount} | profilerGcFrameBytes={gcBytesTotal} | managedDeltaBytes={managedDelta}");
+                    managedAfter = GC.GetTotalMemory(false);
 
-                Assert.AreEqual(0L, managedDelta, $"Steady-state grounding loop allocated {managedDelta} managed bytes (expected 0).");
+                    // Also enforce Unity's official native scoped GC-allocation constraint over 1,200 queries.
+                    TestDelegate scopedLoop = () =>
+                    {
+                        for (int i = 0; i < queryCount; i++)
+                        {
+                            NpcGroundingUtility.ResolveGroundedSurfaceY(probePos);
+                        }
+                    };
+                    Assert.That(scopedLoop, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+
+                    // Yield so Unity closes the measured frame and publishes its ProfilerRecorder sample
+                    yield return null;
+
+                    if (!gcRecorder.Valid || gcRecorder.Count == 0)
+                    {
+                        Assert.Inconclusive("ProfilerRecorder 'GC Allocated In Frame' is unavailable or produced 0 samples in this Unity runtime.");
+                    }
+
+                    gcRecorder.CopyTo(samples);
+                    int measuredIdx = samplesBefore < samples.Count ? samplesBefore : samples.Count - 1;
+                    long measuredFrameGcBytes = samples[measuredIdx].Value;
+                    long baselineFrameGcBytes = samples[0].Value;
+                    long managedDelta = managedAfter - managedBefore;
+
+                    var sampleText = new System.Text.StringBuilder();
+                    for (int s = 0; s < samples.Count; s++)
+                    {
+                        if (s > 0) sampleText.Append(',');
+                        sampleText.Append(samples[s].Value);
+                    }
+                    Debug.Log($"[NpcGroundingPerf] {queryCount} steady-state queries | cap={NpcGroundingUtility.CurrentBufferCapacity} | expansions={NpcGroundingUtility.BufferExpansionCount} | overflow={NpcGroundingUtility.ExceptionalOverflowFallbackCount} | samplesBefore={samplesBefore} | sampleCount={samples.Count} | samples=[{sampleText}] | baselineFrameGcBytes={baselineFrameGcBytes} | measuredIdx={measuredIdx} | wholeFrameGcBytes={measuredFrameGcBytes} | scopedDeltaBytes={managedDelta} | nativeConstraint=0B");
+
+                    Assert.AreEqual(queryCount, validCount, "Every steady-state query must resolve Y = 0.00.");
+                    Assert.AreEqual(0.0f, sumY / queryCount, 0.01f);
+                    Assert.AreEqual(0L, managedDelta, $"Steady-state grounding loop allocated {managedDelta} managed bytes (expected 0).");
+                }
+            }
+            finally
+            {
+                foreach (var go in created)
+                {
+                    if (go != null) UnityEngine.Object.Destroy(go);
+                }
+                NpcGroundingUtility.ResetForTests();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GroundingUtility_MultiNpcSteadyStateLoad_ZeroGcAllocAndTiming()
+        {
+            var created = new List<GameObject>();
+            var probes = new Vector3[9];
+            try
+            {
+                for (int i = 0; i < 9; i++)
+                {
+                    float x = 320f + i * 3.0f;
+                    float z = 320f;
+                    var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    floor.name = $"Test_MultiNpcFloor_{i}";
+                    floor.transform.position = new Vector3(x, -0.5f, z);
+                    floor.transform.localScale = new Vector3(2.5f, 1f, 4f);
+                    created.Add(floor);
+                    probes[i] = new Vector3(x, 0.20f, z);
+                }
+
+                yield return new WaitForFixedUpdate();
+                NpcGroundingUtility.ResetForTests();
+
+                // Warm up all 9 positions
+                for (int r = 0; r < 16; r++)
+                {
+                    for (int i = 0; i < 9; i++)
+                    {
+                        NpcGroundingUtility.ResolveGroundedSurfaceY(probes[i]);
+                    }
+                }
+
+                yield return null;
+
+                const int rounds = 120; // 9 * 120 = 1,080 queries in one dedicated frame
+                int totalQueries = probes.Length * rounds;
+                float sumY = 0f;
+                int validCount = 0;
+                long managedBefore = 0L;
+                long managedAfter = 0L;
+                long elapsedTicks = 0L;
+                var samples = new List<ProfilerRecorderSample>(16);
+
+                using (var gcRecorder = ProfilerRecorder.StartNew(ProfilerCategory.Memory, "GC Allocated In Frame", 16))
+                {
+                    yield return null;
+                    int samplesBefore = gcRecorder.Count;
+
+                    long t0 = Stopwatch.GetTimestamp();
+                    managedBefore = GC.GetTotalMemory(false);
+                    for (int r = 0; r < rounds; r++)
+                    {
+                        for (int i = 0; i < probes.Length; i++)
+                        {
+                            float y = NpcGroundingUtility.ResolveGroundedSurfaceY(probes[i]);
+                            sumY += y;
+                            validCount += (Mathf.Abs(y) <= 0.01f) ? 1 : 0;
+                        }
+                    }
+                    managedAfter = GC.GetTotalMemory(false);
+                    elapsedTicks = Stopwatch.GetTimestamp() - t0;
+
+                    TestDelegate scopedLoadLoop = () =>
+                    {
+                        for (int r = 0; r < rounds; r++)
+                        {
+                            for (int i = 0; i < probes.Length; i++)
+                            {
+                                NpcGroundingUtility.ResolveGroundedSurfaceY(probes[i]);
+                            }
+                        }
+                    };
+                    Assert.That(scopedLoadLoop, UnityEngine.TestTools.Constraints.Is.Not.AllocatingGCMemory());
+
+                    yield return null;
+
+                    if (!gcRecorder.Valid || gcRecorder.Count == 0)
+                    {
+                        Assert.Inconclusive("ProfilerRecorder 'GC Allocated In Frame' is unavailable or produced 0 samples.");
+                    }
+
+                    gcRecorder.CopyTo(samples);
+                    int measuredIdx = samplesBefore < samples.Count ? samplesBefore : samples.Count - 1;
+                    long measuredFrameGcBytes = samples[measuredIdx].Value;
+                    long baselineFrameGcBytes = samples[0].Value;
+                    long managedDelta = managedAfter - managedBefore;
+                    double elapsedMs = elapsedTicks * 1000.0 / Stopwatch.Frequency;
+                    double usPerQuery = elapsedMs * 1000.0 / totalQueries;
+
+                    Debug.Log($"[NpcGroundingPerf] 9-NPC load ({totalQueries} queries) | elapsedMs={elapsedMs:F3} | usPerQuery={usPerQuery:F3} | cap={NpcGroundingUtility.CurrentBufferCapacity} | expansions={NpcGroundingUtility.BufferExpansionCount} | baselineFrameGcBytes={baselineFrameGcBytes} | wholeFrameGcBytes={measuredFrameGcBytes} | scopedDeltaBytes={managedDelta} | nativeConstraint=0B");
+
+                    Assert.AreEqual(totalQueries, validCount);
+                    Assert.AreEqual(0.0f, sumY / totalQueries, 0.01f);
+                    Assert.AreEqual(0L, managedDelta);
+                }
             }
             finally
             {
@@ -140,17 +298,202 @@ namespace MyVirtualCommunity.PlayMode.Tests
             Assert.AreEqual(SnapshotAcceptResult.Accepted, recoverRes);
             Assert.AreEqual(NpcSnapshotAuthority.WorldCore, coord.ActiveAuthority);
 
-            // 10. forceResync with OLDER same-authority timestamp MUST STILL be rejected; newer/equal succeeds
+            // 10. Strict idempotency: older OR identical same-authority timestamp MUST NOT become AcceptedForcedResync
             Assert.AreEqual(SnapshotAcceptResult.RejectedStaleTimestamp,
                 coord.EvaluateAndAccept(NpcSnapshotAuthority.WorldCore, "2026-11-04T17:00:00.000Z", forceResync: true, requireTimestamp: true));
-            Assert.AreEqual(SnapshotAcceptResult.AcceptedForcedResync,
+            Assert.AreEqual(SnapshotAcceptResult.DuplicateTimestamp,
                 coord.EvaluateAndAccept(NpcSnapshotAuthority.WorldCore, "2026-11-04T17:00:02.000Z", forceResync: true, requireTimestamp: true));
+            Assert.AreEqual(SnapshotAcceptResult.AcceptedForcedResync,
+                coord.EvaluateAndAccept(NpcSnapshotAuthority.WorldCore, "2026-11-04T17:00:03.000Z", forceResync: true, requireTimestamp: true));
+
+            // Availability tracking accepts DuplicateTimestamp without advancing watermark, and rejects stale/invalid/missing
+            DateTime wmBeforeDupAvail = coord.LastWorldCoreWatermarkUtc;
+            coord.RecordWorldCoreAvailability(SnapshotAcceptResult.DuplicateTimestamp, 100.0);
+            Assert.AreEqual(wmBeforeDupAvail, coord.LastWorldCoreWatermarkUtc);
+            Assert.IsTrue(coord.IsWorldCoreAvailable(102.0, 3.5));
+            Assert.IsFalse(coord.IsWorldCoreAvailable(104.0, 3.5));
+            coord.RecordWorldCoreAvailability(SnapshotAcceptResult.RejectedStaleTimestamp, 104.0);
+            coord.RecordWorldCoreAvailability(SnapshotAcceptResult.RejectedInvalidTimestamp, 104.0);
+            coord.RecordWorldCoreAvailability(SnapshotAcceptResult.RejectedMissingTimestamp, 104.0);
+            Assert.IsFalse(coord.IsWorldCoreAvailable(104.0, 3.5));
 
             // Timezone normalization parity (+00:00 vs -07:00 representing same UTC instant)
             Assert.AreEqual(SnapshotAcceptResult.DuplicateTimestamp,
-                coord.EvaluateAndAccept(NpcSnapshotAuthority.WorldCore, "2026-11-04T10:00:02.000-07:00", requireTimestamp: true));
+                coord.EvaluateAndAccept(NpcSnapshotAuthority.WorldCore, "2026-11-04T10:00:03.000-07:00", requireTimestamp: true));
 
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AllThreeControllers_PausedWorldCoreAvailability_DuplicateIdempotency_AndReconnectWithoutSnap()
+        {
+            var host = new GameObject("PausedTest_MoverHost");
+            var mover = host.AddComponent<NpcWaypointMovementController>();
+            var npcGo = new GameObject("PausedTest_Npc");
+            var pt = npcGo.AddComponent<InteractionPoint>();
+            pt.characterId = "paused-test-npc";
+            pt.category = InteractionCategory.StorefrontAttendant;
+            var bob = npcGo.AddComponent<BobbleheadCharacter>();
+            bob.Initialize(BobbleheadConfig.CreatePlayerConfig());
+            var anim = npcGo.AddComponent<NpcAnimationController>();
+            anim.Bind(pt, bob, bob.VisualRoot);
+
+            var rimanGo = new GameObject("PausedTest_ElRiman");
+            var rimanBob = rimanGo.AddComponent<BobbleheadCharacter>();
+            rimanBob.Initialize(BobbleheadConfig.CreateElRimanConfig());
+            var rimanAnim = rimanGo.AddComponent<NpcAnimationController>();
+            var rimanPt = rimanGo.AddComponent<InteractionPoint>();
+            rimanPt.characterId = ElRimanRuntimeSpawner.CharacterId;
+            rimanPt.category = InteractionCategory.PeripheralResident;
+            rimanAnim.Bind(rimanPt, rimanBob, rimanBob.VisualRoot);
+            var rimanCtrl = rimanGo.AddComponent<ElRimanPeripheralController>();
+
+            var senorGo = new GameObject("PausedTest_ElSenor");
+            var senorBob = senorGo.AddComponent<BobbleheadCharacter>();
+            senorBob.Initialize(BobbleheadConfig.CreateElSenorDeLosSuelosConfig());
+            var senorAnim = senorGo.AddComponent<NpcAnimationController>();
+            var senorPt = senorGo.AddComponent<InteractionPoint>();
+            senorPt.characterId = ElSenorRuntimeSpawner.CharacterId;
+            senorPt.category = InteractionCategory.PeripheralResident;
+            senorAnim.Bind(senorPt, senorBob, senorBob.VisualRoot);
+            var senorCtrl = senorGo.AddComponent<ElSenorPeripheralController>();
+
+            try
+            {
+                mover.DiscoverSceneReferences();
+
+                // --- A. El Riman: paused World Core clock, duplicate+forceResync, offline fallback, paused reconnect, later advance ---
+                Assert.AreEqual(SnapshotAcceptResult.Accepted, rimanCtrl.ApplyAuthoritativeStateDetailed(
+                    MakeRimanDto("2026-11-04T15:59:30.000Z", -40f),
+                    authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Vector3 rimanInitialPos = rimanGo.transform.position;
+                Assert.IsTrue(rimanCtrl.IsWorldCoreAvailableNow);
+
+                // Paused clock keeps returning T1 with forceResync=true and dto.forceResync=true -> ALWAYS DuplicateTimestamp, NO snap, NO fallback
+                Assert.AreEqual(SnapshotAcceptResult.DuplicateTimestamp, rimanCtrl.ApplyAuthoritativeStateDetailed(
+                    MakeRimanDto("2026-11-04T15:59:30.000Z", -99f, forceResync: true),
+                    forceResync: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Assert.AreEqual(rimanInitialPos.z, rimanGo.transform.position.z, 0.001f, "Duplicate+forceResync must NOT snap El Riman.");
+                Assert.IsTrue(rimanCtrl.IsWorldCoreAvailableNow);
+                Assert.IsFalse(rimanCtrl.TryApplyLocalFallbackIfWorldCoreUnavailable(new DateTime(2026, 12, 26, 2, 0, 0, DateTimeKind.Utc)),
+                    "Paused World Core still responding validly must NOT trigger LocalFallback.");
+                Assert.AreEqual(NpcSnapshotAuthority.WorldCore, rimanCtrl.ActiveAuthority);
+
+                // Simulate real server silence > 3.5s -> LocalFallback activates and moves presentation
+                rimanCtrl.SimulateServerSilenceSecondsForTesting(4.5f);
+                Assert.IsFalse(rimanCtrl.IsWorldCoreAvailableNow);
+                Assert.IsTrue(rimanCtrl.TryApplyLocalFallbackIfWorldCoreUnavailable(new DateTime(2026, 12, 26, 2, 0, 0, DateTimeKind.Utc)));
+                Assert.AreEqual(NpcSnapshotAuthority.LocalFallback, rimanCtrl.ActiveAuthority);
+                Vector3 rimanDuringFallback = rimanGo.transform.position;
+
+                // World Core reconnects STILL paused on T1 -> reclaims availability & authority WITHOUT re-applying duplicate state!
+                Assert.AreEqual(SnapshotAcceptResult.DuplicateTimestamp, rimanCtrl.ApplyAuthoritativeStateDetailed(
+                    MakeRimanDto("2026-11-04T15:59:30.000Z", -40f, forceResync: true),
+                    forceResync: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Assert.IsTrue(rimanCtrl.IsWorldCoreAvailableNow);
+                Assert.AreEqual(NpcSnapshotAuthority.WorldCore, rimanCtrl.ActiveAuthority);
+                Assert.AreEqual(rimanDuringFallback.z, rimanGo.transform.position.z, 0.001f,
+                    "Paused World Core reconnect must NOT snap NPC back to duplicate T1 state.");
+                Assert.IsFalse(rimanCtrl.TryApplyLocalFallbackIfWorldCoreUnavailable(new DateTime(2026, 12, 26, 2, 0, 5, DateTimeKind.Utc)));
+
+                // World Core resumes advancing to T2 < LocalFallback wall-clock -> ACCEPTED!
+                Assert.AreEqual(SnapshotAcceptResult.Accepted, rimanCtrl.ApplyAuthoritativeStateDetailed(
+                    MakeRimanDto("2026-11-04T15:59:35.000Z", -36f),
+                    authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Assert.AreEqual(NpcSnapshotAuthority.WorldCore, rimanCtrl.ActiveAuthority);
+
+                // Stale + missing + invalid do NOT refresh availability
+                rimanCtrl.SimulateServerSilenceSecondsForTesting(4.5f);
+                Assert.AreEqual(SnapshotAcceptResult.RejectedStaleTimestamp, rimanCtrl.ApplyAuthoritativeStateDetailed(
+                    MakeRimanDto("2026-11-04T15:59:20.000Z", -55f, forceResync: true),
+                    forceResync: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Assert.AreEqual(SnapshotAcceptResult.RejectedMissingTimestamp, rimanCtrl.ApplyAuthoritativeStateDetailed(
+                    MakeRimanDto("", -55f, forceResync: true),
+                    forceResync: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Assert.AreEqual(SnapshotAcceptResult.RejectedInvalidTimestamp, rimanCtrl.ApplyAuthoritativeStateDetailed(
+                    MakeRimanDto("bad-iso", -55f, forceResync: true),
+                    forceResync: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Assert.IsFalse(rimanCtrl.IsWorldCoreAvailableNow);
+
+                // --- B. El Señor: same strict availability/idempotency contract ---
+                Assert.AreEqual(SnapshotAcceptResult.Accepted, senorCtrl.ApplyAuthoritativeStateDetailed(
+                    MakeSenorDto("2026-11-05T06:50:10.000Z", -48f),
+                    authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Vector3 senorInitialPos = senorGo.transform.position;
+                Assert.AreEqual(SnapshotAcceptResult.DuplicateTimestamp, senorCtrl.ApplyAuthoritativeStateDetailed(
+                    MakeSenorDto("2026-11-05T06:50:10.000Z", -12f, forceResync: true),
+                    forceResync: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Assert.AreEqual(senorInitialPos.z, senorGo.transform.position.z, 0.001f);
+                Assert.IsTrue(senorCtrl.IsWorldCoreAvailableNow);
+                Assert.IsFalse(senorCtrl.TryApplyLocalFallbackIfWorldCoreUnavailable(new DateTime(2026, 12, 26, 2, 0, 0, DateTimeKind.Utc)));
+
+                senorCtrl.SimulateServerSilenceSecondsForTesting(4.5f);
+                Assert.IsFalse(senorCtrl.IsWorldCoreAvailableNow);
+                Assert.IsTrue(senorCtrl.TryApplyLocalFallbackIfWorldCoreUnavailable(new DateTime(2026, 12, 26, 2, 0, 0, DateTimeKind.Utc)));
+                Assert.AreEqual(NpcSnapshotAuthority.LocalFallback, senorCtrl.ActiveAuthority);
+                Vector3 senorDuringFallback = senorGo.transform.position;
+
+                Assert.AreEqual(SnapshotAcceptResult.DuplicateTimestamp, senorCtrl.ApplyAuthoritativeStateDetailed(
+                    MakeSenorDto("2026-11-05T06:50:10.000Z", -48f, forceResync: true),
+                    forceResync: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Assert.IsTrue(senorCtrl.IsWorldCoreAvailableNow);
+                Assert.AreEqual(NpcSnapshotAuthority.WorldCore, senorCtrl.ActiveAuthority);
+                Assert.AreEqual(senorDuringFallback.z, senorGo.transform.position.z, 0.001f);
+                Assert.AreEqual(SnapshotAcceptResult.Accepted, senorCtrl.ApplyAuthoritativeStateDetailed(
+                    MakeSenorDto("2026-11-05T06:50:18.000Z", -40f),
+                    authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+
+                // --- C. NpcWaypointMovementController: paused World Core keeps roster Fresh without re-applying duplicates ---
+                Assert.IsTrue(mover.ApplyAuthoritativeRoster(new NpcRosterMovementResponseDto
+                {
+                    success = true,
+                    evaluatedAt = "2026-11-04T17:00:00.000Z",
+                    npcsList = new[] { MakeNpcDto("paused-test-npc", 5f, "2026-11-04T17:00:00.000Z", false) }
+                }, snapImmediately: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                // Simulate 25s elapsed (legitimate forward lead extrapolation happens here),
+                // then capture position immediately before the duplicate HTTP response arrives.
+                mover.StepVisualMovement(25f);
+                float npcPosBeforeDup = npcGo.transform.position.z;
+                Assert.IsTrue(mover.ApplyAuthoritativeRoster(new NpcRosterMovementResponseDto
+                {
+                    success = true,
+                    evaluatedAt = "2026-11-04T17:00:00.000Z",
+                    npcsList = new[] { MakeNpcDto("paused-test-npc", 99f, "2026-11-04T17:00:00.000Z", true) }
+                }, snapImmediately: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Assert.AreEqual(AuthoritativeMovementState.Fresh, mover.movementAuthorityState);
+                Assert.AreEqual(0f, mover.timeSinceLastSnapshot, 0.001f);
+                Assert.AreEqual(npcPosBeforeDup, npcGo.transform.position.z, 0.001f, "Duplicate roster+snapImmediately must NOT re-apply positions.");
+
+                // Real silence > 30s -> transitions legitimately to Stale
+                mover.SimulateServerSilenceSecondsForTesting(31f);
+                Assert.AreEqual(AuthoritativeMovementState.Stale, mover.movementAuthorityState);
+                Assert.IsFalse(mover.IsWorldCoreAvailableNow);
+
+                // Reconnect still paused on T1 -> Fresh/available again, NO snap to old duplicate payload
+                Assert.IsTrue(mover.ApplyAuthoritativeRoster(new NpcRosterMovementResponseDto
+                {
+                    success = true,
+                    evaluatedAt = "2026-11-04T17:00:00.000Z",
+                    npcsList = new[] { MakeNpcDto("paused-test-npc", 99f, "2026-11-04T17:00:00.000Z", true) }
+                }, snapImmediately: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Assert.AreEqual(AuthoritativeMovementState.Fresh, mover.movementAuthorityState);
+                Assert.AreEqual(npcPosBeforeDup, npcGo.transform.position.z, 0.001f);
+
+                // Duplicate single-NPC snapshot with forceResync=true is also idempotent
+                Assert.IsTrue(mover.ApplySingleNpcSnapshot(
+                    MakeNpcDto("paused-test-npc", 88f, "2026-11-04T17:00:00.000Z", true),
+                    snapImmediately: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                Assert.AreEqual(npcPosBeforeDup, npcGo.transform.position.z, 0.001f);
+
+                yield return null;
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(npcGo);
+                UnityEngine.Object.Destroy(host);
+                UnityEngine.Object.Destroy(rimanGo);
+                UnityEngine.Object.Destroy(senorGo);
+            }
         }
 
         [UnityTest]
