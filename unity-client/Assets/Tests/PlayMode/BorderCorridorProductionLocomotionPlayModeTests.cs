@@ -23,7 +23,24 @@ namespace MyVirtualCommunity.PlayMode.Tests
     {
         private const string SceneName = "BorderCorridorScene";
         private const string RosterFixturePath = "Assets/Tests/PlayMode/worldcore_production_roster_sequence.json";
-        private const string EvidenceDir = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\scratch\production_locomotion_evidence";
+        private const string BlueRampFixturePath = "Assets/Tests/PlayMode/worldcore_blue_ramp_dynamic_sequence.json";
+
+        private static string ResolveEvidenceDir()
+        {
+            string envDir = Environment.GetEnvironmentVariable("MVC_EVIDENCE_DIR");
+            return !string.IsNullOrWhiteSpace(envDir)
+                ? envDir
+                : Path.Combine(Application.temporaryCachePath, "LocomotionEvidence");
+        }
+
+        [Serializable]
+        private class BlueRampSequenceFixtureDto
+        {
+            public string generatedBy;
+            public RosterFrameDto[] hectorSouthFrames;
+            public RosterFrameDto[] mateoSouthFrames;
+            public RosterFrameDto[] mateoNorthFrames;
+        }
 
         private static readonly string[] SevenNpcIds =
         {
@@ -92,7 +109,8 @@ namespace MyVirtualCommunity.PlayMode.Tests
         public IEnumerator ProductionCorridor_BlueRampAndWalkways_GroundingAllSevenNpcs()
         {
             yield return LoadProductionCorridor();
-            Directory.CreateDirectory(EvidenceDir);
+            string evidenceDir = ResolveEvidenceDir();
+            Directory.CreateDirectory(evidenceDir);
             var sb = new StringBuilder();
             sb.AppendLine("=== PRODUCTION BLUE RAMP & WALKWAY GROUNDING AUDIT ===");
 
@@ -104,11 +122,11 @@ namespace MyVirtualCommunity.PlayMode.Tests
                 foreach (float x in testX)
                 {
                     var probe = NpcGroundingUtility.ResolveGroundedSurface(new Vector3(x, 0.45f, z));
-                    sb.AppendLine($"PROBE ({x:F2}, {z:F2}) -> found={probe.foundSurface} Y={probe.surfaceY:F4} normalY={probe.surfaceNormal.y:F3} col={probe.colliderName}");
+                    sb.AppendLine($"PROBE ({x:F2}, {z:F2}) -> found={probe.foundSurface} Y={probe.surfaceY:F4} normalY={probe.surfaceNormal.y:F3} col={probe.GetColliderName()}");
                     Assert.IsTrue(probe.foundSurface, $"No walkable surface found at blue ramp ({x:F2}, {z:F2}).");
-                    Assert.GreaterOrEqual(probe.surfaceNormal.y, 0.65f, $"Invalid normal at ({x:F2}, {z:F2}) col={probe.colliderName}.");
-                    Assert.GreaterOrEqual(probe.surfaceY, 0.38f, $"Sunk surface detected at ({x:F2}, {z:F2}): Y={probe.surfaceY:F3}, col={probe.colliderName}.");
-                    Assert.LessOrEqual(probe.surfaceY, 0.56f, $"Unexpected elevated hit at ({x:F2}, {z:F2}): Y={probe.surfaceY:F3}, col={probe.colliderName}.");
+                    Assert.GreaterOrEqual(probe.surfaceNormal.y, 0.65f, $"Invalid normal at ({x:F2}, {z:F2}) col={probe.GetColliderName()}.");
+                    Assert.GreaterOrEqual(probe.surfaceY, 0.38f, $"Sunk surface detected at ({x:F2}, {z:F2}): Y={probe.surfaceY:F3}, col={probe.GetColliderName()}.");
+                    Assert.LessOrEqual(probe.surfaceY, 0.56f, $"Unexpected elevated hit at ({x:F2}, {z:F2}): Y={probe.surfaceY:F3}, col={probe.GetColliderName()}.");
                 }
             }
 
@@ -135,23 +153,202 @@ namespace MyVirtualCommunity.PlayMode.Tests
                     if (footMinY == float.MaxValue) footMinY = bob.transform.position.y;
 
                     float deltaFoot = footMinY - g.surfaceY;
-                    sb.AppendLine($"NPC {id} @ Z={z:F2} -> rootY={pt.transform.position.y:F3} groundY={g.surfaceY:F3} footMinY={footMinY:F3} delta={deltaFoot:F3}m col={g.colliderName}");
-                    Assert.GreaterOrEqual(deltaFoot, -0.08f, $"NPC '{id}' feet sank into {g.colliderName} at Z={z:F2} (delta={deltaFoot:F3}m).");
-                    Assert.LessOrEqual(deltaFoot, 0.35f, $"NPC '{id}' floated above {g.colliderName} at Z={z:F2} (delta={deltaFoot:F3}m).");
+                    sb.AppendLine($"NPC {id} @ Z={z:F2} -> rootY={pt.transform.position.y:F3} groundY={g.surfaceY:F3} footMinY={footMinY:F3} delta={deltaFoot:F3}m col={g.GetColliderName()}");
+                    Assert.GreaterOrEqual(deltaFoot, -0.08f, $"NPC '{id}' feet sank into {g.GetColliderName()} at Z={z:F2} (delta={deltaFoot:F3}m).");
+                    Assert.LessOrEqual(deltaFoot, 0.35f, $"NPC '{id}' floated above {g.GetColliderName()} at Z={z:F2} (delta={deltaFoot:F3}m).");
                 }
 
                 pt.transform.position = prevPos;
                 bob.transform.position = prevVisPos;
             }
 
-            File.WriteAllText(Path.Combine(EvidenceDir, "grounding_audit.txt"), sb.ToString());
+            File.WriteAllText(Path.Combine(evidenceDir, "grounding_audit.txt"), sb.ToString());
+        }
+
+        [UnityTest]
+        public IEnumerator ProductionCorridor_DynamicBlueRampTraversal_RealControllerAndWorldCore()
+        {
+            yield return LoadProductionCorridor();
+            string evidenceDir = ResolveEvidenceDir();
+            Directory.CreateDirectory(evidenceDir);
+            Assert.IsTrue(File.Exists(BlueRampFixturePath), $"Missing real World Core ramp fixture: {BlueRampFixturePath}");
+            var rampSeq = JsonUtility.FromJson<BlueRampSequenceFixtureDto>(File.ReadAllText(BlueRampFixturePath));
+            Assert.IsNotNull(rampSeq);
+
+            var mover = UnityEngine.Object.FindAnyObjectByType<NpcWaypointMovementController>();
+            Assert.IsNotNull(mover);
+            mover.DiscoverSceneReferences();
+            var npcs = MapSceneNpcs();
+
+            var sb = new StringBuilder();
+            sb.AppendLine("=== DYNAMIC BLUE RAMP TRAVERSAL TELEMETRY (60 Hz, ZERO MANUAL TRANSFORM WRITES) ===");
+
+            // Part A: Don Héctor real World Core route crossing Sidewalk_Ramp_BlueExitLanding_Z54_55
+            var hectorPt = npcs["hector-artisan"];
+            var hectorVis = ResolveVisual(hectorPt);
+            Assert.IsTrue(mover.ApplyAuthoritativeRoster(new NpcRosterMovementResponseDto
+            {
+                success = true,
+                evaluatedAt = rampSeq.hectorSouthFrames[0].evaluatedAt,
+                npcsList = rampSeq.hectorSouthFrames[0].npcsList
+            }, snapImmediately: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+
+            bool hectorHitBlueLanding = false;
+            float dt = 1f / 60f;
+            for (int f = 1; f < rampSeq.hectorSouthFrames.Length; f++)
+            {
+                var frame = rampSeq.hectorSouthFrames[f];
+                Assert.IsTrue(mover.ApplyAuthoritativeRoster(new NpcRosterMovementResponseDto
+                {
+                    success = true,
+                    evaluatedAt = frame.evaluatedAt,
+                    npcsList = frame.npcsList
+                }, snapImmediately: false, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+
+                for (int sub = 0; sub < 60; sub++)
+                {
+                    Vector3 prevRoot = hectorPt.transform.position;
+                    mover.StepVisualMovement(dt);
+                    Vector3 curRoot = hectorPt.transform.position;
+                    Vector3 curVis = hectorVis.transform.position;
+                    var g = NpcGroundingUtility.ResolveGroundedSurface(curRoot);
+                    if (g.GetColliderName() == "Sidewalk_Ramp_BlueExitLanding_Z54_55") hectorHitBlueLanding = true;
+
+                    float stepXZ = Vector2.Distance(new Vector2(prevRoot.x, prevRoot.z), new Vector2(curRoot.x, curRoot.z));
+                    float rootVisGap = Vector3.Distance(curRoot, curVis);
+                    Assert.Greater(stepXZ, 0.005f, $"Héctor stalled at frame {f} sub {sub} (stepXZ={stepXZ:F4}m).");
+                    Assert.Less(stepXZ, 0.030f, $"Héctor teleported at frame {f} sub {sub} (stepXZ={stepXZ:F4}m).");
+                    Assert.Less(rootVisGap, 0.01f, $"Héctor root/visual drift: {rootVisGap:F4}m.");
+                    Assert.Less(Mathf.Abs(curRoot.y - g.surfaceY), 0.08f, $"Héctor grounding mismatch on {g.GetColliderName()}: rootY={curRoot.y:F3} groundY={g.surfaceY:F3}");
+                    if (sub == 30)
+                    {
+                        sb.AppendLine($"HECTOR_REAL f={f} t={frame.evaluatedAt} root=({curRoot.x:F2},{curRoot.y:F3},{curRoot.z:F2}) groundY={g.surfaceY:F3}({g.GetColliderName()}) stepXZ={stepXZ:F4}");
+                    }
+                }
+            }
+            Assert.IsTrue(hectorHitBlueLanding, "Don Héctor's real World Core route must physically walk onto Sidewalk_Ramp_BlueExitLanding_Z54_55.");
+
+            // Part B: Continuous dynamic controller traversal of Mateo across ALL 3 ramp slabs:
+            // Sidewalk_Ramp_BlueExitLanding_Z54_55 -> Sidewalk_Ramp_BlueChute_Z54_56 -> Sidewalk_Ramp_NorthConcrete_Z56_58
+            var mateoPt = npcs["mateo-student"];
+            var mateoVis = ResolveVisual(mateoPt);
+            var animM = mateoVis.GetComponent<NpcAnimationController>();
+            DateTime tBase = new DateTime(2026, 11, 4, 18, 0, 0, DateTimeKind.Utc);
+
+            // Legitimate initial placement at landing south edge (NO manual transform writes afterward!)
+            Assert.IsTrue(mover.ApplySingleNpcSnapshot(new NpcMovementSnapshotDto
+            {
+                npcId = "mateo-student",
+                movementState = "moving",
+                currentSpeedMps = 1.30f,
+                maxCatchUpSpeedMps = 1.63f,
+                evaluatedAt = tBase.ToString("O"),
+                behaviorProfileType = "bridge_patrol",
+                autonomousBehaviorState = "patrolling",
+                position = new Vector3Dto { x = 14.52f, y = 0.400f, z = 54.15f },
+                forwardHeading = new HeadingDto { x = 0f, z = 1f },
+                activeSegmentEndPosition = new Vector3Dto { x = 14.52f, y = 0.520f, z = 57.95f }
+            }, snapImmediately: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+
+            bool hitLanding = false, hitChute = false, hitConcrete = false;
+            bool shotLanding = false, shotChute = false, shotConcrete = false;
+            float prevY = mateoPt.transform.position.y;
+            float prevZ = mateoPt.transform.position.z;
+
+            for (int sec = 1; sec <= 3; sec++)
+            {
+                float targetZ = Mathf.Min(57.90f, 54.15f + 1.30f * sec);
+                Assert.IsTrue(mover.ApplySingleNpcSnapshot(new NpcMovementSnapshotDto
+                {
+                    npcId = "mateo-student",
+                    movementState = "moving",
+                    currentSpeedMps = 1.30f,
+                    maxCatchUpSpeedMps = 1.63f,
+                    evaluatedAt = tBase.AddSeconds(sec).ToString("O"),
+                    behaviorProfileType = "bridge_patrol",
+                    autonomousBehaviorState = "patrolling",
+                    position = new Vector3Dto { x = 14.52f, y = 0.400f + (targetZ - 55.2f) * 0.0428f, z = targetZ },
+                    forwardHeading = new HeadingDto { x = 0f, z = 1f },
+                    activeSegmentEndPosition = new Vector3Dto { x = 14.52f, y = 0.520f, z = 57.95f },
+                    forceResync = false
+                }, snapImmediately: false, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+
+                for (int sub = 0; sub < 60; sub++)
+                {
+                    mover.StepVisualMovement(dt);
+                    if (animM != null) animM.StepPresentation(dt);
+
+                    Vector3 rPos = mateoPt.transform.position;
+                    Vector3 vPos = mateoVis.transform.position;
+                    var g = NpcGroundingUtility.ResolveGroundedSurface(rPos);
+                    string colName = g.GetColliderName();
+
+                    if (colName == "Sidewalk_Ramp_BlueExitLanding_Z54_55") hitLanding = true;
+                    if (colName == "Sidewalk_Ramp_BlueChute_Z54_56") hitChute = true;
+                    if (colName == "Sidewalk_Ramp_NorthConcrete_Z56_58") hitConcrete = true;
+
+                    float dz = rPos.z - prevZ;
+                    float dy = Mathf.Abs(rPos.y - prevY);
+                    float footMinY = Mathf.Min(mateoVis.LeftFoot.position.y, mateoVis.RightFoot.position.y);
+                    float deltaFoot = footMinY - g.surfaceY;
+
+                    Assert.GreaterOrEqual(dz, 0.005f, $"Mateo stalled or stepped backward on {colName} (dz={dz:F4}m).");
+                    Assert.LessOrEqual(dz, 0.032f, $"Mateo jumped/teleported on {colName} (dz={dz:F4}m).");
+                    Assert.LessOrEqual(dy, 0.04f, $"Mateo height discontinuity on {colName} (dy={dy:F4}m).");
+                    Assert.Less(Vector3.Distance(rPos, vPos), 0.01f, "Mateo root/visual mismatch.");
+                    Assert.GreaterOrEqual(deltaFoot, -0.05f, $"Mateo feet sank into {colName} (deltaFoot={deltaFoot:F3}m).");
+                    Assert.LessOrEqual(deltaFoot, 0.25f, $"Mateo feet floated above {colName} (deltaFoot={deltaFoot:F3}m).");
+
+                    prevZ = rPos.z;
+                    prevY = rPos.y;
+
+                    if (sub % 15 == 0)
+                    {
+                        sb.AppendLine($"MATEO_RAMP s={sec} sub={sub:D2} root=({rPos.x:F2},{rPos.y:F3},{rPos.z:F2}) groundY={g.surfaceY:F3} footMin={footMinY:F3} dz={dz:F4} col={colName}");
+                    }
+
+                    if (!shotLanding && colName == "Sidewalk_Ramp_BlueExitLanding_Z54_55" && rPos.z >= 54.55f)
+                    {
+                        shotLanding = true;
+                        CaptureShot(new Vector3(11.30f, g.surfaceY + 1.05f, rPos.z + 0.35f), rPos + Vector3.up * 0.65f, "dynamic_landing.png");
+                    }
+                    else if (!shotChute && colName == "Sidewalk_Ramp_BlueChute_Z54_56" && rPos.z >= 55.85f)
+                    {
+                        shotChute = true;
+                        CaptureShot(new Vector3(11.30f, g.surfaceY + 1.05f, rPos.z + 0.35f), rPos + Vector3.up * 0.65f, "dynamic_chute.png");
+                    }
+                    else if (!shotConcrete && colName == "Sidewalk_Ramp_NorthConcrete_Z56_58" && rPos.z >= 57.15f)
+                    {
+                        shotConcrete = true;
+                        CaptureShot(new Vector3(11.30f, g.surfaceY + 1.05f, rPos.z + 0.35f), rPos + Vector3.up * 0.65f, "dynamic_concrete.png");
+                    }
+                }
+            }
+
+            Assert.IsTrue(hitLanding, "Dynamic walk must cross Sidewalk_Ramp_BlueExitLanding_Z54_55.");
+            Assert.IsTrue(hitChute, "Dynamic walk must cross Sidewalk_Ramp_BlueChute_Z54_56.");
+            Assert.IsTrue(hitConcrete, "Dynamic walk must cross Sidewalk_Ramp_NorthConcrete_Z56_58.");
+            Assert.Greater(mateoPt.transform.position.y, 0.49f, "Mateo must finish ascended on NorthConcrete slab.");
+
+            // Check Carlos & Valeria detached visual grounding
+            foreach (string bizId in new[] { "carlos-farmacia-attendant", "valeria-optica-attendant" })
+            {
+                var pt = npcs[bizId];
+                var vis = ResolveVisual(pt);
+                var g = NpcGroundingUtility.ResolveGroundedSurface(vis.transform.position);
+                Assert.IsTrue(g.foundSurface, $"{bizId} detached visual must have valid ground beneath it.");
+                sb.AppendLine($"DETACHED_VISUAL {bizId} visPos={vis.transform.position} groundY={g.surfaceY:F3}({g.GetColliderName()})");
+            }
+
+            File.WriteAllText(Path.Combine(evidenceDir, "dynamic_ramp_telemetry.txt"), sb.ToString());
         }
 
         [UnityTest]
         public IEnumerator ProductionCorridor_CollectiveRoster_SyncGuards_AndVisualEvidence()
         {
             yield return LoadProductionCorridor();
-            Directory.CreateDirectory(EvidenceDir);
+            string evidenceDir = ResolveEvidenceDir();
+            Directory.CreateDirectory(evidenceDir);
             Assert.IsTrue(File.Exists(RosterFixturePath), $"Missing roster sequence fixture: {RosterFixturePath}");
             var seq = JsonUtility.FromJson<RosterSequenceFixtureDto>(File.ReadAllText(RosterFixturePath));
             Assert.IsNotNull(seq);
@@ -222,7 +419,7 @@ namespace MyVirtualCommunity.PlayMode.Tests
                     }
                     prevVisualPos[id] = vis;
                     prevHeading[id] = pt.transform.forward;
-                    sb.AppendLine($"f={f:D2} t={frame.evaluatedAt} npc={id} pos=({vis.x:F2},{vis.y:F3},{vis.z:F2}) groundY={g.surfaceY:F3}({g.colliderName}) state={pt.movementState}/{pt.autonomousBehaviorState} moved={movedXZ:F2}m");
+                    sb.AppendLine($"f={f:D2} t={frame.evaluatedAt} npc={id} pos=({vis.x:F2},{vis.y:F3},{vis.z:F2}) groundY={g.surfaceY:F3}({g.GetColliderName()}) state={pt.movementState}/{pt.autonomousBehaviorState} moved={movedXZ:F2}m");
                 }
 
                 // Test out-of-order stale rejection mid-sequence (must reject without resetting freshness)
@@ -285,7 +482,7 @@ namespace MyVirtualCommunity.PlayMode.Tests
                     new Vector3(11.30f, g.surfaceY + 1.05f, shotZs[i] + 0.35f),
                     new Vector3(14.52f, g.surfaceY + 0.65f, shotZs[i]),
                     shotNames[i]);
-                sb.AppendLine($"RAMP_SHOT {shotNames[i]} pos=({mateo.transform.position.x:F2},{mateo.transform.position.y:F3},{mateo.transform.position.z:F2}) col={g.colliderName}");
+                sb.AppendLine($"RAMP_SHOT {shotNames[i]} pos=({mateo.transform.position.x:F2},{mateo.transform.position.y:F3},{mateo.transform.position.z:F2}) col={g.GetColliderName()}");
             }
 
             // 4. Verify El Riman & El Señor timestamp guards + capture El Riman visual in scene
@@ -293,7 +490,8 @@ namespace MyVirtualCommunity.PlayMode.Tests
             if (rimanCtrl != null)
             {
                 rimanCtrl.ApplyDeterministicSecondsOfDay(8 * 3600 + 59 * 60 + 30, forceResync: true, evaluatedAtIso: "2026-11-04T15:59:30.000Z");
-                bool staleRiman = rimanCtrl.ApplyAuthoritativeState(new ElRimanWorldStateDto
+                // Older LocalFallback snapshot MUST be rejected against LocalFallback watermark
+                bool staleRimanFallback = rimanCtrl.ApplyAuthoritativeState(new ElRimanWorldStateDto
                 {
                     npcId = ElRimanRuntimeSpawner.CharacterId,
                     presencePhase = "inbound_walk",
@@ -301,8 +499,29 @@ namespace MyVirtualCommunity.PlayMode.Tests
                     evaluatedAt = "2026-11-04T15:59:10.000Z",
                     position = new Vector3Dto { x = -8.85f, y = 0.2f, z = -55f },
                     forwardHeading = new HeadingDto { x = 0f, z = 1f }
-                });
-                Assert.IsFalse(staleRiman, "El Riman must reject older evaluatedAt snapshots.");
+                }, authority: NpcSnapshotAuthority.LocalFallback, requireTimestamp: true);
+                Assert.IsFalse(staleRimanFallback, "El Riman must reject older LocalFallback evaluatedAt snapshots.");
+
+                // First World Core snapshot (even earlier than LocalFallback!) MUST be accepted on WorldCore's independent watermark
+                Assert.IsTrue(rimanCtrl.ApplyAuthoritativeState(new ElRimanWorldStateDto
+                {
+                    npcId = ElRimanRuntimeSpawner.CharacterId,
+                    presencePhase = "inbound_walk",
+                    isPresentInScene = true,
+                    evaluatedAt = "2026-11-04T15:59:20.000Z",
+                    position = new Vector3Dto { x = -8.85f, y = 0.2f, z = -42f },
+                    forwardHeading = new HeadingDto { x = 0f, z = 1f }
+                }, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+                // Older World Core snapshot MUST be rejected against WorldCore's own watermark
+                Assert.IsFalse(rimanCtrl.ApplyAuthoritativeState(new ElRimanWorldStateDto
+                {
+                    npcId = ElRimanRuntimeSpawner.CharacterId,
+                    presencePhase = "inbound_walk",
+                    isPresentInScene = true,
+                    evaluatedAt = "2026-11-04T15:59:05.000Z",
+                    position = new Vector3Dto { x = -8.85f, y = 0.2f, z = -55f },
+                    forwardHeading = new HeadingDto { x = 0f, z = 1f }
+                }, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
                 yield return null;
                 CaptureShot(
                     rimanCtrl.transform.position + new Vector3(3.2f, 1.3f, 2.2f),
@@ -346,7 +565,7 @@ namespace MyVirtualCommunity.PlayMode.Tests
                 sb.AppendLine($"EL_SENOR pos={senorCtrl.transform.position} phase={senorCtrl.CurrentPresencePhase} staleRejected={senorCtrl.RejectedStaleSnapshotCount}");
             }
 
-            File.WriteAllText(Path.Combine(EvidenceDir, "telemetry.txt"), sb.ToString());
+            File.WriteAllText(Path.Combine(evidenceDir, "telemetry.txt"), sb.ToString());
         }
 
         private static void CaptureShot(Vector3 camPos, Vector3 lookAt, string filename)
@@ -368,7 +587,7 @@ namespace MyVirtualCommunity.PlayMode.Tests
             var tex = new Texture2D(w, h, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
             tex.Apply();
-            File.WriteAllBytes(Path.Combine(EvidenceDir, filename), tex.EncodeToPNG());
+            File.WriteAllBytes(Path.Combine(ResolveEvidenceDir(), filename), tex.EncodeToPNG());
             RenderTexture.active = prev;
             cam.targetTexture = null;
             UnityEngine.Object.DestroyImmediate(tex);

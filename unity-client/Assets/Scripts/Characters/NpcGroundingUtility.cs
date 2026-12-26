@@ -1,30 +1,95 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using MyVirtualCommunity.Character;
 
 namespace MyVirtualCommunity.Client.World
 {
     /// <summary>
-    /// Shared robust grounding resolver for all human NPC locomotion controllers.
+    /// Shared zero-allocation grounding resolver for all human NPC locomotion controllers.
     ///
-    /// Eliminates silent truncation from fixed-size RaycastHit[16] buffers by using
-    /// Physics.RaycastAll, validates walkable surface normals (hit.normal.y >= 0.65),
-    /// and excludes characters, triggers, overhead structures, and vertical fixtures.
+    /// Uses <see cref="Physics.RaycastNonAlloc"/> backed by a reusable, dynamically-growing
+    /// buffer (default 32, doubling up to 512 when saturated) so normal queries produce
+    /// 0 bytes of GC allocation after warmup while never silently truncating hits.
+    /// If saturation persists even at <see cref="MaxBufferCapacity"/>, logs a diagnostic
+    /// warning, increments <see cref="ExceptionalOverflowFallbackCount"/>, and falls back
+    /// to <see cref="Physics.RaycastAll"/> for that exceptional call.
     /// </summary>
     public static class NpcGroundingUtility
     {
+        public const int InitialBufferCapacity = 32;
+        public const int MaxBufferCapacity = 512;
         public const float DefaultRayOriginHeightAbove = 1.25f;
         public const float DefaultMaxStepUp = 0.75f;
         public const float DefaultMaxStepDown = 2.0f;
         public const float DefaultMinWalkableNormalY = 0.65f;
+
+        private static RaycastHit[] _hitBuffer = new RaycastHit[InitialBufferCapacity];
+        private static readonly Dictionary<int, bool> _excludedColliderCache = new Dictionary<int, bool>(128);
+        private static bool _sceneHookRegistered = false;
+
+        public static int CurrentBufferCapacity => _hitBuffer.Length;
+        public static int BufferExpansionCount { get; private set; }
+        public static int ExceptionalOverflowFallbackCount { get; private set; }
+        public static int LastQueryHitCount { get; private set; }
 
         public struct GroundingResult
         {
             public bool foundSurface;
             public float surfaceY;
             public Vector3 surfaceNormal;
-            public string colliderName;
+            public Collider hitCollider;
             public float rawHitDistance;
+
+            /// <summary>Diagnostic helper; avoids reading GameObject.name on the zero-alloc hot path.</summary>
+            public string GetColliderName()
+            {
+                return hitCollider != null ? hitCollider.gameObject.name : string.Empty;
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void InitStaticState()
+        {
+            EnsureSceneUnloadHook();
+            _excludedColliderCache.Clear();
+            BufferExpansionCount = 0;
+            ExceptionalOverflowFallbackCount = 0;
+            LastQueryHitCount = 0;
+        }
+
+        private static void EnsureSceneUnloadHook()
+        {
+            if (_sceneHookRegistered) return;
+            _sceneHookRegistered = true;
+            SceneManager.sceneUnloaded += OnSceneUnloaded;
+        }
+
+        private static void OnSceneUnloaded(Scene _)
+        {
+            _excludedColliderCache.Clear();
+        }
+
+        /// <summary>
+        /// Resets buffer capacity, diagnostic counters, and exclusion cache.
+        /// Intended for deterministic automated tests (e.g., forcing saturation from capacity 4).
+        /// </summary>
+        public static void ResetForTests(int initialCapacity = InitialBufferCapacity)
+        {
+            EnsureSceneUnloadHook();
+            int clamped = Mathf.Clamp(initialCapacity, 1, MaxBufferCapacity);
+            _hitBuffer = new RaycastHit[clamped];
+            _excludedColliderCache.Clear();
+            BufferExpansionCount = 0;
+            ExceptionalOverflowFallbackCount = 0;
+            LastQueryHitCount = 0;
+        }
+
+        /// <summary>Clears cached collider classification entries (call after dynamic collider churn if desired).</summary>
+        public static void ClearExclusionCache()
+        {
+            _excludedColliderCache.Clear();
         }
 
         public static bool IsExcludedStructureCollider(Collider col)
@@ -59,9 +124,23 @@ namespace MyVirtualCommunity.Client.World
                    t.GetComponentInParent<FirstPersonPlayer>() != null;
         }
 
+        private static bool IsColliderExcludedCached(Collider col)
+        {
+            if (col == null || col.isTrigger) return true;
+            int id = col.GetInstanceID();
+            if (_excludedColliderCache.TryGetValue(id, out bool cachedExcluded))
+            {
+                return cachedExcluded;
+            }
+            bool excluded = IsCharacterOrPlayerCollider(col) || IsExcludedStructureCollider(col);
+            _excludedColliderCache[id] = excluded;
+            return excluded;
+        }
+
         /// <summary>
         /// Resolves detailed walkable ground surface data beneath <paramref name="candidatePos"/>.
-        /// Never silently drops hits due to fixed buffer saturation.
+        /// Produces zero GC allocations in the steady state after buffer/cache warmup and
+        /// automatically grows the reusable buffer if saturation is detected.
         /// </summary>
         public static GroundingResult ResolveGroundedSurface(
             Vector3 candidatePos,
@@ -69,18 +148,41 @@ namespace MyVirtualCommunity.Client.World
             float maxStepDown = DefaultMaxStepDown,
             float minWalkableNormalY = DefaultMinWalkableNormalY)
         {
+            EnsureSceneUnloadHook();
+
             float originAbove = Mathf.Max(DefaultRayOriginHeightAbove, maxStepUp + 0.50f);
             float rayDistance = originAbove + Mathf.Max(0.5f, maxStepDown);
             Vector3 origin = new Vector3(candidatePos.x, candidatePos.y + originAbove, candidatePos.z);
 
-            RaycastHit[] hits = Physics.RaycastAll(origin, Vector3.down, rayDistance, ~0, QueryTriggerInteraction.Ignore);
+            RaycastHit[] activeHits = _hitBuffer;
+            int hitCount = Physics.RaycastNonAlloc(origin, Vector3.down, activeHits, rayDistance, ~0, QueryTriggerInteraction.Ignore);
+
+            while (hitCount == activeHits.Length && activeHits.Length < MaxBufferCapacity)
+            {
+                int newCap = Mathf.Min(MaxBufferCapacity, activeHits.Length * 2);
+                _hitBuffer = new RaycastHit[newCap];
+                activeHits = _hitBuffer;
+                BufferExpansionCount++;
+                hitCount = Physics.RaycastNonAlloc(origin, Vector3.down, activeHits, rayDistance, ~0, QueryTriggerInteraction.Ignore);
+            }
+
+            if (hitCount == activeHits.Length && activeHits.Length >= MaxBufferCapacity)
+            {
+                ExceptionalOverflowFallbackCount++;
+                Debug.LogWarning(
+                    $"[NpcGroundingUtility] Raycast buffer saturated at MaxBufferCapacity ({MaxBufferCapacity}) near {candidatePos}. Falling back to RaycastAll to avoid silent hit truncation.");
+                activeHits = Physics.RaycastAll(origin, Vector3.down, rayDistance, ~0, QueryTriggerInteraction.Ignore);
+                hitCount = activeHits.Length;
+            }
+
+            LastQueryHitCount = hitCount;
 
             GroundingResult best = new GroundingResult
             {
                 foundSurface = false,
                 surfaceY = candidatePos.y,
                 surfaceNormal = Vector3.up,
-                colliderName = "",
+                hitCollider = null,
                 rawHitDistance = float.MaxValue
             };
 
@@ -88,17 +190,16 @@ namespace MyVirtualCommunity.Client.World
             float minAllowedY = candidatePos.y - Mathf.Max(0.1f, maxStepDown);
             float maxAllowedY = candidatePos.y + Mathf.Max(0.1f, maxStepUp);
 
-            for (int i = 0; i < hits.Length; i++)
+            for (int i = 0; i < hitCount; i++)
             {
-                RaycastHit hit = hits[i];
-                Collider col = hit.collider;
-                if (col == null || col.isTrigger) continue;
-                if (IsCharacterOrPlayerCollider(col)) continue;
-                if (IsExcludedStructureCollider(col)) continue;
+                RaycastHit hit = activeHits[i];
                 if (hit.normal.y < minWalkableNormalY) continue;
 
                 float hitY = hit.point.y;
                 if (hitY < minAllowedY || hitY > maxAllowedY) continue;
+
+                Collider col = hit.collider;
+                if (IsColliderExcludedCached(col)) continue;
 
                 if (!best.foundSurface || hitY > bestY)
                 {
@@ -106,7 +207,7 @@ namespace MyVirtualCommunity.Client.World
                     best.foundSurface = true;
                     best.surfaceY = hitY;
                     best.surfaceNormal = hit.normal;
-                    best.colliderName = col.gameObject.name;
+                    best.hitCollider = col;
                     best.rawHitDistance = hit.distance;
                 }
             }

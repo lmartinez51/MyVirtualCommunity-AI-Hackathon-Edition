@@ -214,12 +214,17 @@ namespace MyVirtualCommunity.Client.World
         private Vector3 _lastFramePosition = SouthOriginPosition;
         private float _visualSpeedMps = 0f;
 
-        private readonly NpcSnapshotClockGuard _clockGuard = new NpcSnapshotClockGuard();
+        private readonly NpcAuthorityClockCoordinator _clockCoordinator = new NpcAuthorityClockCoordinator();
         private bool _isRequestInFlight = false;
         private int _requestGeneration = 0;
         private const float RequestInFlightTimeoutSeconds = 13.0f;
+        public NpcSnapshotAuthority ActiveAuthority => _clockCoordinator.ActiveAuthority;
+        public DateTime LastWorldCoreWatermarkUtc => _clockCoordinator.LastWorldCoreWatermarkUtc;
+        public DateTime LastLocalFallbackWatermarkUtc => _clockCoordinator.LastLocalFallbackWatermarkUtc;
         public int RejectedStaleSnapshotCount { get; private set; }
         public int RejectedInvalidSnapshotCount { get; private set; }
+        public int RejectedMissingSnapshotCount { get; private set; }
+        public float SecondsSinceLastServerSync => _secondsSinceLastServerSync;
 
         public string CurrentPresencePhase => _presencePhase;
         public bool IsPresentInScene => _isCurrentlyPresent;
@@ -308,7 +313,12 @@ namespace MyVirtualCommunity.Client.World
                             _isRequestInFlight = false;
                             if (res != null && res.success && res.state != null)
                             {
-                                if (ApplyAuthoritativeState(res.state))
+                                SnapshotAcceptResult acceptRes = ApplyAuthoritativeStateDetailed(
+                                    res.state,
+                                    forceResync: false,
+                                    authority: NpcSnapshotAuthority.WorldCore,
+                                    requireTimestamp: true);
+                                if (NpcAuthorityClockCoordinator.IsFreshAcceptance(acceptRes))
                                 {
                                     _hasServerSync = true;
                                     _secondsSinceLastServerSync = 0f;
@@ -352,24 +362,53 @@ namespace MyVirtualCommunity.Client.World
         /// Distance alone NEVER triggers a snap; snaps require initial placement, stage transition,
         /// or explicit resynchronization (<paramref name="forceResync"/> or <c>dto.forceResync</c>).
         /// </summary>
-        public bool ApplyAuthoritativeState(ElRimanWorldStateDto dto, bool forceResync = false)
+        public bool ApplyAuthoritativeState(
+            ElRimanWorldStateDto dto,
+            bool forceResync = false,
+            NpcSnapshotAuthority authority = NpcSnapshotAuthority.WorldCore,
+            bool requireTimestamp = false)
         {
-            if (dto == null) return false;
+            SnapshotAcceptResult res = ApplyAuthoritativeStateDetailed(dto, forceResync, authority, requireTimestamp);
+            return NpcAuthorityClockCoordinator.IsFreshAcceptance(res) || res == SnapshotAcceptResult.DuplicateTimestamp;
+        }
 
-            SnapshotAcceptResult clockRes = _clockGuard.EvaluateAndAccept(dto.evaluatedAt, forceResync || dto.forceResync);
+        public SnapshotAcceptResult ApplyAuthoritativeStateDetailed(
+            ElRimanWorldStateDto dto,
+            bool forceResync = false,
+            NpcSnapshotAuthority authority = NpcSnapshotAuthority.WorldCore,
+            bool requireTimestamp = false)
+        {
+            if (dto == null) return SnapshotAcceptResult.RejectedInvalidTimestamp;
+
+            SnapshotAcceptResult clockRes = _clockCoordinator.EvaluateAndAccept(
+                authority,
+                dto.evaluatedAt,
+                forceResync || dto.forceResync,
+                requireTimestamp);
             if (clockRes == SnapshotAcceptResult.RejectedStaleTimestamp)
             {
                 RejectedStaleSnapshotCount++;
-                return false;
+                return clockRes;
             }
             if (clockRes == SnapshotAcceptResult.RejectedInvalidTimestamp)
             {
                 RejectedInvalidSnapshotCount++;
-                return false;
+                return clockRes;
+            }
+            if (clockRes == SnapshotAcceptResult.RejectedMissingTimestamp)
+            {
+                RejectedMissingSnapshotCount++;
+                return clockRes;
             }
             if (clockRes == SnapshotAcceptResult.DuplicateTimestamp && !forceResync && !dto.forceResync)
             {
-                return true;
+                return clockRes;
+            }
+
+            if (authority == NpcSnapshotAuthority.WorldCore && NpcAuthorityClockCoordinator.IsFreshAcceptance(clockRes))
+            {
+                _hasServerSync = true;
+                _secondsSinceLastServerSync = 0f;
             }
 
             bool wasPresent = _isCurrentlyPresent;
@@ -470,12 +509,14 @@ namespace MyVirtualCommunity.Client.World
 
             SetPresenceVisible(_isCurrentlyPresent);
             UpdateMorningSignGlance();
-            return true;
+            return clockRes;
         }
 
         /// <summary>
         /// Pure deterministic local evaluation mirroring `evaluateElRimanWorldState` in TypeScript
         /// when running standalone without the Node.js server or during deterministic EditMode/PlayMode tests.
+        /// Uses the independent <see cref="NpcSnapshotAuthority.LocalFallback"/> watermark so it NEVER
+        /// contaminates World Core's chronological state.
         /// </summary>
         public void ApplyDeterministicLocalClockFallback(DateTime utcNow, bool forceResync = false)
         {
@@ -495,6 +536,10 @@ namespace MyVirtualCommunity.Client.World
         /// </summary>
         public void ApplyDeterministicSecondsOfDay(double secOfDay, bool forceResync = true, string evaluatedAtIso = null)
         {
+            if (forceResync)
+            {
+                _clockCoordinator.ResetAuthority(NpcSnapshotAuthority.LocalFallback);
+            }
             var dto = new ElRimanWorldStateDto
             {
                 npcId = ElRimanRuntimeSpawner.CharacterId,
@@ -562,7 +607,11 @@ namespace MyVirtualCommunity.Client.World
                 dto.activeSegmentEndPosition = dto.position;
             }
 
-            ApplyAuthoritativeState(dto, forceResync);
+            ApplyAuthoritativeState(
+                dto,
+                forceResync,
+                authority: NpcSnapshotAuthority.LocalFallback,
+                requireTimestamp: !string.IsNullOrEmpty(evaluatedAtIso));
         }
 
         private void Update()

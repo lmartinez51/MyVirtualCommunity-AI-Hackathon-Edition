@@ -87,7 +87,7 @@ namespace MyVirtualCommunity.Client.World
             public float authoritativeSpeedMps = 0f;
             public float authoritativeMaxCatchUpSpeedMps = 0f;
             public NpcPositionResyncReason lastResyncReason = NpcPositionResyncReason.None;
-            public readonly NpcSnapshotClockGuard clockGuard = new NpcSnapshotClockGuard();
+            public readonly NpcAuthorityClockCoordinator clockCoordinator = new NpcAuthorityClockCoordinator();
             public float secondsSinceTargetUpdate = 0f;
             public Vector3 activeSegmentEndPosition = Vector3.zero;
             public bool hasActiveSegmentEnd = false;
@@ -236,7 +236,7 @@ namespace MyVirtualCommunity.Client.World
 
         private readonly Dictionary<string, NpcPresentationTarget> managedNpcs = new Dictionary<string, NpcPresentationTarget>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, NpcAnimationController> animationControllersByNpcId = new Dictionary<string, NpcAnimationController>(StringComparer.OrdinalIgnoreCase);
-        private readonly NpcSnapshotClockGuard rosterClockGuard = new NpcSnapshotClockGuard();
+        private readonly NpcAuthorityClockCoordinator rosterClockCoordinator = new NpcAuthorityClockCoordinator();
         private Coroutine pollCoroutine = null;
         private string activePlayerInteractionNpcId = "";
         private bool hasReceivedInitialPollRoster = false;
@@ -246,8 +246,12 @@ namespace MyVirtualCommunity.Client.World
         private int contextRequestGeneration = 0;
         private const float RequestInFlightTimeoutSeconds = 13.0f;
 
+        public NpcSnapshotAuthority ActiveAuthority => rosterClockCoordinator.ActiveAuthority;
+        public DateTime LastWorldCoreWatermarkUtc => rosterClockCoordinator.LastWorldCoreWatermarkUtc;
+        public DateTime LastLocalFallbackWatermarkUtc => rosterClockCoordinator.LastLocalFallbackWatermarkUtc;
         public int RejectedStaleSnapshotCount { get; private set; }
         public int RejectedInvalidSnapshotCount { get; private set; }
+        public int RejectedMissingSnapshotCount { get; private set; }
 
         public void SetActivePlayerInteractionNpc(string npcId)
         {
@@ -472,7 +476,11 @@ namespace MyVirtualCommunity.Client.World
                     {
                         float effectiveSpeed = ResolveStepSpeed(target, t.position, continuousGoal);
                         Vector3 nextPos = Vector3.MoveTowards(t.position, continuousGoal, effectiveSpeed * dt);
-                        nextPos.y = ResolveGroundedSurfaceY(nextPos);
+                        float dxGoal = nextPos.x - continuousGoal.x;
+                        float dzGoal = nextPos.z - continuousGoal.z;
+                        nextPos.y = (dxGoal * dxGoal + dzGoal * dzGoal <= 0.000001f)
+                            ? continuousGoal.y
+                            : ResolveGroundedSurfaceY(nextPos);
                         t.position = nextPos;
                     }
 
@@ -666,7 +674,7 @@ namespace MyVirtualCommunity.Client.World
                                 if (dto != null && dto.success)
                                 {
                                     bool isInitialRoster = !hasReceivedInitialPollRoster;
-                                    if (ApplyAuthoritativeRoster(dto, snapImmediately: isInitialRoster))
+                                    if (ApplyAuthoritativeRoster(dto, snapImmediately: isInitialRoster, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true))
                                     {
                                         hasReceivedInitialPollRoster = true;
                                     }
@@ -734,13 +742,23 @@ namespace MyVirtualCommunity.Client.World
 
         /// <summary>
         /// Applies an authoritative roster movement snapshot across all managed NPCs.
-        /// Rejects out-of-order / stale / invalid `evaluatedAt` timestamps without resetting freshness.
+        /// Rejects out-of-order / stale / invalid (and missing when <paramref name="requireTimestamp"/> is true)
+        /// `evaluatedAt` timestamps strictly against <paramref name="authority"/>'s own watermark
+        /// without resetting freshness.
         /// </summary>
-        public bool ApplyAuthoritativeRoster(NpcRosterMovementResponseDto dto, bool snapImmediately = false)
+        public bool ApplyAuthoritativeRoster(
+            NpcRosterMovementResponseDto dto,
+            bool snapImmediately = false,
+            NpcSnapshotAuthority authority = NpcSnapshotAuthority.WorldCore,
+            bool requireTimestamp = false)
         {
             if (dto == null) return false;
 
-            SnapshotAcceptResult rosterClock = rosterClockGuard.EvaluateAndAccept(dto.evaluatedAt, forceResync: snapImmediately);
+            SnapshotAcceptResult rosterClock = rosterClockCoordinator.EvaluateAndAccept(
+                authority,
+                dto.evaluatedAt,
+                forceResync: snapImmediately,
+                requireTimestamp: requireTimestamp);
             if (rosterClock == SnapshotAcceptResult.RejectedStaleTimestamp)
             {
                 RejectedStaleSnapshotCount++;
@@ -749,6 +767,11 @@ namespace MyVirtualCommunity.Client.World
             if (rosterClock == SnapshotAcceptResult.RejectedInvalidTimestamp)
             {
                 RejectedInvalidSnapshotCount++;
+                return false;
+            }
+            if (rosterClock == SnapshotAcceptResult.RejectedMissingTimestamp)
+            {
+                RejectedMissingSnapshotCount++;
                 return false;
             }
             if (rosterClock == SnapshotAcceptResult.DuplicateTimestamp)
@@ -768,7 +791,7 @@ namespace MyVirtualCommunity.Client.World
                     {
                         npcSnap.evaluatedAt = dto.evaluatedAt;
                     }
-                    ApplySingleNpcSnapshot(npcSnap, snapImmediately);
+                    ApplySingleNpcSnapshot(npcSnap, snapImmediately, authority, requireTimestamp);
                 }
             }
             return true;
@@ -776,9 +799,13 @@ namespace MyVirtualCommunity.Client.World
 
         /// <summary>
         /// Applies authoritative movement data to an individual NPC.
-        /// Returns false if rejected due to stale or invalid timestamp.
+        /// Returns false if rejected due to stale, invalid, or missing (when required) timestamp.
         /// </summary>
-        public bool ApplySingleNpcSnapshot(NpcMovementSnapshotDto dto, bool snapImmediately = false)
+        public bool ApplySingleNpcSnapshot(
+            NpcMovementSnapshotDto dto,
+            bool snapImmediately = false,
+            NpcSnapshotAuthority authority = NpcSnapshotAuthority.WorldCore,
+            bool requireTimestamp = false)
         {
             if (dto == null || string.IsNullOrEmpty(dto.npcId)) return false;
 
@@ -790,7 +817,11 @@ namespace MyVirtualCommunity.Client.World
             if (managedNpcs.TryGetValue(dto.npcId, out NpcPresentationTarget target))
             {
                 bool forceClockReset = snapImmediately || dto.forceResync;
-                SnapshotAcceptResult npcClock = target.clockGuard.EvaluateAndAccept(dto.evaluatedAt, forceClockReset);
+                SnapshotAcceptResult npcClock = target.clockCoordinator.EvaluateAndAccept(
+                    authority,
+                    dto.evaluatedAt,
+                    forceClockReset,
+                    requireTimestamp);
                 if (npcClock == SnapshotAcceptResult.RejectedStaleTimestamp)
                 {
                     RejectedStaleSnapshotCount++;
@@ -799,6 +830,11 @@ namespace MyVirtualCommunity.Client.World
                 if (npcClock == SnapshotAcceptResult.RejectedInvalidTimestamp)
                 {
                     RejectedInvalidSnapshotCount++;
+                    return false;
+                }
+                if (npcClock == SnapshotAcceptResult.RejectedMissingTimestamp)
+                {
+                    RejectedMissingSnapshotCount++;
                     return false;
                 }
                 if (npcClock == SnapshotAcceptResult.DuplicateTimestamp && !forceClockReset)

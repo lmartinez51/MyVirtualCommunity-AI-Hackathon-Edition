@@ -1225,4 +1225,77 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
       fs.writeFileSync(fixturePath, serialized, 'utf8');
     }
   });
+
+  it('12K. Exports real World Core blue-ramp dynamic traversal sequence for Don Héctor and Mateo', () => {
+    const baseMs = Date.parse('2026-11-04T17:10:00.000Z');
+    const buildWindow = (startSec: number, endSec: number) => {
+      const frames: Array<{ evaluatedAt: string; npcsList: Array<Record<string, unknown>> }> = [];
+      for (let s = startSec; s <= endSec; s++) {
+        const roster = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, baseMs + s * 1000, {
+          skipPassingEncounters: true,
+        });
+        frames.push({
+          evaluatedAt: roster.evaluatedAt,
+          npcsList: Object.values(roster.npcs).map((n) => ({
+            npcId: n.npcId,
+            canonicalName: n.canonicalName,
+            actorArchetype: n.actorArchetype,
+            movementState: n.movementState,
+            currentWaypointId: n.currentWaypointId,
+            destinationWaypointId: n.destinationWaypointId ?? '',
+            activeRouteId: n.activeRouteId ?? '',
+            position: n.position,
+            forwardHeading: n.forwardHeading,
+            activeSegmentEndPosition: n.activeSegmentEndPosition ?? n.position,
+            currentSpeedMps: n.currentSpeedMps ?? 0,
+            maxCatchUpSpeedMps: n.maxCatchUpSpeedMps ?? 0,
+            progression: n.progression,
+            activityState: n.activityState,
+            evaluatedAt: n.evaluatedAt,
+            behaviorProfileType: n.behaviorProfileType ?? '',
+            autonomousBehaviorState: n.autonomousBehaviorState ?? '',
+            controlMode: n.controlMode ?? '',
+            patrolDirection: n.patrolDirection ?? 'none',
+            withinAuthorizedDomain: n.withinAuthorizedDomain ?? true,
+            isSuspendedByPlayerInteraction: n.isSuspendedByPlayerInteraction ?? false,
+            forceResync: false,
+          })),
+        });
+      }
+      return frames;
+    };
+
+    const hectorSouthFrames = buildWindow(133, 141);
+    const mateoSouthFrames = buildWindow(330, 336);
+    const mateoNorthFrames = buildWindow(358, 365);
+
+    // Confirm real World Core routes physically enter the ramp landing/concourse coordinates
+    assert.ok(
+      hectorSouthFrames.some((f) =>
+        f.npcsList.some((n) => n.npcId === 'hector-artisan' && (n.position as { x: number; z: number }).x >= 14.0 && (n.position as { x: number; z: number }).z >= 54.0 && (n.position as { x: number; z: number }).z <= 55.2)
+      ),
+      'Don Héctor must physically traverse Sidewalk_Ramp_BlueExitLanding_Z54_55 in World Core'
+    );
+    assert.ok(
+      mateoSouthFrames.some((f) =>
+        f.npcsList.some((n) => n.npcId === 'mateo-student' && (n.position as { x: number; z: number }).x >= 14.0 && (n.position as { x: number; z: number }).z >= 54.0 && (n.position as { x: number; z: number }).z <= 55.2)
+      ),
+      'Mateo must physically traverse Sidewalk_Ramp_BlueExitLanding_Z54_55 in World Core'
+    );
+
+    const outPath = path.resolve(
+      process.cwd(),
+      'unity-client/Assets/Tests/PlayMode/worldcore_blue_ramp_dynamic_sequence.json'
+    );
+    const serialized = `${JSON.stringify({
+      generatedBy: 'tests/domain/npc-autonomous-locomotion.test.ts (12K)',
+      hectorSouthFrames,
+      mateoSouthFrames,
+      mateoNorthFrames,
+    }, null, 2)}\n`;
+    const existing = fs.existsSync(outPath) ? fs.readFileSync(outPath, 'utf8') : '';
+    if (existing !== serialized) {
+      fs.writeFileSync(outPath, serialized, 'utf8');
+    }
+  });
 });

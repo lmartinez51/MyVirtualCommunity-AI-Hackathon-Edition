@@ -463,12 +463,17 @@ namespace MyVirtualCommunity.Client.World
         private bool _hasLastTransitStage = false;
         private bool _occludedAcrossVault = false;
 
-        private readonly NpcSnapshotClockGuard _clockGuard = new NpcSnapshotClockGuard();
+        private readonly NpcAuthorityClockCoordinator _clockCoordinator = new NpcAuthorityClockCoordinator();
         private bool _isRequestInFlight = false;
         private int _requestGeneration = 0;
         private const float RequestInFlightTimeoutSeconds = 13.0f;
+        public NpcSnapshotAuthority ActiveAuthority => _clockCoordinator.ActiveAuthority;
+        public DateTime LastWorldCoreWatermarkUtc => _clockCoordinator.LastWorldCoreWatermarkUtc;
+        public DateTime LastLocalFallbackWatermarkUtc => _clockCoordinator.LastLocalFallbackWatermarkUtc;
         public int RejectedStaleSnapshotCount { get; private set; }
         public int RejectedInvalidSnapshotCount { get; private set; }
+        public int RejectedMissingSnapshotCount { get; private set; }
+        public float SecondsSinceLastServerSync => _secondsSinceLastServerSync;
 
         // First-night tracking for the local fallback: the first Juarez date
         // ever evaluated in this process is the first night (surface walk);
@@ -607,7 +612,12 @@ namespace MyVirtualCommunity.Client.World
                             _isRequestInFlight = false;
                             if (res != null && res.success && res.state != null)
                             {
-                                if (ApplyAuthoritativeState(res.state))
+                                SnapshotAcceptResult acceptRes = ApplyAuthoritativeStateDetailed(
+                                    res.state,
+                                    forceResync: false,
+                                    authority: NpcSnapshotAuthority.WorldCore,
+                                    requireTimestamp: true);
+                                if (NpcAuthorityClockCoordinator.IsFreshAcceptance(acceptRes))
                                 {
                                     _hasServerSync = true;
                                     _secondsSinceLastServerSync = 0f;
@@ -652,24 +662,53 @@ namespace MyVirtualCommunity.Client.World
         /// Distance alone NEVER triggers a snap; snaps require initial placement,
         /// stage transition, manhole shaft handoff, or explicit resync.
         /// </summary>
-        public bool ApplyAuthoritativeState(ElSenorWorldStateDto dto, bool forceResync = false)
+        public bool ApplyAuthoritativeState(
+            ElSenorWorldStateDto dto,
+            bool forceResync = false,
+            NpcSnapshotAuthority authority = NpcSnapshotAuthority.WorldCore,
+            bool requireTimestamp = false)
         {
-            if (dto == null) return false;
+            SnapshotAcceptResult res = ApplyAuthoritativeStateDetailed(dto, forceResync, authority, requireTimestamp);
+            return NpcAuthorityClockCoordinator.IsFreshAcceptance(res) || res == SnapshotAcceptResult.DuplicateTimestamp;
+        }
 
-            SnapshotAcceptResult clockRes = _clockGuard.EvaluateAndAccept(dto.evaluatedAt, forceResync || dto.forceResync);
+        public SnapshotAcceptResult ApplyAuthoritativeStateDetailed(
+            ElSenorWorldStateDto dto,
+            bool forceResync = false,
+            NpcSnapshotAuthority authority = NpcSnapshotAuthority.WorldCore,
+            bool requireTimestamp = false)
+        {
+            if (dto == null) return SnapshotAcceptResult.RejectedInvalidTimestamp;
+
+            SnapshotAcceptResult clockRes = _clockCoordinator.EvaluateAndAccept(
+                authority,
+                dto.evaluatedAt,
+                forceResync || dto.forceResync,
+                requireTimestamp);
             if (clockRes == SnapshotAcceptResult.RejectedStaleTimestamp)
             {
                 RejectedStaleSnapshotCount++;
-                return false;
+                return clockRes;
             }
             if (clockRes == SnapshotAcceptResult.RejectedInvalidTimestamp)
             {
                 RejectedInvalidSnapshotCount++;
-                return false;
+                return clockRes;
+            }
+            if (clockRes == SnapshotAcceptResult.RejectedMissingTimestamp)
+            {
+                RejectedMissingSnapshotCount++;
+                return clockRes;
             }
             if (clockRes == SnapshotAcceptResult.DuplicateTimestamp && !forceResync && !dto.forceResync)
             {
-                return true;
+                return clockRes;
+            }
+
+            if (authority == NpcSnapshotAuthority.WorldCore && NpcAuthorityClockCoordinator.IsFreshAcceptance(clockRes))
+            {
+                _hasServerSync = true;
+                _secondsSinceLastServerSync = 0f;
             }
 
             bool wasPresent = _isCurrentlyPresent;
@@ -900,7 +939,7 @@ namespace MyVirtualCommunity.Client.World
             }
 
             SetPresenceVisible(_isCurrentlyPresent);
-            return true;
+            return clockRes;
         }
 
         /// <summary>
@@ -1465,7 +1504,11 @@ namespace MyVirtualCommunity.Client.World
             ElSenorWorldStateDto dto = EvaluateLocalFallback(local, isFirstNight, hasPaid, anchor);
             dto.isSuspendedByPlayerInteraction = _isDialogueOpen;
             dto.evaluatedAt = utcKind.ToString("O");
-            ApplyAuthoritativeState(dto, forceResync: forceResync);
+            ApplyAuthoritativeState(
+                dto,
+                forceResync: forceResync,
+                authority: NpcSnapshotAuthority.LocalFallback,
+                requireTimestamp: true);
         }
 
         private static string NormalizeManholeId(string id)
