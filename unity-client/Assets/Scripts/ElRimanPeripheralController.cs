@@ -214,7 +214,12 @@ namespace MyVirtualCommunity.Client.World
         private Vector3 _lastFramePosition = SouthOriginPosition;
         private float _visualSpeedMps = 0f;
 
-        private static readonly RaycastHit[] GroundHitBuffer = new RaycastHit[16];
+        private readonly NpcSnapshotClockGuard _clockGuard = new NpcSnapshotClockGuard();
+        private bool _isRequestInFlight = false;
+        private int _requestGeneration = 0;
+        private const float RequestInFlightTimeoutSeconds = 13.0f;
+        public int RejectedStaleSnapshotCount { get; private set; }
+        public int RejectedInvalidSnapshotCount { get; private set; }
 
         public string CurrentPresencePhase => _presencePhase;
         public bool IsPresentInScene => _isCurrentlyPresent;
@@ -290,38 +295,52 @@ namespace MyVirtualCommunity.Client.World
                     apiClient = FindAnyObjectByType<ApiClient>();
                 }
 
-                if (apiClient != null)
+                if (apiClient != null && !_isRequestInFlight)
                 {
+                    _isRequestInFlight = true;
+                    int reqGen = ++_requestGeneration;
                     bool done = false;
                     apiClient.GetElRimanState(
                         "player-1",
                         res =>
                         {
+                            if (reqGen != _requestGeneration) return;
+                            _isRequestInFlight = false;
                             if (res != null && res.success && res.state != null)
                             {
-                                ApplyAuthoritativeState(res.state);
-                                _hasServerSync = true;
-                                _secondsSinceLastServerSync = 0f;
+                                if (ApplyAuthoritativeState(res.state))
+                                {
+                                    _hasServerSync = true;
+                                    _secondsSinceLastServerSync = 0f;
+                                }
                             }
                             done = true;
                         },
                         _ =>
                         {
+                            if (reqGen != _requestGeneration) return;
+                            _isRequestInFlight = false;
                             done = true;
                         });
 
                     float waited = 0f;
-                    while (!done && waited < 4.0f)
+                    while (!done && waited < RequestInFlightTimeoutSeconds)
                     {
                         waited += Time.unscaledDeltaTime;
                         yield return null;
                     }
+                    if (!done)
+                    {
+                        // Timeout reached: supersede generation so late callback cannot override fallback
+                        _requestGeneration++;
+                        _isRequestInFlight = false;
+                    }
                 }
 
-                // Deterministic local fallback if backend is offline for > 3 seconds
+                // Deterministic local fallback if backend is offline for > 3.5 seconds (non-forced resync)
                 if (!_hasServerSync || _secondsSinceLastServerSync > 3.5f)
                 {
-                    ApplyDeterministicLocalClockFallback(DateTime.UtcNow);
+                    ApplyDeterministicLocalClockFallback(DateTime.UtcNow, forceResync: false);
                 }
 
                 yield return new WaitForSecondsRealtime(Mathf.Max(0.5f, pollIntervalSeconds));
@@ -333,9 +352,25 @@ namespace MyVirtualCommunity.Client.World
         /// Distance alone NEVER triggers a snap; snaps require initial placement, stage transition,
         /// or explicit resynchronization (<paramref name="forceResync"/> or <c>dto.forceResync</c>).
         /// </summary>
-        public void ApplyAuthoritativeState(ElRimanWorldStateDto dto, bool forceResync = false)
+        public bool ApplyAuthoritativeState(ElRimanWorldStateDto dto, bool forceResync = false)
         {
-            if (dto == null) return;
+            if (dto == null) return false;
+
+            SnapshotAcceptResult clockRes = _clockGuard.EvaluateAndAccept(dto.evaluatedAt, forceResync || dto.forceResync);
+            if (clockRes == SnapshotAcceptResult.RejectedStaleTimestamp)
+            {
+                RejectedStaleSnapshotCount++;
+                return false;
+            }
+            if (clockRes == SnapshotAcceptResult.RejectedInvalidTimestamp)
+            {
+                RejectedInvalidSnapshotCount++;
+                return false;
+            }
+            if (clockRes == SnapshotAcceptResult.DuplicateTimestamp && !forceResync && !dto.forceResync)
+            {
+                return true;
+            }
 
             bool wasPresent = _isCurrentlyPresent;
             _presencePhase = string.IsNullOrEmpty(dto.presencePhase) ? "off_stage" : dto.presencePhase;
@@ -435,34 +470,37 @@ namespace MyVirtualCommunity.Client.World
 
             SetPresenceVisible(_isCurrentlyPresent);
             UpdateMorningSignGlance();
+            return true;
         }
 
         /// <summary>
         /// Pure deterministic local evaluation mirroring `evaluateElRimanWorldState` in TypeScript
         /// when running standalone without the Node.js server or during deterministic EditMode/PlayMode tests.
         /// </summary>
-        public void ApplyDeterministicLocalClockFallback(DateTime utcNow)
+        public void ApplyDeterministicLocalClockFallback(DateTime utcNow, bool forceResync = false)
         {
+            DateTime utcKind = DateTime.SpecifyKind(utcNow, DateTimeKind.Utc);
             TimeZoneInfo juarezTz = ResolveJuarezTimeZone();
             DateTime local = juarezTz != null
-                ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc), juarezTz)
-                : utcNow.ToLocalTime();
+                ? TimeZoneInfo.ConvertTimeFromUtc(utcKind, juarezTz)
+                : utcKind.ToLocalTime();
 
             double secOfDay = local.Hour * 3600.0 + local.Minute * 60.0 + local.Second + local.Millisecond / 1000.0;
-            ApplyDeterministicSecondsOfDay(secOfDay);
+            ApplyDeterministicSecondsOfDay(secOfDay, forceResync: forceResync, evaluatedAtIso: utcKind.ToString("O"));
         }
 
         /// <summary>
         /// Deterministic evaluation for an explicit civil time-of-day in seconds (0..86400).
         /// Exposed for automated schedule verification tests.
         /// </summary>
-        public void ApplyDeterministicSecondsOfDay(double secOfDay, bool forceResync = true)
+        public void ApplyDeterministicSecondsOfDay(double secOfDay, bool forceResync = true, string evaluatedAtIso = null)
         {
             var dto = new ElRimanWorldStateDto
             {
                 npcId = ElRimanRuntimeSpawner.CharacterId,
                 canonicalName = "El Riman",
-                isSuspendedByPlayerInteraction = _isDialogueOpen
+                isSuspendedByPlayerInteraction = _isDialogueOpen,
+                evaluatedAt = evaluatedAtIso
             };
 
             if (secOfDay >= InboundStartSec && secOfDay < StationStartSec)
@@ -699,43 +737,7 @@ namespace MyVirtualCommunity.Client.World
 
         private static float ResolveGroundedSurfaceY(Vector3 candidatePos)
         {
-            Vector3 rayOrigin = new Vector3(candidatePos.x, candidatePos.y + 1.15f, candidatePos.z);
-            int hitCount = Physics.RaycastNonAlloc(rayOrigin, Vector3.down, GroundHitBuffer, 3.5f, ~0, QueryTriggerInteraction.Ignore);
-            float bestY = float.MinValue;
-            bool found = false;
-
-            for (int i = 0; i < hitCount; i++)
-            {
-                RaycastHit hit = GroundHitBuffer[i];
-                if (hit.collider == null || hit.collider.isTrigger) continue;
-
-                Transform hitT = hit.collider.transform;
-                if (hitT.GetComponentInParent<BobbleheadCharacter>() != null ||
-                    hitT.GetComponentInParent<InteractionPoint>() != null ||
-                    hitT.GetComponentInParent<FirstPersonPlayer>() != null ||
-                    hit.collider is CharacterController)
-                {
-                    continue;
-                }
-
-                string colName = hit.collider.gameObject.name;
-                if (colName.IndexOf("Roof", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    colName.IndexOf("Canopy", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    colName.IndexOf("Awning", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    colName.IndexOf("Sign", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    continue;
-                }
-
-                float hitY = hit.point.y;
-                if (hitY <= candidatePos.y + 0.90f && hitY >= candidatePos.y - 2.0f && hitY > bestY)
-                {
-                    bestY = hitY;
-                    found = true;
-                }
-            }
-
-            return found ? bestY : candidatePos.y;
+            return NpcGroundingUtility.ResolveGroundedSurfaceY(candidatePos);
         }
 
         private static TimeZoneInfo ResolveJuarezTimeZone()

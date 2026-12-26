@@ -463,7 +463,12 @@ namespace MyVirtualCommunity.Client.World
         private bool _hasLastTransitStage = false;
         private bool _occludedAcrossVault = false;
 
-        private static readonly RaycastHit[] GroundHitBuffer = new RaycastHit[16];
+        private readonly NpcSnapshotClockGuard _clockGuard = new NpcSnapshotClockGuard();
+        private bool _isRequestInFlight = false;
+        private int _requestGeneration = 0;
+        private const float RequestInFlightTimeoutSeconds = 13.0f;
+        public int RejectedStaleSnapshotCount { get; private set; }
+        public int RejectedInvalidSnapshotCount { get; private set; }
 
         // First-night tracking for the local fallback: the first Juarez date
         // ever evaluated in this process is the first night (surface walk);
@@ -589,38 +594,51 @@ namespace MyVirtualCommunity.Client.World
                     apiClient = FindAnyObjectByType<ApiClient>();
                 }
 
-                if (apiClient != null)
+                if (apiClient != null && !_isRequestInFlight)
                 {
+                    _isRequestInFlight = true;
+                    int reqGen = ++_requestGeneration;
                     bool done = false;
                     apiClient.GetElSenorState(
                         "player-1",
                         res =>
                         {
+                            if (reqGen != _requestGeneration) return;
+                            _isRequestInFlight = false;
                             if (res != null && res.success && res.state != null)
                             {
-                                ApplyAuthoritativeState(res.state);
-                                _hasServerSync = true;
-                                _secondsSinceLastServerSync = 0f;
+                                if (ApplyAuthoritativeState(res.state))
+                                {
+                                    _hasServerSync = true;
+                                    _secondsSinceLastServerSync = 0f;
+                                }
                             }
                             done = true;
                         },
                         _ =>
                         {
+                            if (reqGen != _requestGeneration) return;
+                            _isRequestInFlight = false;
                             done = true;
                         });
 
                     float waited = 0f;
-                    while (!done && waited < 4.0f)
+                    while (!done && waited < RequestInFlightTimeoutSeconds)
                     {
                         waited += Time.unscaledDeltaTime;
                         yield return null;
                     }
+                    if (!done)
+                    {
+                        _requestGeneration++;
+                        _isRequestInFlight = false;
+                    }
                 }
 
-                // Deterministic local fallback if backend is offline for > 3 seconds
+                // Deterministic local fallback if backend is offline for > 3.5 seconds (non-forced resync)
                 if (!_hasServerSync || _secondsSinceLastServerSync > 3.5f)
                 {
-                    ApplyDeterministicLocalClockFallback(DateTime.UtcNow);
+                    ApplyDeterministicLocalClockFallback(DateTime.UtcNow, forceResync: false);
                 }
 
                 yield return new WaitForSecondsRealtime(Mathf.Max(0.5f, pollIntervalSeconds));
@@ -634,9 +652,25 @@ namespace MyVirtualCommunity.Client.World
         /// Distance alone NEVER triggers a snap; snaps require initial placement,
         /// stage transition, manhole shaft handoff, or explicit resync.
         /// </summary>
-        public void ApplyAuthoritativeState(ElSenorWorldStateDto dto, bool forceResync = false)
+        public bool ApplyAuthoritativeState(ElSenorWorldStateDto dto, bool forceResync = false)
         {
-            if (dto == null) return;
+            if (dto == null) return false;
+
+            SnapshotAcceptResult clockRes = _clockGuard.EvaluateAndAccept(dto.evaluatedAt, forceResync || dto.forceResync);
+            if (clockRes == SnapshotAcceptResult.RejectedStaleTimestamp)
+            {
+                RejectedStaleSnapshotCount++;
+                return false;
+            }
+            if (clockRes == SnapshotAcceptResult.RejectedInvalidTimestamp)
+            {
+                RejectedInvalidSnapshotCount++;
+                return false;
+            }
+            if (clockRes == SnapshotAcceptResult.DuplicateTimestamp && !forceResync && !dto.forceResync)
+            {
+                return true;
+            }
 
             bool wasPresent = _isCurrentlyPresent;
             string previousPhase = _presencePhase;
@@ -866,6 +900,7 @@ namespace MyVirtualCommunity.Client.World
             }
 
             SetPresenceVisible(_isCurrentlyPresent);
+            return true;
         }
 
         /// <summary>
@@ -1413,12 +1448,13 @@ namespace MyVirtualCommunity.Client.World
         /// when running standalone without the Node.js server or during
         /// deterministic EditMode/PlayMode tests.
         /// </summary>
-        public void ApplyDeterministicLocalClockFallback(DateTime utcNow)
+        public void ApplyDeterministicLocalClockFallback(DateTime utcNow, bool forceResync = false)
         {
+            DateTime utcKind = DateTime.SpecifyKind(utcNow, DateTimeKind.Utc);
             TimeZoneInfo juarezTz = ResolveJuarezTimeZone();
             DateTime local = juarezTz != null
-                ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcNow, DateTimeKind.Utc), juarezTz)
-                : utcNow.ToLocalTime();
+                ? TimeZoneInfo.ConvertTimeFromUtc(utcKind, juarezTz)
+                : utcKind.ToLocalTime();
 
             bool isFirstNight = EL_SENOR_TEST_MODE
                 ? true
@@ -1428,7 +1464,8 @@ namespace MyVirtualCommunity.Client.World
             DateTime? anchor = EL_SENOR_TEST_MODE ? _testAnchorLocal : null;
             ElSenorWorldStateDto dto = EvaluateLocalFallback(local, isFirstNight, hasPaid, anchor);
             dto.isSuspendedByPlayerInteraction = _isDialogueOpen;
-            ApplyAuthoritativeState(dto, forceResync: true);
+            dto.evaluatedAt = utcKind.ToString("O");
+            ApplyAuthoritativeState(dto, forceResync: forceResync);
         }
 
         private static string NormalizeManholeId(string id)
@@ -1855,45 +1892,7 @@ namespace MyVirtualCommunity.Client.World
 
         private static float ResolveGroundedSurfaceY(Vector3 candidatePos)
         {
-            Vector3 rayOrigin = new Vector3(candidatePos.x, candidatePos.y + 1.15f, candidatePos.z);
-            int hitCount = Physics.RaycastNonAlloc(rayOrigin, Vector3.down, GroundHitBuffer, 3.5f, ~0, QueryTriggerInteraction.Ignore);
-            float bestY = float.MinValue;
-            bool found = false;
-
-            for (int i = 0; i < hitCount; i++)
-            {
-                RaycastHit hit = GroundHitBuffer[i];
-                if (hit.collider == null || hit.collider.isTrigger) continue;
-
-                Transform hitT = hit.collider.transform;
-                if (hitT.GetComponentInParent<BobbleheadCharacter>() != null ||
-                    hitT.GetComponentInParent<InteractionPoint>() != null ||
-                    hitT.GetComponentInParent<FirstPersonPlayer>() != null ||
-                    hit.collider is CharacterController)
-                {
-                    continue;
-                }
-
-                string colName = hit.collider.gameObject.name;
-                if (colName.IndexOf("Roof", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    colName.IndexOf("Canopy", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    colName.IndexOf("Awning", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    colName.IndexOf("Sign", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    continue;
-                }
-
-                float hitY = hit.point.y;
-                // Keep vertical snap window tight (+0.55m / -0.90m) so stairs and walkways
-                // ground cleanly without ever snapping up onto balcony handrails or roofs.
-                if (hitY <= candidatePos.y + 0.55f && hitY >= candidatePos.y - 0.90f && hitY > bestY)
-                {
-                    bestY = hitY;
-                    found = true;
-                }
-            }
-
-            return found ? bestY : candidatePos.y;
+            return NpcGroundingUtility.ResolveGroundedSurfaceY(candidatePos, maxStepUp: 0.55f, maxStepDown: 0.90f);
         }
 
         private static TimeZoneInfo ResolveJuarezTimeZone()

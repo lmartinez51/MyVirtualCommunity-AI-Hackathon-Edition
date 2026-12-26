@@ -764,9 +764,9 @@ export const BRIDGE_PATROL_PROFILES: Readonly<Record<string, BridgePatrolBehavio
     behaviorProfileType: 'bridge_patrol',
     primaryWaypointId: 'wp_mateo_queue_entry',
     preferredSpeedMps: getNpcModeSpeedMps('mateo-student', 'walk'), // 1.30 m/s steady student walk
-    minPauseSeconds: 3,
-    maxPauseSeconds: 6,
-    turnaroundPauseSeconds: Object.freeze({ min: 2, max: 4 }),
+    minPauseSeconds: 0,
+    maxPauseSeconds: 0,
+    turnaroundPauseSeconds: Object.freeze({ min: 0, max: 0 }),
     initialDirection: 'northbound',
     initialLoopPhase: 0.02, // Starts on East South Approach (northbound Ciudad Juárez -> El Paso)
     lateralLaneOffsetMeters: 0.30,
@@ -785,9 +785,9 @@ export const BRIDGE_PATROL_PROFILES: Readonly<Record<string, BridgePatrolBehavio
     behaviorProfileType: 'bridge_patrol',
     primaryWaypointId: 'wp_sofia_queue_mid',
     preferredSpeedMps: getNpcModeSpeedMps('sofia-cross-border-retail', 'walk'), // 1.48 m/s brisk purposeful walk
-    minPauseSeconds: 2,
-    maxPauseSeconds: 5,
-    turnaroundPauseSeconds: Object.freeze({ min: 2, max: 3 }),
+    minPauseSeconds: 0,
+    maxPauseSeconds: 0,
+    turnaroundPauseSeconds: Object.freeze({ min: 0, max: 0 }),
     initialDirection: 'southbound',
     initialLoopPhase: 0.62, // Starts on West Walkway (southbound El Paso -> Ciudad Juárez)
     lateralLaneOffsetMeters: -0.32,
@@ -806,9 +806,9 @@ export const BRIDGE_PATROL_PROFILES: Readonly<Record<string, BridgePatrolBehavio
     behaviorProfileType: 'bridge_patrol',
     primaryWaypointId: 'wp_hector_stand',
     preferredSpeedMps: getNpcModeSpeedMps('hector-artisan', 'walk'), // 0.92 m/s relaxed artisan walk
-    minPauseSeconds: 4,
-    maxPauseSeconds: 8,
-    turnaroundPauseSeconds: Object.freeze({ min: 3, max: 5 }),
+    minPauseSeconds: 0,
+    maxPauseSeconds: 0,
+    turnaroundPauseSeconds: Object.freeze({ min: 0, max: 0 }),
     initialDirection: 'northbound',
     initialLoopPhase: 0.28, // Starts on East Walkway mid-span (northbound toward crest)
     lateralLaneOffsetMeters: -0.22,
@@ -2068,20 +2068,20 @@ export function evaluateBridgePatrolMovement(params: {
   const dateKey = `${civil.year}-${String(civil.month).padStart(2, '0')}-${String(civil.day).padStart(2, '0')}`;
   const daySeed = computeDeterministicHash32(`${profile.npcId}|${dateKey}|${profile.profileId}|ep${epochIndex}`);
 
-  const rawPauseNorth = deterministicRangeInt(daySeed, 3, profile.minPauseSeconds, profile.maxPauseSeconds);
-  const rawTurnNorth = deterministicRangeInt(
-    daySeed,
-    8,
-    profile.turnaroundPauseSeconds.min,
-    profile.turnaroundPauseSeconds.max
-  );
-  const rawPauseSouth = deterministicRangeInt(daySeed, 13, profile.minPauseSeconds, profile.maxPauseSeconds);
-  const rawTurnSouth = deterministicRangeInt(
-    daySeed,
-    18,
-    profile.turnaroundPauseSeconds.min,
-    profile.turnaroundPauseSeconds.max
-  );
+  // Continuous bridge patrol traversal with zero artificial mid-patrol or turnaround freezes.
+  // Turnaround arcs smoothly interpolate position and tangent heading via evaluatePointOnBridgeLoop().
+  const rawPauseNorth = profile.maxPauseSeconds > 0
+    ? deterministicRangeInt(daySeed, 3, profile.minPauseSeconds, profile.maxPauseSeconds)
+    : 0;
+  const rawTurnNorth = profile.turnaroundPauseSeconds.max > 0
+    ? deterministicRangeInt(daySeed, 8, profile.turnaroundPauseSeconds.min, profile.turnaroundPauseSeconds.max)
+    : 0;
+  const rawPauseSouth = profile.maxPauseSeconds > 0
+    ? deterministicRangeInt(daySeed, 13, profile.minPauseSeconds, profile.maxPauseSeconds)
+    : 0;
+  const rawTurnSouth = profile.turnaroundPauseSeconds.max > 0
+    ? deterministicRangeInt(daySeed, 18, profile.turnaroundPauseSeconds.min, profile.turnaroundPauseSeconds.max)
+    : 0;
 
   const totalPauseSec = rawPauseNorth + rawTurnNorth + rawPauseSouth + rawTurnSouth;
   const lapDurSec = walkLapSec + totalPauseSec;
@@ -2093,80 +2093,82 @@ export function evaluateBridgePatrolMovement(params: {
   const cycleIndex = Math.floor(elapsedInEpoch / lapDurSec);
   const secInCycle = elapsedInEpoch - cycleIndex * lapDurSec;
 
-  // 6 stages around the full loop:
-  // 1. Walk East Walkway (Northbound Juárez -> El Paso): loop [0.00 .. 0.45]
-  // 2. Turnaround pause at El Paso North End: loop 0.45
-  // 3. Walk North Turnaround + West Walkway south to Crest: loop [0.45 .. 0.68]
-  // 4. Brief scenic observation on West Crest: loop 0.68
-  // 5. Walk West Walkway south + South Crosswalk back to Plaza: loop [0.68 .. 0.96]
-  // 6. Brief turnaround / observation at South Plaza Approach: loop [0.96 .. 1.00]
-  const w1 = walkLapSec * 0.45;
-  const w2 = walkLapSec * 0.23;
-  const w3 = walkLapSec * 0.28;
-  const w4 = walkLapSec * 0.04;
-
-  const t1 = w1;
-  const t2 = t1 + rawTurnNorth;
-  const t3 = t2 + w2;
-  const t4 = t3 + rawPauseSouth;
-  const t5 = t4 + w3;
-  const t6 = t5 + rawPauseNorth;
-  const t7 = t6 + w4;
-
   let loopFrac = 0;
   let stageKind: 'walk' | 'turnaround' | 'observe' = 'walk';
   let stageRatio = 0;
   let stageStartSec = 0;
-  let stageDur = 1;
+  let stageDur = walkLapSec;
 
-  if (secInCycle < t1) {
+  if (totalPauseSec <= 0.0001) {
+    // Fully continuous loop traversal: never freezes, always follows tangent heading around turns
     stageKind = 'walk';
     stageStartSec = 0;
-    stageDur = w1;
-    stageRatio = secInCycle / Math.max(0.001, w1);
-    loopFrac = 0.0 + 0.45 * stageRatio;
-  } else if (secInCycle < t2) {
-    stageKind = 'turnaround';
-    stageStartSec = t1;
-    stageDur = rawTurnNorth;
-    stageRatio = (secInCycle - t1) / Math.max(0.001, rawTurnNorth);
-    loopFrac = 0.45;
-  } else if (secInCycle < t3) {
-    stageKind = 'walk';
-    stageStartSec = t2;
-    stageDur = w2;
-    stageRatio = (secInCycle - t2) / Math.max(0.001, w2);
-    loopFrac = 0.45 + 0.23 * stageRatio;
-  } else if (secInCycle < t4) {
-    stageKind = 'observe';
-    stageStartSec = t3;
-    stageDur = rawPauseSouth;
-    stageRatio = (secInCycle - t3) / Math.max(0.001, rawPauseSouth);
-    loopFrac = 0.68;
-  } else if (secInCycle < t5) {
-    stageKind = 'walk';
-    stageStartSec = t4;
-    stageDur = w3;
-    stageRatio = (secInCycle - t4) / Math.max(0.001, w3);
-    loopFrac = 0.68 + 0.28 * stageRatio;
-  } else if (secInCycle < t6) {
-    stageKind = 'observe';
-    stageStartSec = t5;
-    stageDur = rawPauseNorth;
-    stageRatio = (secInCycle - t5) / Math.max(0.001, rawPauseNorth);
-    loopFrac = 0.96;
-  } else if (secInCycle < t7) {
-    stageKind = 'walk';
-    stageStartSec = t6;
-    stageDur = w4;
-    stageRatio = (secInCycle - t6) / Math.max(0.001, w4);
-    loopFrac = 0.96 + 0.04 * stageRatio;
+    stageDur = lapDurSec;
+    stageRatio = secInCycle / Math.max(0.001, lapDurSec);
+    loopFrac = stageRatio;
   } else {
-    stageKind = 'turnaround';
-    stageStartSec = t7;
-    stageDur = rawTurnSouth;
-    stageRatio = (secInCycle - t7) / Math.max(0.001, rawTurnSouth);
-    loopFrac = 0.0;
+    const w1 = walkLapSec * 0.45;
+    const w2 = walkLapSec * 0.23;
+    const w3 = walkLapSec * 0.28;
+    const w4 = walkLapSec * 0.04;
+
+    const t1 = w1;
+    const t2 = t1 + rawTurnNorth;
+    const t3 = t2 + w2;
+    const t4 = t3 + rawPauseSouth;
+    const t5 = t4 + w3;
+    const t6 = t5 + rawPauseNorth;
+    const t7 = t6 + w4;
+
+    if (secInCycle < t1) {
+      stageKind = 'walk';
+      stageStartSec = 0;
+      stageDur = w1;
+      stageRatio = secInCycle / Math.max(0.001, w1);
+      loopFrac = 0.0 + 0.45 * stageRatio;
+    } else if (secInCycle < t2) {
+      stageKind = 'turnaround';
+      stageStartSec = t1;
+      stageDur = rawTurnNorth;
+      stageRatio = (secInCycle - t1) / Math.max(0.001, rawTurnNorth);
+      loopFrac = 0.45;
+    } else if (secInCycle < t3) {
+      stageKind = 'walk';
+      stageStartSec = t2;
+      stageDur = w2;
+      stageRatio = (secInCycle - t2) / Math.max(0.001, w2);
+      loopFrac = 0.45 + 0.23 * stageRatio;
+    } else if (secInCycle < t4) {
+      stageKind = 'observe';
+      stageStartSec = t3;
+      stageDur = rawPauseSouth;
+      stageRatio = (secInCycle - t3) / Math.max(0.001, rawPauseSouth);
+      loopFrac = 0.68;
+    } else if (secInCycle < t5) {
+      stageKind = 'walk';
+      stageStartSec = t4;
+      stageDur = w3;
+      stageRatio = (secInCycle - t4) / Math.max(0.001, w3);
+      loopFrac = 0.68 + 0.28 * stageRatio;
+    } else if (secInCycle < t6) {
+      stageKind = 'observe';
+      stageStartSec = t5;
+      stageDur = rawPauseNorth;
+      stageRatio = (secInCycle - t5) / Math.max(0.001, rawPauseNorth);
+      loopFrac = 0.96;
+    } else if (secInCycle < t7) {
+      stageKind = 'walk';
+      stageStartSec = t6;
+      stageDur = w4;
+      stageRatio = (secInCycle - t6) / Math.max(0.001, w4);
+      loopFrac = 0.96 + 0.04 * stageRatio;
+    } else {
+      stageKind = 'turnaround';
+      stageStartSec = t7;
+      stageDur = rawTurnSouth;
+      stageRatio = (secInCycle - t7) / Math.max(0.001, rawTurnSouth);
+      loopFrac = 0.0;
+    }
   }
 
   const interp = evaluatePointOnBridgeLoop(loopFrac, profile.lateralLaneOffsetMeters);
@@ -4319,8 +4321,6 @@ export function applyRosterPersonalSpaceSeparation<T extends PersonalSpaceSnapLi
         const hLen = Math.hypot(yielder.forwardHeading.x, yielder.forwardHeading.z) || 1;
         const fx = yielder.forwardHeading.x / hLen;
         const fz = yielder.forwardHeading.z / hLen;
-        const rx = fz;
-        const rz = -fx;
 
         // Canonical heading aligned toward +Z so lateral passing sides never flip when NPCs cross
         const cSign = fz < 0 || (Math.abs(fz) < 1e-4 && fx < 0) ? -1 : 1;
@@ -4386,79 +4386,65 @@ export function applyRosterPersonalSpaceSeparation<T extends PersonalSpaceSnapLi
           }
         }
 
-        const sideDot = toYielderX * rx + toYielderZ * rz;
-        const latDir = sideDot >= 0 ? 1 : -1;
+        // Fallback: lateral-only progressive shifts inside authorized corridor domain.
+        // NEVER push an NPC backward along -forward and NEVER overwrite movementState to 'waiting'
+        // or currentSpeedMps to 0 during ordinary proximity between NPCs.
+        const maxLateralSearch = Math.max(WALKWAY_SAFE_HALF_WIDTH_METERS * 2.5, minSeparationMeters + 0.15);
+        const preferredSingleSide =
+          Math.abs(latCurrent) > 0.20
+            ? (latCurrent >= 0 ? 1 : -1)
+            : (keeper.npcId.localeCompare(yielder.npcId) <= 0 ? 1 : -1);
+        const latTargetNeeded =
+          Math.abs(along) < minSeparationMeters
+            ? Math.sqrt(Math.max(0, minSeparationMeters * minSeparationMeters - along * along)) + 0.03
+            : minSeparationMeters + 0.03;
 
-        const deficit = minSeparationMeters - horizDist + 0.08;
-        const latShift = Math.min(WALKWAY_SAFE_HALF_WIDTH_METERS, deficit);
-        const lateralCandidate: Vector3D = {
-          x: Math.round((yielder.position.x + rx * latDir * latShift) * 1000) / 1000,
-          y: yielder.position.y,
-          z: Math.round((yielder.position.z + rz * latDir * latShift) * 1000) / 1000,
-        };
-        const latDist = Math.hypot(
-          lateralCandidate.x - keeper.position.x,
-          lateralCandidate.z - keeper.position.z
-        );
-
-        if (latDist >= minSeparationMeters && isPositionAuthorizedForNpc(yielder, lateralCandidate)) {
-          npcs[yielder.npcId] = Object.freeze({
-            ...yielder,
-            position: lateralCandidate,
-            withinAuthorizedDomain: true,
-          });
-          continue;
-        }
-
-        // Insufficient lateral passing room -> yield longitudinally behind keeper along -forward
-        const backDist = minSeparationMeters - horizDist + 0.10;
-        const longitudinalCandidate: Vector3D = {
-          x: Math.round((yielder.position.x - fx * backDist) * 1000) / 1000,
-          y: yielder.position.y,
-          z: Math.round((yielder.position.z - fz * backDist) * 1000) / 1000,
-        };
-        const longDist = Math.hypot(
-          longitudinalCandidate.x - keeper.position.x,
-          longitudinalCandidate.z - keeper.position.z
-        );
-
-        if (longDist >= minSeparationMeters && isPositionAuthorizedForNpc(yielder, longitudinalCandidate)) {
-          npcs[yielder.npcId] = Object.freeze({
-            ...yielder,
-            position: longitudinalCandidate,
-            movementState: 'waiting',
-            currentSpeedMps: 0,
-            autonomousBehaviorState:
-              yielder.autonomousBehaviorState === 'passing_encounter'
-                ? 'passing_encounter'
-                : yielder.behaviorProfileType === 'bridge_patrol' ? 'paused' : 'idle_observation',
-            withinAuthorizedDomain: true,
-          });
-        } else {
-          // Fallback push strictly away along vector from keeper to yielder (or -forward) if authorized
-          const awayLen = Math.hypot(toYielderX, toYielderZ);
-          const ax = awayLen > 1e-4 ? toYielderX / awayLen : -fx;
-          const az = awayLen > 1e-4 ? toYielderZ / awayLen : -fz;
-          const awayCandidate: Vector3D = {
-            x: Math.round((keeper.position.x + ax * (minSeparationMeters + 0.08)) * 1000) / 1000,
+        let appliedLateralOnly = false;
+        for (const side of [preferredSingleSide, -preferredSingleSide]) {
+          const desiredShift = Math.min(maxLateralSearch, Math.max(0, latTargetNeeded - side * latCurrent));
+          if (desiredShift <= 0.001) continue;
+          const latCand: Vector3D = {
+            x: Math.round((yielder.position.x + crx * side * desiredShift) * 1000) / 1000,
             y: yielder.position.y,
-            z: Math.round((keeper.position.z + az * (minSeparationMeters + 0.08)) * 1000) / 1000,
+            z: Math.round((yielder.position.z + crz * side * desiredShift) * 1000) / 1000,
           };
-          const resolvedPos = isPositionAuthorizedForNpc(yielder, awayCandidate)
-            ? awayCandidate
-            : yielder.position;
-          npcs[yielder.npcId] = Object.freeze({
-            ...yielder,
-            position: resolvedPos,
-            movementState: 'waiting',
-            currentSpeedMps: 0,
-            autonomousBehaviorState:
-              yielder.autonomousBehaviorState === 'passing_encounter'
-                ? 'passing_encounter'
-                : yielder.behaviorProfileType === 'bridge_patrol' ? 'paused' : 'idle_observation',
-            withinAuthorizedDomain: isPositionAuthorizedForNpc(yielder, resolvedPos),
-          });
+          const dLat = Math.hypot(latCand.x - keeper.position.x, latCand.z - keeper.position.z);
+          if (dLat >= minSeparationMeters && isPositionAuthorizedForNpc(yielder, latCand)) {
+            npcs[yielder.npcId] = Object.freeze({
+              ...yielder,
+              position: latCand,
+              withinAuthorizedDomain: true,
+            });
+            appliedLateralOnly = true;
+            break;
+          }
         }
+        if (appliedLateralOnly) continue;
+
+        // If yielder cannot step aside alone, try stepping keeper aside laterally (unless player-suspended)
+        if (!keeper.isSuspendedByPlayerInteraction) {
+          for (const side of [-preferredSingleSide, preferredSingleSide]) {
+            const desiredShift = Math.min(maxLateralSearch, Math.max(0, latTargetNeeded + side * latCurrent));
+            if (desiredShift <= 0.001) continue;
+            const keeperCand: Vector3D = {
+              x: Math.round((keeper.position.x + crx * side * desiredShift) * 1000) / 1000,
+              y: keeper.position.y,
+              z: Math.round((keeper.position.z + crz * side * desiredShift) * 1000) / 1000,
+            };
+            const dLat = Math.hypot(yielder.position.x - keeperCand.x, yielder.position.z - keeperCand.z);
+            if (dLat >= minSeparationMeters && isPositionAuthorizedForNpc(keeper, keeperCand)) {
+              npcs[keeper.npcId] = Object.freeze({
+                ...keeper,
+                position: keeperCand,
+                withinAuthorizedDomain: true,
+              });
+              appliedLateralOnly = true;
+              break;
+            }
+          }
+        }
+        // If corridor geometry truly leaves zero authorized lateral space, preserve forward progression
+        // and state unchanged rather than teleporting backward or freezing artificially.
       }
     }
   }

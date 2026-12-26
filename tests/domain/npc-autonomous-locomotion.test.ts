@@ -1,5 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   BRIDGE_FULL_LOOP_NODES,
   BRIDGE_PATROL_DOMAIN,
@@ -216,15 +218,26 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
       prevPositions = currentPositions;
     }
 
-    // All three traverse the full built pedestrian bridge (Z <= 42m south to Z >= 415m north, both East and West walkways)
+    // All three traverse continuously across the full built pedestrian bridge (Z <= 42m south to Z >= 415m north)
+    // with ZERO artificial mid-patrol or turnaround pauses during active patrol epochs.
     for (const npcId of ['mateo-student', 'sofia-cross-border-retail', 'hector-artisan']) {
       assert.ok(seenDirectionsByNpc[npcId]!.has('northbound'), `${npcId} must patrol northbound`);
       assert.ok(seenDirectionsByNpc[npcId]!.has('southbound'), `${npcId} must patrol southbound`);
       assert.ok(seenStatesByNpc[npcId]!.has('patrolling'), `${npcId} must enter patrolling state`);
-      assert.ok(seenStatesByNpc[npcId]!.has('turning_around'), `${npcId} must enter turning_around state`);
-      assert.ok(
-        seenStatesByNpc[npcId]!.has('observing') || seenStatesByNpc[npcId]!.has('paused'),
-        `${npcId} must enter observing/paused state`
+      assert.strictEqual(
+        seenStatesByNpc[npcId]!.has('turning_around'),
+        false,
+        `${npcId} must NOT freeze in stationary turning_around state during active patrol`
+      );
+      assert.strictEqual(
+        seenStatesByNpc[npcId]!.has('observing'),
+        false,
+        `${npcId} must NOT freeze in artificial observing pause during active patrol`
+      );
+      assert.strictEqual(
+        seenStatesByNpc[npcId]!.has('paused'),
+        false,
+        `${npcId} must NOT freeze in artificial paused state during active patrol`
       );
       assert.ok(
         minZByNpc[npcId]! <= 42.0,
@@ -860,7 +873,7 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
     assert.ok(isPointInBridgePatrolDomain(closeSameDir['mateo-student']!.position));
     assert.ok(isPointInBridgePatrolDomain(closeSameDir['sofia-cross-border-retail']!.position));
 
-    // 3. Narrow space longitudinal yielding (when near edge with insufficient lateral room)
+    // 3. Narrow space lateral separation without longitudinal backtracking or artificial waiting
     const narrowYield = {
       'hector-artisan': {
         npcId: 'hector-artisan',
@@ -892,6 +905,15 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
     );
     assert.ok(sepNarrow >= MIN_PERSONAL_SPACE_METERS - 1e-3);
     assert.ok(isPointInBridgePatrolDomain(narrowYield['mateo-student']!.position));
+    assert.strictEqual(
+      narrowYield['mateo-student']!.movementState,
+      'moving',
+      'Proximity separation must NEVER degrade movementState to waiting'
+    );
+    assert.ok(
+      narrowYield['mateo-student']!.position.z >= 73.69,
+      `Proximity separation must NEVER push Mateo backward (z=${narrowYield['mateo-student']!.position.z})`
+    );
 
     // 4. Roster sweep across 180 seconds verifies all bridge proxies maintain >= MIN_PERSONAL_SPACE_METERS at all times
     const startMs = Date.parse('2026-11-04T17:15:00.000Z');
@@ -1124,5 +1146,83 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
     const mateoSnap = evaluateNpcMovement(NPC_MOVEMENT_PROFILES['mateo-student']!, '2026-11-04T17:10:00.000Z');
     assert.strictEqual(mateoSnap.withinAuthorizedDomain, true);
     assert.ok(mateoSnap.activeSegmentEndPosition, 'bridge_patrol snapshot must publish activeSegmentEndPosition');
+  });
+
+  it('12J. Directional continuity (no backward drift), zero artificial patrol waits & production roster fixture export', () => {
+    // Window covering continuous patrol + Sofia/Hector/Mateo crossing on East walkway
+    const startMs = Date.parse('2026-11-04T17:18:10.000Z');
+    const frameCount = 30;
+    const prevByNpc: Record<string, { pos: { x: number; y: number; z: number }; heading: { x: number; z: number } }> = {};
+    const frames: Array<{ evaluatedAt: string; npcsList: Array<Record<string, unknown>> }> = [];
+
+    for (let s = 0; s < frameCount; s++) {
+      const tMs = startMs + s * 1000;
+      const roster = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, tMs, {
+        skipPassingEncounters: true,
+      });
+
+      for (const npcId of ['mateo-student', 'sofia-cross-border-retail', 'hector-artisan'] as const) {
+        const snap = roster.npcs[npcId]!;
+        assert.strictEqual(snap.movementState, 'moving', `${npcId} must stay moving during active patrol at s=${s}`);
+        assert.strictEqual(snap.autonomousBehaviorState, 'patrolling', `${npcId} must stay patrolling at s=${s}`);
+        const prev = prevByNpc[npcId];
+        if (prev) {
+          const dx = snap.position.x - prev.pos.x;
+          const dz = snap.position.z - prev.pos.z;
+          const dotHeading = dx * prev.heading.x + dz * prev.heading.z;
+          const headingAlign = prev.heading.x * snap.forwardHeading.x + prev.heading.z * snap.forwardHeading.z;
+          // On straight segments (headingAlign > 0.90), movement must progress strictly forward (no backward steps!)
+          if (headingAlign > 0.90) {
+            assert.ok(
+              dotHeading >= -0.05,
+              `Backward step detected for ${npcId} at s=${s}: dotHeading=${dotHeading.toFixed(3)}m`
+            );
+          }
+        }
+        prevByNpc[npcId] = { pos: snap.position, heading: snap.forwardHeading };
+      }
+
+      frames.push({
+        evaluatedAt: roster.evaluatedAt,
+        npcsList: Object.values(roster.npcs).map((n) => ({
+          npcId: n.npcId,
+          canonicalName: n.canonicalName,
+          actorArchetype: n.actorArchetype,
+          movementState: n.movementState,
+          currentWaypointId: n.currentWaypointId,
+          destinationWaypointId: n.destinationWaypointId ?? '',
+          activeRouteId: n.activeRouteId ?? '',
+          position: n.position,
+          forwardHeading: n.forwardHeading,
+          activeSegmentEndPosition: n.activeSegmentEndPosition ?? n.position,
+          currentSpeedMps: n.currentSpeedMps ?? 0,
+          maxCatchUpSpeedMps: n.maxCatchUpSpeedMps ?? 0,
+          progression: n.progression,
+          activityState: n.activityState,
+          evaluatedAt: n.evaluatedAt,
+          behaviorProfileType: n.behaviorProfileType ?? '',
+          autonomousBehaviorState: n.autonomousBehaviorState ?? '',
+          controlMode: n.controlMode ?? '',
+          patrolDirection: n.patrolDirection ?? 'none',
+          withinAuthorizedDomain: n.withinAuthorizedDomain ?? true,
+          isSuspendedByPlayerInteraction: n.isSuspendedByPlayerInteraction ?? false,
+          forceResync: false,
+        })),
+      });
+    }
+
+    const fixturePath = path.resolve(
+      process.cwd(),
+      'unity-client/Assets/Tests/PlayMode/worldcore_production_roster_sequence.json'
+    );
+    const serialized = `${JSON.stringify({
+      generatedBy: 'tests/domain/npc-autonomous-locomotion.test.ts',
+      frameCount: frames.length,
+      frames,
+    }, null, 2)}\n`;
+    const existing = fs.existsSync(fixturePath) ? fs.readFileSync(fixturePath, 'utf8') : '';
+    if (existing !== serialized) {
+      fs.writeFileSync(fixturePath, serialized, 'utf8');
+    }
   });
 });

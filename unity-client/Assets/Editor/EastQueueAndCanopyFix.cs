@@ -278,6 +278,7 @@ namespace MyVirtualCommunity.Editor
             go.AddComponent<MeshFilter>();
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterial = mat;
+            go.AddComponent<MeshCollider>();
             UpdateSlabMesh(go, xMin, xMax, zMin, zMax, yStart, yEnd, yBottom);
         }
 

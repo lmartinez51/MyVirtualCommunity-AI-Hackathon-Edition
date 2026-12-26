@@ -87,6 +87,7 @@ namespace MyVirtualCommunity.Client.World
             public float authoritativeSpeedMps = 0f;
             public float authoritativeMaxCatchUpSpeedMps = 0f;
             public NpcPositionResyncReason lastResyncReason = NpcPositionResyncReason.None;
+            public readonly NpcSnapshotClockGuard clockGuard = new NpcSnapshotClockGuard();
             public float secondsSinceTargetUpdate = 0f;
             public Vector3 activeSegmentEndPosition = Vector3.zero;
             public bool hasActiveSegmentEnd = false;
@@ -117,57 +118,9 @@ namespace MyVirtualCommunity.Client.World
             target.isVisualHiddenAwaitingInitialSync = !visible;
         }
 
-        private static readonly RaycastHit[] GroundHitBuffer = new RaycastHit[16];
-
-        private static bool IsOverheadStructureCollider(Collider col)
-        {
-            if (col == null) return false;
-            string colName = col.gameObject.name;
-            return colName.IndexOf("Roof", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   colName.IndexOf("Canopy", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   colName.IndexOf("Gantry", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   colName.IndexOf("Arch_", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   colName.IndexOf("ArchRib", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   colName.IndexOf("Truss", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   colName.IndexOf("Fideicomiso", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   colName.IndexOf("Sign", StringComparison.OrdinalIgnoreCase) >= 0;
-        }
-
-        /// <summary>
-        /// Resolves the actual solid walkway/sidewalk surface Y beneath candidatePos using a downward raycast,
-        /// ignoring NPC capsules and overhead bridge canopies/gantries/signs/trusses.
-        /// </summary>
         private static float ResolveGroundedSurfaceY(Vector3 candidatePos)
         {
-            Vector3 rayOrigin = new Vector3(candidatePos.x, candidatePos.y + 1.15f, candidatePos.z);
-            int hitCount = Physics.RaycastNonAlloc(rayOrigin, Vector3.down, GroundHitBuffer, 3.5f, ~0, QueryTriggerInteraction.Ignore);
-            float bestY = float.MinValue;
-            bool found = false;
-
-            for (int i = 0; i < hitCount; i++)
-            {
-                RaycastHit hit = GroundHitBuffer[i];
-                if (hit.collider == null || hit.collider.isTrigger) continue;
-
-                Transform hitT = hit.collider.transform;
-                if (hitT.GetComponentInParent<BobbleheadCharacter>() != null ||
-                    hitT.GetComponentInParent<InteractionPoint>() != null ||
-                    hitT.GetComponentInParent<FirstPersonPlayer>() != null ||
-                    hit.collider is CharacterController ||
-                    IsOverheadStructureCollider(hit.collider))
-                {
-                    continue;
-                }
-
-                float hitY = hit.point.y;
-                if (hitY <= candidatePos.y + 0.90f && hitY >= candidatePos.y - 2.0f && hitY > bestY)
-                {
-                    bestY = hitY;
-                    found = true;
-                }
-            }
-
-            return found ? bestY : candidatePos.y;
+            return NpcGroundingUtility.ResolveGroundedSurfaceY(candidatePos);
         }
 
         private static Vector3 ClampBusinessDomainPresentationBoundsXZ(string npcId, Vector3 candidate)
@@ -195,8 +148,20 @@ namespace MyVirtualCommunity.Client.World
 
                 if (target.hasActiveSegmentEnd)
                 {
-                    // Strictly bounded to active authoritative segment endpoint (zero overshoot past turns, doorways, furniture, or domain bounds)
-                    goal = Vector3.MoveTowards(target.targetPosition, target.activeSegmentEndPosition, leadDist);
+                    float distToSegEnd = Vector3.Distance(target.targetPosition, target.activeSegmentEndPosition);
+                    if (string.Equals(target.behaviorProfileType, "bridge_patrol", StringComparison.OrdinalIgnoreCase) &&
+                        leadDist > distToSegEnd)
+                    {
+                        // Bridge patrols flow continuously across dense node seams without stalling for up to 1s
+                        Vector3 flatHeading = new Vector3(target.targetHeading.x, 0f, target.targetHeading.z).normalized;
+                        float leftover = leadDist - distToSegEnd;
+                        goal = target.activeSegmentEndPosition + flatHeading * leftover;
+                    }
+                    else
+                    {
+                        // Strictly bounded to active authoritative segment endpoint for multi-zone indoor/outdoor NPCs
+                        goal = Vector3.MoveTowards(target.targetPosition, target.activeSegmentEndPosition, leadDist);
+                    }
                 }
                 else
                 {
@@ -228,13 +193,12 @@ namespace MyVirtualCommunity.Client.World
                 return false;
             }
             Vector2 flatHead = new Vector2(target.targetHeading.x, target.targetHeading.z).normalized;
-            Vector2 targetToCurrent = new Vector2(currentPos.x - target.targetPosition.x, currentPos.z - target.targetPosition.z);
             Vector2 toGoal = new Vector2(continuousGoal.x - currentPos.x, continuousGoal.z - currentPos.z);
             float dist = toGoal.magnitude;
-            return Vector2.Dot(targetToCurrent, flatHead) > 0.0001f &&
-                   dist > 0.0001f &&
-                   dist < 0.75f &&
-                   Vector2.Dot(toGoal, flatHead) < 0f;
+            if (dist <= 0.0001f || dist >= 1.50f) return false;
+            // On straight segments (goal aligned closely against active forward heading), hold forward instead of backstepping.
+            float backwardDot = Vector2.Dot(toGoal / dist, flatHead);
+            return backwardDot < -0.35f;
         }
 
         private float ResolveStepSpeed(NpcPresentationTarget target, Vector3 currentPos, Vector3 continuousGoal)
@@ -272,9 +236,18 @@ namespace MyVirtualCommunity.Client.World
 
         private readonly Dictionary<string, NpcPresentationTarget> managedNpcs = new Dictionary<string, NpcPresentationTarget>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, NpcAnimationController> animationControllersByNpcId = new Dictionary<string, NpcAnimationController>(StringComparer.OrdinalIgnoreCase);
+        private readonly NpcSnapshotClockGuard rosterClockGuard = new NpcSnapshotClockGuard();
         private Coroutine pollCoroutine = null;
         private string activePlayerInteractionNpcId = "";
         private bool hasReceivedInitialPollRoster = false;
+        private bool isRosterRequestInFlight = false;
+        private int rosterRequestGeneration = 0;
+        private bool isContextRequestInFlight = false;
+        private int contextRequestGeneration = 0;
+        private const float RequestInFlightTimeoutSeconds = 13.0f;
+
+        public int RejectedStaleSnapshotCount { get; private set; }
+        public int RejectedInvalidSnapshotCount { get; private set; }
 
         public void SetActivePlayerInteractionNpc(string npcId)
         {
@@ -660,50 +633,99 @@ namespace MyVirtualCommunity.Client.World
         {
             // Minimal startup wait so initial authoritative snapshot arrives before player sees stale baked positions
             yield return new WaitForSeconds(0.15f);
+            float rosterInFlightElapsed = 0f;
+            float contextInFlightElapsed = 0f;
 
             while (true)
             {
                 if (apiClient != null)
                 {
-                    apiClient.GetNpcRosterMovement(
-                        onSuccess: dto =>
+                    if (isRosterRequestInFlight)
+                    {
+                        rosterInFlightElapsed += hasReceivedInitialPollRoster ? pollIntervalSeconds : 0.35f;
+                        if (rosterInFlightElapsed >= RequestInFlightTimeoutSeconds)
                         {
-                            if (dto != null && dto.success)
-                            {
-                                bool isInitialRoster = !hasReceivedInitialPollRoster;
-                                hasReceivedInitialPollRoster = true;
-                                ApplyAuthoritativeRoster(dto, snapImmediately: isInitialRoster);
-                            }
-                        },
-                        onError: err =>
-                        {
-                            if (timeSinceLastSnapshot > StaleThresholdSeconds)
-                            {
-                                movementAuthorityState = AuthoritativeMovementState.Stale;
-                            }
+                            // Supersede hung generation so late callback is rejected
+                            rosterRequestGeneration++;
+                            isRosterRequestInFlight = false;
+                            rosterInFlightElapsed = 0f;
                         }
-                    );
+                    }
 
-                    // Reuse existing roster poll cadence with one aggregate interaction-context + social-awareness + social-interaction request (no per-NPC fan-out)
-                    apiClient.GetNpcRosterInteractionContext(
-                        onSuccess: ctxDto =>
-                        {
-                            if (ctxDto != null && ctxDto.success)
+                    if (!isRosterRequestInFlight)
+                    {
+                        isRosterRequestInFlight = true;
+                        rosterInFlightElapsed = 0f;
+                        int reqGen = ++rosterRequestGeneration;
+
+                        apiClient.GetNpcRosterMovement(
+                            onSuccess: dto =>
                             {
-                                ApplyAuthoritativeInteractionContextRoster(ctxDto);
-                            }
-                        },
-                        onError: err =>
-                        {
-                            if (timeSinceLastSnapshot > StaleThresholdSeconds)
+                                if (reqGen != rosterRequestGeneration) return;
+                                isRosterRequestInFlight = false;
+                                if (dto != null && dto.success)
+                                {
+                                    bool isInitialRoster = !hasReceivedInitialPollRoster;
+                                    if (ApplyAuthoritativeRoster(dto, snapImmediately: isInitialRoster))
+                                    {
+                                        hasReceivedInitialPollRoster = true;
+                                    }
+                                }
+                            },
+                            onError: err =>
                             {
-                                ClearAllSocialAwareness();
-                                ClearAllSocialInteractions();
+                                if (reqGen != rosterRequestGeneration) return;
+                                isRosterRequestInFlight = false;
+                                if (timeSinceLastSnapshot > StaleThresholdSeconds)
+                                {
+                                    movementAuthorityState = AuthoritativeMovementState.Stale;
+                                }
                             }
-                        },
-                        playerId: "player-1",
-                        activePlayerInteractionNpcId: activePlayerInteractionNpcId
-                    );
+                        );
+                    }
+
+                    if (isContextRequestInFlight)
+                    {
+                        contextInFlightElapsed += hasReceivedInitialPollRoster ? pollIntervalSeconds : 0.35f;
+                        if (contextInFlightElapsed >= RequestInFlightTimeoutSeconds)
+                        {
+                            contextRequestGeneration++;
+                            isContextRequestInFlight = false;
+                            contextInFlightElapsed = 0f;
+                        }
+                    }
+
+                    if (!isContextRequestInFlight)
+                    {
+                        isContextRequestInFlight = true;
+                        contextInFlightElapsed = 0f;
+                        int ctxGen = ++contextRequestGeneration;
+
+                        // Reuse existing roster poll cadence with one aggregate interaction-context + social-awareness + social-interaction request
+                        apiClient.GetNpcRosterInteractionContext(
+                            onSuccess: ctxDto =>
+                            {
+                                if (ctxGen != contextRequestGeneration) return;
+                                isContextRequestInFlight = false;
+                                if (ctxDto != null && ctxDto.success)
+                                {
+                                    ApplyAuthoritativeInteractionContextRoster(ctxDto);
+                                }
+                            },
+                            onError: err =>
+                            {
+                                if (ctxGen != contextRequestGeneration) return;
+                                isContextRequestInFlight = false;
+                                if (timeSinceLastSnapshot > StaleThresholdSeconds)
+                                {
+                                    ClearAllSocialAwareness();
+                                    ClearAllSocialInteractions();
+                                }
+                            },
+                            playerId: "player-1",
+                            activePlayerInteractionNpcId: activePlayerInteractionNpcId
+                        );
+                    }
                 }
 
                 yield return new WaitForSeconds(hasReceivedInitialPollRoster ? pollIntervalSeconds : 0.35f);
@@ -712,10 +734,27 @@ namespace MyVirtualCommunity.Client.World
 
         /// <summary>
         /// Applies an authoritative roster movement snapshot across all managed NPCs.
+        /// Rejects out-of-order / stale / invalid `evaluatedAt` timestamps without resetting freshness.
         /// </summary>
-        public void ApplyAuthoritativeRoster(NpcRosterMovementResponseDto dto, bool snapImmediately = false)
+        public bool ApplyAuthoritativeRoster(NpcRosterMovementResponseDto dto, bool snapImmediately = false)
         {
-            if (dto == null) return;
+            if (dto == null) return false;
+
+            SnapshotAcceptResult rosterClock = rosterClockGuard.EvaluateAndAccept(dto.evaluatedAt, forceResync: snapImmediately);
+            if (rosterClock == SnapshotAcceptResult.RejectedStaleTimestamp)
+            {
+                RejectedStaleSnapshotCount++;
+                return false;
+            }
+            if (rosterClock == SnapshotAcceptResult.RejectedInvalidTimestamp)
+            {
+                RejectedInvalidSnapshotCount++;
+                return false;
+            }
+            if (rosterClock == SnapshotAcceptResult.DuplicateTimestamp)
+            {
+                return true;
+            }
 
             movementAuthorityState = AuthoritativeMovementState.Fresh;
             timeSinceLastSnapshot = 0f;
@@ -725,20 +764,23 @@ namespace MyVirtualCommunity.Client.World
             {
                 foreach (var npcSnap in dto.npcsList)
                 {
+                    if (npcSnap != null && string.IsNullOrEmpty(npcSnap.evaluatedAt))
+                    {
+                        npcSnap.evaluatedAt = dto.evaluatedAt;
+                    }
                     ApplySingleNpcSnapshot(npcSnap, snapImmediately);
                 }
             }
+            return true;
         }
 
         /// <summary>
         /// Applies authoritative movement data to an individual NPC.
+        /// Returns false if rejected due to stale or invalid timestamp.
         /// </summary>
-        public void ApplySingleNpcSnapshot(NpcMovementSnapshotDto dto, bool snapImmediately = false)
+        public bool ApplySingleNpcSnapshot(NpcMovementSnapshotDto dto, bool snapImmediately = false)
         {
-            if (dto == null || string.IsNullOrEmpty(dto.npcId)) return;
-
-            movementAuthorityState = AuthoritativeMovementState.Fresh;
-            timeSinceLastSnapshot = 0f;
+            if (dto == null || string.IsNullOrEmpty(dto.npcId)) return false;
 
             if (managedNpcs.Count == 0)
             {
@@ -747,17 +789,31 @@ namespace MyVirtualCommunity.Client.World
 
             if (managedNpcs.TryGetValue(dto.npcId, out NpcPresentationTarget target))
             {
-                Vector3 previousTargetPos = target.targetPosition;
+                bool forceClockReset = snapImmediately || dto.forceResync;
+                SnapshotAcceptResult npcClock = target.clockGuard.EvaluateAndAccept(dto.evaluatedAt, forceClockReset);
+                if (npcClock == SnapshotAcceptResult.RejectedStaleTimestamp)
+                {
+                    RejectedStaleSnapshotCount++;
+                    return false;
+                }
+                if (npcClock == SnapshotAcceptResult.RejectedInvalidTimestamp)
+                {
+                    RejectedInvalidSnapshotCount++;
+                    return false;
+                }
+                if (npcClock == SnapshotAcceptResult.DuplicateTimestamp && !forceClockReset)
+                {
+                    return true;
+                }
+
+                movementAuthorityState = AuthoritativeMovementState.Fresh;
+                timeSinceLastSnapshot = 0f;
+
                 bool hadAuthoritativeSnapshotBefore = target.hasReceivedAuthoritativeSnapshot;
                 if (dto.position != null)
                 {
                     target.targetPosition = new Vector3(dto.position.x, dto.position.y, dto.position.z);
                 }
-                float horizontalJumpXZ = (hadAuthoritativeSnapshotBefore && dto.position != null)
-                    ? Vector2.Distance(
-                        new Vector2(previousTargetPos.x, previousTargetPos.z),
-                        new Vector2(target.targetPosition.x, target.targetPosition.z))
-                    : 0f;
                 if (dto.forwardHeading != null)
                 {
                     target.targetHeading = new Vector3(dto.forwardHeading.x, 0, dto.forwardHeading.z);
@@ -894,7 +950,9 @@ namespace MyVirtualCommunity.Client.World
                 {
                     SetTargetVisualRenderersVisible(target, true);
                 }
+                return true;
             }
+            return false;
         }
 
         /// <summary>
