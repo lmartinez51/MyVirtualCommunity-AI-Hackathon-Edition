@@ -224,5 +224,37 @@ namespace MyVirtualCommunity.Client.World
             GroundingResult result = ResolveGroundedSurface(candidatePos, maxStepUp, maxStepDown, minWalkableNormalY);
             return result.foundSurface ? result.surfaceY : candidatePos.y;
         }
+
+        private static CharacterController s_cachedPlayerCC;
+
+        public static CharacterController ResolveCachedPlayerCC()
+        {
+            if (s_cachedPlayerCC == null || !s_cachedPlayerCC.gameObject.activeInHierarchy)
+            {
+                FirstPersonPlayer player = UnityEngine.Object.FindFirstObjectByType<FirstPersonPlayer>();
+                s_cachedPlayerCC = player != null ? player.GetComponent<CharacterController>() : null;
+            }
+            return s_cachedPlayerCC;
+        }
+
+        /// <summary>
+        /// Disables physical capsule-vs-player collision pushing while keeping raycasts for [E] Talk intact.
+        /// </summary>
+        public static void EnsureIgnoredAgainstPlayer(Transform npcRoot)
+        {
+            if (npcRoot == null) return;
+            CharacterController playerCC = ResolveCachedPlayerCC();
+            if (playerCC == null) return;
+
+            Collider[] colliders = npcRoot.GetComponentsInChildren<Collider>(true);
+            for (int i = 0; i < colliders.Length; i++)
+            {
+                Collider col = colliders[i];
+                if (col != null && col != playerCC)
+                {
+                    Physics.IgnoreCollision(playerCC, col, true);
+                }
+            }
+        }
     }
 }

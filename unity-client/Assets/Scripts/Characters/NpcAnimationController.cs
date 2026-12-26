@@ -128,6 +128,15 @@ namespace MyVirtualCommunity.Client.World
         private float _greetingRemainingSeconds = 0f;
         private const float GreetingDurationSeconds = 1.15f;
 
+        // Natural friendly proximity wave when the player walks up to an available stationary NPC
+        private float _proximityWaveRemainingSeconds = 0f;
+        private float _proximityWaveCooldownSeconds = 0f;
+        private bool _wasPlayerWithinWaveRange = false;
+        private const float ProximityWaveTriggerRangeMeters = 4.2f;
+        private const float ProximityWaveResetRangeMeters = 5.4f;
+        private const float ProximityWaveDurationSeconds = 1.65f;
+        private const float ProximityWaveCooldownDurationSeconds = 14.0f;
+
         // Constrained head-tracking & social orientation state (applied additively to child joints only)
         private float _currentHeadTrackYaw = 0f;
         private float _currentHeadTrackPitch = 0f;
@@ -720,6 +729,8 @@ namespace MyVirtualCommunity.Client.World
                 }
             }
 
+            UpdateProximityWaveState(dt);
+
             if (_targetHoldRemainingSeconds > 0f)
             {
                 _targetHoldRemainingSeconds = Mathf.Max(0f, _targetHoldRemainingSeconds - dt);
@@ -890,10 +901,14 @@ namespace MyVirtualCommunity.Client.World
                 }
                 if (bobbleheadCharacter.Torso != null) _initTorsoRot = bobbleheadCharacter.Torso.localRotation;
                 if (bobbleheadCharacter.HeadHinge != null) _initHeadHingeRot = bobbleheadCharacter.HeadHinge.localRotation;
-                if (bobbleheadCharacter.LeftArmRoot != null) _initLeftArmRot = bobbleheadCharacter.LeftArmRoot.localRotation;
-                if (bobbleheadCharacter.RightArmRoot != null) _initRightArmRot = bobbleheadCharacter.RightArmRoot.localRotation;
-                if (bobbleheadCharacter.LeftForearm != null) _initLeftForearmRot = bobbleheadCharacter.LeftForearm.localRotation;
-                if (bobbleheadCharacter.RightForearm != null) _initRightForearmRot = bobbleheadCharacter.RightForearm.localRotation;
+                if (bobbleheadCharacter.LeftArmRoot != null)
+                    _initLeftArmRot = (animationRole == NpcAnimationRole.CrutchSavant) ? bobbleheadCharacter.LeftArmRoot.localRotation : Quaternion.identity;
+                if (bobbleheadCharacter.RightArmRoot != null)
+                    _initRightArmRot = (animationRole == NpcAnimationRole.CrutchSavant) ? bobbleheadCharacter.RightArmRoot.localRotation : Quaternion.identity;
+                if (bobbleheadCharacter.LeftForearm != null)
+                    _initLeftForearmRot = (animationRole == NpcAnimationRole.CrutchSavant) ? bobbleheadCharacter.LeftForearm.localRotation : Quaternion.identity;
+                if (bobbleheadCharacter.RightForearm != null)
+                    _initRightForearmRot = (animationRole == NpcAnimationRole.CrutchSavant) ? bobbleheadCharacter.RightForearm.localRotation : Quaternion.identity;
                 if (bobbleheadCharacter.LeftLegRoot != null) _initLeftLegRot = bobbleheadCharacter.LeftLegRoot.localRotation;
                 if (bobbleheadCharacter.RightLegRoot != null) _initRightLegRot = bobbleheadCharacter.RightLegRoot.localRotation;
                 if (bobbleheadCharacter.LeftLowerLeg != null) _initLeftKneeRot = bobbleheadCharacter.LeftLowerLeg.localRotation;
@@ -1390,6 +1405,60 @@ namespace MyVirtualCommunity.Client.World
             _currentHeadTrackPitch = Mathf.Lerp(_currentHeadTrackPitch, targetPitch, blendStep);
             _currentTorsoSocialYaw = Mathf.Lerp(_currentTorsoSocialYaw, targetTorsoYaw, blendStep);
             _currentBodySocialYaw = Mathf.Lerp(_currentBodySocialYaw, targetBodyYaw, Mathf.Clamp01(dt * bodySocialTurnSpeed));
+        }
+
+        private void UpdateProximityWaveState(float dt)
+        {
+            if (_proximityWaveCooldownSeconds > 0f)
+            {
+                _proximityWaveCooldownSeconds = Mathf.Max(0f, _proximityWaveCooldownSeconds - dt);
+            }
+            if (_proximityWaveRemainingSeconds > 0f)
+            {
+                _proximityWaveRemainingSeconds = Mathf.Max(0f, _proximityWaveRemainingSeconds - dt);
+            }
+
+            bool eligible =
+                animationRole != NpcAnimationRole.CrutchSavant &&
+                !_isLadderClimbing &&
+                !_isWalkingLatched &&
+                !string.Equals(_movementState, "moving", StringComparison.OrdinalIgnoreCase) &&
+                !IsRestingOrClosedState() &&
+                !IsContextualOrBusyState() &&
+                !_isPlayerDialogueOpen &&
+                !_isSuspendedByPlayerInteraction &&
+                (interactionPoint == null || !interactionPoint.isHiddenUntilAuthoritativeSync);
+
+            if (!eligible)
+            {
+                _proximityWaveRemainingSeconds = 0f;
+                return;
+            }
+
+            Transform player = _hasExplicitPlayerLookOverride ? _playerLookTarget : ResolvePlayerLookTarget();
+            if (player == null) return;
+
+            Vector3 delta = player.position - transform.position;
+            float flatDist = new Vector2(delta.x, delta.z).magnitude;
+            float vertDist = Mathf.Abs(delta.y);
+            Vector3 localPos = transform.InverseTransformPoint(player.position);
+
+            if (flatDist > ProximityWaveResetRangeMeters || vertDist > 2.8f)
+            {
+                _wasPlayerWithinWaveRange = false;
+                return;
+            }
+
+            if (flatDist <= ProximityWaveTriggerRangeMeters &&
+                vertDist <= 2.4f &&
+                localPos.z >= 0.2f &&
+                !_wasPlayerWithinWaveRange &&
+                _proximityWaveCooldownSeconds <= 0f)
+            {
+                _proximityWaveRemainingSeconds = ProximityWaveDurationSeconds;
+                _proximityWaveCooldownSeconds = ProximityWaveCooldownDurationSeconds;
+                _wasPlayerWithinWaveRange = true;
+            }
         }
 
         private float ResolveHeadLookRangeMeters()
@@ -2162,13 +2231,13 @@ namespace MyVirtualCommunity.Client.World
                         }
                         else
                         {
-                            // Busy inventory / prescription task at counter
-                            torsoEuler = new Vector3(3.5f + breath * 0.5f, weightShift * 1.2f, 0f);
-                            armLEuler = new Vector3(-25f, 6f, -6f);
-                            armREuler = new Vector3(-25f, -6f, 6f);
-                            forearmLEuler = new Vector3(-34f + Mathf.Sin(_breathPhase * 1.4f) * 2.5f, 0f, 0f);
-                            forearmREuler = new Vector3(-34f - Mathf.Sin(_breathPhase * 1.4f) * 2.5f, 0f, 0f);
-                            headEuler = new Vector3(5.5f, scanSweep * 2.0f, 0f);
+                            // Subtle relaxed counter/inventory posture (avoids palm-up begging look)
+                            torsoEuler = new Vector3(1.5f + breath * 0.5f, weightShift * 1.1f, 0f);
+                            armLEuler = new Vector3(-10f, 4f, -7.5f);
+                            armREuler = new Vector3(-10f, -4f, 7.5f);
+                            forearmLEuler = new Vector3(-14f + Mathf.Sin(_breathPhase * 1.4f) * 2.0f, 0f, 2f);
+                            forearmREuler = new Vector3(-14f - Mathf.Sin(_breathPhase * 1.4f) * 2.0f, 0f, -2f);
+                            headEuler = new Vector3(3.5f, scanSweep * 2.0f, 0f);
                         }
                         break;
 
@@ -2256,24 +2325,24 @@ namespace MyVirtualCommunity.Client.World
                 switch (animationRole)
                 {
                     case NpcAnimationRole.BorderConcierge:
-                        // Upright welcoming counter posture & broad pedestrian awareness scan
-                        torsoEuler = new Vector3(breath * 0.7f, -weightShift * 0.8f, 0f);
-                        armLEuler = new Vector3(-20f, 5f, -6f);
-                        armREuler = new Vector3(-20f, -5f, 6f);
-                        forearmLEuler = new Vector3(-28f, 0f, 0f);
-                        forearmREuler = new Vector3(-28f, 0f, 0f);
+                        // Relaxed upright welcoming posture (arms resting naturally down with gentle asymmetry)
+                        torsoEuler = new Vector3(breath * 0.7f, -weightShift * 1.1f, weightShift * 0.5f);
+                        armLEuler = new Vector3(-3.0f + breath * 0.6f, 2.0f, -8.5f);
+                        armREuler = new Vector3(-4.5f + breath * 0.5f, -2.5f, 9.0f);
+                        forearmLEuler = new Vector3(-6.0f + weightShift * 1.2f, 0f, 2.0f);
+                        forearmREuler = new Vector3(-8.0f - weightShift * 1.2f, 0f, -2.0f);
                         headEuler = new Vector3(-0.5f + breath * 0.45f, scanSweep * 8.0f, 0f);
                         break;
 
                     case NpcAnimationRole.PharmacyAttendant:
                     case NpcAnimationRole.OpticsAttendant:
                     case NpcAnimationRole.CitizenRepresentative:
-                        // Counter service posture
-                        torsoEuler = new Vector3(breath * 0.7f, 0f, 0f);
-                        armLEuler = new Vector3(-22f, 6f, -6f);
-                        armREuler = new Vector3(-22f, -6f, 6f);
-                        forearmLEuler = new Vector3(-30f, 0f, 0f);
-                        forearmREuler = new Vector3(-30f, 0f, 0f);
+                        // Natural relaxed standing posture (no outstretched palm-up begging pose)
+                        torsoEuler = new Vector3(breath * 0.7f, -weightShift * 1.1f, weightShift * 0.55f);
+                        armLEuler = new Vector3(-3.0f + breath * 0.6f, 2.0f, -8.5f);
+                        armREuler = new Vector3(-4.5f + breath * 0.5f, -2.5f, 9.0f);
+                        forearmLEuler = new Vector3(-6.0f + weightShift * 1.2f, 0f, 2.0f);
+                        forearmREuler = new Vector3(-8.0f - weightShift * 1.2f, 0f, -2.0f);
                         headEuler = new Vector3(-breath * 0.45f, scanSweep * 5.0f, 0f);
                         break;
 
@@ -2282,10 +2351,10 @@ namespace MyVirtualCommunity.Client.World
                     case NpcAnimationRole.LocalArtisan:
                     default:
                         // Relaxed natural standing posture with subtle asymmetry
-                        armLEuler = new Vector3(-2f + breath * 0.5f, 0f, -6.5f);
-                        armREuler = new Vector3(-4f + breath * 0.5f, 0f, 6.5f);
-                        forearmLEuler = new Vector3(-7f, 0f, 0f);
-                        forearmREuler = new Vector3(-11f, 0f, 0f);
+                        armLEuler = new Vector3(-2f + breath * 0.5f, 0f, -7.5f);
+                        armREuler = new Vector3(-4f + breath * 0.5f, 0f, 8.0f);
+                        forearmLEuler = new Vector3(-7f, 0f, 1.5f);
+                        forearmREuler = new Vector3(-11f, 0f, -1.5f);
                         headEuler = new Vector3(breath * 0.45f, scanSweep * 6.0f, 0f);
                         break;
                 }
@@ -2392,6 +2461,23 @@ namespace MyVirtualCommunity.Client.World
                 armREuler = Vector3.Lerp(armREuler, new Vector3(-34f, -10f, 12f), bell);
                 forearmREuler = Vector3.Lerp(forearmREuler, new Vector3(-42f, 0f, 0f), bell);
                 headEuler += new Vector3(4.5f * bell, 0f, 0f);
+            }
+            else if (!_isWalkingLatched &&
+                     _proximityWaveRemainingSeconds > 0f &&
+                     _currentBehaviorState != NpcVisualBehaviorState.ContextualActivity &&
+                     _currentBehaviorState != NpcVisualBehaviorState.RestingOrOffDuty)
+            {
+                // Natural friendly right-hand wave when the player approaches closely
+                float u = 1f - Mathf.Clamp01(_proximityWaveRemainingSeconds / ProximityWaveDurationSeconds);
+                float rise = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u / 0.22f));
+                float fall = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((1f - u) / 0.24f));
+                float env = Mathf.Min(rise, fall);
+                float waveOsc = Mathf.Sin(u * Mathf.PI * 3.5f);
+
+                torsoEuler += new Vector3(2.0f * env, -2.5f * env, 0f);
+                armREuler = Vector3.Lerp(armREuler, new Vector3(-64f, -14f, 26f), env);
+                forearmREuler = Vector3.Lerp(forearmREuler, new Vector3(-54f, 0f, -8f + waveOsc * 11f), env);
+                headEuler += new Vector3(3.0f * env, 0f, waveOsc * 2.5f * env);
             }
             else if (!_isWalkingLatched &&
                      string.Equals(_autonomousBehaviorState, "passing_encounter", StringComparison.OrdinalIgnoreCase) &&

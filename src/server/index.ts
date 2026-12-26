@@ -39,6 +39,10 @@ import {
   TalkToElSenorUseCase,
 } from '../application/talk-to-el-senor-de-los-suelos.js';
 import {
+  InvalidElYuriMessageError,
+  TalkToElYuriUseCase,
+} from '../application/talk-to-el-yuri.js';
+import {
   DuplicateRemanenciaHotelTurnError,
   RemanenciaHotelProviderUnavailableError,
   TalkToRemanenciaHotelUseCase,
@@ -72,6 +76,7 @@ import {
   deriveElSenorNightKey,
   evaluateElSenorWorldState,
 } from '../domain/el-senor-de-los-suelos-character.js';
+import { evaluateElYuriWorldState } from '../domain/el-yuri-character.js';
 import { evaluateBonanzaSecretCode } from '../domain/bonanza-secret-code.js';
 import {
   AskBorderConciergeUseCase,
@@ -133,6 +138,7 @@ export interface AssistantServerOptions {
   readonly witnessUseCase?: TalkToSyntheticWitnessUseCase;
   readonly elRimanUseCase?: TalkToElRimanUseCase;
   readonly elSenorUseCase?: TalkToElSenorUseCase;
+  readonly elYuriUseCase?: TalkToElYuriUseCase;
   readonly remanenciaHotelUseCase?: TalkToRemanenciaHotelUseCase;
   readonly remanenciaLaptopUseCase?: TalkToRemanenciaLaptopUseCase;
   readonly sourceEvidenceEvaluator?: SourceEvidenceEvaluatorPort;
@@ -231,6 +237,7 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
   // El Señor de Los Suelos speaks only through the closed deterministic set:
   // no MetaModelPort is passed (or exists) for him.
   const elSenorUseCase = options.elSenorUseCase ?? new TalkToElSenorUseCase();
+  const elYuriUseCase = options.elYuriUseCase ?? new TalkToElYuriUseCase({ metaModel });
 
   const remanenciaHotelUseCase =
     options.remanenciaHotelUseCase ??
@@ -1780,6 +1787,115 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
             error: {
               code: 'server-error',
               message: 'Internal server error processing El Señor de Los Suelos conversation.',
+            },
+          });
+          return;
+        }
+      }
+
+      // 8b-4. GET /api/world/peripheral-npcs/el-yuri(/state) (Noon Cotton Candy Vendor "El Yuri" State & Profile)
+      if (
+        method === 'GET' &&
+        (pathname === '/api/world/peripheral-npcs/el-yuri' ||
+          pathname === '/api/world/peripheral-npcs/el-yuri/state' ||
+          pathname === '/api/peripheral-npcs/el-yuri/state')
+      ) {
+        const atParam = parsedUrl.searchParams.get('at');
+        if (atParam !== null && Number.isNaN(Date.parse(atParam))) {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-evaluation-time', message: `Invalid "at" timestamp: "${atParam}"` },
+          });
+          return;
+        }
+        const playerIdParam = parsedUrl.searchParams.get('playerId') ?? DEFAULT_PLAYER_ID;
+        const boughtCount = elYuriUseCase.getPlayerBoughtCount(playerIdParam);
+        const state =
+          typeof worldCore.getElYuriWorldState === 'function'
+            ? await worldCore.getElYuriWorldState(atParam ?? undefined, playerIdParam, boughtCount)
+            : evaluateElYuriWorldState(
+                atParam ?? (await worldCore.getCurrentWorldTime()),
+                { activePlayerId: playerIdParam, cottonCandiesBoughtByPlayer: boughtCount }
+              );
+        sendJson(res, 200, {
+          success: true,
+          profile: elYuriUseCase.getProfile(),
+          state,
+        });
+        return;
+      }
+
+      // 8c-3. POST /api/world/peripheral-npcs/el-yuri/buy (Simulated 30-Peso Cotton Candy Purchase)
+      if (
+        method === 'POST' &&
+        (pathname === '/api/world/peripheral-npcs/el-yuri/buy' ||
+          pathname === '/api/peripheral-npcs/el-yuri/buy')
+      ) {
+        let rawBody: any;
+        try {
+          rawBody = await readBody(req);
+        } catch {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-body', message: 'Request body must be valid JSON' },
+          });
+          return;
+        }
+        const playerId =
+          typeof rawBody?.playerId === 'string' && rawBody.playerId.trim() !== ''
+            ? rawBody.playerId.trim()
+            : DEFAULT_PLAYER_ID;
+        const result = elYuriUseCase.recordPurchase(playerId);
+        sendJson(res, 200, {
+          success: true,
+          playerId,
+          ...result,
+        });
+        return;
+      }
+
+      // 8d-3. POST /api/world/peripheral-npcs/el-yuri/chat (Colloquial Conversations with "El Yuri")
+      if (
+        method === 'POST' &&
+        (pathname === '/api/world/peripheral-npcs/el-yuri/chat' ||
+          pathname === '/api/peripheral-npcs/el-yuri/chat')
+      ) {
+        let rawBody: any;
+        try {
+          rawBody = await readBody(req);
+        } catch {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-body', message: 'Request body must be valid JSON' },
+          });
+          return;
+        }
+        const { playerId, message, language, presencePhase } = rawBody ?? {};
+        try {
+          const chatResult = await elYuriUseCase.execute({
+            playerId,
+            message,
+            language,
+            presencePhase,
+          });
+          sendJson(res, 200, {
+            success: true,
+            response: chatResult,
+          });
+          return;
+        } catch (err) {
+          if (err instanceof InvalidElYuriMessageError) {
+            sendJson(res, 400, {
+              success: false,
+              error: { code: 'invalid-message', message: err.message },
+            });
+            return;
+          }
+          sendJson(res, 500, {
+            success: false,
+            error: {
+              code: 'server-error',
+              message: 'Internal server error processing El Yuri conversation.',
             },
           });
           return;

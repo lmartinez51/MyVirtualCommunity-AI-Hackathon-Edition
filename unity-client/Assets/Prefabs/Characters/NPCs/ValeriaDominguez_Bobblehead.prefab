@@ -1032,7 +1032,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2610325941200699646}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.25881907, y: 0, z: 0, w: 0.9659259}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: -0.18, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -3446,7 +3446,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5595512858668316456}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.25881907, y: 0, z: 0, w: 0.9659259}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: -0.18, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -4195,10 +4195,18 @@ MonoBehaviour:
     badgeText: VALERIA
     hasGlasses: 1
     glassesColor: {r: 0.85, g: 0.72, b: 0.25, a: 1}
+    hasGoldChain: 0
+    pendantText: 
+    chainColor: {r: 0.85, g: 0.65, b: 0.13, a: 1}
     hasBackpack: 0
     backpackColor: {r: 0.18, g: 0.2, b: 0.24, a: 1}
     hasSatchel: 0
     satchelColor: {r: 0.48, g: 0.28, b: 0.15, a: 1}
+    hasMissingLeftLeg: 0
+    hasUnderarmCrutches: 0
+    crutchAluminumColor: {r: 0.53, g: 0.55, b: 0.57, a: 1}
+    crutchRubberColor: {r: 0.16, g: 0.17, b: 0.19, a: 1}
+    hasWeatheredOvercoatSkirt: 0
 --- !u!114 &6842288629563446828
 MonoBehaviour:
   m_ObjectHideFlags: 0

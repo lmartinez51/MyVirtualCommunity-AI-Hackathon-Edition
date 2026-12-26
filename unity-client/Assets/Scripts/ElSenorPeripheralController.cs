@@ -570,6 +570,7 @@ namespace MyVirtualCommunity.Client.World
             bobbleheadCharacter = bobble;
             animationController = anim;
             bodyCollider = col;
+            NpcGroundingUtility.EnsureIgnoredAgainstPlayer(transform);
             SetPresenceVisible(false);
         }
 
@@ -599,6 +600,7 @@ namespace MyVirtualCommunity.Client.World
             {
                 apiClient = FindAnyObjectByType<ApiClient>();
             }
+            NpcGroundingUtility.EnsureIgnoredAgainstPlayer(transform);
             if (Application.isPlaying)
             {
                 // One payment = one crossing; never inherit a prior session's payment flag on launch.

@@ -27,6 +27,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -60,6 +64,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -97,6 +105,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -119,22 +131,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.522,
-            "y": 7.016,
-            "z": 215.508
+            "x": 15.55,
+            "y": 0.949,
+            "z": 95.169
           },
           "forwardHeading": {
-            "x": 0.043,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 16.887,
-            "y": 7.023,
-            "z": 224.035
+            "x": 15.55,
+            "y": 1.306,
+            "z": 104.108
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.217,
+          "progression": 0.071,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:10.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -152,30 +168,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.081,
-            "y": 4.728,
-            "z": 336.217
+            "x": 1.774,
+            "y": 4.912,
+            "z": 335.299
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.083,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.451,
-            "y": 4.235,
-            "z": 344.047
+            "x": 0.983,
+            "y": 5.747,
+            "z": 325.837
+          },
+          "nextSegmentHeading": {
+            "x": -0.08,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.364,
+          "progression": 0.601,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:10.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -187,30 +207,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 23.671,
-            "y": 4.669,
-            "z": 337.193
+            "x": -4.2,
+            "y": 6.866,
+            "z": 253.365
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.057,
+            "z": -0.998
           },
           "activeSegmentEndPosition": {
-            "x": 24.551,
-            "y": 4.235,
-            "z": 344.039
+            "x": -4.664,
+            "y": 6.913,
+            "z": 245.225
+          },
+          "nextSegmentHeading": {
+            "x": -0.051,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.365,
+          "progression": 0.701,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:10.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -236,6 +260,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -277,6 +305,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -310,6 +342,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -347,6 +383,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -369,22 +409,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.577,
-            "y": 7.017,
-            "z": 216.807
+            "x": 15.55,
+            "y": 1,
+            "z": 96.467
           },
           "forwardHeading": {
-            "x": 0.043,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 16.887,
-            "y": 7.023,
-            "z": 224.035
+            "x": 15.55,
+            "y": 1.306,
+            "z": 104.108
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.219,
+          "progression": 0.073,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:11.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -402,30 +446,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.459,
-            "y": 4.635,
-            "z": 337.666
+            "x": 1.651,
+            "y": 5.042,
+            "z": 333.829
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.083,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.451,
-            "y": 4.235,
-            "z": 344.047
+            "x": 0.983,
+            "y": 5.747,
+            "z": 325.837
+          },
+          "nextSegmentHeading": {
+            "x": -0.08,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.366,
+          "progression": 0.603,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:11.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -437,30 +485,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 23.497,
-            "y": 4.611,
-            "z": 338.13
+            "x": -4.253,
+            "y": 6.871,
+            "z": 252.447
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.057,
+            "z": -0.998
           },
           "activeSegmentEndPosition": {
-            "x": 24.551,
-            "y": 4.235,
-            "z": 344.039
+            "x": -4.664,
+            "y": 6.913,
+            "z": 245.225
+          },
+          "nextSegmentHeading": {
+            "x": -0.051,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.366,
+          "progression": 0.702,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:11.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -486,6 +538,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -527,6 +583,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -560,6 +620,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -597,6 +661,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -619,22 +687,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.633,
-            "y": 7.018,
-            "z": 218.106
+            "x": 15.55,
+            "y": 1.052,
+            "z": 97.766
           },
           "forwardHeading": {
-            "x": 0.043,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 16.887,
-            "y": 7.023,
-            "z": 224.035
+            "x": 15.55,
+            "y": 1.306,
+            "z": 104.108
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.22,
+          "progression": 0.074,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:12.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -652,30 +724,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.612,
-            "y": 4.542,
-            "z": 339.136
+            "x": 1.528,
+            "y": 5.171,
+            "z": 332.36
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.083,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.451,
-            "y": 4.235,
-            "z": 344.047
+            "x": 0.983,
+            "y": 5.747,
+            "z": 325.837
+          },
+          "nextSegmentHeading": {
+            "x": -0.08,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.367,
+          "progression": 0.605,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:12.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -687,30 +763,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 23.546,
-            "y": 4.553,
-            "z": 339.047
+            "x": -4.305,
+            "y": 6.877,
+            "z": 251.528
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.057,
+            "z": -0.998
           },
           "activeSegmentEndPosition": {
-            "x": 24.551,
-            "y": 4.235,
-            "z": 344.039
+            "x": -4.664,
+            "y": 6.913,
+            "z": 245.225
+          },
+          "nextSegmentHeading": {
+            "x": -0.051,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.367,
+          "progression": 0.703,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:12.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -736,6 +816,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -777,6 +861,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -810,6 +898,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -847,6 +939,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -869,22 +965,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.689,
-            "y": 7.019,
-            "z": 219.405
+            "x": 15.55,
+            "y": 1.104,
+            "z": 99.065
           },
           "forwardHeading": {
-            "x": 0.043,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 16.887,
-            "y": 7.023,
-            "z": 224.035
+            "x": 15.55,
+            "y": 1.306,
+            "z": 104.108
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.222,
+          "progression": 0.076,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:13.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -902,30 +1002,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.594,
-            "y": 4.449,
-            "z": 340.62
+            "x": 1.406,
+            "y": 5.301,
+            "z": 330.891
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.083,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.451,
-            "y": 4.235,
-            "z": 344.047
+            "x": 0.983,
+            "y": 5.747,
+            "z": 325.837
+          },
+          "nextSegmentHeading": {
+            "x": -0.08,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.369,
+          "progression": 0.607,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:13.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -937,30 +1041,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 23.767,
-            "y": 4.495,
-            "z": 339.95
+            "x": -4.358,
+            "y": 6.882,
+            "z": 250.61
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.057,
+            "z": -0.998
           },
           "activeSegmentEndPosition": {
-            "x": 24.551,
-            "y": 4.235,
-            "z": 344.039
+            "x": -4.664,
+            "y": 6.913,
+            "z": 245.225
+          },
+          "nextSegmentHeading": {
+            "x": -0.051,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.368,
+          "progression": 0.704,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:13.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -986,6 +1094,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -1027,6 +1139,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -1060,6 +1176,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -1097,6 +1217,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -1119,22 +1243,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.744,
-            "y": 7.02,
-            "z": 220.704
+            "x": 15.55,
+            "y": 1.156,
+            "z": 100.364
           },
           "forwardHeading": {
-            "x": 0.043,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 16.887,
-            "y": 7.023,
-            "z": 224.035
+            "x": 15.55,
+            "y": 1.306,
+            "z": 104.108
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.223,
+          "progression": 0.077,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:14.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1152,30 +1280,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.288,
-            "y": 4.356,
-            "z": 342.129
+            "x": 1.283,
+            "y": 5.431,
+            "z": 329.422
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.083,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.451,
-            "y": 4.235,
-            "z": 344.047
+            "x": 0.983,
+            "y": 5.747,
+            "z": 325.837
+          },
+          "nextSegmentHeading": {
+            "x": -0.08,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.371,
+          "progression": 0.608,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:14.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -1187,30 +1319,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 24.277,
-            "y": 4.438,
-            "z": 340.828
+            "x": -4.41,
+            "y": 6.887,
+            "z": 249.691
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.057,
+            "z": -0.998
           },
           "activeSegmentEndPosition": {
-            "x": 24.551,
-            "y": 4.235,
-            "z": 344.039
+            "x": -4.664,
+            "y": 6.913,
+            "z": 245.225
+          },
+          "nextSegmentHeading": {
+            "x": -0.051,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.369,
+          "progression": 0.705,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:14.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -1236,6 +1372,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -1277,6 +1417,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -1310,6 +1454,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -1347,6 +1495,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -1369,22 +1521,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.8,
-            "y": 7.021,
-            "z": 222.002
+            "x": 15.55,
+            "y": 1.208,
+            "z": 101.663
           },
           "forwardHeading": {
-            "x": 0.043,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 16.887,
-            "y": 7.023,
-            "z": 224.035
+            "x": 15.55,
+            "y": 1.306,
+            "z": 104.108
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.225,
+          "progression": 0.079,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:15.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1402,30 +1558,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.413,
-            "y": 4.263,
-            "z": 343.6
+            "x": 1.16,
+            "y": 5.56,
+            "z": 327.953
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.083,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.451,
-            "y": 4.235,
-            "z": 344.047
+            "x": 0.983,
+            "y": 5.747,
+            "z": 325.837
+          },
+          "nextSegmentHeading": {
+            "x": -0.08,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.373,
+          "progression": 0.61,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:15.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -1437,30 +1597,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 24.355,
-            "y": 4.38,
-            "z": 341.742
+            "x": -4.462,
+            "y": 6.893,
+            "z": 248.773
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.057,
+            "z": -0.998
           },
           "activeSegmentEndPosition": {
-            "x": 24.551,
-            "y": 4.235,
-            "z": 344.039
+            "x": -4.664,
+            "y": 6.913,
+            "z": 245.225
+          },
+          "nextSegmentHeading": {
+            "x": -0.051,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.37,
+          "progression": 0.706,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:15.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -1486,6 +1650,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -1527,6 +1695,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -1560,6 +1732,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -1597,6 +1773,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -1619,22 +1799,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.855,
-            "y": 7.022,
-            "z": 223.301
+            "x": 15.55,
+            "y": 1.26,
+            "z": 102.962
           },
           "forwardHeading": {
-            "x": 0.043,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 16.887,
-            "y": 7.023,
-            "z": 224.035
+            "x": 15.55,
+            "y": 1.306,
+            "z": 104.108
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.227,
+          "progression": 0.081,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:16.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1652,30 +1836,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.533,
-            "y": 4.181,
-            "z": 345.072
+            "x": 1.037,
+            "y": 5.69,
+            "z": 326.483
           },
           "forwardHeading": {
-            "x": 0.08,
-            "z": 0.997
+            "x": -0.083,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.931,
-            "y": 3.92,
-            "z": 350.026
+            "x": 0.983,
+            "y": 5.747,
+            "z": 325.837
+          },
+          "nextSegmentHeading": {
+            "x": -0.08,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.375,
+          "progression": 0.612,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:16.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -1687,30 +1875,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 24.433,
-            "y": 4.322,
-            "z": 342.657
+            "x": -4.515,
+            "y": 6.898,
+            "z": 247.854
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.057,
+            "z": -0.998
           },
           "activeSegmentEndPosition": {
-            "x": 24.551,
-            "y": 4.235,
-            "z": 344.039
+            "x": -4.664,
+            "y": 6.913,
+            "z": 245.225
+          },
+          "nextSegmentHeading": {
+            "x": -0.051,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.372,
+          "progression": 0.707,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:16.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -1736,6 +1928,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -1777,6 +1973,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -1810,6 +2010,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -1847,6 +2051,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -1869,22 +2077,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.913,
-            "y": 7.02,
-            "z": 224.598
+            "x": 15.55,
+            "y": 1.314,
+            "z": 104.261
           },
           "forwardHeading": {
-            "x": 0.047,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.36,
-            "y": 6.965,
-            "z": 234.016
+            "x": 15.55,
+            "y": 1.815,
+            "z": 114.14
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.228,
+          "progression": 0.082,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:17.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1902,30 +2114,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.652,
-            "y": 4.103,
-            "z": 346.545
+            "x": 0.917,
+            "y": 5.798,
+            "z": 325.013
           },
           "forwardHeading": {
-            "x": 0.08,
-            "z": 0.997
+            "x": -0.08,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.931,
-            "y": 3.92,
-            "z": 350.026
+            "x": 0.169,
+            "y": 6.375,
+            "z": 315.724
+          },
+          "nextSegmentHeading": {
+            "x": -0.076,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.376,
+          "progression": 0.614,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:17.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -1937,30 +2153,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 24.511,
-            "y": 4.264,
-            "z": 343.572
+            "x": -4.567,
+            "y": 6.903,
+            "z": 246.936
           },
           "forwardHeading": {
-            "x": 0.085,
-            "z": 0.996
+            "x": -0.057,
+            "z": -0.998
           },
           "activeSegmentEndPosition": {
-            "x": 24.551,
-            "y": 4.235,
-            "z": 344.039
+            "x": -4.664,
+            "y": 6.913,
+            "z": 245.225
+          },
+          "nextSegmentHeading": {
+            "x": -0.051,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.373,
+          "progression": 0.709,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:17.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -1986,6 +2206,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -2027,6 +2251,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -2060,6 +2288,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -2097,6 +2329,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -2119,22 +2355,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.975,
-            "y": 7.012,
-            "z": 225.897
+            "x": 15.55,
+            "y": 1.38,
+            "z": 105.56
           },
           "forwardHeading": {
-            "x": 0.047,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.36,
-            "y": 6.965,
-            "z": 234.016
+            "x": 15.55,
+            "y": 1.815,
+            "z": 114.14
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.23,
+          "progression": 0.084,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:18.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2152,30 +2392,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.77,
-            "y": 4.026,
-            "z": 348.018
+            "x": 0.798,
+            "y": 5.89,
+            "z": 323.541
           },
           "forwardHeading": {
-            "x": 0.08,
-            "z": 0.997
+            "x": -0.08,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.931,
-            "y": 3.92,
-            "z": 350.026
+            "x": 0.169,
+            "y": 6.375,
+            "z": 315.724
+          },
+          "nextSegmentHeading": {
+            "x": -0.076,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.378,
+          "progression": 0.616,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:18.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -2187,30 +2431,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 24.587,
-            "y": 4.211,
-            "z": 344.486
+            "x": -4.619,
+            "y": 6.908,
+            "z": 246.017
           },
           "forwardHeading": {
-            "x": 0.08,
-            "z": 0.997
+            "x": -0.057,
+            "z": -0.998
           },
           "activeSegmentEndPosition": {
-            "x": 25.031,
-            "y": 3.92,
-            "z": 350.018
+            "x": -4.664,
+            "y": 6.913,
+            "z": 245.225
+          },
+          "nextSegmentHeading": {
+            "x": -0.051,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.374,
+          "progression": 0.71,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:18.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -2236,6 +2484,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -2277,6 +2529,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -2310,6 +2566,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -2347,6 +2607,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -2369,22 +2633,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.036,
-            "y": 7.005,
-            "z": 227.196
+            "x": 15.55,
+            "y": 1.446,
+            "z": 106.858
           },
           "forwardHeading": {
-            "x": 0.047,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.36,
-            "y": 6.965,
-            "z": 234.016
+            "x": 15.55,
+            "y": 1.815,
+            "z": 114.14
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.231,
+          "progression": 0.085,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:19.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2402,30 +2670,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.888,
-            "y": 3.948,
-            "z": 349.491
+            "x": 0.68,
+            "y": 5.981,
+            "z": 322.069
           },
           "forwardHeading": {
-            "x": 0.08,
-            "z": 0.997
+            "x": -0.08,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.931,
-            "y": 3.92,
-            "z": 350.026
+            "x": 0.169,
+            "y": 6.375,
+            "z": 315.724
+          },
+          "nextSegmentHeading": {
+            "x": -0.076,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.38,
+          "progression": 0.617,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:19.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -2437,30 +2709,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 24.66,
-            "y": 4.163,
-            "z": 345.402
+            "x": -4.671,
+            "y": 6.914,
+            "z": 245.1
           },
           "forwardHeading": {
-            "x": 0.08,
-            "z": 0.997
+            "x": -0.051,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.031,
-            "y": 3.92,
-            "z": 350.018
+            "x": -5.18,
+            "y": 6.965,
+            "z": 235.139
+          },
+          "nextSegmentHeading": {
+            "x": -0.049,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.375,
+          "progression": 0.711,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:19.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -2486,6 +2762,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -2527,6 +2807,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -2560,6 +2844,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -2597,6 +2885,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -2619,22 +2911,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.098,
-            "y": 6.997,
-            "z": 228.494
+            "x": 15.55,
+            "y": 1.511,
+            "z": 108.156
           },
           "forwardHeading": {
-            "x": 0.047,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.36,
-            "y": 6.965,
-            "z": 234.016
+            "x": 15.55,
+            "y": 1.815,
+            "z": 114.14
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.233,
+          "progression": 0.087,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:20.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2652,30 +2948,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 3.871,
-            "z": 350.942
+            "x": 0.561,
+            "y": 6.072,
+            "z": 320.596
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.08,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": 0.169,
+            "y": 6.375,
+            "z": 315.724
+          },
+          "nextSegmentHeading": {
+            "x": -0.076,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.382,
+          "progression": 0.619,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:20.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -2687,30 +2987,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 24.734,
-            "y": 4.115,
-            "z": 346.318
+            "x": -4.718,
+            "y": 6.918,
+            "z": 244.181
           },
           "forwardHeading": {
-            "x": 0.08,
-            "z": 0.997
+            "x": -0.051,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.031,
-            "y": 3.92,
-            "z": 350.018
+            "x": -5.18,
+            "y": 6.965,
+            "z": 235.139
+          },
+          "nextSegmentHeading": {
+            "x": -0.049,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.376,
+          "progression": 0.712,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:20.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -2736,6 +3040,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -2777,6 +3085,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -2810,6 +3122,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -2847,6 +3163,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -2869,22 +3189,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.16,
-            "y": 6.99,
-            "z": 229.793
+            "x": 15.55,
+            "y": 1.577,
+            "z": 109.455
           },
           "forwardHeading": {
-            "x": 0.047,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.36,
-            "y": 6.965,
-            "z": 234.016
+            "x": 15.55,
+            "y": 1.815,
+            "z": 114.14
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.234,
+          "progression": 0.088,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:21.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2902,30 +3226,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 3.793,
-            "z": 352.42
+            "x": 0.443,
+            "y": 6.164,
+            "z": 319.124
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.08,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": 0.169,
+            "y": 6.375,
+            "z": 315.724
+          },
+          "nextSegmentHeading": {
+            "x": -0.076,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.383,
+          "progression": 0.621,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:21.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -2937,30 +3265,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 24.807,
-            "y": 4.067,
-            "z": 347.234
+            "x": -4.765,
+            "y": 6.923,
+            "z": 243.262
           },
           "forwardHeading": {
-            "x": 0.08,
-            "z": 0.997
+            "x": -0.051,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.031,
-            "y": 3.92,
-            "z": 350.018
+            "x": -5.18,
+            "y": 6.965,
+            "z": 235.139
+          },
+          "nextSegmentHeading": {
+            "x": -0.049,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.377,
+          "progression": 0.713,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:21.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -2986,6 +3318,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -3027,6 +3363,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -3060,6 +3400,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -3097,6 +3441,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -3119,22 +3467,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.221,
-            "y": 6.982,
-            "z": 231.091
+            "x": 15.55,
+            "y": 1.643,
+            "z": 110.753
           },
           "forwardHeading": {
-            "x": 0.047,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.36,
-            "y": 6.965,
-            "z": 234.016
+            "x": 15.55,
+            "y": 1.815,
+            "z": 114.14
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.236,
+          "progression": 0.09,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:22.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3152,30 +3504,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 3.716,
-            "z": 353.898
+            "x": 0.324,
+            "y": 6.255,
+            "z": 317.651
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.08,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": 0.169,
+            "y": 6.375,
+            "z": 315.724
+          },
+          "nextSegmentHeading": {
+            "x": -0.076,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.385,
+          "progression": 0.623,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:22.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -3187,30 +3543,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 24.881,
-            "y": 4.018,
-            "z": 348.15
+            "x": -4.812,
+            "y": 6.928,
+            "z": 242.343
           },
           "forwardHeading": {
-            "x": 0.08,
-            "z": 0.997
+            "x": -0.051,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.031,
-            "y": 3.92,
-            "z": 350.018
+            "x": -5.18,
+            "y": 6.965,
+            "z": 235.139
+          },
+          "nextSegmentHeading": {
+            "x": -0.049,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.378,
+          "progression": 0.714,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:22.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -3236,6 +3596,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -3277,6 +3641,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -3310,6 +3678,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -3347,6 +3719,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -3369,22 +3745,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.283,
-            "y": 6.974,
-            "z": 232.39
+            "x": 15.55,
+            "y": 1.709,
+            "z": 112.051
           },
           "forwardHeading": {
-            "x": 0.047,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.36,
-            "y": 6.965,
-            "z": 234.016
+            "x": 15.55,
+            "y": 1.815,
+            "z": 114.14
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.238,
+          "progression": 0.092,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:23.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3402,30 +3782,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 3.638,
-            "z": 355.376
+            "x": 0.206,
+            "y": 6.347,
+            "z": 316.179
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.08,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": 0.169,
+            "y": 6.375,
+            "z": 315.724
+          },
+          "nextSegmentHeading": {
+            "x": -0.076,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.387,
+          "progression": 0.625,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:23.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -3437,30 +3821,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 24.954,
-            "y": 3.97,
-            "z": 349.065
+            "x": -4.859,
+            "y": 6.933,
+            "z": 241.425
           },
           "forwardHeading": {
-            "x": 0.08,
-            "z": 0.997
+            "x": -0.051,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.031,
-            "y": 3.92,
-            "z": 350.018
+            "x": -5.18,
+            "y": 6.965,
+            "z": 235.139
+          },
+          "nextSegmentHeading": {
+            "x": -0.049,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.379,
+          "progression": 0.715,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:23.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -3486,6 +3874,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -3527,6 +3919,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -3560,6 +3956,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -3597,6 +3997,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -3619,22 +4023,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.344,
-            "y": 6.967,
-            "z": 233.688
+            "x": 15.55,
+            "y": 1.775,
+            "z": 113.349
           },
           "forwardHeading": {
-            "x": 0.047,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.36,
-            "y": 6.965,
-            "z": 234.016
+            "x": 15.55,
+            "y": 1.815,
+            "z": 114.14
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.239,
+          "progression": 0.093,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:24.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3652,30 +4060,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 3.561,
-            "z": 356.854
+            "x": 0.091,
+            "y": 6.396,
+            "z": 314.706
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.076,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -0.602,
+            "y": 6.579,
+            "z": 305.666
+          },
+          "nextSegmentHeading": {
+            "x": -0.074,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.389,
+          "progression": 0.626,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:24.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -3687,30 +4099,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.028,
-            "y": 3.922,
-            "z": 349.981
+            "x": -4.906,
+            "y": 6.937,
+            "z": 240.506
           },
           "forwardHeading": {
-            "x": 0.08,
-            "z": 0.997
+            "x": -0.051,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.031,
-            "y": 3.92,
-            "z": 350.018
+            "x": -5.18,
+            "y": 6.965,
+            "z": 235.139
+          },
+          "nextSegmentHeading": {
+            "x": -0.049,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.381,
+          "progression": 0.716,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:24.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -3736,6 +4152,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -3777,6 +4197,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -3810,6 +4234,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -3847,6 +4275,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -3869,22 +4301,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.41,
-            "y": 6.96,
-            "z": 234.985
+            "x": 15.55,
+            "y": 1.845,
+            "z": 114.648
           },
           "forwardHeading": {
-            "x": 0.052,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.883,
-            "y": 6.913,
-            "z": 244
+            "x": 15.55,
+            "y": 2.404,
+            "z": 124.173
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.241,
+          "progression": 0.095,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:25.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3902,30 +4338,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 3.483,
-            "z": 358.332
+            "x": -0.022,
+            "y": 6.426,
+            "z": 313.23
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.076,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -0.602,
+            "y": 6.579,
+            "z": 305.666
+          },
+          "nextSegmentHeading": {
+            "x": -0.074,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.391,
+          "progression": 0.628,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:25.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -3937,30 +4377,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.874,
-            "z": 350.882
+            "x": -4.953,
+            "y": 6.942,
+            "z": 239.587
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.051,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.18,
+            "y": 6.965,
+            "z": 235.139
+          },
+          "nextSegmentHeading": {
+            "x": -0.049,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.382,
+          "progression": 0.717,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:25.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -3986,6 +4430,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -4027,6 +4475,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -4060,6 +4512,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -4097,6 +4553,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -4119,22 +4579,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.478,
-            "y": 6.953,
-            "z": 236.283
+            "x": 15.55,
+            "y": 1.921,
+            "z": 115.945
           },
           "forwardHeading": {
-            "x": 0.052,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.883,
-            "y": 6.913,
-            "z": 244
+            "x": 15.55,
+            "y": 2.404,
+            "z": 124.173
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.242,
+          "progression": 0.096,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:26.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4152,30 +4616,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 3.406,
-            "z": 359.81
+            "x": -0.135,
+            "y": 6.456,
+            "z": 311.755
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.076,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -0.602,
+            "y": 6.579,
+            "z": 305.666
+          },
+          "nextSegmentHeading": {
+            "x": -0.074,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.392,
+          "progression": 0.63,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:26.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -4187,30 +4655,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.826,
-            "z": 351.801
+            "x": -5,
+            "y": 6.947,
+            "z": 238.668
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.051,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.18,
+            "y": 6.965,
+            "z": 235.139
+          },
+          "nextSegmentHeading": {
+            "x": -0.049,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.383,
+          "progression": 0.719,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:26.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -4236,6 +4708,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -4277,6 +4753,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -4310,6 +4790,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -4347,6 +4831,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -4369,22 +4857,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.546,
-            "y": 6.946,
-            "z": 237.581
+            "x": 15.55,
+            "y": 1.997,
+            "z": 117.243
           },
           "forwardHeading": {
-            "x": 0.052,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.883,
-            "y": 6.913,
-            "z": 244
+            "x": 15.55,
+            "y": 2.404,
+            "z": 124.173
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.244,
+          "progression": 0.098,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:27.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4402,30 +4894,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 3.328,
-            "z": 361.288
+            "x": -0.248,
+            "y": 6.485,
+            "z": 310.28
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.076,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -0.602,
+            "y": 6.579,
+            "z": 305.666
+          },
+          "nextSegmentHeading": {
+            "x": -0.074,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.394,
+          "progression": 0.632,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:27.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -4437,30 +4933,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.777,
-            "z": 352.72
+            "x": -5.047,
+            "y": 6.952,
+            "z": 237.749
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.051,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.18,
+            "y": 6.965,
+            "z": 235.139
+          },
+          "nextSegmentHeading": {
+            "x": -0.049,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.384,
+          "progression": 0.72,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:27.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -4486,6 +4986,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -4527,6 +5031,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -4560,6 +5068,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -4597,6 +5109,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -4619,22 +5135,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.614,
-            "y": 6.94,
-            "z": 238.88
+            "x": 15.55,
+            "y": 2.073,
+            "z": 118.541
           },
           "forwardHeading": {
-            "x": 0.052,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.883,
-            "y": 6.913,
-            "z": 244
+            "x": 15.55,
+            "y": 2.404,
+            "z": 124.173
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.246,
+          "progression": 0.099,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:28.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4652,30 +5172,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 3.251,
-            "z": 362.766
+            "x": -0.361,
+            "y": 6.515,
+            "z": 308.804
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.076,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -0.602,
+            "y": 6.579,
+            "z": 305.666
+          },
+          "nextSegmentHeading": {
+            "x": -0.074,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.396,
+          "progression": 0.633,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:28.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -4687,30 +5211,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.729,
-            "z": 353.638
+            "x": -5.094,
+            "y": 6.956,
+            "z": 236.831
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.051,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.18,
+            "y": 6.965,
+            "z": 235.139
+          },
+          "nextSegmentHeading": {
+            "x": -0.049,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.385,
+          "progression": 0.721,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:28.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -4736,6 +5264,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -4777,6 +5309,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -4810,6 +5346,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -4847,6 +5387,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -4869,22 +5413,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.682,
-            "y": 6.933,
-            "z": 240.178
+            "x": 15.55,
+            "y": 2.15,
+            "z": 119.839
           },
           "forwardHeading": {
-            "x": 0.052,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.883,
-            "y": 6.913,
-            "z": 244
+            "x": 15.55,
+            "y": 2.404,
+            "z": 124.173
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.247,
+          "progression": 0.101,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:29.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4902,30 +5450,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 3.173,
-            "z": 364.244
+            "x": -0.474,
+            "y": 6.545,
+            "z": 307.329
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.076,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -0.602,
+            "y": 6.579,
+            "z": 305.666
+          },
+          "nextSegmentHeading": {
+            "x": -0.074,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.398,
+          "progression": 0.635,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:29.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -4937,30 +5489,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.681,
-            "z": 354.557
+            "x": -5.141,
+            "y": 6.961,
+            "z": 235.912
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.051,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.18,
+            "y": 6.965,
+            "z": 235.139
+          },
+          "nextSegmentHeading": {
+            "x": -0.049,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.386,
+          "progression": 0.722,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:29.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -4986,6 +5542,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -5027,6 +5587,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -5060,6 +5624,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -5097,6 +5665,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -5119,22 +5691,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.75,
-            "y": 6.926,
-            "z": 241.476
+            "x": 15.55,
+            "y": 2.226,
+            "z": 121.136
           },
           "forwardHeading": {
-            "x": 0.052,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.883,
-            "y": 6.913,
-            "z": 244
+            "x": 15.55,
+            "y": 2.404,
+            "z": 124.173
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.249,
+          "progression": 0.103,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:30.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5152,30 +5728,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 3.096,
-            "z": 365.722
+            "x": -0.588,
+            "y": 6.575,
+            "z": 305.854
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.076,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -0.602,
+            "y": 6.579,
+            "z": 305.666
+          },
+          "nextSegmentHeading": {
+            "x": -0.074,
+            "z": -0.997
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.4,
+          "progression": 0.637,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:30.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -5187,30 +5767,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.633,
-            "z": 355.476
+            "x": -5.187,
+            "y": 6.966,
+            "z": 234.994
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.049,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.67,
+            "y": 7.023,
+            "z": 225.053
+          },
+          "nextSegmentHeading": {
+            "x": -0.043,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.387,
+          "progression": 0.723,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:30.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -5236,6 +5820,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -5277,6 +5865,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -5310,6 +5902,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -5347,6 +5943,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -5369,22 +5969,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.818,
-            "y": 6.919,
-            "z": 242.774
+            "x": 15.55,
+            "y": 2.302,
+            "z": 122.434
           },
           "forwardHeading": {
-            "x": 0.052,
-            "z": 0.999
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 17.883,
-            "y": 6.913,
-            "z": 244
+            "x": 15.55,
+            "y": 2.404,
+            "z": 124.173
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.25,
+          "progression": 0.104,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:31.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5402,30 +6006,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 3.018,
-            "z": 367.2
+            "x": -0.698,
+            "y": 6.586,
+            "z": 304.378
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.074,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -1.351,
+            "y": 6.635,
+            "z": 295.586
+          },
+          "nextSegmentHeading": {
+            "x": -0.07,
+            "z": -0.998
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.401,
+          "progression": 0.639,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:31.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -5437,30 +6045,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.585,
-            "z": 356.395
+            "x": -5.232,
+            "y": 6.971,
+            "z": 234.075
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.049,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.67,
+            "y": 7.023,
+            "z": 225.053
+          },
+          "nextSegmentHeading": {
+            "x": -0.043,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.388,
+          "progression": 0.724,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:31.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -5486,6 +6098,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -5527,6 +6143,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -5560,6 +6180,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -5597,6 +6221,10 @@
             "y": 0.2,
             "z": 1.5
           },
+          "nextSegmentHeading": {
+            "x": 1,
+            "z": 0
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -5619,22 +6247,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.887,
-            "y": 6.913,
-            "z": 244.071
+            "x": 15.55,
+            "y": 2.378,
+            "z": 123.732
           },
           "forwardHeading": {
-            "x": 0.057,
-            "z": 0.998
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 18.45,
-            "y": 6.855,
-            "z": 253.993
+            "x": 15.55,
+            "y": 2.404,
+            "z": 124.173
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.252,
+          "progression": 0.106,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:32.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5652,30 +6284,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 2.941,
-            "z": 368.678
+            "x": -0.807,
+            "y": 6.594,
+            "z": 302.903
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.074,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -1.351,
+            "y": 6.635,
+            "z": 295.586
+          },
+          "nextSegmentHeading": {
+            "x": -0.07,
+            "z": -0.998
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.403,
+          "progression": 0.641,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:32.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -5687,30 +6323,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.537,
-            "z": 357.313
+            "x": -5.277,
+            "y": 6.976,
+            "z": 233.156
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.049,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.67,
+            "y": 7.023,
+            "z": 225.053
+          },
+          "nextSegmentHeading": {
+            "x": -0.043,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.389,
+          "progression": 0.725,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:32.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -5736,6 +6376,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -5777,6 +6421,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -5810,6 +6458,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -5847,6 +6499,10 @@
             "y": 0.2,
             "z": 1.2
           },
+          "nextSegmentHeading": {
+            "x": -0.919,
+            "z": -0.394
+          },
           "currentSpeedMps": 1.05,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0.71,
@@ -5869,22 +6525,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 17.96,
-            "y": 6.905,
-            "z": 245.369
+            "x": 15.55,
+            "y": 2.46,
+            "z": 125.029
           },
           "forwardHeading": {
-            "x": 0.057,
-            "z": 0.998
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 18.45,
-            "y": 6.855,
-            "z": 253.993
+            "x": 15.55,
+            "y": 3.055,
+            "z": 134.21
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.253,
+          "progression": 0.107,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:33.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5902,30 +6562,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 2.863,
-            "z": 370.156
+            "x": -0.917,
+            "y": 6.603,
+            "z": 301.427
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.074,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -1.351,
+            "y": 6.635,
+            "z": 295.586
+          },
+          "nextSegmentHeading": {
+            "x": -0.07,
+            "z": -0.998
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.405,
+          "progression": 0.642,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:33.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -5937,30 +6601,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.488,
-            "z": 358.232
+            "x": -5.321,
+            "y": 6.982,
+            "z": 232.237
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.049,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.67,
+            "y": 7.023,
+            "z": 225.053
+          },
+          "nextSegmentHeading": {
+            "x": -0.043,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.391,
+          "progression": 0.726,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:33.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -5986,6 +6654,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -6027,6 +6699,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -6060,6 +6736,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -6097,6 +6777,10 @@
             "y": 0.2,
             "z": 1.2
           },
+          "nextSegmentHeading": {
+            "x": -1,
+            "z": 0
+          },
           "currentSpeedMps": 1.05,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0.007,
@@ -6119,22 +6803,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 18.034,
-            "y": 6.898,
-            "z": 246.667
+            "x": 15.55,
+            "y": 2.544,
+            "z": 126.327
           },
           "forwardHeading": {
-            "x": 0.057,
-            "z": 0.998
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 18.45,
-            "y": 6.855,
-            "z": 253.993
+            "x": 15.55,
+            "y": 3.055,
+            "z": 134.21
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.255,
+          "progression": 0.109,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:34.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -6152,30 +6840,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 2.786,
-            "z": 371.634
+            "x": -1.027,
+            "y": 6.611,
+            "z": 299.951
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.074,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -1.351,
+            "y": 6.635,
+            "z": 295.586
+          },
+          "nextSegmentHeading": {
+            "x": -0.07,
+            "z": -0.998
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.407,
+          "progression": 0.644,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:34.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -6187,30 +6879,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.44,
-            "z": 359.151
+            "x": -5.366,
+            "y": 6.987,
+            "z": 231.318
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.049,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.67,
+            "y": 7.023,
+            "z": 225.053
+          },
+          "nextSegmentHeading": {
+            "x": -0.043,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.392,
+          "progression": 0.727,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:34.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -6236,6 +6932,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -6277,6 +6977,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -6310,6 +7014,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -6347,6 +7055,10 @@
             "y": 0.2,
             "z": 1.2
           },
+          "nextSegmentHeading": {
+            "x": -1,
+            "z": 0
+          },
           "currentSpeedMps": 1.05,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0.827,
@@ -6369,22 +7081,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 18.108,
-            "y": 6.89,
-            "z": 247.965
+            "x": 15.55,
+            "y": 2.628,
+            "z": 127.624
           },
           "forwardHeading": {
-            "x": 0.057,
-            "z": 0.998
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 18.45,
-            "y": 6.855,
-            "z": 253.993
+            "x": 15.55,
+            "y": 3.055,
+            "z": 134.21
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.257,
+          "progression": 0.11,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:35.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -6402,30 +7118,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 2.708,
-            "z": 373.112
+            "x": -1.136,
+            "y": 6.619,
+            "z": 298.475
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.074,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -1.351,
+            "y": 6.635,
+            "z": 295.586
+          },
+          "nextSegmentHeading": {
+            "x": -0.07,
+            "z": -0.998
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.409,
+          "progression": 0.646,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:35.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -6437,30 +7157,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.392,
-            "z": 360.07
+            "x": -5.411,
+            "y": 6.992,
+            "z": 230.399
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.049,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.67,
+            "y": 7.023,
+            "z": 225.053
+          },
+          "nextSegmentHeading": {
+            "x": -0.043,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.393,
+          "progression": 0.729,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:35.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -6486,6 +7210,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -6527,6 +7255,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -6560,6 +7292,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -6597,6 +7333,10 @@
             "y": 0.2,
             "z": 1.65
           },
+          "nextSegmentHeading": {
+            "x": -0.919,
+            "z": 0.394
+          },
           "currentSpeedMps": 1.05,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0.726,
@@ -6619,22 +7359,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 18.181,
-            "y": 6.882,
-            "z": 249.263
+            "x": 15.55,
+            "y": 2.712,
+            "z": 128.921
           },
           "forwardHeading": {
-            "x": 0.057,
-            "z": 0.998
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 18.45,
-            "y": 6.855,
-            "z": 253.993
+            "x": 15.55,
+            "y": 3.055,
+            "z": 134.21
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.258,
+          "progression": 0.112,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:36.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -6652,30 +7396,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 2.631,
-            "z": 374.59
+            "x": -1.246,
+            "y": 6.627,
+            "z": 296.999
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.074,
+            "z": -0.997
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -1.351,
+            "y": 6.635,
+            "z": 295.586
+          },
+          "nextSegmentHeading": {
+            "x": -0.07,
+            "z": -0.998
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.41,
+          "progression": 0.648,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:36.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -6687,30 +7435,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.344,
-            "z": 360.988
+            "x": -5.455,
+            "y": 6.998,
+            "z": 229.48
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.049,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.67,
+            "y": 7.023,
+            "z": 225.053
+          },
+          "nextSegmentHeading": {
+            "x": -0.043,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.394,
+          "progression": 0.73,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:36.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -6736,6 +7488,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -6777,6 +7533,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -6810,6 +7570,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -6847,6 +7611,10 @@
             "y": 0.2,
             "z": 1.65
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -6869,22 +7637,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 18.255,
-            "y": 6.875,
-            "z": 250.56
+            "x": 15.55,
+            "y": 2.796,
+            "z": 130.218
           },
           "forwardHeading": {
-            "x": 0.057,
-            "z": 0.998
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 18.45,
-            "y": 6.855,
-            "z": 253.993
+            "x": 15.55,
+            "y": 3.055,
+            "z": 134.21
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.26,
+          "progression": 0.114,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:37.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -6902,30 +7674,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 2.553,
-            "z": 376.068
+            "x": -1.355,
+            "y": 6.635,
+            "z": 295.524
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.07,
+            "z": -0.998
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -2.062,
+            "y": 6.69,
+            "z": 285.525
+          },
+          "nextSegmentHeading": {
+            "x": -0.068,
+            "z": -0.998
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.412,
+          "progression": 0.65,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:37.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -6937,30 +7713,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.296,
-            "z": 361.907
+            "x": -5.5,
+            "y": 7.003,
+            "z": 228.561
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.049,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.67,
+            "y": 7.023,
+            "z": 225.053
+          },
+          "nextSegmentHeading": {
+            "x": -0.043,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.395,
+          "progression": 0.731,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:37.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -6986,6 +7766,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -7027,6 +7811,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -7060,6 +7848,10 @@
           "activeSegmentEndPosition": {
             "x": 10.5,
             "y": 0.2,
+            "z": 0
+          },
+          "nextSegmentHeading": {
+            "x": -1,
             "z": 0
           },
           "currentSpeedMps": 0,
@@ -7097,6 +7889,10 @@
             "y": 0.2,
             "z": 1.65
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -7119,22 +7915,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 18.328,
-            "y": 6.867,
-            "z": 251.858
+            "x": 15.55,
+            "y": 2.88,
+            "z": 131.516
           },
           "forwardHeading": {
-            "x": 0.057,
-            "z": 0.998
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 18.45,
-            "y": 6.855,
-            "z": 253.993
+            "x": 15.55,
+            "y": 3.055,
+            "z": 134.21
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.261,
+          "progression": 0.115,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:38.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -7152,30 +7952,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 2.476,
-            "z": 377.546
+            "x": -1.46,
+            "y": 6.643,
+            "z": 294.048
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.07,
+            "z": -0.998
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -2.062,
+            "y": 6.69,
+            "z": 285.525
+          },
+          "nextSegmentHeading": {
+            "x": -0.068,
+            "z": -0.998
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.414,
+          "progression": 0.651,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:38.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -7187,30 +7991,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.248,
-            "z": 362.826
+            "x": -5.544,
+            "y": 7.008,
+            "z": 227.642
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.049,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.67,
+            "y": 7.023,
+            "z": 225.053
+          },
+          "nextSegmentHeading": {
+            "x": -0.043,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.396,
+          "progression": 0.732,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:38.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -7236,6 +8044,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
@@ -7277,6 +8089,10 @@
             "y": 0.2,
             "z": 39.5
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.25,
           "progression": 0,
@@ -7311,6 +8127,10 @@
             "x": 10.2,
             "y": 0.2,
             "z": 3.2
+          },
+          "nextSegmentHeading": {
+            "x": -0.093,
+            "z": 0.996
           },
           "currentSpeedMps": 1.08,
           "maxCatchUpSpeedMps": 1.35,
@@ -7347,6 +8167,10 @@
             "y": 0.2,
             "z": 1.65
           },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
+          },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,
           "progression": 0,
@@ -7369,22 +8193,26 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 18.402,
-            "y": 6.86,
-            "z": 253.156
+            "x": 15.55,
+            "y": 2.964,
+            "z": 132.813
           },
           "forwardHeading": {
-            "x": 0.057,
-            "z": 0.998
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 18.45,
-            "y": 6.855,
-            "z": 253.993
+            "x": 15.55,
+            "y": 3.055,
+            "z": 134.21
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.263,
+          "progression": 0.117,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:39.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -7402,30 +8230,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": 24.93,
-            "y": 2.398,
-            "z": 379.023
+            "x": -1.564,
+            "y": 6.651,
+            "z": 292.572
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.07,
+            "z": -0.998
           },
           "activeSegmentEndPosition": {
-            "x": 24.93,
-            "y": 2.085,
-            "z": 385
+            "x": -2.062,
+            "y": 6.69,
+            "z": 285.525
+          },
+          "nextSegmentHeading": {
+            "x": -0.068,
+            "z": -0.998
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.416,
+          "progression": 0.653,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:39.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -7437,30 +8269,34 @@
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_bridge_north_overlook",
-          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "activeRouteId": "patrol_hector-artisan_west_walkway_southbound",
           "position": {
-            "x": 25.03,
-            "y": 3.199,
-            "z": 363.745
+            "x": -5.589,
+            "y": 7.013,
+            "z": 226.724
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": -0.049,
+            "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": 25.03,
-            "y": 2.085,
-            "z": 385
+            "x": -5.67,
+            "y": 7.023,
+            "z": 225.053
+          },
+          "nextSegmentHeading": {
+            "x": -0.043,
+            "z": -0.999
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.397,
+          "progression": 0.733,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:18:39.000Z",
           "behaviorProfileType": "bridge_patrol",
           "autonomousBehaviorState": "patrolling",
           "controlMode": "autonomous_bridge_patrol",
-          "patrolDirection": "northbound",
+          "patrolDirection": "southbound",
           "withinAuthorizedDomain": true,
           "isSuspendedByPlayerInteraction": false,
           "forceResync": false
@@ -7486,6 +8322,10 @@
             "x": -7.6,
             "y": 0,
             "z": 18.8
+          },
+          "nextSegmentHeading": {
+            "x": 0,
+            "z": 1
           },
           "currentSpeedMps": 0,
           "maxCatchUpSpeedMps": 1.31,

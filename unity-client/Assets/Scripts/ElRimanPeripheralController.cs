@@ -305,6 +305,7 @@ namespace MyVirtualCommunity.Client.World
             bobbleheadCharacter = bobble;
             animationController = anim;
             bodyCollider = col;
+            NpcGroundingUtility.EnsureIgnoredAgainstPlayer(transform);
             SetPresenceVisible(false);
         }
 
@@ -324,6 +325,7 @@ namespace MyVirtualCommunity.Client.World
             {
                 apiClient = FindAnyObjectByType<ApiClient>();
             }
+            NpcGroundingUtility.EnsureIgnoredAgainstPlayer(transform);
             if (Application.isPlaying && _pollCoroutine == null)
             {
                 _pollCoroutine = StartCoroutine(PollStateRoutine());

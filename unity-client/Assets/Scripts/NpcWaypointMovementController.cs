@@ -91,6 +91,8 @@ namespace MyVirtualCommunity.Client.World
             public float secondsSinceTargetUpdate = 0f;
             public Vector3 activeSegmentEndPosition = Vector3.zero;
             public bool hasActiveSegmentEnd = false;
+            public Vector3 nextSegmentHeading = Vector3.zero;
+            public bool hasNextSegmentHeading = false;
             public float visualSpeedMps = 0f;
             public Vector3 lastVisualWorldPos;
             public bool hasLastVisualPos = false;
@@ -152,10 +154,23 @@ namespace MyVirtualCommunity.Client.World
                     if (string.Equals(target.behaviorProfileType, "bridge_patrol", StringComparison.OrdinalIgnoreCase) &&
                         leadDist > distToSegEnd)
                     {
-                        // Bridge patrols flow continuously across dense node seams without stalling for up to 1s
-                        Vector3 flatHeading = new Vector3(target.targetHeading.x, 0f, target.targetHeading.z).normalized;
+                        Vector3 continuationDir = target.hasNextSegmentHeading
+                            ? new Vector3(target.nextSegmentHeading.x, 0f, target.nextSegmentHeading.z).normalized
+                            : new Vector3(target.targetHeading.x, 0f, target.targetHeading.z).normalized;
+                        if (continuationDir.sqrMagnitude < 0.001f)
+                        {
+                            continuationDir = new Vector3(target.targetHeading.x, 0f, target.targetHeading.z).normalized;
+                        }
                         float leftover = leadDist - distToSegEnd;
-                        goal = target.activeSegmentEndPosition + flatHeading * leftover;
+                        goal = target.activeSegmentEndPosition + continuationDir * leftover;
+                        // Fold second corner of the 1.18m north ramp-to-concourse U-turn so fast walkers (1.48 m/s)
+                        // never overrun X=15.70 toward the X=16.34 east parapet before the next poll arrives.
+                        if (continuationDir.x > 0.5f && goal.x > 15.70f && goal.z >= 57.4f && goal.z <= 58.3f)
+                        {
+                            float spillSouth = goal.x - 15.70f;
+                            goal.x = 15.70f;
+                            goal.z -= spillSouth;
+                        }
                     }
                     else
                     {
@@ -232,6 +247,42 @@ namespace MyVirtualCommunity.Client.World
             return managedNpcs.TryGetValue(npcId, out NpcPresentationTarget target)
                 ? target.authoritativeMaxCatchUpSpeedMps
                 : 0f;
+        }
+
+        private FirstPersonPlayer cachedPlayer;
+        private CharacterController cachedPlayerCC;
+
+        private bool IsBlockedAheadByActivePlayer(Vector3 npcPos, Vector3 continuousGoal)
+        {
+            if (cachedPlayer == null || !cachedPlayer.isActiveAndEnabled)
+            {
+                cachedPlayer = FindFirstObjectByType<FirstPersonPlayer>();
+                cachedPlayerCC = cachedPlayer != null ? cachedPlayer.GetComponent<CharacterController>() : null;
+            }
+            if (cachedPlayer == null || !cachedPlayer.isActiveAndEnabled) return false;
+
+            Vector3 pPos = cachedPlayer.transform.position;
+            if (Mathf.Abs(pPos.y - npcPos.y) > 1.6f) return false;
+
+            Vector2 toPlayer = new Vector2(pPos.x - npcPos.x, pPos.z - npcPos.z);
+            float distSq = toPlayer.sqrMagnitude;
+            if (distSq >= 0.88f * 0.88f || distSq < 0.0001f) return false;
+
+            Vector2 toGoal = new Vector2(continuousGoal.x - npcPos.x, continuousGoal.z - npcPos.z);
+            if (toGoal.sqrMagnitude < 0.0001f) return false;
+
+            return Vector2.Dot(toPlayer.normalized, toGoal.normalized) > 0.25f;
+        }
+
+        private void EnsurePlayerCollisionIgnored(NpcPresentationTarget target)
+        {
+            if (target == null) return;
+            cachedPlayerCC = NpcGroundingUtility.ResolveCachedPlayerCC();
+            if (target.point != null) NpcGroundingUtility.EnsureIgnoredAgainstPlayer(target.point.transform);
+            if (target.visualTransform != null && (target.point == null || target.visualTransform != target.point.transform))
+            {
+                NpcGroundingUtility.EnsureIgnoredAgainstPlayer(target.visualTransform);
+            }
         }
 
         private readonly Dictionary<string, NpcPresentationTarget> managedNpcs = new Dictionary<string, NpcPresentationTarget>(StringComparer.OrdinalIgnoreCase);
@@ -347,6 +398,7 @@ namespace MyVirtualCommunity.Client.World
                         hasValidTarget = true
                     };
                     managedNpcs[pt.characterId] = presentationTarget;
+                    EnsurePlayerCollisionIgnored(presentationTarget);
 
                     // Increment 5.23.2: In Play Mode, keep Valeria's renderers & UI hidden until the first
                     // authoritative backend snapshot snaps her to her actual interior/exterior position so
@@ -487,7 +539,14 @@ namespace MyVirtualCommunity.Client.World
                 }
                 else if (!isStaleFrozen)
                 {
-                    if (!ShouldHoldForwardInsteadOfBackstepping(target, t.position, continuousGoal))
+                    if (cachedPlayerCC == null)
+                    {
+                        EnsurePlayerCollisionIgnored(target);
+                    }
+                    bool blockedByPlayer = target.movementState == "moving" &&
+                        !target.isSuspendedByPlayerInteraction &&
+                        IsBlockedAheadByActivePlayer(t.position, continuousGoal);
+                    if (!blockedByPlayer && !ShouldHoldForwardInsteadOfBackstepping(target, t.position, continuousGoal))
                     {
                         float effectiveSpeed = ResolveStepSpeed(target, t.position, continuousGoal);
                         Vector3 nextPos = Vector3.MoveTowards(t.position, continuousGoal, effectiveSpeed * dt);
@@ -567,7 +626,10 @@ namespace MyVirtualCommunity.Client.World
                         }
                         else
                         {
-                            if (!ShouldHoldForwardInsteadOfBackstepping(target, target.visualTransform.position, continuousGoal))
+                            bool visBlockedByPlayer = target.movementState == "moving" &&
+                                !target.isSuspendedByPlayerInteraction &&
+                                IsBlockedAheadByActivePlayer(target.visualTransform.position, continuousGoal);
+                            if (!visBlockedByPlayer && !ShouldHoldForwardInsteadOfBackstepping(target, target.visualTransform.position, continuousGoal))
                             {
                                 float visSpeed = ResolveStepSpeed(target, target.visualTransform.position, continuousGoal);
                                 Vector3 nextVisPos = Vector3.MoveTowards(
@@ -925,6 +987,18 @@ namespace MyVirtualCommunity.Client.World
                 {
                     target.activeSegmentEndPosition = target.targetPosition;
                     target.hasActiveSegmentEnd = false;
+                }
+                if (dto.nextSegmentHeading != null &&
+                    (Mathf.Abs(dto.nextSegmentHeading.x) > 0.0001f ||
+                     Mathf.Abs(dto.nextSegmentHeading.z) > 0.0001f))
+                {
+                    target.nextSegmentHeading = new Vector3(dto.nextSegmentHeading.x, 0f, dto.nextSegmentHeading.z);
+                    target.hasNextSegmentHeading = true;
+                }
+                else
+                {
+                    target.nextSegmentHeading = Vector3.zero;
+                    target.hasNextSegmentHeading = false;
                 }
                 target.patrolDirection = string.IsNullOrEmpty(dto.patrolDirection) ? "none" : dto.patrolDirection;
                 target.patrolCycleIndex = dto.patrolCycleIndex;

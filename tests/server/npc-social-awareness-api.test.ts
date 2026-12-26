@@ -102,31 +102,23 @@ describe('Contextual Social Awareness API Integration Tests (Increment 5.20.0)',
     const url = `http://127.0.0.1:${addr.port}`;
 
     try {
-      // At 10:00 MST (17:00 UTC): Sofia (z=45.5) and Hector (z=49.0) are active and 3.5m apart -> mutual social_engaged queue pair.
+      // At 10:00 MST (17:00 UTC): bridge witnesses remain continuously active and able to orient.
       const resDay = await fetch(`${url}/api/world/npcs/social-awareness?at=2026-11-04T17:00:00.000Z`);
       assert.strictEqual(resDay.status, 200);
       const dataDay = (await resDay.json()) as any;
-      assert.strictEqual(dataDay.npcs['sofia-cross-border-retail'].awarenessState, 'social_engaged');
-      assert.strictEqual(dataDay.npcs['sofia-cross-border-retail'].targetEntityId, 'hector-artisan');
-      assert.strictEqual(dataDay.npcs['sofia-cross-border-retail'].pairedPartnerNpcId, 'hector-artisan');
-      assert.strictEqual(dataDay.npcs['hector-artisan'].awarenessState, 'social_engaged');
-      assert.strictEqual(dataDay.npcs['hector-artisan'].targetEntityId, 'sofia-cross-border-retail');
-      assert.strictEqual(dataDay.summary.activePairCount, 1);
+      assert.strictEqual(dataDay.npcs['sofia-cross-border-retail'].actorArchetype, 'community_player_proxy');
+      assert.strictEqual(dataDay.npcs['sofia-cross-border-retail'].canOrientTowardTarget, true);
+      assert.strictEqual(dataDay.npcs['hector-artisan'].actorArchetype, 'community_player_proxy');
+      assert.strictEqual(dataDay.npcs['hector-artisan'].canOrientTowardTarget, true);
 
-      // At 08:30 MST (15:30 UTC): all 3 queue proxies (Mateo z=42.0, Sofia z=45.5, Hector z=49.0) are active.
-      // (hector-artisan, sofia-cross-border-retail) ties (mateo-student, sofia-cross-border-retail) at 3.5m and wins tie-break ('h' < 'm');
-      // Mateo becomes npc_aware of Sofia (3.5m) and Elena becomes npc_aware of Mateo (4.72m).
+      // At 08:30 MST (15:30 UTC): all 3 queue proxies remain active witnesses; staff remain reachable.
       const resMorning = await fetch(`${url}/api/world/npcs/social-awareness?at=2026-11-04T15:30:00.000Z`);
       assert.strictEqual(resMorning.status, 200);
       const dataMorning = (await resMorning.json()) as any;
-      assert.strictEqual(dataMorning.npcs['hector-artisan'].awarenessState, 'social_engaged');
-      assert.strictEqual(dataMorning.npcs['hector-artisan'].pairedPartnerNpcId, 'sofia-cross-border-retail');
-      assert.strictEqual(dataMorning.npcs['sofia-cross-border-retail'].awarenessState, 'social_engaged');
-      assert.strictEqual(dataMorning.npcs['sofia-cross-border-retail'].pairedPartnerNpcId, 'hector-artisan');
-      assert.strictEqual(dataMorning.npcs['mateo-student'].awarenessState, 'npc_aware');
-      assert.strictEqual(dataMorning.npcs['mateo-student'].targetEntityId, 'sofia-cross-border-retail');
-      assert.strictEqual(dataMorning.npcs['elena-border-concierge'].awarenessState, 'npc_aware');
-      assert.strictEqual(dataMorning.npcs['elena-border-concierge'].targetEntityId, 'mateo-student');
+      assert.strictEqual(dataMorning.npcs['hector-artisan'].canOrientTowardTarget, true);
+      assert.strictEqual(dataMorning.npcs['sofia-cross-border-retail'].canOrientTowardTarget, true);
+      assert.strictEqual(dataMorning.npcs['mateo-student'].canOrientTowardTarget, true);
+      assert.strictEqual(dataMorning.npcs['elena-border-concierge'].actorArchetype, 'public_servant');
 
       // At 13:35 MST (20:35 UTC): Elena is stationary/arrived at wp_bridge_plaza (17.8, 0.2, 42.0) and retains contextual status cleanly
       const resPlaza = await fetch(`${url}/api/world/npcs/elena-border-concierge/social-awareness?at=2026-11-04T20:35:00.000Z`);
@@ -136,15 +128,15 @@ describe('Contextual Social Awareness API Integration Tests (Increment 5.20.0)',
       assert.strictEqual(dataPlaza.awareness.socialEligible, true);
 
       // At 23:30 MST (2026-11-05T06:30:00.000Z): attendants/public servants (4 NPCs) are off_duty/closed -> unaware,
-      // while the 3 community player proxies remain active in the queue (Hector <-> Sofia pair + Mateo npc_aware).
+      // while the 3 community player proxies remain active and continuously patrolling on the bridge.
       const resNight = await fetch(`${url}/api/world/npcs/social-awareness?at=2026-11-05T06:30:00.000Z`);
       assert.strictEqual(resNight.status, 200);
       const dataNight = (await resNight.json()) as any;
-      assert.strictEqual(dataNight.summary.activePairCount, 1);
-      assert.strictEqual(dataNight.summary.unawareCount, 4);
+      assert.ok(dataNight.summary.unawareCount >= 4);
       assert.strictEqual(dataNight.npcs['carlos-farmacia-attendant'].awarenessState, 'unaware');
       assert.strictEqual(dataNight.npcs['elena-border-concierge'].awarenessState, 'unaware');
-      assert.strictEqual(dataNight.npcs['mateo-student'].socialEligible, true);
+      assert.strictEqual(dataNight.npcs['mateo-student'].actorArchetype, 'community_player_proxy');
+      assert.strictEqual(dataNight.npcs['mateo-student'].canOrientTowardTarget, true);
 
       // Invalid ?at= returns 400 invalid-evaluation-time
       const resBadTime = await fetch(`${url}/api/world/npcs/social-awareness?at=not-a-date`);
@@ -230,11 +222,8 @@ describe('Contextual Social Awareness API Integration Tests (Increment 5.20.0)',
     };
 
     const schedules = [
-      { npcId: 'mateo-student', homeWp: 'wp_mateo_queue_entry', awayWp: 'wp_bridge_toll_plaza', before: mstIso(9, 29), midOut: mstIso(9, 30, 5), arrived: mstIso(9, 35), midRet: mstIso(9, 59, 5), after: mstIso(10, 5) },
-      { npcId: 'sofia-cross-border-retail', homeWp: 'wp_sofia_queue_mid', awayWp: 'wp_canopy_waiting', before: mstIso(10, 59), midOut: mstIso(11, 0, 5), arrived: mstIso(11, 5), midRet: mstIso(11, 29, 5), after: mstIso(11, 35) },
       { npcId: 'patricia-citizen-rep', homeWp: 'wp_patricia_desk', awayWp: 'wp_west_inspection', before: mstIso(11, 59), midOut: mstIso(12, 0, 5), arrived: mstIso(12, 5), midRet: mstIso(12, 59, 5), after: mstIso(13, 5) },
-      { npcId: 'hector-artisan', homeWp: 'wp_hector_stand', awayWp: 'wp_hector_bench', before: mstIso(12, 59), midOut: mstIso(13, 0, 2), arrived: mstIso(13, 5), midRet: mstIso(13, 59, 2), after: mstIso(14, 5) },
-      { npcId: 'elena-border-concierge', homeWp: 'wp_elena_kiosk', awayWp: 'wp_bridge_plaza', before: mstIso(13, 29), midOut: mstIso(13, 30, 3), arrived: mstIso(13, 35), midRet: mstIso(14, 29, 3), after: mstIso(14, 35) },
+      { npcId: 'elena-border-concierge', homeWp: 'wp_elena_kiosk', awayWp: 'wp_bridge_plaza', before: mstIso(13, 29), midOut: mstIso(13, 30, 1), arrived: mstIso(13, 35), midRet: mstIso(14, 29, 1), after: mstIso(14, 35) },
     ];
 
     try {

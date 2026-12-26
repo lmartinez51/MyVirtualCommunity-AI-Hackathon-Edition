@@ -12,7 +12,8 @@ namespace MyVirtualCommunity.Character
         AfroCurly,
         SidePartedWavy,
         HighPonytail,
-        Bald
+        Bald,
+        LongShoulderHair = 8
     }
 
     public enum BobbleheadHeadwearType
@@ -35,7 +36,8 @@ namespace MyVirtualCommunity.Character
         SubtleStubble,
         Mustache,
         Goatee,
-        FullBeard
+        FullBeard,
+        ThickMustache = 5
     }
 
     public enum BobbleheadBodyPresentation
@@ -83,6 +85,7 @@ namespace MyVirtualCommunity.Character
         public BobbleheadHairType hairStyle = BobbleheadHairType.CasualShort;
         public BobbleheadHeadwearType headwear = BobbleheadHeadwearType.BaseballCap;
         public Color hairColor = new Color(0.12f, 0.10f, 0.08f);
+        public Color facialHairColor = Color.clear; // Optional override (if alpha > 0.01) so e.g. El Yuri has blonde hair + dark thick mustache
         public Color headwearColor = new Color(0.18f, 0.22f, 0.26f);
         public Color headwearAccentColor = new Color(0.85f, 0.20f, 0.12f);
 
@@ -508,6 +511,41 @@ namespace MyVirtualCommunity.Character
             };
         }
 
+        public static BobbleheadConfig CreateElYuriConfig()
+        {
+            return new BobbleheadConfig
+            {
+                archetypeId = ArchetypeIdentifier,
+                characterName = "El Yuri",
+                totalHeight = 1.74f,
+                headScale = 0.98f,
+                faceShape = BobbleheadFaceShape.Oval,
+                facialHair = BobbleheadFacialHair.ThickMustache,
+                facialHairColor = new Color(0.19f, 0.17f, 0.16f), // Salt-and-pepper dark mustache
+                bodyPresentation = BobbleheadBodyPresentation.Masculine,
+                skinColor = new Color(0.84f, 0.60f, 0.44f), // Warm sun-tanned Juarez complexion
+                eyeColor = new Color(0.22f, 0.14f, 0.09f),
+                pupilColor = new Color(0.05f, 0.05f, 0.06f),
+                hairColor = new Color(0.95f, 0.81f, 0.34f), // Iconic long golden-blonde mane
+                eyebrowColor = new Color(0.18f, 0.15f, 0.13f),
+                lipColor = new Color(0.72f, 0.44f, 0.40f),
+                blushColor = new Color(0.88f, 0.56f, 0.46f, 0.18f),
+                hairStyle = BobbleheadHairType.LongShoulderHair,
+                headwear = BobbleheadHeadwearType.None,
+                outfitType = BobbleheadOutfitType.StreetwearJacket,
+                outerwearColor = new Color(0.96f, 0.96f, 0.97f), // Classic white t-shirt
+                innerwearColor = new Color(0.96f, 0.96f, 0.97f),
+                pantsColor = new Color(0.16f, 0.20f, 0.28f), // Dark denim jeans
+                shoeBaseColor = new Color(0.22f, 0.22f, 0.24f),
+                shoeAccentColor = new Color(0.85f, 0.85f, 0.88f),
+                hasNameBadge = false,
+                badgeText = "",
+                hasGlasses = false,
+                hasBackpack = false,
+                hasSatchel = false
+            };
+        }
+
         /// <summary>
         /// Creates a deep copy of this BobbleheadConfig instance.
         /// </summary>
@@ -531,6 +569,7 @@ namespace MyVirtualCommunity.Character
                 hairStyle = this.hairStyle,
                 headwear = this.headwear,
                 hairColor = this.hairColor,
+                facialHairColor = this.facialHairColor,
                 headwearColor = this.headwearColor,
                 headwearAccentColor = this.headwearAccentColor,
                 outfitType = this.outfitType,

@@ -215,19 +215,20 @@ describe('Deterministic NPC Waypoint Movement & Spatial Presence (Domain Tests)'
   describe('7. Offline Reconstruction & Deterministic Invariance', () => {
     it('accurately reconstructs NPC position across offline periods without drift', () => {
       const profile = NPC_MOVEMENT_PROFILES['hector-artisan']!;
-      // Offline jump of 3 days
+      // Continuous bridge patrol: evaluating the exact same timestamp directly or after an offline jump
+      // must reconstruct the identical position and keep Héctor inside the authorized bridge corridor.
       const tDay1 = new Date('2026-11-04T20:10:00Z'); // Wed 13:10 CST
       const tDay4 = new Date(tDay1.getTime() + 3 * 24 * 3600 * 1000); // Sat 13:10 CST
 
-      const snapDay1 = evaluateNpcMovement(profile, tDay1);
+      const snapDay1A = evaluateNpcMovement(profile, tDay1);
+      const snapDay1B = evaluateNpcMovement(profile, tDay1);
       const snapDay4 = evaluateNpcMovement(profile, tDay4);
 
-      assert.strictEqual(snapDay1.movementState, 'waiting');
-      assert.strictEqual(snapDay4.movementState, 'waiting');
-      assert.strictEqual(snapDay1.currentWaypointId, 'wp_hector_bench');
-      assert.strictEqual(snapDay4.currentWaypointId, 'wp_hector_bench');
-      assert.strictEqual(snapDay1.position.x, snapDay4.position.x);
-      assert.strictEqual(snapDay1.position.z, snapDay4.position.z);
+      assert.deepStrictEqual(snapDay1A, snapDay1B);
+      assert.strictEqual(snapDay1A.movementState, 'moving');
+      assert.strictEqual(snapDay4.movementState, 'moving');
+      assert.strictEqual(snapDay1A.withinAuthorizedDomain, true);
+      assert.strictEqual(snapDay4.withinAuthorizedDomain, true);
     });
   });
 

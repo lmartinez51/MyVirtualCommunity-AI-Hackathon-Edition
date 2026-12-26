@@ -184,6 +184,43 @@ namespace MyVirtualCommunity.Client.Api
         }
 
         /// <summary>
+        /// Calls GET /api/world/peripheral-npcs/el-yuri/state for El Yuri's deterministic noon cotton-candy route.
+        /// </summary>
+        public void GetElYuriState(string playerId, Action<ElYuriStateResponseDto> onSuccess, Action<string> onError)
+        {
+            string endpoint = string.IsNullOrEmpty(playerId)
+                ? "/api/world/peripheral-npcs/el-yuri/state"
+                : $"/api/world/peripheral-npcs/el-yuri/state?playerId={Uri.EscapeDataString(playerId)}";
+            StartCoroutine(SendGetRequest<ElYuriStateResponseDto>(endpoint, onSuccess, onError));
+        }
+
+        /// <summary>
+        /// Calls POST /api/world/peripheral-npcs/el-yuri/buy for a simulated 30-peso cotton candy purchase.
+        /// </summary>
+        public void BuyElYuriCottonCandy(ElYuriBuyRequestDto request, Action<ElYuriBuyResponseDto> onSuccess, Action<string> onError)
+        {
+            StartCoroutine(SendPostRequest<ElYuriBuyRequestDto, ElYuriBuyResponseDto>(
+                "/api/world/peripheral-npcs/el-yuri/buy",
+                request,
+                onSuccess,
+                onError
+            ));
+        }
+
+        /// <summary>
+        /// Calls POST /api/world/peripheral-npcs/el-yuri/chat for colloquial conversations with El Yuri.
+        /// </summary>
+        public void ChatWithElYuri(ElYuriChatRequestDto request, Action<ElYuriChatResponseDto> onSuccess, Action<string> onError)
+        {
+            StartCoroutine(SendPostRequest<ElYuriChatRequestDto, ElYuriChatResponseDto>(
+                "/api/world/peripheral-npcs/el-yuri/chat",
+                request,
+                onSuccess,
+                onError
+            ));
+        }
+
+        /// <summary>
         /// Calls GET /api/world/peripheral-npcs/el-senor-de-los-suelos/state for
         /// El Señor de Los Suelos' deterministic peripheral presence &amp; route
         /// (23:50 arrival, 300 s wait at El Nudo, 60 s door window).

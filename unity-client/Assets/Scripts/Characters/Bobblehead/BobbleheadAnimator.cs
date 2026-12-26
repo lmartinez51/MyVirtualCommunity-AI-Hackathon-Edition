@@ -102,17 +102,16 @@ namespace MyVirtualCommunity.Character
 
             if (isNpcAttendant)
             {
-                // Attendant Counter Posture:
-                // Upper arms angle forward (-X in Unity coordinates) and slightly outward (-Z for L, +Z for R)
-                // Forearms bend forward (-X) towards counter surface
-                Quaternion counterArmL = _initLeftArmRot * Quaternion.Euler(-22f, 6f, -6f);
-                Quaternion counterArmR = _initRightArmRot * Quaternion.Euler(-22f, -6f, 6f);
-                Quaternion counterForearm = _initLeftForearmRot * Quaternion.Euler(-30f, 0f, 0f);
+                // Relaxed natural attendant standing posture (arms down with gentle asymmetry)
+                Quaternion naturalArmL = _initLeftArmRot * Quaternion.Euler(-3.0f, 2.0f, -8.5f);
+                Quaternion naturalArmR = _initRightArmRot * Quaternion.Euler(-4.5f, -2.5f, 9.0f);
+                Quaternion naturalForearmL = _initLeftForearmRot * Quaternion.Euler(-6.0f, 0f, 2.0f);
+                Quaternion naturalForearmR = _initRightForearmRot * Quaternion.Euler(-8.0f, 0f, -2.0f);
 
-                if (character.LeftArmRoot != null) character.LeftArmRoot.localRotation = counterArmL;
-                if (character.RightArmRoot != null) character.RightArmRoot.localRotation = counterArmR;
-                if (character.LeftForearm != null) character.LeftForearm.localRotation = counterForearm;
-                if (character.RightForearm != null) character.RightForearm.localRotation = counterForearm;
+                if (character.LeftArmRoot != null) character.LeftArmRoot.localRotation = naturalArmL;
+                if (character.RightArmRoot != null) character.RightArmRoot.localRotation = naturalArmR;
+                if (character.LeftForearm != null) character.LeftForearm.localRotation = naturalForearmL;
+                if (character.RightForearm != null) character.RightForearm.localRotation = naturalForearmR;
             }
             else
             {
@@ -251,17 +250,16 @@ namespace MyVirtualCommunity.Character
 
             if (isNpcAttendant)
             {
-                // Attendant Counter Posture:
-                // Upper arms angle forward (-X) and slightly outward (-Z for L, +Z for R)
-                // Forearms bend forward (-X) towards counter surface
-                Quaternion counterArmL = _initLeftArmRot * Quaternion.Euler(-22f, 6f, -6f);
-                Quaternion counterArmR = _initRightArmRot * Quaternion.Euler(-22f, -6f, 6f);
-                Quaternion counterForearm = _initLeftForearmRot * Quaternion.Euler(-30f, 0f, 0f);
+                // Relaxed natural attendant standing posture (arms down with gentle asymmetry)
+                Quaternion naturalArmL = _initLeftArmRot * Quaternion.Euler(-3.0f, 2.0f, -8.5f);
+                Quaternion naturalArmR = _initRightArmRot * Quaternion.Euler(-4.5f, -2.5f, 9.0f);
+                Quaternion naturalForearmL = _initLeftForearmRot * Quaternion.Euler(-6.0f, 0f, 2.0f);
+                Quaternion naturalForearmR = _initRightForearmRot * Quaternion.Euler(-8.0f, 0f, -2.0f);
 
-                if (character.LeftArmRoot != null) character.LeftArmRoot.localRotation = Quaternion.Slerp(character.LeftArmRoot.localRotation, counterArmL, dt * 6f);
-                if (character.RightArmRoot != null) character.RightArmRoot.localRotation = Quaternion.Slerp(character.RightArmRoot.localRotation, counterArmR, dt * 6f);
-                if (character.LeftForearm != null) character.LeftForearm.localRotation = Quaternion.Slerp(character.LeftForearm.localRotation, counterForearm, dt * 6f);
-                if (character.RightForearm != null) character.RightForearm.localRotation = Quaternion.Slerp(character.RightForearm.localRotation, counterForearm, dt * 6f);
+                if (character.LeftArmRoot != null) character.LeftArmRoot.localRotation = Quaternion.Slerp(character.LeftArmRoot.localRotation, naturalArmL, dt * 6f);
+                if (character.RightArmRoot != null) character.RightArmRoot.localRotation = Quaternion.Slerp(character.RightArmRoot.localRotation, naturalArmR, dt * 6f);
+                if (character.LeftForearm != null) character.LeftForearm.localRotation = Quaternion.Slerp(character.LeftForearm.localRotation, naturalForearmL, dt * 6f);
+                if (character.RightForearm != null) character.RightForearm.localRotation = Quaternion.Slerp(character.RightForearm.localRotation, naturalForearmR, dt * 6f);
 
                 if (character.Torso != null) character.Torso.localRotation = _initTorsoRot * Quaternion.Euler(chestBreath * 10f, 0f, 0f);
                 if (character.HeadHinge != null) character.HeadHinge.localRotation = _initHeadRot * Quaternion.Euler(-headBreath, 0f, 0f);

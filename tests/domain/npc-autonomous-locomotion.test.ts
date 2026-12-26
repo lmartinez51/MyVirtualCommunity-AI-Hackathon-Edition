@@ -1202,6 +1202,7 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
           position: n.position,
           forwardHeading: n.forwardHeading,
           activeSegmentEndPosition: n.activeSegmentEndPosition ?? n.position,
+          nextSegmentHeading: n.nextSegmentHeading ?? n.forwardHeading,
           currentSpeedMps: n.currentSpeedMps ?? 0,
           maxCatchUpSpeedMps: n.maxCatchUpSpeedMps ?? 0,
           progression: n.progression,
@@ -1254,6 +1255,7 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
             position: n.position,
             forwardHeading: n.forwardHeading,
             activeSegmentEndPosition: n.activeSegmentEndPosition ?? n.position,
+            nextSegmentHeading: n.nextSegmentHeading ?? n.forwardHeading,
             currentSpeedMps: n.currentSpeedMps ?? 0,
             maxCatchUpSpeedMps: n.maxCatchUpSpeedMps ?? 0,
             progression: n.progression,
@@ -1272,9 +1274,48 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
       return frames;
     };
 
-    const hectorSouthFrames = buildWindow(133, 148);
-    const mateoSouthFrames = buildWindow(330, 343);
-    const mateoNorthFrames = buildWindow(358, 365);
+    const findRampWindow = (npcId: string, startSearchSec: number, maxSearchSec: number) => {
+      let landingSec = -1;
+      for (let s = startSearchSec; s <= maxSearchSec; s++) {
+        const roster = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, baseMs + s * 1000, {
+          skipPassingEncounters: true,
+        });
+        const p = roster.npcs[npcId]?.position;
+        if (p && p.x >= 14.0 && p.x <= 15.05 && p.z >= 54.0 && p.z <= 55.2) {
+          landingSec = s;
+          break;
+        }
+      }
+      assert.ok(landingSec >= 0, `Could not find blue-ramp landing traversal for ${npcId} in [${startSearchSec}, ${maxSearchSec}]s`);
+      return {
+        endSec: landingSec + 13,
+        frames: buildWindow(Math.max(startSearchSec, landingSec - 2), landingSec + 13),
+      };
+    };
+
+    const findNorthConcourseWindow = (npcId: string, startSearchSec: number, maxSearchSec: number) => {
+      let entrySec = -1;
+      for (let s = startSearchSec; s <= maxSearchSec; s++) {
+        const roster = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, baseMs + s * 1000, {
+          skipPassingEncounters: true,
+        });
+        const n = roster.npcs[npcId];
+        if (n && n.patrolDirection === 'northbound' && n.position.x > 15.1 && n.position.z >= 53.5 && n.position.z <= 55.5) {
+          entrySec = s;
+          break;
+        }
+      }
+      assert.ok(entrySec >= 0, `Could not find northbound concourse traversal for ${npcId} in [${startSearchSec}, ${maxSearchSec}]s`);
+      return buildWindow(Math.max(startSearchSec, entrySec - 1), entrySec + 8);
+    };
+
+    // Keep exported sequences strictly chronological (hectorSouth < mateoSouth < mateoNorth)
+    // so Unity PlayMode's monotonic clock guard accepts all three in sequence on one controller.
+    const hectorSouth = findRampWindow('hector-artisan', 0, 1500);
+    const mateoSouth = findRampWindow('mateo-student', hectorSouth.endSec + 5, hectorSouth.endSec + 1500);
+    const mateoNorthFrames = findNorthConcourseWindow('mateo-student', mateoSouth.endSec + 10, mateoSouth.endSec + 1500);
+    const hectorSouthFrames = hectorSouth.frames;
+    const mateoSouthFrames = mateoSouth.frames;
 
     // Helper: segment-segment intersection in XZ to guarantee NO NPC ever ghosts through the yellow railings!
     const crossesSegment = (
@@ -1347,6 +1388,109 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
     const existing = fs.existsSync(outPath) ? fs.readFileSync(outPath, 'utf8') : '';
     if (existing !== serialized) {
       fs.writeFileSync(outPath, serialized, 'utf8');
+    }
+  });
+
+  it('12L. Narrow east concourse (Z=54.2..58.0) and blue disabled ramp chute keep Mateo, Sofía, and Don Héctor clear of yellow rail (X=15.05) and east concrete parapet (X=16.34)', () => {
+    const concourseNodeIds = [
+      'east_concourse_z54',
+      'east_plateau_z58',
+      'east_ramp_concourse_turn',
+      'east_concourse_south_z54',
+    ];
+    for (const id of concourseNodeIds) {
+      const node = BRIDGE_FULL_LOOP_NODES.find((n) => n.id === id);
+      assert.ok(node, `Missing node ${id}`);
+      assert.equal(node.position.x, 15.7, `${id} must be centered at X=15.70 between rail (15.05) and parapet (16.34)`);
+      assert.equal(node.safeHalfWidthMeters, 0, `${id} safeHalfWidthMeters must be 0, got ${node.safeHalfWidthMeters}`);
+    }
+
+    const rampChuteNodeIds = [
+      'south_crosswalk_east_curb',
+      'east_ramp_chute_mid',
+      'east_ramp_north_exit',
+    ];
+    for (const id of rampChuteNodeIds) {
+      const node = BRIDGE_FULL_LOOP_NODES.find((n) => n.id === id);
+      assert.ok(node, `Missing node ${id}`);
+      assert.equal(node.safeHalfWidthMeters, 0, `${id} safeHalfWidthMeters must be 0, got ${node.safeHalfWidthMeters}`);
+    }
+
+    const bridgeNpcs = ['mateo-student', 'sofia-cross-border-retail', 'hector-artisan'] as const;
+    const baseMs = Date.parse('2026-11-04T17:10:00.000Z');
+    const concourseHits: Record<string, number> = {
+      'mateo-student': 0,
+      'sofia-cross-border-retail': 0,
+      'hector-artisan': 0,
+    };
+    const rampHits: Record<string, number> = {
+      'mateo-student': 0,
+      'sofia-cross-border-retail': 0,
+      'hector-artisan': 0,
+    };
+
+    for (let sec = 0; sec <= 1200; sec += 1) {
+      const roster = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, baseMs + sec * 1000);
+      for (const npcId of bridgeNpcs) {
+        const pos = roster.npcs[npcId]?.position;
+        assert.ok(pos, `Missing position for ${npcId} at +${sec}s`);
+
+        // East concourse corridor between yellow rail (15.05) and concrete parapet (16.34)
+        if (pos.x > 15.05 && pos.z >= 54.0 && pos.z <= 57.65) {
+          concourseHits[npcId] = (concourseHits[npcId] ?? 0) + 1;
+          assert.ok(
+            pos.x >= 15.55 && pos.x <= 15.85,
+            `${npcId} drifted off center in concourse at +${sec}s: x=${pos.x.toFixed(3)}, z=${pos.z.toFixed(3)}`
+          );
+        }
+
+        // Blue disabled ramp chute (X in [14.00, 15.05], Z in [54.7, 56.7])
+        if (pos.x >= 14.0 && pos.x <= 15.05 && pos.z >= 54.7 && pos.z <= 56.7) {
+          rampHits[npcId] = (rampHits[npcId] ?? 0) + 1;
+          assert.ok(
+            pos.x >= 14.48 && pos.x <= 14.56,
+            `${npcId} drifted off center in blue ramp chute at +${sec}s: x=${pos.x.toFixed(3)}, z=${pos.z.toFixed(3)}`
+          );
+        }
+      }
+    }
+
+    for (const npcId of bridgeNpcs) {
+      assert.ok((concourseHits[npcId] ?? 0) > 0, `Expected ${npcId} to pass through east concourse in 1200s window`);
+      assert.ok((rampHits[npcId] ?? 0) > 0, `Expected ${npcId} to pass through blue ramp chute in 1200s window`);
+    }
+  });
+
+  it('12M. Bridge patrol remains C^0 continuous and moving across 23:28:50->23:31:10 and midnight 23:59:50->00:00:10 (no anchor teleport or freeze)', () => {
+    const bridgeNpcs = ['mateo-student', 'sofia-cross-border-retail', 'hector-artisan'] as const;
+    // America/Ciudad_Juarez MST (UTC-7) on 2026-12-25:
+    // 23:28:50 MST = 2026-12-26T06:28:50Z; 23:59:50 MST = 2026-12-26T06:59:50Z
+    const windows = [
+      { label: '23:28:50->23:31:10 MST', startMs: Date.parse('2026-12-26T06:28:50.000Z'), durationSec: 140 },
+      { label: '23:59:50->00:00:10 MST', startMs: Date.parse('2026-12-26T06:59:50.000Z'), durationSec: 20 },
+    ];
+
+    for (const win of windows) {
+      let prev = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, win.startMs);
+      for (let s = 1; s <= win.durationSec; s++) {
+        const cur = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, win.startMs + s * 1000);
+        for (const npcId of bridgeNpcs) {
+          const p0 = prev.npcs[npcId]!;
+          const p1 = cur.npcs[npcId]!;
+          assert.equal(p1.movementState, 'moving', `${npcId} must stay moving during ${win.label} at +${s}s`);
+          const stepDist = Math.hypot(
+            p1.position.x - p0.position.x,
+            p1.position.y - p0.position.y,
+            p1.position.z - p0.position.z
+          );
+          const maxStep = Math.max(p0.maxCatchUpSpeedMps ?? 2.0, p1.maxCatchUpSpeedMps ?? 2.0) * 1.05;
+          assert.ok(
+            stepDist <= maxStep,
+            `${npcId} jumped ${stepDist.toFixed(3)}m (max ${maxStep.toFixed(3)}m) during ${win.label} at +${s}s`
+          );
+        }
+        prev = cur;
+      }
     }
   });
 });

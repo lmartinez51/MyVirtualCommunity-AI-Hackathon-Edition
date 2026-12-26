@@ -357,6 +357,96 @@ namespace MyVirtualCommunity.Client.Api
 
     #endregion
 
+    #region Peripheral Corridor Character DTOs ("El Yuri")
+
+    [Serializable]
+    public class ElYuriWorldStateDto
+    {
+        public string npcId;
+        public string canonicalName;
+        public string presencePhase;
+        public bool isPresentInCorridor;
+        public bool canInteract;
+        public bool isShouting;
+        public string activeShoutText;
+        public int cottonCandyPricePesos;
+        public int cottonCandiesRemaining;
+        public int cottonCandiesBoughtByPlayer;
+        public float peripheralFadeFactor;
+        public Vector3Dto position;
+        public HeadingDto forwardHeading;
+        public Vector3Dto activeSegmentEndPosition;
+        public string movementState;
+        public float currentSpeedMps;
+        public float maxCatchUpSpeedMps;
+        public string currentWaypointId;
+        public string destinationWaypointId;
+        public string activeRouteId;
+        public bool isSuspendedByPlayerInteraction;
+        public string suspendedByPlayerId;
+        public string evaluatedAt;
+        public string localCivilTime;
+        public string timeZone;
+    }
+
+    [Serializable]
+    public class ElYuriStateResponseDto
+    {
+        public bool success;
+        public ElYuriWorldStateDto state;
+        public ApiErrorDto error;
+    }
+
+    [Serializable]
+    public class ElYuriBuyRequestDto
+    {
+        public string playerId;
+    }
+
+    [Serializable]
+    public class ElYuriBuyResponseDto
+    {
+        public bool success;
+        public string playerId;
+        public bool purchased;
+        public int cottonCandyPricePesos;
+        public int cottonCandiesBoughtByPlayer;
+        public int cottonCandiesRemaining;
+        public ApiErrorDto error;
+    }
+
+    [Serializable]
+    public class ElYuriChatRequestDto
+    {
+        public string playerId;
+        public string message;
+        public string language;
+        public string presencePhase;
+    }
+
+    [Serializable]
+    public class ElYuriChatResponseDataDto
+    {
+        public string npcId;
+        public string characterName;
+        public string avatar;
+        public string text;
+        public string language;
+        public int cottonCandyPricePesos;
+        public int cottonCandiesRemaining;
+        public int cottonCandiesBoughtByPlayer;
+    }
+
+    [Serializable]
+    public class ElYuriChatResponseDto
+    {
+        public bool success;
+        public ElYuriChatResponseDataDto response;
+        public ApiErrorDto error;
+    }
+
+    #endregion
+
     #region Peripheral Corridor Character DTOs ("El Señor de Los Suelos")
 
     /// <summary>
@@ -1072,6 +1162,7 @@ namespace MyVirtualCommunity.Client.Api
         public string businessDomainId;
         public bool withinAuthorizedDomain;
         public Vector3Dto activeSegmentEndPosition;
+        public HeadingDto nextSegmentHeading;
         // Increment 5.23.1 Multi-zone indoor/outdoor & calibration lifecycle fields
         public string currentZoneId;
         public string activeTaskId;

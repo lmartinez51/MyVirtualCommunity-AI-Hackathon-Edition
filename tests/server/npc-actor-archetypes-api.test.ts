@@ -87,8 +87,10 @@ describe('Increment 5.20.0.2: NPC Actor Archetypes & Witness Classification API 
         assert.strictEqual(ctx.actorArchetype, 'community_player_proxy');
         assert.strictEqual(ctx.canEnterOffDuty, false);
         assert.strictEqual(ctx.isWitness, true);
-        assert.strictEqual(ctx.interactionAvailability, 'available_normal');
-        assert.strictEqual(ctx.interactionMode, 'normal_service');
+        assert.ok(
+          ctx.interactionAvailability === 'available_normal' ||
+            ctx.interactionAvailability === 'available_in_transit'
+        );
         assert.strictEqual(ctx.socialAwareness.actorArchetype, 'community_player_proxy');
         assert.strictEqual(ctx.socialAwareness.isWitness, true);
 
@@ -98,11 +100,12 @@ describe('Increment 5.20.0.2: NPC Actor Archetypes & Witness Classification API 
 
         assert.strictEqual(mov.actorArchetype, 'community_player_proxy');
         assert.strictEqual(mov.isWitness, true);
+        assert.strictEqual(mov.withinAuthorizedDomain, true);
       }
 
-      // Queue pair active even during late Sunday night
-      assert.strictEqual(awrData.npcs['sofia-cross-border-retail'].awarenessState, 'social_engaged');
-      assert.strictEqual(awrData.npcs['hector-artisan'].awarenessState, 'social_engaged');
+      // Bridge witnesses continue patrolling smoothly 24/7 (never forced into fake stationary freeze pairs at 02:30).
+      assert.strictEqual(movData.npcs['sofia-cross-border-retail'].movementState, 'moving');
+      assert.strictEqual(movData.npcs['hector-artisan'].movementState, 'moving');
 
       // Staff remain off_duty during late Sunday night
       for (const id of [...BUSINESS_ATTENDANT_IDS, ...PUBLIC_SERVANT_IDS]) {

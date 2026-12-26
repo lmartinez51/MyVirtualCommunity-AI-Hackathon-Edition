@@ -19,8 +19,8 @@ import { PlayerSpatialState } from '../../src/domain/player-movement.js';
 
 // Wednesday 2026-11-04 10:00:00 MST (17:00:00 UTC) — normal daytime open hours; 6 stationary NPCs active at primary waypoints (Sofia & Hector 3.5m apart).
 const DAYTIME_NORMAL_INSTANT = '2026-11-04T17:00:00.000Z';
-// Wednesday 2026-11-04 13:30:03 MST (20:30:03 UTC) — Elena walking to bridge plaza (in_transit), daytime active.
-const ELENA_WALKING_INSTANT = '2026-11-04T20:30:03.000Z';
+// Wednesday 2026-11-04 13:30:01 MST (20:30:01 UTC) — Elena walking to bridge plaza (in_transit, route duration 2.87s).
+const ELENA_WALKING_INSTANT = '2026-11-04T20:30:01.000Z';
 // Wednesday 2026-11-04 23:30:00 MST (2026-11-05T06:30:00.000Z) — Nighttime, businesses closed / off duty.
 const NIGHT_OFF_DUTY_INSTANT = '2026-11-05T06:30:00.000Z';
 // Wednesday 2026-11-04 13:05:00 MST (20:05:00 UTC) — Patricia at primary station or Héctor at carving bench; Valeria open with zero breaks.
@@ -113,10 +113,26 @@ describe('Deterministic NPC Social Awareness Domain Model (Increment 5.20.0)', (
   });
 
   it('3. NPC detection inside (<= 3.75m) establishes mutual social_engaged pairing vs awareness band (3.75m < d <= 5.0m -> npc_aware, > 5.0m -> unaware)', () => {
-    // At primary waypoints (DAYTIME_NORMAL_INSTANT, 10:00 MST): Sofia (15.2, 0.384, 45.5) and Hector (15.2, 0.44, 49.0) are 3.5m apart
-    // -> within calibrated NPC_SOCIAL_PROXIMITY_RANGE_METERS (3.75m), establishing a genuine mutual social_engaged queue pair.
+    const baseCtx = evaluateRosterInteractionContext(DAYTIME_NORMAL_INSTANT);
+    const stationaryQueueCtx = Object.freeze({
+      ...baseCtx,
+      npcs: Object.freeze({
+        ...baseCtx.npcs,
+        'mateo-student': Object.freeze({ ...baseCtx.npcs['mateo-student']!, movementState: 'stationary' as const, isMoving: false, interactionAvailability: 'available_normal' as const }),
+        'sofia-cross-border-retail': Object.freeze({ ...baseCtx.npcs['sofia-cross-border-retail']!, movementState: 'stationary' as const, isMoving: false, interactionAvailability: 'available_normal' as const }),
+        'hector-artisan': Object.freeze({ ...baseCtx.npcs['hector-artisan']!, movementState: 'stationary' as const, isMoving: false, interactionAvailability: 'available_normal' as const }),
+      }),
+    });
+    const primaryMov = buildSyntheticMovementRoster(DAYTIME_NORMAL_INSTANT, {
+      'mateo-student': { x: 15.2, y: 0.328, z: 42.0, movementState: 'stationary' },
+      'sofia-cross-border-retail': { x: 15.2, y: 0.384, z: 45.5, movementState: 'stationary' },
+      'hector-artisan': { x: 15.2, y: 0.44, z: 49.0, movementState: 'stationary' },
+    });
+    // Synthetic stationary queue: Sofia (z=45.5) and Hector (z=49.0) are 3.5m apart (<= 3.75m)
     const primarySnap = evaluateRosterSocialAwareness({
       evaluatedAt: DAYTIME_NORMAL_INSTANT,
+      movementRoster: primaryMov,
+      interactionRoster: stationaryQueueCtx,
       player: null,
     });
     const sofiaPrimary = primarySnap.npcs['sofia-cross-border-retail']!;
@@ -134,12 +150,14 @@ describe('Deterministic NPC Social Awareness Domain Model (Increment 5.20.0)', (
 
     // When Sofia & Hector stand 4.25m apart (between 3.75m and 5.0m) with Mateo moved away from the bench, they remain mutually npc_aware without locking a social pair.
     const awarenessOnlyMov = buildSyntheticMovementRoster(DAYTIME_NORMAL_INSTANT, {
-      'sofia-cross-border-retail': { x: 15.2, y: 0.38, z: 44.75 }, // 4.25m from Hector (49.0)
-      'mateo-student': { x: 15.2, y: 0.38, z: 30.0 },
+      'sofia-cross-border-retail': { x: 15.2, y: 0.38, z: 44.75, movementState: 'stationary' }, // 4.25m from Hector (49.0)
+      'hector-artisan': { x: 15.2, y: 0.44, z: 49.0, movementState: 'stationary' },
+      'mateo-student': { x: 15.2, y: 0.38, z: 30.0, movementState: 'stationary' },
     });
     const awarenessOnlySnap = evaluateRosterSocialAwareness({
       evaluatedAt: DAYTIME_NORMAL_INSTANT,
       movementRoster: awarenessOnlyMov,
+      interactionRoster: stationaryQueueCtx,
       player: null,
     });
     assert.strictEqual(awarenessOnlySnap.activeSocialPairs.length, 0);
@@ -170,15 +188,27 @@ describe('Deterministic NPC Social Awareness Domain Model (Increment 5.20.0)', (
     // Cluster 3 available_normal NPCs closely together at 10:00 MST (keep Mateo away from Elena so only Elena/Sofia/Hector cluster):
     // Elena (z=42.0), Sofia (z=44.0, dist=2.0), Hector (z=44.5, dist to Sofia=0.5, to Elena=2.5).
     // Sorted pairs: (hector, sofia)=0.5m first, leaving Elena paired with NO duplicate partner!
+    const baseCtx = evaluateRosterInteractionContext(DAYTIME_NORMAL_INSTANT);
+    const stationaryClusterCtx = Object.freeze({
+      ...baseCtx,
+      npcs: Object.freeze({
+        ...baseCtx.npcs,
+        'elena-border-concierge': Object.freeze({ ...baseCtx.npcs['elena-border-concierge']!, movementState: 'stationary' as const, isMoving: false, interactionAvailability: 'available_normal' as const }),
+        'sofia-cross-border-retail': Object.freeze({ ...baseCtx.npcs['sofia-cross-border-retail']!, movementState: 'stationary' as const, isMoving: false, interactionAvailability: 'available_normal' as const }),
+        'hector-artisan': Object.freeze({ ...baseCtx.npcs['hector-artisan']!, movementState: 'stationary' as const, isMoving: false, interactionAvailability: 'available_normal' as const }),
+        'mateo-student': Object.freeze({ ...baseCtx.npcs['mateo-student']!, movementState: 'stationary' as const, isMoving: false, interactionAvailability: 'available_normal' as const }),
+      }),
+    });
     const clusterMov = buildSyntheticMovementRoster(DAYTIME_NORMAL_INSTANT, {
-      'elena-border-concierge': { x: 15.2, y: 0.35, z: 42.0 },
-      'sofia-cross-border-retail': { x: 15.2, y: 0.35, z: 44.0 },
-      'hector-artisan': { x: 15.2, y: 0.35, z: 44.5 },
-      'mateo-student': { x: 15.2, y: 0.35, z: 30.0 },
+      'elena-border-concierge': { x: 15.2, y: 0.35, z: 42.0, movementState: 'stationary' },
+      'sofia-cross-border-retail': { x: 15.2, y: 0.35, z: 44.0, movementState: 'stationary' },
+      'hector-artisan': { x: 15.2, y: 0.35, z: 44.5, movementState: 'stationary' },
+      'mateo-student': { x: 15.2, y: 0.35, z: 30.0, movementState: 'stationary' },
     });
     const clusterSnap = evaluateRosterSocialAwareness({
       evaluatedAt: DAYTIME_NORMAL_INSTANT,
       movementRoster: clusterMov,
+      interactionRoster: stationaryClusterCtx,
       player: null,
     });
 
@@ -196,8 +226,8 @@ describe('Deterministic NPC Social Awareness Domain Model (Increment 5.20.0)', (
     assert.strictEqual(clusterSnap.npcs['elena-border-concierge']!.targetEntityId, 'sofia-cross-border-retail');
 
     // Identical tie-distance test: repeat evaluation produces exact same selection
-    const snapA = evaluateRosterSocialAwareness({ evaluatedAt: DAYTIME_NORMAL_INSTANT, movementRoster: clusterMov, player: null });
-    const snapB = evaluateRosterSocialAwareness({ evaluatedAt: DAYTIME_NORMAL_INSTANT, movementRoster: clusterMov, player: null });
+    const snapA = evaluateRosterSocialAwareness({ evaluatedAt: DAYTIME_NORMAL_INSTANT, movementRoster: clusterMov, interactionRoster: stationaryClusterCtx, player: null });
+    const snapB = evaluateRosterSocialAwareness({ evaluatedAt: DAYTIME_NORMAL_INSTANT, movementRoster: clusterMov, interactionRoster: stationaryClusterCtx, player: null });
     assert.deepStrictEqual(snapA, snapB);
   });
 

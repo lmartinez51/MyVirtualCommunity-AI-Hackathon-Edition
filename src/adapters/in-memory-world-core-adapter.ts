@@ -70,6 +70,11 @@ import {
   evaluateElRimanWorldState,
 } from '../domain/el-riman-character.js';
 import {
+  EL_YURI_NPC_ID,
+  ElYuriWorldStateSnapshot,
+  evaluateElYuriWorldState,
+} from '../domain/el-yuri-character.js';
+import {
   EL_SENOR_NPC_ID,
   EL_SENOR_TEST_MODE,
   ElSenorWorldStateSnapshot,
@@ -715,6 +720,27 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       isFirstNight,
       hasPaidSenor,
       testArrivalAnchorMs,
+    });
+  }
+
+  public async getElYuriWorldState(
+    evaluatedAt?: Date | string | number,
+    playerId: string = DEFAULT_PLAYER_ID,
+    cottonCandiesBoughtByPlayer: number = 0
+  ): Promise<ElYuriWorldStateSnapshot> {
+    const effectiveTime =
+      evaluatedAt !== undefined
+        ? typeof evaluatedAt === 'string'
+          ? evaluatedAt
+          : new Date(evaluatedAt).toISOString()
+        : await this.getCurrentWorldTime();
+    const cleanPlayerId =
+      typeof playerId === 'string' && playerId.trim() !== '' ? playerId.trim() : DEFAULT_PLAYER_ID;
+    const pauseList = this.interactionPauseIntervals.get(EL_YURI_NPC_ID) ?? [];
+    return evaluateElYuriWorldState(effectiveTime, {
+      pauseIntervals: pauseList,
+      activePlayerId: cleanPlayerId,
+      cottonCandiesBoughtByPlayer,
     });
   }
 

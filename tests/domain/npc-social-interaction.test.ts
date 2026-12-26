@@ -25,8 +25,8 @@ import { PlayerSpatialState } from '../../src/domain/player-movement.js';
 
 // Wednesday 2026-11-04 10:00:00 MST (17:00:00 UTC): Sofia (z=45.5) and Hector (z=49.0) are 3.5m apart in queue.
 const DAYTIME_NORMAL_INSTANT = '2026-11-04T17:00:00.000Z';
-// Wednesday 2026-11-04 13:30:03 MST: Elena walking to bridge plaza (in_transit).
-const ELENA_WALKING_INSTANT = '2026-11-04T20:30:03.000Z';
+// Wednesday 2026-11-04 13:30:01 MST: Elena walking to bridge plaza (in_transit, route duration 2.87s).
+const ELENA_WALKING_INSTANT = '2026-11-04T20:30:01.000Z';
 // Wednesday 2026-11-04 13:35:00 MST: Elena stationary at wp_bridge_plaza (17.8, 0.2, 42.0), 2.6m from Mateo (15.2, 0.328, 42.0).
 const ELENA_PLAZA_INSTANT = '2026-11-04T20:35:00.000Z';
 // Sunday 2026-11-08 02:30:00 MST: Late night Sunday — attendants & public servants off_duty, community proxies still active.
@@ -75,6 +75,22 @@ function buildSyntheticInteractionRoster(
   });
 }
 
+function buildStationaryQueueMovementRoster(evaluatedAt: string) {
+  return buildSyntheticMovementRoster(evaluatedAt, {
+    'mateo-student': { x: 15.2, y: 0.328, z: 42.0, movementState: 'stationary' },
+    'sofia-cross-border-retail': { x: 15.2, y: 0.384, z: 45.5, movementState: 'stationary' },
+    'hector-artisan': { x: 15.2, y: 0.44, z: 49.0, movementState: 'stationary' },
+  });
+}
+
+function buildStationaryQueueInteractionRoster(evaluatedAt: string) {
+  return buildSyntheticInteractionRoster(evaluatedAt, {
+    'mateo-student': { movementState: 'stationary', isMoving: false, interactionAvailability: 'available_normal' },
+    'sofia-cross-border-retail': { movementState: 'stationary', isMoving: false, interactionAvailability: 'available_normal' },
+    'hector-artisan': { movementState: 'stationary', isMoving: false, interactionAvailability: 'available_normal' },
+  });
+}
+
 describe('Autonomous NPC Social Interaction Lifecycle Domain (Increment 5.21.0)', () => {
   it('11A. Transitions deterministically through initiating -> engaged -> closing -> completed -> cooldown with replay & reconstruction invariants', () => {
     const baseWindow = evaluatePairInteractionWindow(
@@ -85,9 +101,16 @@ describe('Autonomous NPC Social Interaction Lifecycle Domain (Increment 5.21.0)'
     const startMs = baseWindow.startedAtMs;
     const expectedEndMs = baseWindow.expectedEndAtMs;
 
+    const evalAt = (iso: string) =>
+      evaluateRosterSocialInteractions({
+        evaluatedAt: iso,
+        movementRoster: buildStationaryQueueMovementRoster(iso),
+        interactionRoster: buildStationaryQueueInteractionRoster(iso),
+      });
+
     // Step 1: Initiating phase (startMs + 1s)
     const initIso = new Date(startMs + 1000).toISOString();
-    const initSnap = evaluateRosterSocialInteractions({ evaluatedAt: initIso });
+    const initSnap = evalAt(initIso);
     assert.strictEqual(initSnap.sessions.length, 1);
     const initSession = initSnap.sessions[0]!;
     assert.strictEqual(initSession.phase, 'initiating');
@@ -103,8 +126,8 @@ describe('Autonomous NPC Social Interaction Lifecycle Domain (Increment 5.21.0)'
     const turn1Iso = new Date(
       startMs + INITIATING_DURATION_SECONDS * 1000 + CONVERSATION_TURN_DURATION_SECONDS * 1000 + 1000
     ).toISOString();
-    const turn0Snap = evaluateRosterSocialInteractions({ evaluatedAt: turn0Iso });
-    const turn1Snap = evaluateRosterSocialInteractions({ evaluatedAt: turn1Iso });
+    const turn0Snap = evalAt(turn0Iso);
+    const turn1Snap = evalAt(turn1Iso);
     assert.strictEqual(turn0Snap.sessions[0]!.phase, 'engaged');
     assert.strictEqual(turn1Snap.sessions[0]!.phase, 'engaged');
     assert.strictEqual(turn0Snap.sessions[0]!.turnIndex, 0);
@@ -125,14 +148,14 @@ describe('Autonomous NPC Social Interaction Lifecycle Domain (Increment 5.21.0)'
 
     // Step 3: Closing phase
     const closingIso = new Date(expectedEndMs - Math.floor((CLOSING_DURATION_SECONDS * 1000) / 2)).toISOString();
-    const closingSnap = evaluateRosterSocialInteractions({ evaluatedAt: closingIso });
+    const closingSnap = evalAt(closingIso);
     assert.strictEqual(closingSnap.sessions[0]!.phase, 'closing');
     assert.strictEqual(closingSnap.sessions[0]!.isActive, true);
     assert.strictEqual(closingSnap.summary.closingCount, 1);
 
     // Step 4: Completed grace phase -> no active sessions, participants enter cooldown
     const completedIso = new Date(expectedEndMs + 1000).toISOString();
-    const completedSnap = evaluateRosterSocialInteractions({ evaluatedAt: completedIso });
+    const completedSnap = evalAt(completedIso);
     assert.strictEqual(completedSnap.sessions.length, 0);
     assert.strictEqual(completedSnap.npcs['hector-artisan']!.phase, 'completed');
     assert.strictEqual(completedSnap.npcs['hector-artisan']!.inActiveInteraction, false);
@@ -144,21 +167,21 @@ describe('Autonomous NPC Social Interaction Lifecycle Domain (Increment 5.21.0)'
     const midCooldownIso = new Date(
       expectedEndMs + COMPLETED_GRACE_DURATION_SECONDS * 1000 + 2000
     ).toISOString();
-    const midCooldownSnap = evaluateRosterSocialInteractions({ evaluatedAt: midCooldownIso });
+    const midCooldownSnap = evalAt(midCooldownIso);
     assert.strictEqual(midCooldownSnap.sessions.length, 0);
     assert.strictEqual(midCooldownSnap.npcs['hector-artisan']!.phase, null);
     assert.strictEqual(midCooldownSnap.npcs['hector-artisan']!.inCooldown, true);
 
     // Step 6: Next cycle boundary -> deterministically starts a fresh session ID
     const nextStartIso = new Date(startMs + SOCIAL_INTERACTION_CYCLE_SECONDS * 1000 + 1000).toISOString();
-    const nextCycleSnap = evaluateRosterSocialInteractions({ evaluatedAt: nextStartIso });
+    const nextCycleSnap = evalAt(nextStartIso);
     assert.strictEqual(nextCycleSnap.sessions.length, 1);
     assert.strictEqual(nextCycleSnap.sessions[0]!.phase, 'initiating');
     assert.notStrictEqual(nextCycleSnap.sessions[0]!.sessionId, initSession.sessionId);
 
     // Step 7: Deterministic replay / reconstruction invariance
-    const replayA = evaluateRosterSocialInteractions({ evaluatedAt: turn0Iso });
-    const replayB = evaluateRosterSocialInteractions({ evaluatedAt: turn0Iso });
+    const replayA = evalAt(turn0Iso);
+    const replayB = evalAt(turn0Iso);
     assert.deepStrictEqual(replayA, replayB);
   });
 
@@ -172,15 +195,17 @@ describe('Autonomous NPC Social Interaction Lifecycle Domain (Increment 5.21.0)'
 
     // Cluster Elena, Sofia, and Hector within 2.5m; only 1 mutually exclusive pair can form at once (max 2 active NPCs in that cluster).
     const clusterMov = buildSyntheticMovementRoster(activeIso, {
-      'elena-border-concierge': { x: 15.2, y: 0.35, z: 42.0 },
-      'sofia-cross-border-retail': { x: 15.2, y: 0.35, z: 44.0 },
-      'hector-artisan': { x: 15.2, y: 0.35, z: 44.5 },
-      'mateo-student': { x: 15.2, y: 0.35, z: 30.0 },
+      'elena-border-concierge': { x: 15.2, y: 0.35, z: 42.0, movementState: 'stationary' },
+      'sofia-cross-border-retail': { x: 15.2, y: 0.35, z: 44.0, movementState: 'stationary' },
+      'hector-artisan': { x: 15.2, y: 0.35, z: 44.5, movementState: 'stationary' },
+      'mateo-student': { x: 15.2, y: 0.35, z: 30.0, movementState: 'stationary' },
     });
+    const clusterCtx = buildStationaryQueueInteractionRoster(activeIso);
 
     const clusterSnap = evaluateRosterSocialInteractions({
       evaluatedAt: activeIso,
       movementRoster: clusterMov,
+      interactionRoster: clusterCtx,
     });
 
     const seenNpcs = new Set<string>();
@@ -271,7 +296,11 @@ describe('Autonomous NPC Social Interaction Lifecycle Domain (Increment 5.21.0)'
       Date.parse(SUNDAY_NIGHT_INSTANT)
     );
     const nightEngagedIso = new Date(nightPair.startedAtMs + 8000).toISOString();
-    const nightSnap = evaluateRosterSocialInteractions({ evaluatedAt: nightEngagedIso });
+    const nightSnap = evaluateRosterSocialInteractions({
+      evaluatedAt: nightEngagedIso,
+      movementRoster: buildStationaryQueueMovementRoster(nightEngagedIso),
+      interactionRoster: buildStationaryQueueInteractionRoster(nightEngagedIso),
+    });
 
     assert.strictEqual(nightSnap.npcs['carlos-farmacia-attendant']!.interactionAvailability, 'off_duty');
     assert.strictEqual(nightSnap.npcs['carlos-farmacia-attendant']!.inActiveInteraction, false);
@@ -299,10 +328,12 @@ describe('Autonomous NPC Social Interaction Lifecycle Domain (Increment 5.21.0)'
       Date.parse(DAYTIME_NORMAL_INSTANT)
     );
     const engagedIso = new Date(win.startedAtMs + 10_000).toISOString();
+    const qMov = buildStationaryQueueMovementRoster(engagedIso);
+    const qCtx = buildStationaryQueueInteractionRoster(engagedIso);
 
     // 1. No human player present
-    const noPlayerSocial = evaluateRosterSocialInteractions({ evaluatedAt: engagedIso });
-    const noPlayerAwareness = evaluateRosterSocialAwareness({ evaluatedAt: engagedIso, player: null });
+    const noPlayerSocial = evaluateRosterSocialInteractions({ evaluatedAt: engagedIso, movementRoster: qMov, interactionRoster: qCtx });
+    const noPlayerAwareness = evaluateRosterSocialAwareness({ evaluatedAt: engagedIso, movementRoster: qMov, interactionRoster: qCtx, player: null });
     assert.strictEqual(noPlayerSocial.sessions.length, 1);
     assert.strictEqual(noPlayerSocial.sessions[0]!.phase, 'engaged');
     assert.strictEqual(noPlayerAwareness.activeSocialPairs.length, 1);
@@ -315,8 +346,8 @@ describe('Autonomous NPC Social Interaction Lifecycle Domain (Increment 5.21.0)'
       lastSequenceNumber: 1,
       updatedAt: engagedIso,
     };
-    const farAwareness = evaluateRosterSocialAwareness({ evaluatedAt: engagedIso, player: farPlayer });
-    const farSocial = evaluateRosterSocialInteractions({ evaluatedAt: engagedIso });
+    const farAwareness = evaluateRosterSocialAwareness({ evaluatedAt: engagedIso, movementRoster: qMov, interactionRoster: qCtx, player: farPlayer });
+    const farSocial = evaluateRosterSocialInteractions({ evaluatedAt: engagedIso, movementRoster: qMov, interactionRoster: qCtx });
     assert.deepStrictEqual(farSocial.sessions, noPlayerSocial.sessions);
     assert.strictEqual(farAwareness.activeSocialPairs.length, 1);
 
@@ -328,14 +359,16 @@ describe('Autonomous NPC Social Interaction Lifecycle Domain (Increment 5.21.0)'
       lastSequenceNumber: 2,
       updatedAt: engagedIso,
     };
-    const nearbyAwareness = evaluateRosterSocialAwareness({ evaluatedAt: engagedIso, player: nearbyPlayer });
-    const nearbySocial = evaluateRosterSocialInteractions({ evaluatedAt: engagedIso });
+    const nearbyAwareness = evaluateRosterSocialAwareness({ evaluatedAt: engagedIso, movementRoster: qMov, interactionRoster: qCtx, player: nearbyPlayer });
+    const nearbySocial = evaluateRosterSocialInteractions({ evaluatedAt: engagedIso, movementRoster: qMov, interactionRoster: qCtx });
     assert.deepStrictEqual(nearbySocial.sessions, noPlayerSocial.sessions);
     assert.strictEqual(nearbyAwareness.activeSocialPairs.length, 1);
 
     // 4. Active authorized player interaction with Sofia supersedes her optional NPC-to-NPC session
     const playerPrioritySnap = evaluateRosterSocialInteractions({
       evaluatedAt: engagedIso,
+      movementRoster: qMov,
+      interactionRoster: qCtx,
       activePlayerInteractionNpcId: 'sofia-cross-border-retail',
     });
     assert.strictEqual(playerPrioritySnap.npcs['sofia-cross-border-retail']!.supersededByPlayerPriority, true);

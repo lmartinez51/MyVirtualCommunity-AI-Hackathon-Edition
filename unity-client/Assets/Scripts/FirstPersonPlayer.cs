@@ -199,6 +199,15 @@ namespace MyVirtualCommunity.Client.World
         private string serverStatusText = "Checking server...";
         private Color serverStatusColor = Color.yellow;
 
+        public enum NpcDialogueLayoutMode
+        {
+            HybridBubbleAndKioskSidePanel = 0, // Opción 2 (Activa): Burbuja flotante + barra inferior para NPCs casuales, panel lateral para kioskos
+            RightSidePanelAll = 1              // Opción 1 (En reserva): Panel lateral derecho tipo chat para todos los NPCs
+        }
+
+        [Header("Dialogue UI Layout")]
+        [SerializeField] private NpcDialogueLayoutMode dialogueLayoutMode = NpcDialogueLayoutMode.HybridBubbleAndKioskSidePanel;
+
         // Dialogue State per Character (Isolated histories)
         private readonly Dictionary<string, List<DialogueMessage>> dialogueHistories = new Dictionary<string, List<DialogueMessage>>();
         private string currentInputText = "";
@@ -206,6 +215,8 @@ namespace MyVirtualCommunity.Client.World
         private string requestErrorMessage = null;
         private string lastFailedMessage = null;
         private Vector2 dialogueScrollPosition = Vector2.zero;
+        private Vector2 speechBubbleScrollPosition = Vector2.zero;
+        private bool isDialogueHistoryDrawerOpen = false;
 
         // Server-Authoritative Movement & Interaction Validation State (Increments 5.18.0 & 5.18.0.1)
         private const string AuthoritativePlayerId = "player-1";
@@ -2110,6 +2121,8 @@ namespace MyVirtualCommunity.Client.World
             requestErrorMessage = null;
             interactionFeedbackMessage = null;
             currentInputText = "";
+            isDialogueHistoryDrawerOpen = false;
+            speechBubbleScrollPosition = Vector2.zero;
             LockCursor(false);
 
             EnsureMovementController();
@@ -2128,6 +2141,14 @@ namespace MyVirtualCommunity.Client.World
                 if (senorCtrl != null)
                 {
                     senorCtrl.NotifyDialogueState(true);
+                }
+            }
+            else if (string.Equals(point.characterId, ElYuriRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                var yuriCtrl = point.GetComponent<ElYuriPeripheralController>() ?? FindFirstObjectByType<ElYuriPeripheralController>();
+                if (yuriCtrl != null)
+                {
+                    yuriCtrl.NotifyDialogueState(true);
                 }
             }
             else if (string.Equals(point.characterId, ElRimanRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase) ||
@@ -2316,6 +2337,8 @@ namespace MyVirtualCommunity.Client.World
             currentState = PrimaryUIState.Exploration;
             requestErrorMessage = null;
             currentInputText = "";
+            isDialogueHistoryDrawerOpen = false;
+            speechBubbleScrollPosition = Vector2.zero;
             CloseEnlargedImageViewer();
             DestroyOverlayTexture();
             LockCursor(true);
@@ -2332,6 +2355,15 @@ namespace MyVirtualCommunity.Client.World
                 if (senorCtrl != null)
                 {
                     senorCtrl.NotifyDialogueState(false);
+                }
+            }
+
+            if (string.Equals(closingCharId, ElYuriRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                var yuriCtrl = FindFirstObjectByType<ElYuriPeripheralController>();
+                if (yuriCtrl != null)
+                {
+                    yuriCtrl.NotifyDialogueState(false);
                 }
             }
 
@@ -2432,6 +2464,13 @@ namespace MyVirtualCommunity.Client.World
                     : "*Straightens his navy polo and glances at the steel door.* \"Good evening. One crossing, one price. I open, you pass, I close.\"";
             }
 
+            if (string.Equals(point.characterId, ElYuriRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                return isEs
+                    ? "¡¿Qué rollo, carnal?! ¿Van a querer o qué? A treinta pesitos el algodón bien esponjadito, o nomás échate la platicada, no hay pedo."
+                    : "What's the word, carnal?! ¿Van a querer o qué? Thirty pesos for a fluffy cotton candy, or just hang out and chat, no pressure!";
+            }
+
             switch (point.category)
             {
                 case InteractionCategory.BorderConcierge:
@@ -2475,6 +2514,13 @@ namespace MyVirtualCommunity.Client.World
                 return isEs
                     ? "[Señor] Habitante IA Periférico · Alcantarillado (11:50 PM – 12:00 AM)"
                     : "[Señor] Peripheral AI Resident · Sewer (11:50 PM – 12:00 AM)";
+            }
+
+            if (string.Equals(point.characterId, ElYuriRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                return isEs
+                    ? "[Yuri] Vendedor Ambulante · Algodones ($30 MXN)"
+                    : "[Yuri] Street Vendor · Cotton Candy ($30 MXN)";
             }
 
             switch (point.category)
@@ -2576,6 +2622,10 @@ namespace MyVirtualCommunity.Client.World
                     if (string.Equals(activeModalPoint.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
                     {
                         ExecuteElSenorChat(msg, charKey);
+                    }
+                    else if (string.Equals(activeModalPoint.characterId, ElYuriRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        ExecuteElYuriChat(msg, charKey);
                     }
                     else
                     {
@@ -2886,6 +2936,149 @@ namespace MyVirtualCommunity.Client.World
                 },
                 error => HandleApiError(error)
             );
+        }
+
+        private void ExecuteElYuriChat(string message, string expectedCharKey)
+        {
+            var yuriCtrl = FindFirstObjectByType<ElYuriPeripheralController>();
+            var req = new ElYuriChatRequestDto
+            {
+                playerId = AuthoritativePlayerId,
+                message = message,
+                language = currentLanguage,
+                presencePhase = yuriCtrl != null ? yuriCtrl.CurrentPresencePhase : ""
+            };
+
+            apiClient.ChatWithElYuri(req,
+                response =>
+                {
+                    isRequestPending = false;
+                    if (response == null || !response.success || response.response == null)
+                    {
+                        AppendElYuriOfflineFallbackReply(message, expectedCharKey);
+                        return;
+                    }
+
+                    if (yuriCtrl != null)
+                    {
+                        yuriCtrl.ApplyAuthoritativeStock(
+                            response.response.cottonCandiesBoughtByPlayer,
+                            response.response.cottonCandiesRemaining);
+                    }
+
+                    if (!dialogueHistories.ContainsKey(expectedCharKey))
+                    {
+                        dialogueHistories[expectedCharKey] = new List<DialogueMessage>();
+                    }
+                    dialogueHistories[expectedCharKey].Add(new DialogueMessage
+                    {
+                        isUser = false,
+                        senderName = response.response.characterName ?? "El Yuri",
+                        avatar = FormatSafeAvatar(response.response.avatar, "El Yuri"),
+                        text = response.response.text,
+                        provenanceBadge = currentLanguage == "es" ? "[Yuri] Algodones ($30 MXN)" : "[Yuri] Cotton Candy ($30 MXN)",
+                        timestamp = DateTime.Now.ToString("HH:mm")
+                    });
+                    dialogueScrollPosition.y = float.MaxValue;
+                },
+                _ =>
+                {
+                    isRequestPending = false;
+                    AppendElYuriOfflineFallbackReply(message, expectedCharKey);
+                }
+            );
+        }
+
+        private void AppendElYuriOfflineFallbackReply(string userMessage, string expectedCharKey)
+        {
+            string lower = (userMessage ?? "").ToLowerInvariant();
+            bool isEs = currentLanguage == "es";
+            string reply;
+            if (lower.Contains("algod") || lower.Contains("precio") || lower.Contains("30") || lower.Contains("cuanto") || lower.Contains("cuánto") || lower.Contains("buy") || lower.Contains("price"))
+            {
+                reply = isEs
+                    ? "A treinta pesitos nomás, carnal, rosa, azul o morado. Sin presión, eh: si te animas ahí pícale pa' agarrarte uno, y si no, no hay pedo."
+                    : "Thirty pesos each, carnal — pink, blue, or purple. No pressure at all, grab one below if you feel like it!";
+            }
+            else if (lower.Contains("palo") || lower.Contains("albur") || lower.Contains("pesado") || lower.Contains("stick") || lower.Contains("pole"))
+            {
+                reply = isEs
+                    ? "¡Órale, malpensado! Cargo el palo bien lleno y paradito todo el día... ¡de algodones, wey, no me alburees!"
+                    : "Careful, carnal, this big stick stays loaded all day... with cotton candy, don't get dirty ideas!";
+            }
+            else
+            {
+                reply = isEs
+                    ? "¿Qué rollo, carnal? Aquí andando en chinga por la Juárez. Si quieres un algodón son treinta varos, y si no, aquí nomás cotorreamos a gusto."
+                    : "What's up, carnal? Just cruising la Juárez. Thirty pesos if you crave cotton candy, otherwise let's just chat.";
+            }
+
+            if (!dialogueHistories.ContainsKey(expectedCharKey))
+            {
+                dialogueHistories[expectedCharKey] = new List<DialogueMessage>();
+            }
+            dialogueHistories[expectedCharKey].Add(new DialogueMessage
+            {
+                isUser = false,
+                senderName = "El Yuri",
+                avatar = "[Yuri]",
+                text = reply,
+                provenanceBadge = isEs ? "[Yuri] Algodones ($30 MXN)" : "[Yuri] Cotton Candy ($30 MXN)",
+                timestamp = DateTime.Now.ToString("HH:mm")
+            });
+            dialogueScrollPosition.y = float.MaxValue;
+        }
+
+        private bool IsElYuriBuyAvailable(InteractionPoint point)
+        {
+            if (point == null || !string.Equals(point.characterId, ElYuriRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+            var yuriCtrl = FindFirstObjectByType<ElYuriPeripheralController>();
+            return yuriCtrl != null && yuriCtrl.CottonCandiesRemaining > 0;
+        }
+
+        private void DoElYuriPurchase(InteractionPoint point)
+        {
+            if (point == null) return;
+            var yuriCtrl = FindFirstObjectByType<ElYuriPeripheralController>();
+            if (yuriCtrl == null || !yuriCtrl.NotifyLocalCottonCandyPurchased()) return;
+
+            string charKey = point.characterId;
+            if (!dialogueHistories.ContainsKey(charKey))
+            {
+                dialogueHistories[charKey] = new List<DialogueMessage>();
+            }
+            bool isEs = currentLanguage == "es";
+            int rem = yuriCtrl.CottonCandiesRemaining;
+            dialogueHistories[charKey].Add(new DialogueMessage
+            {
+                isUser = false,
+                senderName = "El Yuri",
+                avatar = "[Yuri]",
+                text = isEs
+                    ? $"¡A huevo, carnal! Ahí te va tu algodón bien esponjadito por $30 pesitos — agárralo del palo con confianza, ¡hablo del dulce, malpensado! (Me quedan {rem} en el palo)."
+                    : $"Heck yeah, carnal! Here's your fluffy cotton candy for $30 pesos — grab the stick right there, the candy stick! ({rem} left on the pole).",
+                provenanceBadge = GetProvenanceBadge(point),
+                timestamp = DateTime.Now.ToString("HH:mm")
+            });
+            dialogueScrollPosition.y = float.MaxValue;
+
+            EnsureApiClient();
+            if (apiClient != null)
+            {
+                apiClient.BuyElYuriCottonCandy(
+                    new ElYuriBuyRequestDto { playerId = AuthoritativePlayerId },
+                    res =>
+                    {
+                        if (res != null && res.success)
+                        {
+                            yuriCtrl.ApplyAuthoritativeStock(res.cottonCandiesBoughtByPlayer, res.cottonCandiesRemaining);
+                        }
+                    },
+                    err => Debug.LogWarning($"[FirstPersonPlayer] El Yuri /buy sync failed (local purchase stands): {err}"));
+            }
         }
 
         /// <summary>
@@ -3673,7 +3866,15 @@ namespace MyVirtualCommunity.Client.World
             {
                 case PrimaryUIState.Dialogue:
                     DrawHUD();
-                    DrawModalScrim();
+                    bool needsDialogueScrim =
+                        isEnlargedPhotoViewerOpen ||
+                        (activeModalPoint != null &&
+                         ((activeModalPoint.category == InteractionCategory.CitizenService && citizenReportStep != CitizenReportWorkflowStep.Consultation) ||
+                          (activeModalPoint.category == InteractionCategory.BorderConcierge && borderConciergeViewMode == BorderConciergeViewMode.OfficialWaitTimes)));
+                    if (needsDialogueScrim)
+                    {
+                        DrawModalScrim();
+                    }
                     if (activeModalPoint != null)
                     {
                         DrawActiveDialogue(activeModalPoint);
@@ -5200,6 +5401,53 @@ namespace MyVirtualCommunity.Client.World
             GUILayout.EndArea();
         }
 
+        private bool ShouldUseFloatingBubbleDialogue(InteractionPoint point)
+        {
+            if (point == null) return false;
+            if (dialogueLayoutMode == NpcDialogueLayoutMode.RightSidePanelAll) return false;
+            if (point.category == InteractionCategory.BorderConcierge ||
+                point.category == InteractionCategory.CitizenService)
+            {
+                return false;
+            }
+            return true;
+        }
+
+        private string GetCompactDialogueStatusText(InteractionPoint point, bool isEs, out Color statusColor)
+        {
+            switch (point.interactionAvailability)
+            {
+                case "available_in_transit":
+                    statusColor = new Color(0.4f, 0.95f, 1f);
+                    return isEs ? "En tránsito" : "In transit";
+                case "busy":
+                    statusColor = point.IsStorefrontAttendant() ? new Color(0.35f, 0.95f, 0.45f) : new Color(1f, 0.85f, 0.3f);
+                    return point.IsStorefrontAttendant()
+                        ? (isEs ? "En servicio" : "On duty")
+                        : (isEs ? "Ocupado" : "Busy");
+                case "off_duty":
+                    if (point.IsCommunityPlayerProxy())
+                    {
+                        statusColor = new Color(0.35f, 0.95f, 0.45f);
+                        return isEs ? "Disponible" : "Available";
+                    }
+                    statusColor = new Color(0.75f, 0.8f, 0.85f);
+                    return isEs ? "Fuera de turno" : "Off duty";
+                case "unavailable":
+                    statusColor = new Color(0.7f, 0.7f, 0.72f);
+                    return isEs ? "Cerrado" : "Closed";
+                case "available_contextual":
+                    statusColor = point.IsStorefrontAttendant() ? new Color(0.35f, 0.95f, 0.45f) : new Color(1f, 0.85f, 0.35f);
+                    return point.IsStorefrontAttendant()
+                        ? (isEs ? "En servicio" : "On duty")
+                        : (isEs ? "Actividad" : "Break");
+                case "available_normal":
+                default:
+                    statusColor = new Color(0.35f, 0.95f, 0.45f);
+                    return isEs ? "Disponible" : "Available";
+            }
+        }
+
         private void DrawActiveDialogue(InteractionPoint point)
         {
             // Enter key submission detection
@@ -5213,196 +5461,422 @@ namespace MyVirtualCommunity.Client.World
                 }
             }
 
-            float width = (point.category == InteractionCategory.CitizenService) ? Mathf.Min(Screen.width - 24f, 880f) : 740f;
-            float height = (point.category == InteractionCategory.CitizenService)
-                ? Mathf.Min(Screen.height - 24f, 760f)
-                : ((point.category == InteractionCategory.BorderConcierge) ? Mathf.Min(Screen.height - 24f, 710f) : Mathf.Min(Screen.height - 24f, 600f));
-            if (height > Screen.height - 20f)
+            if (ShouldUseFloatingBubbleDialogue(point))
             {
-                height = Screen.height - 20f;
+                DrawFloatingBubbleDialogue(point);
             }
-            float x = (Screen.width - width) * 0.5f;
-            float y = (Screen.height - height) * 0.5f;
+            else
+            {
+                DrawSidePanelDialogue(point);
+            }
+        }
 
-            Rect modalRect = new Rect(x, y, width, height);
-            GUI.Box(modalRect, GUIContent.none, GetOpaqueCardStyle());
+        /// <summary>
+        /// Opción 2 (Activa): Burbuja flotante estilo cómic sobre la cabeza del NPC +
+        /// barra inferior compacta para preguntar, dejando ~75% de la escena despejada.
+        /// Tema día/noche sincronizado con World Core (crema/marfil de día con sol,
+        /// oscuro coherente de noche o bajo tierra).
+        /// </summary>
+        private void DrawFloatingBubbleDialogue(InteractionPoint point)
+        {
+            bool isEs = currentLanguage == "es";
+            string charKey = point.characterId ?? "";
+            List<DialogueMessage> history = dialogueHistories.ContainsKey(charKey) ? dialogueHistories[charKey] : null;
+            int msgCount = history != null ? history.Count : 0;
 
-            currentModalInnerHeight = height - 24f;
-            GUILayout.BeginArea(new Rect(x + 16, y + 12, width - 32, currentModalInnerHeight));
-
-            // 1. Dialogue Header
-            GUILayout.BeginHorizontal();
-            string safeAv = FormatSafeAvatar(point.avatar, point.characterName);
-            string avatarPrefix = !string.IsNullOrEmpty(safeAv) ? $"{safeAv} " : "";
             string displayName = !string.IsNullOrEmpty(point.characterName) ? point.characterName : point.title;
-            GUILayout.Label($"{avatarPrefix}{displayName}", GetModalTitleStyle());
 
+            // Compute compact bottom dock dimensions first so the floating bubble never overlaps it
+            string[] prompts = isEs ? point.suggestedPromptsEs : point.suggestedPromptsEn;
+            bool hasPrompts = prompts != null && prompts.Length > 0;
+            bool isElSenor = string.Equals(point.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase);
+            bool showSenorPay = isElSenor && IsElSenorPayAvailable(point);
+            bool showSenorPaid = isElSenor && !showSenorPay && HasElSenorBeenPaid(point);
+            bool showYuriBuy = IsElYuriBuyAvailable(point);
+            bool hasError = !isRequestPending && !string.IsNullOrEmpty(requestErrorMessage);
+
+            float dockWidth = Mathf.Min(Screen.width - 36f, 760f);
+            float promptExtra = hasPrompts ? (prompts.Length > 2 ? 62f : 34f) : 0f;
+            float payExtra = (showSenorPay || showYuriBuy) ? 38f : (showSenorPaid ? 24f : 0f);
+            float errExtra = hasError ? 30f : 0f;
+            float dockHeight = 90f + promptExtra + payExtra + errExtra;
+            float dockX = (Screen.width - dockWidth) * 0.5f;
+            float dockY = Screen.height - dockHeight - 18f;
+
+            // --- A. Floating Comic Speech Bubble anchored above the NPC's head ---
+            DialogueMessage lastNpcMsg = null;
+            DialogueMessage lastUserMsg = null;
+            if (history != null)
+            {
+                for (int i = history.Count - 1; i >= 0; i--)
+                {
+                    if (lastNpcMsg == null && !history[i].isUser) lastNpcMsg = history[i];
+                    if (lastUserMsg == null && history[i].isUser) lastUserMsg = history[i];
+                    if (lastNpcMsg != null && lastUserMsg != null) break;
+                }
+            }
+
+            bool useNightTheme = ShouldUseNightComicBubbleTheme();
+            int variant = GetComicBubbleArchetypeVariant(point);
+            GetComicBubblePalette(
+                variant,
+                useNightTheme,
+                out Color fillColor,
+                out Color borderColor,
+                out Color shadowColor,
+                out Color speakerColor,
+                out Color bodyColor,
+                out Color pendingBodyColor,
+                out Color youColor,
+                out int cornerRadius,
+                out float borderThickness);
+
+            const int shadowPad = 6;
+            const float padX = 24f;
+            const float padY = 14f;
+
+            // Trigger gentle pop-in when character, pending state, or latest NPC message changes
+            string animKey = $"{charKey}|{(isRequestPending ? "pending" : "idle")}|{(lastNpcMsg != null ? lastNpcMsg.text.GetHashCode() : 0)}";
+            if (animKey != lastComicBubbleAnimKey)
+            {
+                lastComicBubbleAnimKey = animKey;
+                comicBubblePopStartTime = Time.unscaledTime;
+            }
+            float popT = Mathf.Clamp01((Time.unscaledTime - comicBubblePopStartTime) / 0.18f);
+            float easeOut = 1f - Mathf.Pow(1f - popT, 3f);
+            float popOffsetY = (1f - easeOut) * 8f;
+            float floatOffsetY = (variant == 3) ? 0f : Mathf.Sin(Time.unscaledTime * 2.1f) * 2.0f;
+
+            Vector3 anchorWorld = point.transform.position + Vector3.up * 2.15f;
+            var bob = point.GetComponentInChildren<MyVirtualCommunity.Character.BobbleheadCharacter>(true)
+                ?? (point.transform.parent != null ? point.transform.parent.GetComponentInChildren<MyVirtualCommunity.Character.BobbleheadCharacter>(true) : null);
+            if (bob != null && bob.HeadHinge != null)
+            {
+                anchorWorld = bob.HeadHinge.position + Vector3.up * 0.62f;
+            }
+
+            float tailClearance = isRequestPending ? 40f : 26f;
+            float bubbleWidth = Mathf.Clamp(Screen.width * 0.34f, 340f, 480f);
+            float bubbleCenterX = Screen.width * 0.5f;
+            float bubbleBottomY = dockY - tailClearance - 10f;
+
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                Vector3 sp = cam.WorldToScreenPoint(anchorWorld);
+                if (sp.z > 0.1f)
+                {
+                    bubbleCenterX = sp.x;
+                    float guiAnchorY = Screen.height - sp.y;
+                    bubbleBottomY = Mathf.Clamp(guiAnchorY - tailClearance, 160f, dockY - tailClearance - 6f);
+                }
+            }
+
+            string speakerLabel = isRequestPending
+                ? (isEs ? $"{displayName} piensa..." : $"{displayName} is thinking...")
+                : displayName;
+
+            string bubbleBody;
+            if (isRequestPending)
+            {
+                int dotCount = 1 + (Mathf.FloorToInt(Time.unscaledTime * 2.5f) % 3);
+                bubbleBody = dotCount == 1 ? "•" : (dotCount == 2 ? "•  •" : "•  •  •");
+            }
+            else
+            {
+                bubbleBody = lastNpcMsg != null ? lastNpcMsg.text : "...";
+            }
+
+            GUIStyle speakerStyle = GetComicSpeakerStyle(speakerColor);
+            GUIStyle youStyle = GetComicYouLineStyle(youColor);
+            GUIStyle bodyStyle = GetComicBodyStyle(isRequestPending ? pendingBodyColor : bodyColor, isRequestPending);
+
+            float innerW = bubbleWidth - (shadowPad * 2f) - (padX * 2f);
+            float speakerH = Mathf.Max(18f, speakerStyle.CalcHeight(new GUIContent(speakerLabel), innerW));
+            float youH = (!isRequestPending && lastUserMsg != null && !string.IsNullOrEmpty(lastUserMsg.text))
+                ? Mathf.Min(34f, youStyle.CalcHeight(new GUIContent($"{(isEs ? "Tú" : "You")}: {lastUserMsg.text}"), innerW) + 3f)
+                : 0f;
+
+            float bodyTextH = bodyStyle.CalcHeight(new GUIContent(bubbleBody), innerW);
+            bool needsScroll = !isRequestPending && bodyTextH > 165f;
+            float visibleBodyH = needsScroll ? 165f : Mathf.Max(22f, bodyTextH + 2f);
+            float bubbleInnerH = speakerH + (youH > 0f ? youH + 2f : 0f) + 4f + visibleBodyH;
+            float bubbleHeight = bubbleInnerH + (shadowPad * 2f) + (padY * 2f);
+
+            float bubbleMaxRight = isDialogueHistoryDrawerOpen ? (Screen.width - 392f) : (Screen.width - 18f);
+            float bubbleX = Mathf.Clamp(bubbleCenterX - bubbleWidth * 0.5f, 18f, Mathf.Max(18f, bubbleMaxRight - bubbleWidth));
+            float bubbleY = Mathf.Clamp(bubbleBottomY - bubbleHeight, 56f, Mathf.Max(56f, dockY - bubbleHeight - tailClearance)) + popOffsetY + floatOffsetY;
+            bubbleY = Mathf.Clamp(bubbleY, 50f, Mathf.Max(50f, dockY - bubbleHeight - 16f));
+
+            Rect bubbleRect = new Rect(bubbleX, bubbleY, bubbleWidth, bubbleHeight);
+            GUIStyle comicStyle = GetComicBubbleStyle(variant, useNightTheme, cornerRadius, borderThickness, shadowPad, fillColor, borderColor, shadowColor);
+            GUI.Box(bubbleRect, GUIContent.none, comicStyle);
+
+            // Tail (speaking) or 3 descending comic thought circles (thinking)
+            float anchorTailCenterX = Mathf.Clamp(bubbleCenterX, bubbleX + cornerRadius + shadowPad + 20f, bubbleX + bubbleWidth - cornerRadius - shadowPad - 20f);
+            float borderBottomY = bubbleY + bubbleHeight - shadowPad;
+            if (isRequestPending)
+            {
+                int[] dotSizes = { 14, 10, 6 };
+                float dotY = borderBottomY + 4f;
+                float tNow = Time.unscaledTime;
+                for (int d = 0; d < dotSizes.Length; d++)
+                {
+                    int sz = dotSizes[d];
+                    float pad = 4f;
+                    float wave = Mathf.Sin(tNow * 3.8f - d * 0.9f) * 1.4f;
+                    float texSize = sz + pad * 2f;
+                    Texture2D dotTex = GetComicBubbleDotTexture(variant, useNightTheme, d, sz, Mathf.Max(1.6f, borderThickness * 0.72f), fillColor, borderColor, shadowColor);
+                    float dx = anchorTailCenterX - texSize * 0.5f + d * 2f;
+                    GUI.DrawTexture(new Rect(dx, dotY + wave, texSize, texSize), dotTex, ScaleMode.ScaleToFit, true);
+                    dotY += sz + 4f;
+                }
+            }
+            else
+            {
+                const float tailW = 36f;
+                const float tailH = 24f;
+                Texture2D tailTex = GetComicBubbleTailTexture(variant, useNightTheme, borderThickness, fillColor, borderColor, shadowColor);
+                float tailX = anchorTailCenterX - tailW * 0.5f;
+                float tailY = borderBottomY - Mathf.CeilToInt(borderThickness) - 1.5f;
+                GUI.DrawTexture(new Rect(tailX, tailY, tailW, tailH), tailTex, ScaleMode.StretchToFill, true);
+            }
+
+            GUILayout.BeginArea(new Rect(bubbleX + shadowPad + padX, bubbleY + shadowPad + padY, innerW, bubbleInnerH + 4f));
+            GUILayout.Label($"<b>{speakerLabel}</b>", speakerStyle);
+
+            if (youH > 0f && lastUserMsg != null)
+            {
+                string youPrefix = isEs ? "Tú" : "You";
+                GUILayout.Label($"{youPrefix}: {lastUserMsg.text}", youStyle, GUILayout.MaxHeight(youH));
+            }
+
+            GUILayout.Space(4);
+            if (needsScroll)
+            {
+                speechBubbleScrollPosition = GUILayout.BeginScrollView(speechBubbleScrollPosition, GUILayout.Height(visibleBodyH));
+                GUILayout.Label(bubbleBody, bodyStyle);
+                GUILayout.EndScrollView();
+            }
+            else
+            {
+                GUILayout.Label(bubbleBody, bodyStyle);
+            }
+            GUILayout.EndArea();
+
+            // --- B. Optional Collapsible Right-Hand History Drawer ---
+            if (isDialogueHistoryDrawerOpen)
+            {
+                float hw = 360f;
+                float hh = Mathf.Min(Screen.height - 96f, 520f);
+                float hx = Screen.width - hw - 16f;
+                float hy = 58f;
+                Rect histRect = new Rect(hx, hy, hw, hh);
+                GUI.Box(histRect, GUIContent.none, GetOpaqueCardStyle());
+
+                GUILayout.BeginArea(new Rect(hx + 12f, hy + 10f, hw - 24f, hh - 20f));
+                GUILayout.BeginHorizontal();
+                GUILayout.Label(isEs ? $"<b>Historial ({msgCount})</b>" : $"<b>History ({msgCount})</b>", GetSpeechBubbleHeaderStyle());
+                GUILayout.FlexibleSpace();
+                if (GUILayout.Button("✕", GUILayout.Width(26), GUILayout.Height(22)))
+                {
+                    isDialogueHistoryDrawerOpen = false;
+                }
+                GUILayout.EndHorizontal();
+                GUILayout.Space(6);
+
+                dialogueScrollPosition = GUILayout.BeginScrollView(dialogueScrollPosition, GUILayout.Height(hh - 54f));
+                if (history != null)
+                {
+                    foreach (var msg in history)
+                    {
+                        DrawMessageBubble(msg, compactWidth: hw - 48f);
+                    }
+                }
+                GUILayout.EndScrollView();
+                GUILayout.EndArea();
+            }
+
+            // --- C. Compact Bottom Interactive Dock ---
+            Rect dockRect = new Rect(dockX, dockY, dockWidth, dockHeight);
+            GUI.Box(dockRect, GUIContent.none, GetOpaqueCardStyle());
+
+            GUILayout.BeginArea(new Rect(dockX + 14f, dockY + 8f, dockWidth - 28f, dockHeight - 16f));
+
+            // Compact header bar: Name · Subtitle | History | ES/EN | Close
+            GUILayout.BeginHorizontal();
+            GUILayout.Label($"<b>{displayName}</b>", GetSpeechBubbleHeaderStyle());
+            if (!string.IsNullOrEmpty(point.subtitle))
+            {
+                GUILayout.Space(8);
+                GUILayout.Label($"· {point.subtitle}", GetMutedStyle());
+            }
             GUILayout.FlexibleSpace();
 
-            // Language Selector in Dialogue Header (Task B - compact ES | EN selector)
-            bool isEs = (currentLanguage == "es");
             Color origColor = GUI.color;
-
+            GUI.color = isDialogueHistoryDrawerOpen ? new Color(0.25f, 0.95f, 0.85f) : Color.white;
+            string histBtn = isEs ? $"Historial ({msgCount})" : $"History ({msgCount})";
+            if (GUILayout.Button(histBtn, GUILayout.Width(104), GUILayout.Height(22)))
+            {
+                isDialogueHistoryDrawerOpen = !isDialogueHistoryDrawerOpen;
+            }
             GUI.color = isEs ? new Color(0.25f, 0.95f, 0.85f) : new Color(0.65f, 0.72f, 0.82f);
-            if (GUILayout.Button("ES", GUILayout.Width(32), GUILayout.Height(24)))
-            {
-                CurrentLanguage = "es";
-            }
-
+            if (GUILayout.Button("ES", GUILayout.Width(30), GUILayout.Height(22))) CurrentLanguage = "es";
             GUI.color = !isEs ? new Color(0.25f, 0.95f, 0.85f) : new Color(0.65f, 0.72f, 0.82f);
-            if (GUILayout.Button("EN", GUILayout.Width(32), GUILayout.Height(24)))
-            {
-                CurrentLanguage = "en";
-            }
+            if (GUILayout.Button("EN", GUILayout.Width(30), GUILayout.Height(22))) CurrentLanguage = "en";
             GUI.color = origColor;
-
-            GUILayout.Space(16); // Guaranteed >= 16px clearance before Close
-
-            // Close button
-            if (GUILayout.Button(isEs ? "[X] Cerrar [Esc]" : "[X] Close [Esc]", GUILayout.Width(110), GUILayout.Height(24)))
+            GUILayout.Space(6);
+            if (GUILayout.Button(isEs ? "Cerrar [Esc]" : "Close [Esc]", GUILayout.Width(96), GUILayout.Height(22)))
             {
                 CloseInteractionModal();
             }
             GUILayout.EndHorizontal();
 
-            // Subtitle / Role & Address
-            GUILayout.Label(point.subtitle, GetModalSubtitleStyle());
-            if (!string.IsNullOrEmpty(point.address))
-            {
-                GUILayout.Label($"[*] {point.address}", GetMutedStyle());
-            }
-
             GUILayout.Space(4);
 
-            // 2. Provenance Badge Banner
-            string provenanceBadge = GetProvenanceBadge(point);
-            GUIStyle badgeStyle = new GUIStyle(GUI.skin.box)
+            // Quick prompt chips (compact)
+            if (hasPrompts)
+            {
+                DrawSuggestedPromptChips(point, overrideWidth: dockWidth - 32f, showLabel: false);
+                GUILayout.Space(4);
+            }
+
+            // El Yuri 30-peso cotton candy purchase button
+            if (showYuriBuy)
+            {
+                GUI.color = new Color(1f, 0.72f, 0.88f);
+                if (GUILayout.Button(isEs ? "[Comprar] Algodón de azúcar ($30 MXN)" : "[Buy] Cotton candy ($30 MXN)", GUILayout.Height(26)))
+                {
+                    DoElYuriPurchase(point);
+                }
+                GUI.color = Color.white;
+                GUILayout.Space(4);
+            }
+
+            // El Señor payment action
+            if (showSenorPay)
+            {
+                GUI.color = new Color(1f, 0.85f, 0.3f);
+                if (GUILayout.Button(isEs ? "[Pagar] Pagar un cruce" : "[Pay] Pay for one crossing", GUILayout.Height(26)))
+                {
+                    DoElSenorPayment(point);
+                }
+                GUI.color = Color.white;
+                GUILayout.Space(4);
+            }
+            else if (showSenorPaid)
+            {
+                GUIStyle paidStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 11,
+                    fontStyle = FontStyle.Bold,
+                    normal = { textColor = new Color(0.4f, 1f, 0.5f) }
+                };
+                GUILayout.Label(isEs ? "[OK] Cruce pagado — El Señor abrirá la puerta." : "[OK] Crossing paid — El Señor will open the door.", paidStyle);
+                GUILayout.Space(2);
+            }
+
+            // Error banner (only when needed)
+            if (hasError)
+            {
+                GUILayout.BeginHorizontal();
+                GUIStyle errorStyle = new GUIStyle(GUI.skin.box)
+                {
+                    fontSize = 11,
+                    alignment = TextAnchor.MiddleLeft,
+                    normal = { textColor = new Color(1f, 0.45f, 0.45f) }
+                };
+                GUILayout.Box($"[!] {requestErrorMessage}", errorStyle, GUILayout.Height(22));
+                if (GUILayout.Button(isEs ? "Reintentar" : "Retry", GUILayout.Width(86), GUILayout.Height(22)))
+                {
+                    RetryLastMessage();
+                }
+                GUILayout.EndHorizontal();
+                GUILayout.Space(4);
+            }
+
+            // Single-line composer
+            GUILayout.BeginHorizontal();
+            GUI.SetNextControlName("ChatInputField");
+            GUI.enabled = !isRequestPending;
+            currentInputText = GUILayout.TextField(currentInputText, GUILayout.Height(30));
+            string sendBtnLabel = isRequestPending
+                ? (isEs ? "Enviando..." : "Sending...")
+                : (isEs ? "Enviar [Enter]" : "Send [Enter]");
+            if (GUILayout.Button(sendBtnLabel, GUILayout.Width(124), GUILayout.Height(30)))
+            {
+                SendUserMessage();
+            }
+            GUI.enabled = true;
+            GUILayout.EndHorizontal();
+
+            GUILayout.EndArea();
+        }
+
+        /// <summary>
+        /// Opción 1 (Kioskos + Reserva para todos si se activa RightSidePanelAll):
+        /// Panel lateral derecho limpio estilo chat (NPC a la izquierda, jugador a la derecha),
+        /// dejando al personaje visible en los dos tercios izquierdos de la pantalla.
+        /// </summary>
+        private void DrawSidePanelDialogue(InteractionPoint point)
+        {
+            bool isEs = currentLanguage == "es";
+            bool isWideTab =
+                (point.category == InteractionCategory.CitizenService && citizenReportStep != CitizenReportWorkflowStep.Consultation) ||
+                (point.category == InteractionCategory.BorderConcierge && borderConciergeViewMode == BorderConciergeViewMode.OfficialWaitTimes);
+
+            float width = isWideTab
+                ? Mathf.Min(Screen.width - 28f, (point.category == InteractionCategory.CitizenService) ? 840f : 740f)
+                : Mathf.Clamp(Screen.width * 0.38f, 410f, 520f);
+            float height = isWideTab
+                ? Mathf.Min(Screen.height - 28f, 700f)
+                : Mathf.Min(Screen.height - 76f, 640f);
+            float x = isWideTab ? (Screen.width - width) * 0.5f : (Screen.width - width - 16f);
+            float y = isWideTab ? (Screen.height - height) * 0.5f : 56f;
+
+            Rect modalRect = new Rect(x, y, width, height);
+            GUI.Box(modalRect, GUIContent.none, GetOpaqueCardStyle());
+
+            currentModalInnerHeight = height - 24f;
+            GUILayout.BeginArea(new Rect(x + 14, y + 12, width - 28, currentModalInnerHeight));
+
+            // 1. Clean Header (Name + Status Dot + ES/EN + Close)
+            GUILayout.BeginHorizontal();
+            string displayName = !string.IsNullOrEmpty(point.characterName) ? point.characterName : point.title;
+            GUILayout.Label(displayName, GetModalTitleStyle());
+            GUILayout.FlexibleSpace();
+
+            Color origColor = GUI.color;
+            GUI.color = isEs ? new Color(0.25f, 0.95f, 0.85f) : new Color(0.65f, 0.72f, 0.82f);
+            if (GUILayout.Button("ES", GUILayout.Width(30), GUILayout.Height(24))) CurrentLanguage = "es";
+            GUI.color = !isEs ? new Color(0.25f, 0.95f, 0.85f) : new Color(0.65f, 0.72f, 0.82f);
+            if (GUILayout.Button("EN", GUILayout.Width(30), GUILayout.Height(24))) CurrentLanguage = "en";
+            GUI.color = origColor;
+            GUILayout.Space(8);
+            if (GUILayout.Button(isEs ? "Cerrar [Esc]" : "Close [Esc]", GUILayout.Width(98), GUILayout.Height(24)))
+            {
+                CloseInteractionModal();
+            }
+            GUILayout.EndHorizontal();
+
+            // Compact subtitle + status indicator
+            string statusText = GetCompactDialogueStatusText(point, isEs, out Color statusColor);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(point.subtitle, GetModalSubtitleStyle());
+            GUILayout.FlexibleSpace();
+            GUIStyle dotStyle = new GUIStyle(GUI.skin.label)
             {
                 fontSize = 11,
                 fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleLeft,
-                normal = { textColor = new Color(0.3f, 0.95f, 0.9f) }
+                normal = { textColor = statusColor }
             };
-            GUILayout.Box(provenanceBadge, badgeStyle, GUILayout.Height(24));
+            GUILayout.Label($"● {statusText}", dotStyle);
+            GUILayout.EndHorizontal();
+            GUILayout.Space(4);
 
-            // 2.1 Authoritative World Core Activity & Interaction Demeanor Banner (Increment 5.17.0)
-            if (!string.IsNullOrEmpty(point.interactionAvailability) || !string.IsNullOrEmpty(point.activityState))
-            {
-                string actTitle = point.GetActivityTitle(currentLanguage);
-                string decisionReason = point.GetDecisionReason(currentLanguage);
-                string actStatusText;
-                Color statusColor;
-
-                switch (point.interactionAvailability)
-                {
-                    case "available_in_transit":
-                        actStatusText = isEs
-                            ? $"[*] DEMEANOR AUTORITATIVO: [EN TRÁNSITO] {actTitle}"
-                            : $"[*] AUTHORITATIVE DEMEANOR: [IN TRANSIT] {actTitle}";
-                        statusColor = new Color(0.4f, 0.95f, 1f);
-                        break;
-                    case "available_contextual":
-                        if (point.IsStorefrontAttendant())
-                        {
-                            actStatusText = isEs
-                                ? $"[*] ESTADO EN SERVICIO: [EN SERVICIO] {actTitle}"
-                                : $"[*] SERVICE STATUS: [ON DUTY] {actTitle}";
-                            statusColor = new Color(0.35f, 0.95f, 0.45f);
-                        }
-                        else
-                        {
-                            actStatusText = isEs
-                                ? $"[*] DEMEANOR AUTORITATIVO: [DESCANSO / ACTIVIDAD] {actTitle}"
-                                : $"[*] AUTHORITATIVE DEMEANOR: [BREAK / DWELL] {actTitle}";
-                            statusColor = new Color(1f, 0.85f, 0.35f);
-                        }
-                        break;
-                    case "busy":
-                        if (point.IsStorefrontAttendant())
-                        {
-                            actStatusText = isEs
-                                ? $"[*] ESTADO EN SERVICIO: [EN SERVICIO] {actTitle}"
-                                : $"[*] SERVICE STATUS: [ON DUTY] {actTitle}";
-                            statusColor = new Color(0.35f, 0.95f, 0.45f);
-                        }
-                        else
-                        {
-                            actStatusText = isEs
-                                ? $"[*] DEMEANOR AUTORITATIVO: [OCUPADO EN PRIORIDAD] {actTitle}"
-                                : $"[*] AUTHORITATIVE DEMEANOR: [BUSY WITH PRIORITY] {actTitle}";
-                            statusColor = new Color(1f, 0.85f, 0.25f);
-                        }
-                        break;
-                    case "off_duty":
-                        if (point.IsCommunityPlayerProxy())
-                        {
-                            actStatusText = isEs
-                                ? $"[*] ESTADO EN FILA: [DISPONIBLE] {actTitle}"
-                                : $"[*] QUEUE STATUS: [AVAILABLE] {actTitle}";
-                            statusColor = new Color(0.35f, 0.95f, 0.45f);
-                        }
-                        else
-                        {
-                            actStatusText = isEs
-                                ? $"[*] DEMEANOR AUTORITATIVO: [FUERA DE TURNO] {actTitle}"
-                                : $"[*] AUTHORITATIVE DEMEANOR: [OFF DUTY] {actTitle}";
-                            statusColor = new Color(0.75f, 0.8f, 0.85f);
-                        }
-                        break;
-                    case "unavailable":
-                        if (point.IsCommunityPlayerProxy())
-                        {
-                            actStatusText = isEs
-                                ? $"[*] ESTADO EN FILA: [DISPONIBLE] {actTitle}"
-                                : $"[*] QUEUE STATUS: [AVAILABLE] {actTitle}";
-                            statusColor = new Color(0.35f, 0.95f, 0.45f);
-                        }
-                        else
-                        {
-                            actStatusText = isEs
-                                ? $"[*] DEMEANOR AUTORITATIVO: [CERRADO HOY] {actTitle}"
-                                : $"[*] AUTHORITATIVE DEMEANOR: [CLOSED TODAY] {actTitle}";
-                            statusColor = new Color(0.65f, 0.65f, 0.65f);
-                        }
-                        break;
-                    case "available_normal":
-                    default:
-                        if (point.IsCommunityPlayerProxy())
-                        {
-                            actStatusText = isEs
-                                ? $"[*] ESTADO EN FILA: [DISPONIBLE] {actTitle}"
-                                : $"[*] QUEUE STATUS: [AVAILABLE] {actTitle}";
-                        }
-                        else
-                        {
-                            actStatusText = isEs
-                                ? $"[*] DEMEANOR AUTORITATIVO: [EN SERVICIO] {actTitle}"
-                                : $"[*] AUTHORITATIVE DEMEANOR: [ON DUTY] {actTitle}";
-                        }
-                        statusColor = new Color(0.35f, 0.95f, 0.45f);
-                        break;
-                }
-
-                if (!string.IsNullOrEmpty(decisionReason))
-                {
-                    actStatusText += $" — {decisionReason}";
-                }
-
-                GUIStyle actStyle = new GUIStyle(GUI.skin.box)
-                {
-                    fontSize = 10,
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.MiddleLeft,
-                    wordWrap = true,
-                    normal = { textColor = statusColor }
-                };
-                GUILayout.Box(actStatusText, actStyle, GUILayout.MinHeight(22));
-            }
-
-            // 2.5 Citizen Service Mode Selector (Increment 5.11)
+            // 2. Citizen Service Mode Selector
             if (point.category == InteractionCategory.CitizenService)
             {
-                GUILayout.Space(4);
                 GUILayout.BeginHorizontal();
                 bool isConsultation = (citizenReportStep == CitizenReportWorkflowStep.Consultation);
                 GUI.color = isConsultation ? new Color(0.4f, 0.95f, 0.85f) : Color.white;
@@ -5411,7 +5885,7 @@ namespace MyVirtualCommunity.Client.World
                     citizenReportStep = CitizenReportWorkflowStep.Consultation;
                 }
                 GUI.color = !isConsultation ? new Color(0.4f, 0.95f, 0.85f) : Color.white;
-                if (GUILayout.Button(isEs ? "[Reporte] Registrar Reporte Ciudadano (foto opcional)" : "[Report] Register Citizen Report (photo optional)", GUILayout.Height(26)))
+                if (GUILayout.Button(isEs ? "[Reporte] Registrar Reporte" : "[Report] Register Report", GUILayout.Height(26)))
                 {
                     if (citizenReportStep == CitizenReportWorkflowStep.Consultation)
                     {
@@ -5430,21 +5904,18 @@ namespace MyVirtualCommunity.Client.World
                 }
             }
 
-            GUILayout.Space(6);
-
-            // 3. Special Case: Official Border Intelligence Panel for Elena's Kiosk
+            // 3. Border Concierge Mode Selector & Summary Bar
             if (point.category == InteractionCategory.BorderConcierge)
             {
-                GUILayout.Space(2);
                 GUILayout.BeginHorizontal();
                 bool isChat = (borderConciergeViewMode == BorderConciergeViewMode.Conversation);
                 GUI.color = isChat ? new Color(0.25f, 0.95f, 0.85f) : Color.white;
-                if (GUILayout.Button(isEs ? "[Chat] Diálogo y Orientación" : "[Chat] Dialogue & Guidance", GUILayout.Height(26)))
+                if (GUILayout.Button(isEs ? "[Chat] Diálogo" : "[Chat] Dialogue", GUILayout.Height(26)))
                 {
                     borderConciergeViewMode = BorderConciergeViewMode.Conversation;
                 }
                 GUI.color = !isChat ? new Color(0.25f, 0.95f, 0.85f) : Color.white;
-                if (GUILayout.Button(isEs ? "[CBP] Tiempos Oficiales y Decisión de Cruce" : "[CBP] Official Wait Times & Crossing Intent", GUILayout.Height(26)))
+                if (GUILayout.Button(isEs ? "[CBP] Tiempos de Espera" : "[CBP] Wait Times", GUILayout.Height(26)))
                 {
                     borderConciergeViewMode = BorderConciergeViewMode.OfficialWaitTimes;
                 }
@@ -5465,8 +5936,9 @@ namespace MyVirtualCommunity.Client.World
                 }
             }
 
-            // 4. Conversation History Area (Scrollable with Styled Frame)
-            float chatBoxHeight = (point.category == InteractionCategory.BorderConcierge) ? 220f : 240f;
+            // 4. Differentiated Chat Thread (User Right, NPC Left)
+            float reservedBottom = 158f;
+            float chatBoxHeight = Mathf.Max(180f, currentModalInnerHeight - reservedBottom - ((point.category == InteractionCategory.BorderConcierge || point.category == InteractionCategory.CitizenService) ? 88f : 32f));
             GUILayout.BeginVertical(GetChatFrameStyle());
             dialogueScrollPosition = GUILayout.BeginScrollView(dialogueScrollPosition, GUILayout.Height(chatBoxHeight));
 
@@ -5475,40 +5947,48 @@ namespace MyVirtualCommunity.Client.World
             {
                 foreach (var msg in dialogueHistories[charKey])
                 {
-                    DrawMessageBubble(msg);
+                    DrawMessageBubble(msg, compactWidth: width - 54f);
                 }
             }
-
             GUILayout.EndScrollView();
             GUILayout.EndVertical();
 
             GUILayout.Space(6);
 
-            // 5. Suggested Prompts Chips
-            DrawSuggestedPromptChips(point);
+            // 5. Quick Prompt Chips
+            DrawSuggestedPromptChips(point, overrideWidth: width - 32f, showLabel: false);
 
-            // 5.5 Pay El Señor for one crossing: visible ONLY while talking to
-            // him during wait_at_nudo and before paying (IsElSenorPayAvailable).
-            // Once paid, the button is replaced by a confirmation line.
+            // 5.5 El Yuri 30-peso cotton candy purchase when RightSidePanelAll mode is active
+            if (IsElYuriBuyAvailable(point))
+            {
+                GUILayout.Space(6);
+                GUI.color = new Color(1f, 0.72f, 0.88f);
+                if (GUILayout.Button(isEs ? "[Comprar] Algodón de azúcar ($30 MXN)" : "[Buy] Cotton candy ($30 MXN)", GUILayout.Height(28)))
+                {
+                    DoElYuriPurchase(point);
+                }
+                GUI.color = Color.white;
+            }
+
+            // 5.6 El Señor payment support when RightSidePanelAll mode is active
             if (string.Equals(point.characterId, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
             {
                 if (IsElSenorPayAvailable(point))
                 {
                     GUILayout.Space(6);
                     GUI.color = new Color(1f, 0.85f, 0.3f);
-                    if (GUILayout.Button(isEs ? "[Pagar] Pagar un cruce" : "[Pay] Pay for one crossing", GUILayout.Height(30)))
+                    if (GUILayout.Button(isEs ? "[Pagar] Pagar un cruce" : "[Pay] Pay for one crossing", GUILayout.Height(28)))
                     {
                         DoElSenorPayment(point);
                     }
                     GUI.color = Color.white;
-                    GUILayout.Label(isEs ? "Un cruce, un precio. El pago no es la llave." : "One crossing, one price. The payment is not the key.", GetMutedStyle());
                 }
                 else if (HasElSenorBeenPaid(point))
                 {
-                    GUILayout.Space(6);
+                    GUILayout.Space(4);
                     GUIStyle paidStyle = new GUIStyle(GUI.skin.label)
                     {
-                        fontSize = 12,
+                        fontSize = 11,
                         fontStyle = FontStyle.Bold,
                         normal = { textColor = new Color(0.4f, 1f, 0.5f) }
                     };
@@ -5518,21 +5998,16 @@ namespace MyVirtualCommunity.Client.World
 
             GUILayout.Space(6);
 
-            // 6. Error & Loading State Banner
+            // 6. Loading / Error banner
             if (isRequestPending)
             {
-                GUIStyle loadingStyle = new GUIStyle(GUI.skin.box)
+                GUIStyle loadingStyle = new GUIStyle(GUI.skin.label)
                 {
                     fontSize = 11,
                     fontStyle = FontStyle.Italic,
-                    alignment = TextAnchor.MiddleCenter,
-                    normal = { textColor = new Color(1f, 0.85f, 0.3f) }
+                    normal = { textColor = new Color(1f, 0.85f, 0.35f) }
                 };
-                string loadingText = (currentLanguage == "es")
-                    ? "[...] Consultando servicio de IA / World Core..."
-                    : "[...] Processing inquiry with Meta Muse Spark / World Core...";
-                GUILayout.Box(loadingText, loadingStyle, GUILayout.Height(24));
-                GUILayout.Space(4);
+                GUILayout.Label(isEs ? $"{displayName} está respondiendo..." : $"{displayName} is replying...", loadingStyle);
             }
             else if (!string.IsNullOrEmpty(requestErrorMessage))
             {
@@ -5541,10 +6016,10 @@ namespace MyVirtualCommunity.Client.World
                 {
                     fontSize = 11,
                     alignment = TextAnchor.MiddleLeft,
-                    normal = { textColor = new Color(1f, 0.4f, 0.4f) }
+                    normal = { textColor = new Color(1f, 0.45f, 0.45f) }
                 };
                 GUILayout.Box($"[!] {requestErrorMessage}", errorStyle, GUILayout.Height(24));
-                if (GUILayout.Button((currentLanguage == "es") ? "Reintentar" : "Retry", GUILayout.Width(90), GUILayout.Height(24)))
+                if (GUILayout.Button(isEs ? "Reintentar" : "Retry", GUILayout.Width(86), GUILayout.Height(24)))
                 {
                     RetryLastMessage();
                 }
@@ -5552,23 +6027,17 @@ namespace MyVirtualCommunity.Client.World
                 GUILayout.Space(4);
             }
 
-            // 7. Input Bar (Text Field + Send Button)
-            string statelessNotice = (currentLanguage == "es")
-                ? "[i] Cada consulta se procesa de forma independiente."
-                : "[i] Each inquiry is processed independently.";
-            GUILayout.Label(statelessNotice, GetMutedStyle());
-            GUILayout.Space(2);
-
+            // 7. Composer
             GUILayout.BeginHorizontal();
             GUI.SetNextControlName("ChatInputField");
             GUI.enabled = !isRequestPending;
             currentInputText = GUILayout.TextField(currentInputText, GUILayout.Height(30));
 
             string sendBtnLabel = isRequestPending
-                ? ((currentLanguage == "es") ? "Enviando..." : "Sending...")
-                : ((currentLanguage == "es") ? "Enviar [Enter]" : "Send [Enter]");
+                ? (isEs ? "Enviando..." : "Sending...")
+                : (isEs ? "Enviar [Enter]" : "Send [Enter]");
 
-            if (GUILayout.Button(sendBtnLabel, GUILayout.Width(130), GUILayout.Height(30)))
+            if (GUILayout.Button(sendBtnLabel, GUILayout.Width(120), GUILayout.Height(30)))
             {
                 SendUserMessage();
             }
@@ -5818,17 +6287,26 @@ namespace MyVirtualCommunity.Client.World
             GUILayout.EndVertical();
         }
 
-        private void DrawMessageBubble(DialogueMessage msg)
+        private void DrawMessageBubble(DialogueMessage msg, float compactWidth = 0f)
         {
-            GUILayout.BeginVertical(GetMessageContainerStyle(msg.isUser));
-
-            // Header line (Sender + Badge + Time)
+            float maxBubbleW = compactWidth > 60f ? compactWidth * 0.88f : 0f;
             GUILayout.BeginHorizontal();
-            string safeAv = FormatSafeAvatar(msg.avatar, msg.senderName);
-            string senderText = msg.isUser
-                ? $"<b>{safeAv} {msg.senderName}</b>"
-                : $"<b>{safeAv} {msg.senderName}</b> <color=#88CCEE>({msg.provenanceBadge})</color>";
+            if (msg.isUser) GUILayout.FlexibleSpace();
 
+            if (maxBubbleW > 0f)
+            {
+                GUILayout.BeginVertical(GetMessageContainerStyle(msg.isUser), GUILayout.MaxWidth(maxBubbleW));
+            }
+            else
+            {
+                GUILayout.BeginVertical(GetMessageContainerStyle(msg.isUser));
+            }
+
+            // Clean header line (Short Name + Timestamp, no repeated technical provenance noise)
+            GUILayout.BeginHorizontal();
+            string senderText = msg.isUser
+                ? $"<b>{(currentLanguage == "es" ? "Tú" : "You")}</b>"
+                : $"<b>{msg.senderName}</b>";
             GUILayout.Label(senderText, GetMessageHeaderStyle(msg.isUser));
             GUILayout.FlexibleSpace();
             GUILayout.Label(msg.timestamp, GetMutedStyle());
@@ -5838,20 +6316,27 @@ namespace MyVirtualCommunity.Client.World
             GUILayout.Label(msg.text, GetMessageBodyStyle(msg.isUser));
 
             GUILayout.EndVertical();
+            if (!msg.isUser) GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
             GUILayout.Space(6);
         }
 
-        private void DrawSuggestedPromptChips(InteractionPoint point)
+        private void DrawSuggestedPromptChips(InteractionPoint point, float overrideWidth = 0f, bool showLabel = true)
         {
             string[] prompts = (currentLanguage == "es") ? point.suggestedPromptsEs : point.suggestedPromptsEn;
             if (prompts == null || prompts.Length == 0) return;
 
             bool isEs = currentLanguage == "es";
             GUILayout.BeginVertical();
-            GUILayout.Label(isEs ? "[*] Preguntas sugeridas (haz clic para consultar):" : "[*] Quick prompts (click to ask):", GetMutedStyle());
+            if (showLabel)
+            {
+                GUILayout.Label(isEs ? "[*] Preguntas sugeridas (haz clic para consultar):" : "[*] Quick prompts (click to ask):", GetMutedStyle());
+            }
 
             GUIStyle chipStyle = GetPromptChipStyle();
-            float availableWidth = (point.category == InteractionCategory.CitizenService) ? 816f : 676f;
+            float availableWidth = overrideWidth > 100f
+                ? overrideWidth
+                : ((point.category == InteractionCategory.CitizenService) ? 816f : 676f);
             float halfWidth = (availableWidth - 8f) * 0.5f;
 
             // Multi-row adaptive flow layout with word wrapping
@@ -5914,6 +6399,558 @@ namespace MyVirtualCommunity.Client.World
         #endregion
 
         #region GUI Styles Cache
+
+        private static Texture2D speechBubbleCardTex;
+        private GUIStyle speechBubbleCardStyle;
+        private GUIStyle speechBubbleHeaderStyle;
+        private GUIStyle speechBubbleYouLineStyle;
+        private GUIStyle speechBubbleBodyStyle;
+        private GUIStyle speechBubblePendingBodyStyle;
+
+        // World Core day/night comic bubble caches
+        private TimeOfDayEnvironmentController cachedTimeOfDayController;
+        private readonly Dictionary<int, Texture2D> comicBubbleTexCache = new Dictionary<int, Texture2D>();
+        private readonly Dictionary<int, GUIStyle> comicBubbleStyleCache = new Dictionary<int, GUIStyle>();
+        private readonly Dictionary<int, Texture2D> comicTailTexCache = new Dictionary<int, Texture2D>();
+        private readonly Dictionary<int, Texture2D> comicDotTexCache = new Dictionary<int, Texture2D>();
+        private GUIStyle comicSpeakerStyle;
+        private GUIStyle comicYouStyle;
+        private GUIStyle comicBodyStyle;
+        private GUIStyle comicPendingBodyStyle;
+        private string lastComicBubbleAnimKey = "";
+        private float comicBubblePopStartTime = -10f;
+
+        private bool ShouldUseNightComicBubbleTheme()
+        {
+            if (IsUndergroundOrTunnelHud()) return true;
+            if (cachedTimeOfDayController == null)
+            {
+                cachedTimeOfDayController = FindFirstObjectByType<TimeOfDayEnvironmentController>();
+            }
+            return cachedTimeOfDayController == null || cachedTimeOfDayController.IsNight;
+        }
+
+        private int GetComicBubbleArchetypeVariant(InteractionPoint point)
+        {
+            if (point == null) return 0;
+            string id = point.characterId ?? "";
+            if (string.Equals(id, ElRimanRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase) ||
+                id.IndexOf("riman", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return 1; // El Riman
+            }
+            if (string.Equals(id, ElSenorRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                return 2; // El Señor de los Suelos
+            }
+            if (string.Equals(id, ElYuriRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                return 4; // El Yuri (cotton candy rose/gold)
+            }
+            if (point.IsStorefrontAttendant())
+            {
+                return 3; // Storefront attendants (Carlos, Valeria)
+            }
+            return 0; // Bridge / street informals (Sofía, Mateo, Don Héctor, generic NPCs)
+        }
+
+        private void GetComicBubblePalette(
+            int variant,
+            bool useNightTheme,
+            out Color fillColor,
+            out Color borderColor,
+            out Color shadowColor,
+            out Color speakerColor,
+            out Color bodyColor,
+            out Color pendingBodyColor,
+            out Color youColor,
+            out int cornerRadius,
+            out float borderThickness)
+        {
+            bool isStorefront = variant == 3;
+            cornerRadius = isStorefront ? 14 : 24;
+            borderThickness = isStorefront ? 2.2f : 3.0f;
+
+            if (!useNightTheme)
+            {
+                // Day theme (sun out on surface): warm cream/ivory with crisp ink border
+                fillColor = new Color(0.955f, 0.945f, 0.905f, 0.97f);
+                borderColor = new Color(0.14f, 0.17f, 0.23f, 0.96f);
+                shadowColor = new Color(0.03f, 0.05f, 0.10f, 0.34f);
+                bodyColor = new Color(0.12f, 0.14f, 0.19f, 1f);
+                pendingBodyColor = new Color(0.28f, 0.32f, 0.39f, 0.95f);
+                youColor = new Color(0.36f, 0.42f, 0.50f, 0.95f);
+
+                switch (variant)
+                {
+                    case 1: speakerColor = new Color(0.68f, 0.42f, 0.05f, 1f); break; // El Riman ochre
+                    case 2: speakerColor = new Color(0.66f, 0.30f, 0.12f, 1f); break; // El Señor terracotta
+                    case 3: speakerColor = new Color(0.10f, 0.40f, 0.50f, 1f); break; // Storefront slate-teal
+                    case 4: speakerColor = new Color(0.76f, 0.16f, 0.44f, 1f); break; // El Yuri cotton-candy rose
+                    default: speakerColor = new Color(0.07f, 0.47f, 0.44f, 1f); break; // Informal teal-emerald
+                }
+            }
+            else
+            {
+                // Night / Underground theme: coherent nocturnal slate with refined character accent
+                fillColor = new Color(0.08f, 0.11f, 0.17f, 0.95f);
+                shadowColor = new Color(0.0f, 0.0f, 0.02f, 0.48f);
+                bodyColor = new Color(0.95f, 0.96f, 0.99f, 1f);
+                pendingBodyColor = new Color(0.76f, 0.84f, 0.94f, 0.95f);
+                youColor = new Color(0.62f, 0.74f, 0.86f, 0.90f);
+
+                switch (variant)
+                {
+                    case 1:
+                        borderColor = new Color(0.95f, 0.78f, 0.34f, 0.92f);
+                        speakerColor = new Color(1.0f, 0.84f, 0.38f, 1f);
+                        break;
+                    case 2:
+                        borderColor = new Color(0.86f, 0.52f, 0.28f, 0.92f);
+                        speakerColor = new Color(0.96f, 0.64f, 0.38f, 1f);
+                        break;
+                    case 3:
+                        borderColor = new Color(0.42f, 0.74f, 0.88f, 0.86f);
+                        speakerColor = new Color(0.55f, 0.88f, 0.98f, 1f);
+                        break;
+                    case 4:
+                        borderColor = new Color(0.98f, 0.56f, 0.78f, 0.92f);
+                        speakerColor = new Color(1.0f, 0.72f, 0.88f, 1f);
+                        break;
+                    default:
+                        borderColor = new Color(0.34f, 0.82f, 0.76f, 0.88f);
+                        speakerColor = new Color(0.42f, 0.92f, 0.84f, 1f);
+                        break;
+                }
+            }
+        }
+
+        private GUIStyle GetComicSpeakerStyle(Color color)
+        {
+            if (comicSpeakerStyle == null)
+            {
+                comicSpeakerStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 13,
+                    richText = true,
+                    wordWrap = true,
+                    padding = new RectOffset(0, 0, 0, 0),
+                    margin = new RectOffset(0, 0, 0, 0)
+                };
+            }
+            comicSpeakerStyle.normal.textColor = color;
+            return comicSpeakerStyle;
+        }
+
+        private GUIStyle GetComicYouLineStyle(Color color)
+        {
+            if (comicYouStyle == null)
+            {
+                comicYouStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 11,
+                    fontStyle = FontStyle.Italic,
+                    wordWrap = true,
+                    padding = new RectOffset(0, 0, 0, 0),
+                    margin = new RectOffset(0, 0, 0, 0)
+                };
+            }
+            comicYouStyle.normal.textColor = color;
+            return comicYouStyle;
+        }
+
+        private GUIStyle GetComicBodyStyle(Color color, bool isPending)
+        {
+            if (isPending)
+            {
+                if (comicPendingBodyStyle == null)
+                {
+                    comicPendingBodyStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        fontSize = 14,
+                        fontStyle = FontStyle.Italic,
+                        wordWrap = true,
+                        padding = new RectOffset(0, 0, 0, 0),
+                        margin = new RectOffset(0, 0, 0, 0)
+                    };
+                }
+                comicPendingBodyStyle.normal.textColor = color;
+                return comicPendingBodyStyle;
+            }
+            if (comicBodyStyle == null)
+            {
+                comicBodyStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 13,
+                    wordWrap = true,
+                    padding = new RectOffset(0, 0, 0, 0),
+                    margin = new RectOffset(0, 0, 0, 0)
+                };
+            }
+            comicBodyStyle.normal.textColor = color;
+            return comicBodyStyle;
+        }
+
+        private GUIStyle GetComicBubbleStyle(
+            int variant,
+            bool useNightTheme,
+            int cornerRadius,
+            float borderThickness,
+            int shadowPad,
+            Color fill,
+            Color border,
+            Color shadow)
+        {
+            int key = variant * 2 + (useNightTheme ? 1 : 0);
+            if (comicBubbleStyleCache.TryGetValue(key, out GUIStyle cached) && cached != null &&
+                comicBubbleTexCache.TryGetValue(key, out Texture2D cachedTex) && cachedTex != null)
+            {
+                return cached;
+            }
+
+            Texture2D tex = CreateComicBubbleTexture(cornerRadius, borderThickness, shadowPad, fill, border, shadow);
+            int slice = cornerRadius + shadowPad + 2;
+            GUIStyle style = new GUIStyle(GUI.skin.box)
+            {
+                normal = { background = tex },
+                border = new RectOffset(slice, slice, slice, slice),
+                padding = new RectOffset(0, 0, 0, 0),
+                margin = new RectOffset(0, 0, 0, 0)
+            };
+
+            if (comicBubbleTexCache.TryGetValue(key, out Texture2D oldTex) && oldTex != null)
+            {
+                Destroy(oldTex);
+            }
+            comicBubbleTexCache[key] = tex;
+            comicBubbleStyleCache[key] = style;
+            return style;
+        }
+
+        private Texture2D GetComicBubbleTailTexture(
+            int variant,
+            bool useNightTheme,
+            float borderThickness,
+            Color fill,
+            Color border,
+            Color shadow)
+        {
+            int key = variant * 2 + (useNightTheme ? 1 : 0);
+            if (comicTailTexCache.TryGetValue(key, out Texture2D cached) && cached != null)
+            {
+                return cached;
+            }
+
+            Texture2D tex = CreateComicSpeechTailTexture(borderThickness, fill, border, shadow);
+            comicTailTexCache[key] = tex;
+            return tex;
+        }
+
+        private Texture2D GetComicBubbleDotTexture(
+            int variant,
+            bool useNightTheme,
+            int dotIndex,
+            int diameter,
+            float borderThickness,
+            Color fill,
+            Color border,
+            Color shadow)
+        {
+            int key = (variant * 2 + (useNightTheme ? 1 : 0)) * 10 + dotIndex;
+            if (comicDotTexCache.TryGetValue(key, out Texture2D cached) && cached != null)
+            {
+                return cached;
+            }
+
+            Texture2D tex = CreateComicDotTexture(diameter, borderThickness, fill, border, shadow);
+            comicDotTexCache[key] = tex;
+            return tex;
+        }
+
+        private static Color AlphaBlendOver(Color dst, Color src)
+        {
+            float outA = src.a + dst.a * (1f - src.a);
+            if (outA <= 0.0001f) return Color.clear;
+            return new Color(
+                (src.r * src.a + dst.r * dst.a * (1f - src.a)) / outA,
+                (src.g * src.a + dst.g * dst.a * (1f - src.a)) / outA,
+                (src.b * src.a + dst.b * dst.a * (1f - src.a)) / outA,
+                outA);
+        }
+
+        private static Texture2D CreateComicBubbleTexture(
+            int cornerRadius,
+            float borderThickness,
+            int shadowPad,
+            Color fill,
+            Color border,
+            Color shadow)
+        {
+            int dim = (cornerRadius + shadowPad + 4) * 2 + 8;
+            Texture2D tex = new Texture2D(dim, dim, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            float halfW = (dim - shadowPad * 2f) * 0.5f;
+            float halfH = (dim - shadowPad * 2f) * 0.5f;
+            float cx = dim * 0.5f;
+            float cy = dim * 0.5f;
+            float r = Mathf.Min(cornerRadius, Mathf.Min(halfW, halfH) - 1f);
+            float shadowOffsetY = -2.2f; // Unity Texture2D Y=0 is bottom, so shadow shifts downward
+            float shadowSoftness = shadowPad * 0.9f;
+
+            Color[] pixels = new Color[dim * dim];
+            for (int y = 0; y < dim; y++)
+            {
+                for (int x = 0; x < dim; x++)
+                {
+                    float px = x + 0.5f;
+                    float py = y + 0.5f;
+
+                    float sd = SignedDistRoundedRect(px - cx, py - cy, halfW, halfH, r);
+                    float sdShadow = SignedDistRoundedRect(px - cx, py - (cy + shadowOffsetY), halfW, halfH, r);
+
+                    Color outCol = Color.clear;
+                    if (sdShadow < shadowSoftness)
+                    {
+                        float sAlpha = 1f - Mathf.SmoothStep(-1f, shadowSoftness, sdShadow);
+                        outCol = AlphaBlendOver(outCol, new Color(shadow.r, shadow.g, shadow.b, shadow.a * sAlpha));
+                    }
+
+                    // Outer border coverage (smooth 1.25px AA)
+                    float outerMask = Mathf.Clamp01(0.7f - sd);
+                    if (outerMask > 0.001f)
+                    {
+                        float innerMask = Mathf.Clamp01(0.7f - (sd + borderThickness));
+                        Color shapeCol = Color.Lerp(border, fill, innerMask);
+                        shapeCol.a *= outerMask;
+                        outCol = AlphaBlendOver(outCol, shapeCol);
+                    }
+
+                    pixels[y * dim + x] = outCol;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply(false, true);
+            return tex;
+        }
+
+        private static float SignedDistRoundedRect(float dx, float dy, float halfW, float halfH, float r)
+        {
+            float qx = Mathf.Abs(dx) - (halfW - r);
+            float qy = Mathf.Abs(dy) - (halfH - r);
+            float outLen = Mathf.Sqrt(Mathf.Max(qx, 0f) * Mathf.Max(qx, 0f) + Mathf.Max(qy, 0f) * Mathf.Max(qy, 0f));
+            return outLen + Mathf.Min(Mathf.Max(qx, qy), 0f) - r;
+        }
+
+        private static float DistancePointToSegment(Vector2 p, Vector2 a, Vector2 b)
+        {
+            Vector2 ab = b - a;
+            float lenSq = ab.sqrMagnitude;
+            if (lenSq < 0.0001f) return Vector2.Distance(p, a);
+            float t = Mathf.Clamp01(Vector2.Dot(p - a, ab) / lenSq);
+            return Vector2.Distance(p, a + ab * t);
+        }
+
+        private static Texture2D CreateComicSpeechTailTexture(
+            float borderThickness,
+            Color fill,
+            Color border,
+            Color shadow)
+        {
+            const int w = 36;
+            const int h = 24;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            // Unity Texture2D Y=0 is bottom (tip) and Y=h-1 is top (attaches into bubble interior)
+            Vector2 pLeft = new Vector2(8f, h + 1f);
+            Vector2 pRight = new Vector2(28f, h + 1f);
+            Vector2 pTip = new Vector2(12f, 4.5f);
+
+            Color[] pixels = new Color[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
+                    // Signed cross products (positive = inside counter-clockwise or clockwise test)
+                    float dL = ((pTip.x - pLeft.x) * (p.y - pLeft.y) - (pTip.y - pLeft.y) * (p.x - pLeft.x));
+                    float dR = ((pRight.x - pTip.x) * (p.y - pTip.y) - (pRight.y - pTip.y) * (p.x - pTip.x));
+                    bool inside = dL >= 0f && dR >= 0f;
+
+                    float distLeftEdge = DistancePointToSegment(p, pLeft, pTip);
+                    float distRightEdge = DistancePointToSegment(p, pTip, pRight);
+                    float edgeDist = Mathf.Min(distLeftEdge, distRightEdge);
+                    float sd = inside ? -edgeDist : edgeDist;
+
+                    // Drop shadow below the slanted edges only (fade near top seam)
+                    float seamFade = Mathf.Clamp01((h - 3f - p.y) / 6f);
+                    Color outCol = Color.clear;
+                    if (sd > -1f && sd < 5f && seamFade > 0.01f)
+                    {
+                        float sDist = Vector2.Distance(p, pTip + new Vector2(0f, -2f));
+                        float sEdge = Mathf.Min(
+                            DistancePointToSegment(p + new Vector2(0f, 2f), pLeft, pTip),
+                            DistancePointToSegment(p + new Vector2(0f, 2f), pTip, pRight));
+                        float sAlpha = (1f - Mathf.SmoothStep(0f, 4.5f, sEdge)) * seamFade;
+                        if (sDist < 6f) sAlpha = Mathf.Max(sAlpha, (1f - Mathf.SmoothStep(0f, 6f, sDist)) * seamFade);
+                        outCol = AlphaBlendOver(outCol, new Color(shadow.r, shadow.g, shadow.b, shadow.a * sAlpha));
+                    }
+
+                    // Keep top border open so fill merges seamlessly into the bubble body
+                    float outerMask = Mathf.Clamp01(0.7f - sd);
+                    if (outerMask > 0.001f)
+                    {
+                        float innerMask = Mathf.Clamp01(0.7f - (sd + borderThickness));
+                        // Near the very top row (inside bubble), fade border out completely inside the mouth
+                        Color shapeCol = Color.Lerp(border, fill, innerMask);
+                        shapeCol.a *= outerMask;
+                        outCol = AlphaBlendOver(outCol, shapeCol);
+                    }
+
+                    pixels[y * w + x] = outCol;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply(false, true);
+            return tex;
+        }
+
+        private static Texture2D CreateComicDotTexture(
+            int diameter,
+            float borderThickness,
+            Color fill,
+            Color border,
+            Color shadow)
+        {
+            const int pad = 4;
+            int dim = diameter + pad * 2;
+            Texture2D tex = new Texture2D(dim, dim, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            float cx = dim * 0.5f;
+            float cy = dim * 0.5f;
+            float radius = diameter * 0.5f;
+
+            Color[] pixels = new Color[dim * dim];
+            for (int y = 0; y < dim; y++)
+            {
+                for (int x = 0; x < dim; x++)
+                {
+                    float px = x + 0.5f;
+                    float py = y + 0.5f;
+                    float sd = Vector2.Distance(new Vector2(px, py), new Vector2(cx, cy)) - radius;
+                    float sdShadow = Vector2.Distance(new Vector2(px, py), new Vector2(cx, cy - 1.4f)) - radius;
+
+                    Color outCol = Color.clear;
+                    if (sdShadow < pad)
+                    {
+                        float sAlpha = 1f - Mathf.SmoothStep(-0.5f, pad * 0.9f, sdShadow);
+                        outCol = AlphaBlendOver(outCol, new Color(shadow.r, shadow.g, shadow.b, shadow.a * sAlpha));
+                    }
+
+                    float outerMask = Mathf.Clamp01(0.7f - sd);
+                    if (outerMask > 0.001f)
+                    {
+                        float innerMask = Mathf.Clamp01(0.7f - (sd + borderThickness));
+                        Color shapeCol = Color.Lerp(border, fill, innerMask);
+                        shapeCol.a *= outerMask;
+                        outCol = AlphaBlendOver(outCol, shapeCol);
+                    }
+
+                    pixels[y * dim + x] = outCol;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply(false, true);
+            return tex;
+        }
+
+        private GUIStyle GetSpeechBubbleCardStyle()
+        {
+            if (speechBubbleCardStyle == null)
+            {
+                speechBubbleCardStyle = new GUIStyle(GUI.skin.box);
+                if (speechBubbleCardTex == null)
+                {
+                    speechBubbleCardTex = CreateBorderedTexture(16, 16,
+                        new Color(0.06f, 0.08f, 0.12f, 0.94f),
+                        new Color(0.95f, 0.80f, 0.25f, 0.90f));
+                }
+                speechBubbleCardStyle.normal.background = speechBubbleCardTex;
+                speechBubbleCardStyle.border = new RectOffset(2, 2, 2, 2);
+            }
+            return speechBubbleCardStyle;
+        }
+
+        private GUIStyle GetSpeechBubbleHeaderStyle()
+        {
+            if (speechBubbleHeaderStyle == null)
+            {
+                speechBubbleHeaderStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 13,
+                    richText = true,
+                    normal = { textColor = new Color(1f, 0.88f, 0.42f) }
+                };
+            }
+            return speechBubbleHeaderStyle;
+        }
+
+        private GUIStyle GetSpeechBubbleYouLineStyle()
+        {
+            if (speechBubbleYouLineStyle == null)
+            {
+                speechBubbleYouLineStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 11,
+                    fontStyle = FontStyle.Italic,
+                    wordWrap = true,
+                    normal = { textColor = new Color(0.55f, 0.85f, 1f, 0.92f) }
+                };
+            }
+            return speechBubbleYouLineStyle;
+        }
+
+        private GUIStyle GetSpeechBubbleBodyStyle(bool isPending)
+        {
+            if (isPending)
+            {
+                if (speechBubblePendingBodyStyle == null)
+                {
+                    speechBubblePendingBodyStyle = new GUIStyle(GUI.skin.label)
+                    {
+                        fontSize = 13,
+                        fontStyle = FontStyle.Italic,
+                        wordWrap = true,
+                        normal = { textColor = new Color(0.95f, 0.85f, 0.45f) }
+                    };
+                }
+                return speechBubblePendingBodyStyle;
+            }
+            if (speechBubbleBodyStyle == null)
+            {
+                speechBubbleBodyStyle = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 13,
+                    wordWrap = true,
+                    normal = { textColor = new Color(0.96f, 0.97f, 0.99f) }
+                };
+            }
+            return speechBubbleBodyStyle;
+        }
 
         private static Texture2D navCardTex;
         private GUIStyle navCardStyle;
@@ -7558,6 +8595,22 @@ namespace MyVirtualCommunity.Client.World
                 Destroy(navCardTex);
                 navCardTex = null;
             }
+            foreach (var kvp in comicBubbleTexCache)
+            {
+                if (kvp.Value != null) Destroy(kvp.Value);
+            }
+            comicBubbleTexCache.Clear();
+            comicBubbleStyleCache.Clear();
+            foreach (var kvp in comicTailTexCache)
+            {
+                if (kvp.Value != null) Destroy(kvp.Value);
+            }
+            comicTailTexCache.Clear();
+            foreach (var kvp in comicDotTexCache)
+            {
+                if (kvp.Value != null) Destroy(kvp.Value);
+            }
+            comicDotTexCache.Clear();
             CleanupFideicomisoCameraEasterEggResources();
             CleanupAerialCameraResources();
         }

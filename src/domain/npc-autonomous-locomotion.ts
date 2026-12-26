@@ -210,8 +210,8 @@ export const BRIDGE_FULL_LOOP_NODES: readonly BridgeLoopNode[] = Object.freeze([
   Object.freeze({ id: 'east_mateo_station', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.328, z: 42.0 }), waypointId: 'wp_mateo_queue_entry', safeHalfWidthMeters: 0.90 }),
   Object.freeze({ id: 'east_sofia_station', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.384, z: 45.5 }), waypointId: 'wp_sofia_queue_mid', safeHalfWidthMeters: 0.90 }),
   Object.freeze({ id: 'east_hector_station', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.440, z: 49.0 }), waypointId: 'wp_hector_stand', safeHalfWidthMeters: 0.90 }),
-  Object.freeze({ id: 'east_concourse_z54', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 16.00, y: 0.520, z: 54.2 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.35 }),
-  Object.freeze({ id: 'east_plateau_z58', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 16.00, y: 0.520, z: 58.0 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.35 }),
+  Object.freeze({ id: 'east_concourse_z54', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.70, y: 0.512, z: 53.50 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0 }),
+  Object.freeze({ id: 'east_plateau_z58', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.70, y: 0.520, z: 58.00 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0 }),
   Object.freeze({ id: 'east_trans_z66', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.25, y: 0.482, z: 66.25 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.85 }),
   // East Covered Span Segments 01..28 (exact center top surface Y = slabPos.y + 0.075m)
   Object.freeze({ id: 'east_seg01', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.25, y: 0.485, z: 74.02 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.95 }),
@@ -286,11 +286,11 @@ export const BRIDGE_FULL_LOOP_NODES: readonly BridgeLoopNode[] = Object.freeze([
   // South Zebra Crosswalk Turnaround (Z=54.60) -> East Accessible Ramp (clears yellow safety rail) -> MainConcourse -> South Plaza Return
   Object.freeze({ id: 'south_crosswalk_west_lip', corridor: 'south_crosswalk', direction: 'southbound', position: Object.freeze({ x: -5.90, y: 0.440, z: 54.60 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.70 }),
   Object.freeze({ id: 'south_crosswalk_center', corridor: 'south_crosswalk', direction: 'southbound', position: Object.freeze({ x: 4.00, y: 0.412, z: 54.60 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.70 }),
-  Object.freeze({ id: 'south_crosswalk_east_curb', corridor: 'south_crosswalk', direction: 'southbound', position: Object.freeze({ x: 14.52, y: 0.404, z: 54.60 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.25 }),
-  Object.freeze({ id: 'east_ramp_chute_mid', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.52, y: 0.445, z: 56.10 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.25 }),
-  Object.freeze({ id: 'east_ramp_north_exit', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.52, y: 0.515, z: 57.75 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.25 }),
-  Object.freeze({ id: 'east_ramp_concourse_turn', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 15.52, y: 0.520, z: 57.75 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.30 }),
-  Object.freeze({ id: 'east_concourse_south_z54', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 15.52, y: 0.520, z: 54.20 }), waypointId: 'wp_hector_bench', safeHalfWidthMeters: 0.30 }),
+  Object.freeze({ id: 'south_crosswalk_east_curb', corridor: 'south_crosswalk', direction: 'southbound', position: Object.freeze({ x: 14.52, y: 0.404, z: 54.60 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0 }),
+  Object.freeze({ id: 'east_ramp_chute_mid', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.52, y: 0.445, z: 56.10 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0 }),
+  Object.freeze({ id: 'east_ramp_north_exit', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.52, y: 0.515, z: 57.85 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0 }),
+  Object.freeze({ id: 'east_ramp_concourse_turn', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 15.70, y: 0.520, z: 57.85 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0 }),
+  Object.freeze({ id: 'east_concourse_south_z54', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 15.70, y: 0.512, z: 53.50 }), waypointId: 'wp_hector_bench', safeHalfWidthMeters: 0 }),
   Object.freeze({ id: 'east_plaza_return_z52', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.98, y: 0.488, z: 52.00 }), waypointId: 'wp_hector_bench', safeHalfWidthMeters: 0.85 }),
   Object.freeze({ id: 'east_plaza_return_z42', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.98, y: 0.328, z: 42.00 }), waypointId: 'wp_mateo_queue_entry', safeHalfWidthMeters: 0.85 }),
   Object.freeze({ id: 'east_plaza_return_z36', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.98, y: 0.240, z: 36.50 }), waypointId: 'wp_bridge_south_approach', safeHalfWidthMeters: 0.85 }),
@@ -1814,32 +1814,13 @@ function mergeSortedWindows(windows: readonly TimeWindowSec[]): TimeWindowSec[] 
   return merged;
 }
 
-function getBridgePatrolAnchorWindows(npcId: string, dayOfWeek: number): TimeWindowSec[] {
-  const windows: TimeWindowSec[] = [
-    { startSec: 0, endSec: 60 },
-    { startSec: 2 * 3600 + 29 * 60, endSec: 2 * 3600 + 32 * 60 },
-    { startSec: 8 * 3600 + 29 * 60, endSec: 8 * 3600 + 31 * 60 },
-    { startSec: 9 * 3600 + 59 * 60, endSec: 10 * 3600 + 2 * 60 },
-    { startSec: 23 * 3600 + 29 * 60, endSec: 23 * 3600 + 31 * 60 },
-    { startSec: 23 * 3600 + 58 * 60 + 45, endSec: 24 * 3600 },
-  ];
+const BRIDGE_PATROL_EPOCH_UTC_MS = Date.UTC(2026, 0, 1, 0, 0, 0, 0);
 
-  if (npcId === 'mateo-student') {
-    windows.push({ startSec: 13 * 3600 + 34 * 60 + 45, endSec: 13 * 3600 + 36 * 60 + 15 });
-    if (dayOfWeek >= 1 && dayOfWeek <= 5) {
-      windows.push({ startSec: 9 * 3600 + 28 * 60 + 45, endSec: 10 * 3600 + 5 * 60 + 30 });
-    }
-  } else if (npcId === 'sofia-cross-border-retail') {
-    if (dayOfWeek >= 1 && dayOfWeek <= 6) {
-      windows.push({ startSec: 10 * 3600 + 58 * 60 + 45, endSec: 11 * 3600 + 35 * 60 + 30 });
-    }
-  } else if (npcId === 'hector-artisan') {
-    if (dayOfWeek >= 1 && dayOfWeek <= 6) {
-      windows.push({ startSec: 12 * 3600 + 58 * 60 + 45, endSec: 14 * 3600 + 5 * 60 + 30 });
-    }
-  }
-
-  return mergeSortedWindows(windows);
+function getBridgePatrolAnchorWindows(_npcId: string, _dayOfWeek: number): TimeWindowSec[] {
+  // Continuous 24/7 bridge patrol: never abruptly teleport/freeze patrolling witnesses
+  // into legacy stationary queue anchor windows (which caused diagonal jumps across lanes
+  // and 2-minute motionless freezes at 23:29, 09:59, midnight, etc.).
+  return [];
 }
 
 function buildComplementEpochs(
@@ -1888,6 +1869,7 @@ export interface AutonomousMovementEvaluationResult {
   readonly withinAuthorizedDomain: boolean;
   readonly actualSpeedMps?: number;
   readonly activeSegmentEndPosition?: Vector3D;
+  readonly nextSegmentHeading?: { readonly x: number; readonly z: number };
   readonly currentZoneId?: string | null;
   readonly activeTaskId?: string | null;
   readonly taskDestinationReachable?: boolean;
@@ -1928,6 +1910,7 @@ function evaluatePointOnBridgeLoop(
   readonly position: Vector3D;
   readonly activeSegmentEndPosition: Vector3D;
   readonly heading: { readonly x: number; readonly z: number };
+  readonly nextSegmentHeading: { readonly x: number; readonly z: number };
   readonly currentWaypointId: string;
   readonly destinationWaypointId: string;
   readonly direction: 'northbound' | 'southbound';
@@ -1966,6 +1949,21 @@ function evaluatePointOnBridgeLoop(
       const endX = nodeB.position.x + hz * clampedLat * latWeight;
       const endZ = nodeB.position.z - hx * clampedLat * latWeight;
 
+      const nodeC = BRIDGE_FULL_LOOP_NODES[(i + 2) % n]!;
+      const dx2 = nodeC.position.x - nodeB.position.x;
+      const dz2 = nodeC.position.z - nodeB.position.z;
+      const horizLen2 = Math.hypot(dx2, dz2) || 1;
+      const hx2 = dx2 / horizLen2;
+      const hz2 = dz2 / horizLen2;
+      const maxLat2 = Math.min(nodeB.safeHalfWidthMeters, nodeC.safeHalfWidthMeters, WALKWAY_SAFE_HALF_WIDTH_METERS);
+      const clampedLat2 = Math.max(-maxLat2, Math.min(maxLat2, lateralOffsetMeters));
+      const latWeight2 = nodeB.corridor === 'east_walkway' || nodeB.corridor === 'west_walkway' ? 1.0 : 0.35;
+      const nextEndX = nodeC.position.x + hz2 * clampedLat2 * latWeight2;
+      const nextEndZ = nodeC.position.z - hx2 * clampedLat2 * latWeight2;
+      const seg2Dx = nextEndX - endX;
+      const seg2Dz = nextEndZ - endZ;
+      const seg2Len = Math.hypot(seg2Dx, seg2Dz) || 1;
+
       return {
         position: {
           x: Math.round(x * 1000) / 1000,
@@ -1981,6 +1979,10 @@ function evaluatePointOnBridgeLoop(
           x: Math.round(hx * 1000) / 1000,
           z: Math.round(hz * 1000) / 1000,
         },
+        nextSegmentHeading: {
+          x: Math.round((seg2Dx / seg2Len) * 1000) / 1000,
+          z: Math.round((seg2Dz / seg2Len) * 1000) / 1000,
+        },
         currentWaypointId: r < 0.5 ? nodeA.waypointId : nodeB.waypointId,
         destinationWaypointId: nodeB.waypointId,
         direction: nodeA.direction,
@@ -1994,6 +1996,7 @@ function evaluatePointOnBridgeLoop(
     position: first.position,
     activeSegmentEndPosition: BRIDGE_FULL_LOOP_NODES[1]!.position,
     heading: { x: 0, z: 1 },
+    nextSegmentHeading: { x: 0, z: 1 },
     currentWaypointId: first.waypointId,
     destinationWaypointId: BRIDGE_FULL_LOOP_NODES[1]!.waypointId,
     direction: first.direction,
@@ -2010,94 +2013,39 @@ export function evaluateBridgePatrolMovement(params: {
   >;
   readonly pauseIntervals?: readonly NpcInteractionPauseInterval[];
 }): AutonomousMovementEvaluationResult {
-  const { profile, rawEvaluatedAtMs, civil, waypointsRegistry, pauseIntervals } = params;
-  const homeWp = waypointsRegistry[profile.primaryWaypointId]!;
-
-  const rawSecInDay =
-    civil.hour * 3600 + civil.minute * 60 + civil.second + civil.millisecond / 1000;
-  const dayStartUtcMs = rawEvaluatedAtMs - rawSecInDay * 1000;
+  const { profile, rawEvaluatedAtMs, civil, pauseIntervals } = params;
 
   const anchors = getBridgePatrolAnchorWindows(profile.npcId, civil.dayOfWeek);
-  const epochs = buildComplementEpochs(0, 86400, anchors);
+  const pauseEval = evaluateEffectiveAutonomousTime(rawEvaluatedAtMs, pauseIntervals, BRIDGE_PATROL_EPOCH_UTC_MS);
+  void anchors;
 
-  // Locate active patrol epoch
-  let activeEpoch: TimeWindowSec | null = null;
-  let epochIndex = 0;
-  for (let i = 0; i < epochs.length; i++) {
-    const ep = epochs[i]!;
-    if (rawSecInDay >= ep.startSec && rawSecInDay < ep.endSec) {
-      activeEpoch = ep;
-      epochIndex = i;
-      break;
-    }
-  }
-
-  // If inside a brief station anchor window, remain calmly observing at primary waypoint
-  if (!activeEpoch) {
-    const pauseEval = evaluateEffectiveAutonomousTime(rawEvaluatedAtMs, pauseIntervals, dayStartUtcMs);
-    const dirVec = profile.initialDirection === 'northbound' ? 1 : -1;
-    return {
-      movementState: 'stationary',
-      currentWaypointId: profile.primaryWaypointId,
-      destinationWaypointId: null,
-      activeRouteId: null,
-      position: homeWp.position,
-      forwardHeading: { x: 0, z: dirVec },
-      progression: 0,
-      movementStartTime: null,
-      expectedDurationSeconds: 0,
-      associatedPlaceId: homeWp.associatedPlaceId,
-      behaviorProfileType: 'bridge_patrol',
-      autonomousBehaviorState: pauseEval.isSuspended ? 'player_interaction_paused' : 'observing',
-      controlMode: pauseEval.isSuspended ? 'player_interaction_suspended' : 'autonomous_bridge_patrol',
-      patrolDirection: profile.initialDirection,
-      patrolCycleIndex: 0,
-      isSuspendedByPlayerInteraction: pauseEval.isSuspended,
-      suspendedByPlayerId: pauseEval.suspendedByPlayerId,
-      passingEncounterPartnerNpcId: null,
-      passingEncounterSessionId: null,
-      passingEncounterType: null,
-      businessDomainId: BRIDGE_PATROL_DOMAIN.domainId,
-      withinAuthorizedDomain: isPointInBridgePatrolDomain(homeWp.position),
-    };
-  }
-
-  const epochStartUtcMs = dayStartUtcMs + activeEpoch.startSec * 1000;
-  const pauseEval = evaluateEffectiveAutonomousTime(rawEvaluatedAtMs, pauseIntervals, epochStartUtcMs);
-  const effSecInDay = Math.max(
-    activeEpoch.startSec,
-    Math.min(activeEpoch.endSec - 0.001, (pauseEval.effectiveTimeMs - dayStartUtcMs) / 1000)
-  );
-
-  // Compute exact lap duration from full-bridge loop length and profile's natural walking speed
+  // Compute exact lap duration from full-bridge loop length and profile's natural walking speed.
+  // Continuous monotonic reference epoch guarantees C^0 continuity across 23:29, midnight, and date boundaries.
   const walkLapSec = BRIDGE_FULL_LOOP_TOTAL_METERS / Math.max(0.5, profile.preferredSpeedMps);
-  const dateKey = `${civil.year}-${String(civil.month).padStart(2, '0')}-${String(civil.day).padStart(2, '0')}`;
-  const daySeed = computeDeterministicHash32(`${profile.npcId}|${dateKey}|${profile.profileId}|ep${epochIndex}`);
+  const continuousSeed = computeDeterministicHash32(`${profile.npcId}|${profile.profileId}|continuous`);
 
   // Continuous bridge patrol traversal with zero artificial mid-patrol or turnaround freezes.
   // Turnaround arcs smoothly interpolate position and tangent heading via evaluatePointOnBridgeLoop().
   const rawPauseNorth = profile.maxPauseSeconds > 0
-    ? deterministicRangeInt(daySeed, 3, profile.minPauseSeconds, profile.maxPauseSeconds)
+    ? deterministicRangeInt(continuousSeed, 3, profile.minPauseSeconds, profile.maxPauseSeconds)
     : 0;
   const rawTurnNorth = profile.turnaroundPauseSeconds.max > 0
-    ? deterministicRangeInt(daySeed, 8, profile.turnaroundPauseSeconds.min, profile.turnaroundPauseSeconds.max)
+    ? deterministicRangeInt(continuousSeed, 8, profile.turnaroundPauseSeconds.min, profile.turnaroundPauseSeconds.max)
     : 0;
   const rawPauseSouth = profile.maxPauseSeconds > 0
-    ? deterministicRangeInt(daySeed, 13, profile.minPauseSeconds, profile.maxPauseSeconds)
+    ? deterministicRangeInt(continuousSeed, 13, profile.minPauseSeconds, profile.maxPauseSeconds)
     : 0;
   const rawTurnSouth = profile.turnaroundPauseSeconds.max > 0
-    ? deterministicRangeInt(daySeed, 18, profile.turnaroundPauseSeconds.min, profile.turnaroundPauseSeconds.max)
+    ? deterministicRangeInt(continuousSeed, 18, profile.turnaroundPauseSeconds.min, profile.turnaroundPauseSeconds.max)
     : 0;
 
   const totalPauseSec = rawPauseNorth + rawTurnNorth + rawPauseSouth + rawTurnSouth;
   const lapDurSec = walkLapSec + totalPauseSec;
 
-  // Deterministic calendar-day phase offset + initialLoopPhase keeps the 3 proxies naturally distributed
-  const dailyPhaseJitter = deterministicUnitFloat(daySeed, 20) * 0.08;
-  const phaseSec = (profile.initialLoopPhase + dailyPhaseJitter) * lapDurSec;
-  const elapsedInEpoch = effSecInDay - activeEpoch.startSec + phaseSec;
-  const cycleIndex = Math.floor(elapsedInEpoch / lapDurSec);
-  const secInCycle = elapsedInEpoch - cycleIndex * lapDurSec;
+  const phaseSec = profile.initialLoopPhase * lapDurSec;
+  const elapsedSec = (pauseEval.effectiveTimeMs - BRIDGE_PATROL_EPOCH_UTC_MS) / 1000 + phaseSec;
+  const cycleIndex = Math.floor(elapsedSec / lapDurSec);
+  const secInCycle = elapsedSec - cycleIndex * lapDurSec;
 
   let loopFrac = 0;
   let stageKind: 'walk' | 'turnaround' | 'observe' = 'walk';
@@ -2196,7 +2144,7 @@ export function evaluateBridgePatrolMovement(params: {
     progression = Math.round(stageRatio * 1000) / 1000;
     expectedDurationSeconds = Math.round(stageDur);
     const stageStartUtcMs =
-      epochStartUtcMs + (cycleIndex * lapDurSec - phaseSec + stageStartSec) * 1000;
+      BRIDGE_PATROL_EPOCH_UTC_MS + (cycleIndex * lapDurSec - phaseSec + stageStartSec) * 1000;
     movementStartTime = new Date(stageStartUtcMs).toISOString();
   } else if (stageKind === 'turnaround') {
     movementState = 'stationary';
@@ -2211,7 +2159,7 @@ export function evaluateBridgePatrolMovement(params: {
     };
   } else {
     movementState = 'stationary';
-    behaviorState = (daySeed & 1) === 0 ? 'observing' : 'paused';
+    behaviorState = (continuousSeed & 1) === 0 ? 'observing' : 'paused';
   }
 
   let controlMode: NpcMovementControlMode = 'autonomous_bridge_patrol';
@@ -2247,6 +2195,7 @@ export function evaluateBridgePatrolMovement(params: {
     businessDomainId: BRIDGE_PATROL_DOMAIN.domainId,
     withinAuthorizedDomain: isPointInBridgePatrolDomain(interp.position),
     activeSegmentEndPosition: movementState === 'moving' ? interp.activeSegmentEndPosition : interp.position,
+    ...(movementState === 'moving' ? { nextSegmentHeading: interp.nextSegmentHeading } : {}),
   };
 }
 

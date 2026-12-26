@@ -166,6 +166,7 @@ export interface NpcMovementSnapshot {
   readonly businessDomainId?: string | null;
   readonly withinAuthorizedDomain?: boolean;
   readonly activeSegmentEndPosition?: Vector3D;
+  readonly nextSegmentHeading?: { readonly x: number; readonly z: number };
   // Increment 5.23.1 Multi-zone indoor/outdoor & scheduled calibration metadata
   readonly currentZoneId?: string | null;
   readonly activeTaskId?: string | null;
@@ -1390,9 +1391,10 @@ function evaluateSingleNpcMovementBase(
     }
   }
 
-  // Check matching scheduled transition for today
+  // Check matching scheduled transition for today (skip for continuous bridge_patrol witnesses
+  // so legacy weekday queue transitions never interrupt their loop or yank them off the bridge).
   let activeTransition: NpcMovementTransition | null = null;
-  if (profile.npcId !== 'valeria-optica-attendant') {
+  if (profile.npcId !== 'valeria-optica-attendant' && !BRIDGE_PATROL_PROFILES[profile.npcId]) {
     for (const trans of profile.transitions) {
       if (trans.daysOfWeek.includes(civil.dayOfWeek)) {
         activeTransition = trans;
@@ -1664,6 +1666,9 @@ function evaluateSingleNpcMovementBase(
       currentSpeedMps: patrolRes.movementState === 'moving' ? bridgeProfile.preferredSpeedMps : 0,
       maxCatchUpSpeedMps: computeMaxCatchUpSpeedMps(bridgeProfile.preferredSpeedMps),
       activeSegmentEndPosition: Object.freeze(patrolRes.activeSegmentEndPosition ?? patrolRes.position),
+      ...(patrolRes.nextSegmentHeading
+        ? { nextSegmentHeading: Object.freeze(patrolRes.nextSegmentHeading) }
+        : {}),
       patrolDirection: patrolRes.patrolDirection,
       patrolCycleIndex: patrolRes.patrolCycleIndex,
       isSuspendedByPlayerInteraction: patrolRes.isSuspendedByPlayerInteraction,
