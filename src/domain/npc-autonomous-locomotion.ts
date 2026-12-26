@@ -198,7 +198,9 @@ export interface BridgeLoopNode {
  *    - `WestWalkway_Slab_SouthExt_Z51_68` (X=-7.25m, Z=68..54.6m, Y=0.486m) exiting via open 1.60m portal (`Z=53.80..55.40m`).
  * 4. South Crosswalk Turnaround (`BridgeRoadwayRebuilder.cs` zebra crosswalk Z=53.70..55.50m):
  *    - Connects West crosswalk portal (`X=-5.90, Z=54.60`) across crosswalk (`Y=0.412m`) into
- *      East accessible curb cut (`Sidewalk_Ramp_BlueExitLanding_Z54_55`, X=14.50, Z=54.60, Y=0.400m)
+ *      East accessible curb cut (`Sidewalk_Ramp_BlueExitLanding_Z54_55`, X=14.52, Z=54.60, Y=0.404m),
+ *      UP the accessible ramp (`BlueChute` -> `NorthConcrete` to Z=57.75m, completely clearing the
+ *      yellow safety railing at Z=54.00..56.70m / X=15.05m), around into `MainConcourse` (X=15.52m),
  *      and back down `Sidewalk_Plaza_South_Main_Z34_54` (`X=14.98`) to `Z=36.50m`.
  */
 export const BRIDGE_FULL_LOOP_NODES: readonly BridgeLoopNode[] = Object.freeze([
@@ -208,8 +210,8 @@ export const BRIDGE_FULL_LOOP_NODES: readonly BridgeLoopNode[] = Object.freeze([
   Object.freeze({ id: 'east_mateo_station', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.328, z: 42.0 }), waypointId: 'wp_mateo_queue_entry', safeHalfWidthMeters: 0.90 }),
   Object.freeze({ id: 'east_sofia_station', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.384, z: 45.5 }), waypointId: 'wp_sofia_queue_mid', safeHalfWidthMeters: 0.90 }),
   Object.freeze({ id: 'east_hector_station', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.440, z: 49.0 }), waypointId: 'wp_hector_stand', safeHalfWidthMeters: 0.90 }),
-  Object.freeze({ id: 'east_concourse_z54', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.75, y: 0.520, z: 54.2 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.65 }),
-  Object.freeze({ id: 'east_plateau_z58', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.75, y: 0.520, z: 58.0 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.65 }),
+  Object.freeze({ id: 'east_concourse_z54', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 16.00, y: 0.520, z: 54.2 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.35 }),
+  Object.freeze({ id: 'east_plateau_z58', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 16.00, y: 0.520, z: 58.0 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.35 }),
   Object.freeze({ id: 'east_trans_z66', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.25, y: 0.482, z: 66.25 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.85 }),
   // East Covered Span Segments 01..28 (exact center top surface Y = slabPos.y + 0.075m)
   Object.freeze({ id: 'east_seg01', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.25, y: 0.485, z: 74.02 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.95 }),
@@ -281,10 +283,14 @@ export const BRIDGE_FULL_LOOP_NODES: readonly BridgeLoopNode[] = Object.freeze([
   Object.freeze({ id: 'west_seg01', corridor: 'west_walkway', direction: 'southbound', position: Object.freeze({ x: -7.25, y: 0.485, z: 74.02 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.95 }),
   Object.freeze({ id: 'west_south_ext_north', corridor: 'west_walkway', direction: 'southbound', position: Object.freeze({ x: -7.25, y: 0.486, z: 68.00 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.95 }),
   Object.freeze({ id: 'west_crosswalk_portal', corridor: 'west_walkway', direction: 'southbound', position: Object.freeze({ x: -7.25, y: 0.486, z: 54.60 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.70 }),
-  // South Zebra Crosswalk Turnaround (Z=54.60) -> East Curb Cut -> South Plaza Return
+  // South Zebra Crosswalk Turnaround (Z=54.60) -> East Accessible Ramp (clears yellow safety rail) -> MainConcourse -> South Plaza Return
   Object.freeze({ id: 'south_crosswalk_west_lip', corridor: 'south_crosswalk', direction: 'southbound', position: Object.freeze({ x: -5.90, y: 0.440, z: 54.60 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.70 }),
   Object.freeze({ id: 'south_crosswalk_center', corridor: 'south_crosswalk', direction: 'southbound', position: Object.freeze({ x: 4.00, y: 0.412, z: 54.60 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.70 }),
-  Object.freeze({ id: 'south_crosswalk_east_curb', corridor: 'south_crosswalk', direction: 'southbound', position: Object.freeze({ x: 14.50, y: 0.400, z: 54.60 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.50 }),
+  Object.freeze({ id: 'south_crosswalk_east_curb', corridor: 'south_crosswalk', direction: 'southbound', position: Object.freeze({ x: 14.52, y: 0.404, z: 54.60 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.25 }),
+  Object.freeze({ id: 'east_ramp_chute_mid', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.52, y: 0.445, z: 56.10 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.25 }),
+  Object.freeze({ id: 'east_ramp_north_exit', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.52, y: 0.515, z: 57.75 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.25 }),
+  Object.freeze({ id: 'east_ramp_concourse_turn', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 15.52, y: 0.520, z: 57.75 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0.30 }),
+  Object.freeze({ id: 'east_concourse_south_z54', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 15.52, y: 0.520, z: 54.20 }), waypointId: 'wp_hector_bench', safeHalfWidthMeters: 0.30 }),
   Object.freeze({ id: 'east_plaza_return_z52', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.98, y: 0.488, z: 52.00 }), waypointId: 'wp_hector_bench', safeHalfWidthMeters: 0.85 }),
   Object.freeze({ id: 'east_plaza_return_z42', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.98, y: 0.328, z: 42.00 }), waypointId: 'wp_mateo_queue_entry', safeHalfWidthMeters: 0.85 }),
   Object.freeze({ id: 'east_plaza_return_z36', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.98, y: 0.240, z: 36.50 }), waypointId: 'wp_bridge_south_approach', safeHalfWidthMeters: 0.85 }),

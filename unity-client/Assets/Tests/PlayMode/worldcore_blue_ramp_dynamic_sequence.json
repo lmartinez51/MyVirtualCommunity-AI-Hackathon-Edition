@@ -118,9 +118,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
           "position": {
-            "x": -2.257,
-            "y": 6.657,
-            "z": 291.555
+            "x": -2.265,
+            "y": 6.658,
+            "z": 291.445
           },
           "forwardHeading": {
             "x": -0.07,
@@ -133,7 +133,7 @@
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.661,
+          "progression": 0.655,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:13.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -153,9 +153,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": -5.235,
-            "y": 6.983,
-            "z": 231.942
+            "x": -5.099,
+            "y": 6.967,
+            "z": 234.75
           },
           "forwardHeading": {
             "x": -0.049,
@@ -168,7 +168,7 @@
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.734,
+          "progression": 0.724,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:13.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -188,8 +188,8 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_south_crosswalk_southbound",
           "position": {
-            "x": 11.18,
-            "y": 0.404,
+            "x": 13.235,
+            "y": 0.405,
             "z": 54.677
           },
           "forwardHeading": {
@@ -197,13 +197,13 @@
             "z": 0
           },
           "activeSegmentEndPosition": {
-            "x": 14.5,
-            "y": 0.4,
+            "x": 14.52,
+            "y": 0.404,
             "z": 54.677
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.973,
+          "progression": 0.967,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:13.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -368,9 +368,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
           "position": {
-            "x": -2.349,
-            "y": 6.664,
-            "z": 290.258
+            "x": -2.357,
+            "y": 6.665,
+            "z": 290.148
           },
           "forwardHeading": {
             "x": -0.07,
@@ -383,7 +383,7 @@
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.662,
+          "progression": 0.657,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:14.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -403,9 +403,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": -5.307,
-            "y": 6.992,
-            "z": 230.464
+            "x": -5.171,
+            "y": 6.976,
+            "z": 233.272
           },
           "forwardHeading": {
             "x": -0.049,
@@ -418,7 +418,7 @@
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.735,
+          "progression": 0.726,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:14.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -438,8 +438,8 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_south_crosswalk_southbound",
           "position": {
-            "x": 12.1,
-            "y": 0.403,
+            "x": 14.155,
+            "y": 0.404,
             "z": 54.677
           },
           "forwardHeading": {
@@ -447,13 +447,13 @@
             "z": 0
           },
           "activeSegmentEndPosition": {
-            "x": 14.5,
-            "y": 0.4,
+            "x": 14.52,
+            "y": 0.404,
             "z": 54.677
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.974,
+          "progression": 0.968,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:14.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -618,9 +618,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
           "position": {
-            "x": -2.441,
-            "y": 6.671,
-            "z": 288.961
+            "x": -2.448,
+            "y": 6.672,
+            "z": 288.852
           },
           "forwardHeading": {
             "x": -0.07,
@@ -633,7 +633,7 @@
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.664,
+          "progression": 0.658,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:15.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -653,9 +653,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": -5.379,
-            "y": 7,
-            "z": 228.986
+            "x": -5.243,
+            "y": 6.984,
+            "z": 231.793
           },
           "forwardHeading": {
             "x": -0.049,
@@ -668,7 +668,7 @@
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.737,
+          "progression": 0.727,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:15.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -688,22 +688,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_south_crosswalk_southbound",
           "position": {
-            "x": 13.02,
-            "y": 0.402,
-            "z": 54.677
+            "x": 14.443,
+            "y": 0.419,
+            "z": 55.155
           },
           "forwardHeading": {
-            "x": 1,
-            "z": 0
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 14.5,
-            "y": 0.4,
-            "z": 54.677
+            "x": 14.443,
+            "y": 0.445,
+            "z": 56.1
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.975,
+          "progression": 0.969,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:15.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -868,9 +868,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
           "position": {
-            "x": -2.532,
+            "x": -2.54,
             "y": 6.679,
-            "z": 287.665
+            "z": 287.555
           },
           "forwardHeading": {
             "x": -0.07,
@@ -883,7 +883,7 @@
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.665,
+          "progression": 0.66,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:16.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -903,9 +903,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": -5.451,
-            "y": 7.009,
-            "z": 227.508
+            "x": -5.315,
+            "y": 6.993,
+            "z": 230.315
           },
           "forwardHeading": {
             "x": -0.049,
@@ -918,7 +918,7 @@
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.739,
+          "progression": 0.729,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:16.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -938,22 +938,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_south_crosswalk_southbound",
           "position": {
-            "x": 13.94,
-            "y": 0.401,
-            "z": 54.677
+            "x": 14.443,
+            "y": 0.444,
+            "z": 56.074
           },
           "forwardHeading": {
-            "x": 1,
-            "z": 0
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 14.5,
-            "y": 0.4,
-            "z": 54.677
+            "x": 14.443,
+            "y": 0.445,
+            "z": 56.1
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.977,
+          "progression": 0.97,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:16.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1118,9 +1118,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
           "position": {
-            "x": -2.624,
+            "x": -2.632,
             "y": 6.686,
-            "z": 286.368
+            "z": 286.258
           },
           "forwardHeading": {
             "x": -0.07,
@@ -1133,7 +1133,7 @@
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.667,
+          "progression": 0.661,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:17.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1153,9 +1153,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": -5.523,
-            "y": 7.017,
-            "z": 226.029
+            "x": -5.386,
+            "y": 7.001,
+            "z": 228.837
           },
           "forwardHeading": {
             "x": -0.049,
@@ -1168,7 +1168,7 @@
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.741,
+          "progression": 0.731,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:17.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1185,25 +1185,25 @@
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
-          "destinationWaypointId": "wp_hector_bench",
-          "activeRouteId": "patrol_hector-artisan_south_crosswalk_southbound",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_southbound",
           "position": {
-            "x": 14.641,
-            "y": 0.412,
-            "z": 54.261
+            "x": 14.3,
+            "y": 0.483,
+            "z": 56.994
           },
           "forwardHeading": {
-            "x": 0.182,
-            "z": -0.983
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 15.056,
-            "y": 0.488,
-            "z": 52.014
+            "x": 14.3,
+            "y": 0.515,
+            "z": 57.75
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.978,
+          "progression": 0.972,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:17.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1368,9 +1368,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
           "position": {
-            "x": -2.714,
+            "x": -2.722,
             "y": 6.693,
-            "z": 285.07
+            "z": 284.961
           },
           "forwardHeading": {
             "x": -0.068,
@@ -1383,7 +1383,7 @@
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.669,
+          "progression": 0.663,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:18.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1403,22 +1403,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": -5.591,
-            "y": 7.023,
-            "z": 224.553
+            "x": -5.458,
+            "y": 7.01,
+            "z": 227.359
           },
           "forwardHeading": {
-            "x": -0.043,
+            "x": -0.049,
             "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": -6,
-            "y": 7.015,
-            "z": 214.956
+            "x": -5.57,
+            "y": 7.023,
+            "z": 225.048
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.743,
+          "progression": 0.733,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:18.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1435,25 +1435,25 @@
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
-          "destinationWaypointId": "wp_hector_bench",
-          "activeRouteId": "patrol_hector-artisan_south_crosswalk_southbound",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_southbound",
           "position": {
-            "x": 14.808,
-            "y": 0.443,
-            "z": 53.356
+            "x": 14.683,
+            "y": 0.516,
+            "z": 57.97
           },
           "forwardHeading": {
-            "x": 0.182,
-            "z": -0.983
+            "x": 1,
+            "z": 0
           },
           "activeSegmentEndPosition": {
-            "x": 15.056,
-            "y": 0.488,
-            "z": 52.014
+            "x": 15.52,
+            "y": 0.52,
+            "z": 57.97
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.979,
+          "progression": 0.973,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:18.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1618,9 +1618,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
           "position": {
-            "x": -2.803,
+            "x": -2.81,
             "y": 6.7,
-            "z": 283.773
+            "z": 283.664
           },
           "forwardHeading": {
             "x": -0.068,
@@ -1633,7 +1633,7 @@
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.67,
+          "progression": 0.664,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:19.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1653,22 +1653,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": -5.654,
-            "y": 7.021,
-            "z": 223.074
+            "x": -5.53,
+            "y": 7.018,
+            "z": 225.88
           },
           "forwardHeading": {
-            "x": -0.043,
+            "x": -0.049,
             "z": -0.999
           },
           "activeSegmentEndPosition": {
-            "x": -6,
-            "y": 7.015,
-            "z": 214.956
+            "x": -5.57,
+            "y": 7.023,
+            "z": 225.048
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.745,
+          "progression": 0.735,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:19.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1684,26 +1684,26 @@
           "canonicalName": "Don Héctor Méndez",
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
-          "currentWaypointId": "wp_hector_bench",
+          "currentWaypointId": "wp_bridge_north_overlook",
           "destinationWaypointId": "wp_hector_bench",
-          "activeRouteId": "patrol_hector-artisan_south_crosswalk_southbound",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_southbound",
           "position": {
-            "x": 14.975,
-            "y": 0.473,
-            "z": 52.452
+            "x": 15.74,
+            "y": 0.52,
+            "z": 57.667
           },
           "forwardHeading": {
-            "x": 0.182,
-            "z": -0.983
+            "x": 0,
+            "z": -1
           },
           "activeSegmentEndPosition": {
-            "x": 15.056,
-            "y": 0.488,
-            "z": 52.014
+            "x": 15.74,
+            "y": 0.52,
+            "z": 54.2
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.98,
+          "progression": 0.974,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:19.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1868,9 +1868,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
           "position": {
-            "x": -2.891,
+            "x": -2.899,
             "y": 6.707,
-            "z": 282.476
+            "z": 282.367
           },
           "forwardHeading": {
             "x": -0.068,
@@ -1883,7 +1883,7 @@
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.672,
+          "progression": 0.666,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:20.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1903,9 +1903,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": -5.717,
-            "y": 7.02,
-            "z": 221.596
+            "x": -5.598,
+            "y": 7.022,
+            "z": 224.404
           },
           "forwardHeading": {
             "x": -0.043,
@@ -1918,7 +1918,7 @@
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.746,
+          "progression": 0.736,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:20.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -1934,26 +1934,26 @@
           "canonicalName": "Don Héctor Méndez",
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
-          "currentWaypointId": "wp_hector_bench",
-          "destinationWaypointId": "wp_mateo_queue_entry",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_hector_bench",
           "activeRouteId": "patrol_hector-artisan_east_walkway_southbound",
           "position": {
-            "x": 15.2,
-            "y": 0.48,
-            "z": 51.526
+            "x": 15.74,
+            "y": 0.52,
+            "z": 56.747
           },
           "forwardHeading": {
             "x": 0,
             "z": -1
           },
           "activeSegmentEndPosition": {
-            "x": 15.2,
-            "y": 0.328,
-            "z": 42
+            "x": 15.74,
+            "y": 0.52,
+            "z": 54.2
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.981,
+          "progression": 0.975,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:20.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2118,9 +2118,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
           "position": {
-            "x": -2.98,
-            "y": 6.714,
-            "z": 281.179
+            "x": -2.988,
+            "y": 6.715,
+            "z": 281.07
           },
           "forwardHeading": {
             "x": -0.068,
@@ -2133,7 +2133,7 @@
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.673,
+          "progression": 0.668,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:21.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2153,9 +2153,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
           "position": {
-            "x": -5.78,
-            "y": 7.019,
-            "z": 220.117
+            "x": -5.661,
+            "y": 7.021,
+            "z": 222.925
           },
           "forwardHeading": {
             "x": -0.043,
@@ -2168,7 +2168,7 @@
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.748,
+          "progression": 0.738,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:21.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2185,25 +2185,25 @@
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
           "currentWaypointId": "wp_hector_bench",
-          "destinationWaypointId": "wp_mateo_queue_entry",
+          "destinationWaypointId": "wp_hector_bench",
           "activeRouteId": "patrol_hector-artisan_east_walkway_southbound",
           "position": {
-            "x": 15.2,
-            "y": 0.466,
-            "z": 50.606
+            "x": 15.74,
+            "y": 0.52,
+            "z": 55.827
           },
           "forwardHeading": {
             "x": 0,
             "z": -1
           },
           "activeSegmentEndPosition": {
-            "x": 15.2,
-            "y": 0.328,
-            "z": 42
+            "x": 15.74,
+            "y": 0.52,
+            "z": 54.2
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.982,
+          "progression": 0.976,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:21.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2241,6 +2241,1756 @@
           "progression": 0,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:12:21.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:12:22.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:22.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:22.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:22.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
+          "position": {
+            "x": -3.076,
+            "y": 6.722,
+            "z": 279.773
+          },
+          "forwardHeading": {
+            "x": -0.068,
+            "z": -0.998
+          },
+          "activeSegmentEndPosition": {
+            "x": -3.369,
+            "y": 6.745,
+            "z": 275.48
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.669,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:22.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
+          "position": {
+            "x": -5.724,
+            "y": 7.02,
+            "z": 221.447
+          },
+          "forwardHeading": {
+            "x": -0.043,
+            "z": -0.999
+          },
+          "activeSegmentEndPosition": {
+            "x": -6,
+            "y": 7.015,
+            "z": 214.956
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.74,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:22.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_hector_bench",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_southbound",
+          "position": {
+            "x": 15.74,
+            "y": 0.52,
+            "z": 54.907
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": -1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.74,
+            "y": 0.52,
+            "z": 54.2
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.977,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:22.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:22.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:12:23.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:23.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:23.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:23.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
+          "position": {
+            "x": -3.165,
+            "y": 6.729,
+            "z": 278.476
+          },
+          "forwardHeading": {
+            "x": -0.068,
+            "z": -0.998
+          },
+          "activeSegmentEndPosition": {
+            "x": -3.369,
+            "y": 6.745,
+            "z": 275.48
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.671,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:23.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
+          "position": {
+            "x": -5.787,
+            "y": 7.019,
+            "z": 219.968
+          },
+          "forwardHeading": {
+            "x": -0.043,
+            "z": -0.999
+          },
+          "activeSegmentEndPosition": {
+            "x": -6,
+            "y": 7.015,
+            "z": 214.956
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.742,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:23.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_hector_bench",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_southbound",
+          "position": {
+            "x": 15.683,
+            "y": 0.517,
+            "z": 53.941
+          },
+          "forwardHeading": {
+            "x": -0.238,
+            "z": -0.971
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.194,
+            "y": 0.488,
+            "z": 51.948
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.978,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:23.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:23.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:12:24.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:24.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:24.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:24.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
+          "position": {
+            "x": -3.253,
+            "y": 6.736,
+            "z": 277.179
+          },
+          "forwardHeading": {
+            "x": -0.068,
+            "z": -0.998
+          },
+          "activeSegmentEndPosition": {
+            "x": -3.369,
+            "y": 6.745,
+            "z": 275.48
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.672,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:24.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
+          "position": {
+            "x": -5.85,
+            "y": 7.018,
+            "z": 218.489
+          },
+          "forwardHeading": {
+            "x": -0.043,
+            "z": -0.999
+          },
+          "activeSegmentEndPosition": {
+            "x": -6,
+            "y": 7.015,
+            "z": 214.956
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.743,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:24.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_hector_bench",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_southbound",
+          "position": {
+            "x": 15.464,
+            "y": 0.504,
+            "z": 53.047
+          },
+          "forwardHeading": {
+            "x": -0.238,
+            "z": -0.971
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.194,
+            "y": 0.488,
+            "z": 51.948
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.979,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:24.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:24.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:12:25.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:25.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:25.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:25.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
+          "position": {
+            "x": -3.342,
+            "y": 6.743,
+            "z": 275.882
+          },
+          "forwardHeading": {
+            "x": -0.068,
+            "z": -0.998
+          },
+          "activeSegmentEndPosition": {
+            "x": -3.369,
+            "y": 6.745,
+            "z": 275.48
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.674,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:25.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
+          "position": {
+            "x": -5.913,
+            "y": 7.017,
+            "z": 217.011
+          },
+          "forwardHeading": {
+            "x": -0.043,
+            "z": -0.999
+          },
+          "activeSegmentEndPosition": {
+            "x": -6,
+            "y": 7.015,
+            "z": 214.956
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.745,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:25.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_hector_bench",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_southbound",
+          "position": {
+            "x": 15.244,
+            "y": 0.491,
+            "z": 52.154
+          },
+          "forwardHeading": {
+            "x": -0.238,
+            "z": -0.971
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.194,
+            "y": 0.488,
+            "z": 51.948
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.98,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:25.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:25.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:12:26.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:26.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:26.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:26.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
+          "position": {
+            "x": -3.426,
+            "y": 6.75,
+            "z": 274.583
+          },
+          "forwardHeading": {
+            "x": -0.063,
+            "z": -0.998
+          },
+          "activeSegmentEndPosition": {
+            "x": -4.006,
+            "y": 6.802,
+            "z": 265.417
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.675,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:26.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
+          "position": {
+            "x": -5.976,
+            "y": 7.015,
+            "z": 215.532
+          },
+          "forwardHeading": {
+            "x": -0.043,
+            "z": -0.999
+          },
+          "activeSegmentEndPosition": {
+            "x": -6,
+            "y": 7.015,
+            "z": 214.956
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.747,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:26.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_mateo_queue_entry",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_southbound",
+          "position": {
+            "x": 15.2,
+            "y": 0.477,
+            "z": 51.293
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": -1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.2,
+            "y": 0.328,
+            "z": 42
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.982,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:26.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:26.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:12:27.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:27.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:27.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:27.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
+          "position": {
+            "x": -3.508,
+            "y": 6.757,
+            "z": 273.286
+          },
+          "forwardHeading": {
+            "x": -0.063,
+            "z": -0.998
+          },
+          "activeSegmentEndPosition": {
+            "x": -4.006,
+            "y": 6.802,
+            "z": 265.417
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.677,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:27.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
+          "position": {
+            "x": -6.033,
+            "y": 7.001,
+            "z": 214.055
+          },
+          "forwardHeading": {
+            "x": -0.036,
+            "z": -0.999
+          },
+          "activeSegmentEndPosition": {
+            "x": -6.369,
+            "y": 6.862,
+            "z": 204.836
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.749,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:27.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_mateo_queue_entry",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_southbound",
+          "position": {
+            "x": 15.2,
+            "y": 0.462,
+            "z": 50.373
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": -1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.2,
+            "y": 0.328,
+            "z": 42
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.983,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:27.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:27.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:12:28.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:28.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:28.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:28.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_mateo-student_west_walkway_southbound",
+          "position": {
+            "x": -3.59,
+            "y": 6.765,
+            "z": 271.988
+          },
+          "forwardHeading": {
+            "x": -0.063,
+            "z": -0.998
+          },
+          "activeSegmentEndPosition": {
+            "x": -4.006,
+            "y": 6.802,
+            "z": 265.417
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.679,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:28.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_west_walkway_southbound",
+          "position": {
+            "x": -6.087,
+            "y": 6.979,
+            "z": 212.576
+          },
+          "forwardHeading": {
+            "x": -0.036,
+            "z": -0.999
+          },
+          "activeSegmentEndPosition": {
+            "x": -6.369,
+            "y": 6.862,
+            "z": 204.836
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.751,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:28.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_mateo_queue_entry",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_southbound",
+          "position": {
+            "x": 15.2,
+            "y": 0.447,
+            "z": 49.453
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": -1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.2,
+            "y": 0.328,
+            "z": 42
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.984,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:28.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:12:28.000Z",
           "behaviorProfileType": "fixed_anchor_scheduled",
           "autonomousBehaviorState": "fixed_station",
           "controlMode": "fixed_station_anchor",
@@ -2370,22 +4120,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_south_crosswalk_southbound",
           "position": {
-            "x": 11.599,
-            "y": 0.403,
-            "z": 54.495
+            "x": 11.709,
+            "y": 0.406,
+            "z": 54.513
           },
           "forwardHeading": {
             "x": 1,
             "z": 0
           },
           "activeSegmentEndPosition": {
-            "x": 14.5,
-            "y": 0.4,
-            "z": 54.495
+            "x": 14.52,
+            "y": 0.404,
+            "z": 54.513
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.974,
+          "progression": 0.965,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:30.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2406,8 +4156,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 1.611,
-            "z": 110.11
+            "y": 1.139,
+            "z": 99.927
           },
           "forwardHeading": {
             "x": 0,
@@ -2415,12 +4165,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 1.815,
-            "z": 114.14
+            "y": 1.306,
+            "z": 104.108
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.09,
+          "progression": 0.077,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:30.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2440,22 +4190,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 15.333,
-            "y": 6.618,
-            "z": 195.637
+            "x": 15.214,
+            "y": 6.419,
+            "z": 190.313
           },
           "forwardHeading": {
-            "x": 0.029,
+            "x": 0.02,
             "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 15.579,
-            "y": 6.862,
-            "z": 204.104
+            "x": 15.29,
+            "y": 6.575,
+            "z": 194.154
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.195,
+          "progression": 0.187,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:30.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2620,22 +4370,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_south_crosswalk_southbound",
           "position": {
-            "x": 12.899,
-            "y": 0.402,
-            "z": 54.495
+            "x": 13.009,
+            "y": 0.405,
+            "z": 54.513
           },
           "forwardHeading": {
             "x": 1,
             "z": 0
           },
           "activeSegmentEndPosition": {
-            "x": 14.5,
-            "y": 0.4,
-            "z": 54.495
+            "x": 14.52,
+            "y": 0.404,
+            "z": 54.513
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.975,
+          "progression": 0.967,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:31.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2656,8 +4406,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 1.686,
-            "z": 111.588
+            "y": 1.198,
+            "z": 101.406
           },
           "forwardHeading": {
             "x": 0,
@@ -2665,12 +4415,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 1.815,
-            "z": 114.14
+            "y": 1.306,
+            "z": 104.108
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.092,
+          "progression": 0.079,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:31.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2690,22 +4440,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 15.36,
-            "y": 6.644,
-            "z": 196.556
+            "x": 15.232,
+            "y": 6.456,
+            "z": 191.232
           },
           "forwardHeading": {
-            "x": 0.029,
+            "x": 0.02,
             "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 15.579,
-            "y": 6.862,
-            "z": 204.104
+            "x": 15.29,
+            "y": 6.575,
+            "z": 194.154
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.196,
+          "progression": 0.188,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:31.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2870,22 +4620,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_south_crosswalk_southbound",
           "position": {
-            "x": 14.199,
-            "y": 0.4,
-            "z": 54.495
+            "x": 14.309,
+            "y": 0.404,
+            "z": 54.513
           },
           "forwardHeading": {
             "x": 1,
             "z": 0
           },
           "activeSegmentEndPosition": {
-            "x": 14.5,
-            "y": 0.4,
-            "z": 54.495
+            "x": 14.52,
+            "y": 0.404,
+            "z": 54.513
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.977,
+          "progression": 0.968,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:32.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2906,8 +4656,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 1.761,
-            "z": 113.066
+            "y": 1.257,
+            "z": 102.885
           },
           "forwardHeading": {
             "x": 0,
@@ -2915,12 +4665,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 1.815,
-            "z": 114.14
+            "y": 1.306,
+            "z": 104.108
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.094,
+          "progression": 0.081,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:32.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -2940,22 +4690,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 15.387,
-            "y": 6.671,
-            "z": 197.475
+            "x": 15.25,
+            "y": 6.493,
+            "z": 192.151
           },
           "forwardHeading": {
-            "x": 0.029,
+            "x": 0.02,
             "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 15.579,
-            "y": 6.862,
-            "z": 204.104
+            "x": 15.29,
+            "y": 6.575,
+            "z": 194.154
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.197,
+          "progression": 0.189,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:32.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3117,25 +4867,25 @@
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
           "currentWaypointId": "wp_bridge_north_overlook",
-          "destinationWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_south_crosswalk_southbound",
           "position": {
-            "x": 14.578,
-            "y": 0.433,
-            "z": 53.599
+            "x": 14.608,
+            "y": 0.434,
+            "z": 55.689
           },
           "forwardHeading": {
-            "x": 0.182,
-            "z": -0.983
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 14.877,
-            "y": 0.488,
-            "z": 51.981
+            "x": 14.608,
+            "y": 0.445,
+            "z": 56.1
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.979,
+          "progression": 0.97,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:33.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3156,8 +4906,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 1.839,
-            "z": 114.544
+            "y": 1.319,
+            "z": 104.364
           },
           "forwardHeading": {
             "x": 0,
@@ -3165,12 +4915,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 2.404,
-            "z": 124.173
+            "y": 1.815,
+            "z": 114.14
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.095,
+          "progression": 0.082,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:33.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3190,22 +4940,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 15.413,
-            "y": 6.697,
-            "z": 198.395
+            "x": 15.269,
+            "y": 6.531,
+            "z": 193.07
           },
           "forwardHeading": {
-            "x": 0.029,
+            "x": 0.02,
             "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 15.579,
-            "y": 6.862,
-            "z": 204.104
+            "x": 15.29,
+            "y": 6.575,
+            "z": 194.154
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.198,
+          "progression": 0.19,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:33.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3366,26 +5116,26 @@
           "canonicalName": "Mateo Navarro",
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
-          "currentWaypointId": "wp_hector_bench",
-          "destinationWaypointId": "wp_hector_bench",
-          "activeRouteId": "patrol_mateo-student_south_crosswalk_southbound",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_mateo-student_east_walkway_southbound",
           "position": {
-            "x": 14.814,
-            "y": 0.476,
-            "z": 52.321
+            "x": 14.77,
+            "y": 0.483,
+            "z": 56.988
           },
           "forwardHeading": {
-            "x": 0.182,
-            "z": -0.983
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 14.877,
-            "y": 0.488,
-            "z": 51.981
+            "x": 14.77,
+            "y": 0.515,
+            "z": 57.75
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.98,
+          "progression": 0.972,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:34.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3406,8 +5156,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 1.925,
-            "z": 116.021
+            "y": 1.394,
+            "z": 105.842
           },
           "forwardHeading": {
             "x": 0,
@@ -3415,12 +5165,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 2.404,
-            "z": 124.173
+            "y": 1.815,
+            "z": 114.14
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.097,
+          "progression": 0.084,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:34.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3440,22 +5190,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 15.44,
-            "y": 6.724,
-            "z": 199.314
+            "x": 15.287,
+            "y": 6.568,
+            "z": 193.989
           },
           "forwardHeading": {
-            "x": 0.029,
+            "x": 0.02,
             "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 15.579,
-            "y": 6.862,
-            "z": 204.104
+            "x": 15.29,
+            "y": 6.575,
+            "z": 194.154
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.199,
+          "progression": 0.191,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:34.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3616,26 +5366,26 @@
           "canonicalName": "Mateo Navarro",
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
-          "currentWaypointId": "wp_hector_bench",
-          "destinationWaypointId": "wp_mateo_queue_entry",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_southbound",
           "position": {
-            "x": 14.68,
-            "y": 0.473,
-            "z": 51.046
+            "x": 15.057,
+            "y": 0.518,
+            "z": 57.5
           },
           "forwardHeading": {
-            "x": 0,
-            "z": -1
+            "x": 1,
+            "z": 0
           },
           "activeSegmentEndPosition": {
-            "x": 14.68,
-            "y": 0.328,
-            "z": 42
+            "x": 15.52,
+            "y": 0.52,
+            "z": 57.5
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.982,
+          "progression": 0.973,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:35.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3656,8 +5406,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 2.012,
-            "z": 117.499
+            "y": 1.469,
+            "z": 107.32
           },
           "forwardHeading": {
             "x": 0,
@@ -3665,12 +5415,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 2.404,
-            "z": 124.173
+            "y": 1.815,
+            "z": 114.14
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.099,
+          "progression": 0.086,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:35.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3690,9 +5440,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 15.467,
-            "y": 6.75,
-            "z": 200.233
+            "x": 15.312,
+            "y": 6.597,
+            "z": 194.91
           },
           "forwardHeading": {
             "x": 0.029,
@@ -3705,7 +5455,7 @@
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.2,
+          "progression": 0.192,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:35.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3866,26 +5616,26 @@
           "canonicalName": "Mateo Navarro",
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
-          "currentWaypointId": "wp_hector_bench",
-          "destinationWaypointId": "wp_mateo_queue_entry",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_hector_bench",
           "activeRouteId": "patrol_mateo-student_east_walkway_southbound",
           "position": {
-            "x": 14.68,
-            "y": 0.452,
-            "z": 49.746
+            "x": 15.22,
+            "y": 0.52,
+            "z": 56.913
           },
           "forwardHeading": {
             "x": 0,
             "z": -1
           },
           "activeSegmentEndPosition": {
-            "x": 14.68,
-            "y": 0.328,
-            "z": 42
+            "x": 15.22,
+            "y": 0.52,
+            "z": 54.2
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.983,
+          "progression": 0.975,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:36.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3906,8 +5656,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 2.099,
-            "z": 118.976
+            "y": 1.544,
+            "z": 108.798
           },
           "forwardHeading": {
             "x": 0,
@@ -3915,12 +5665,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 2.404,
-            "z": 124.173
+            "y": 1.815,
+            "z": 114.14
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.101,
+          "progression": 0.088,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:36.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3940,9 +5690,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 15.493,
-            "y": 6.777,
-            "z": 201.152
+            "x": 15.339,
+            "y": 6.623,
+            "z": 195.829
           },
           "forwardHeading": {
             "x": 0.029,
@@ -3955,7 +5705,7 @@
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.201,
+          "progression": 0.193,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:36.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -3993,6 +5743,1756 @@
           "progression": 0,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:36.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:15:37.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:37.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:37.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:37.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_hector_bench",
+          "activeRouteId": "patrol_mateo-student_east_walkway_southbound",
+          "position": {
+            "x": 15.22,
+            "y": 0.52,
+            "z": 55.613
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": -1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.22,
+            "y": 0.52,
+            "z": 54.2
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.976,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:37.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "position": {
+            "x": 14.93,
+            "y": 1.619,
+            "z": 110.276
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 14.93,
+            "y": 1.815,
+            "z": 114.14
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.089,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:37.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "position": {
+            "x": 15.365,
+            "y": 6.65,
+            "z": 196.749
+          },
+          "forwardHeading": {
+            "x": 0.029,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.579,
+            "y": 6.862,
+            "z": 204.104
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.194,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:37.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:37.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:15:38.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:38.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:38.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:38.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_hector_bench",
+          "activeRouteId": "patrol_mateo-student_east_walkway_southbound",
+          "position": {
+            "x": 15.22,
+            "y": 0.52,
+            "z": 54.313
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": -1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.22,
+            "y": 0.52,
+            "z": 54.2
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.978,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:38.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "position": {
+            "x": 14.93,
+            "y": 1.694,
+            "z": 111.754
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 14.93,
+            "y": 1.815,
+            "z": 114.14
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.091,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:38.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "position": {
+            "x": 15.392,
+            "y": 6.676,
+            "z": 197.668
+          },
+          "forwardHeading": {
+            "x": 0.029,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.579,
+            "y": 6.862,
+            "z": 204.104
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.196,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:38.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:38.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:15:39.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:39.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:39.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:39.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_hector_bench",
+          "activeRouteId": "patrol_mateo-student_east_walkway_southbound",
+          "position": {
+            "x": 14.946,
+            "y": 0.503,
+            "z": 53.119
+          },
+          "forwardHeading": {
+            "x": -0.238,
+            "z": -0.971
+          },
+          "activeSegmentEndPosition": {
+            "x": 14.689,
+            "y": 0.488,
+            "z": 52.072
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.979,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:39.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "position": {
+            "x": 14.93,
+            "y": 1.769,
+            "z": 113.232
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 14.93,
+            "y": 1.815,
+            "z": 114.14
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.093,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:39.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "position": {
+            "x": 15.419,
+            "y": 6.703,
+            "z": 198.587
+          },
+          "forwardHeading": {
+            "x": 0.029,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.579,
+            "y": 6.862,
+            "z": 204.104
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.197,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:39.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:39.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:15:40.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:40.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:40.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:40.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_mateo_queue_entry",
+          "activeRouteId": "patrol_mateo-student_east_walkway_southbound",
+          "position": {
+            "x": 14.68,
+            "y": 0.484,
+            "z": 51.779
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": -1
+          },
+          "activeSegmentEndPosition": {
+            "x": 14.68,
+            "y": 0.328,
+            "z": 42
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.981,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:40.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "position": {
+            "x": 14.93,
+            "y": 1.848,
+            "z": 114.71
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 14.93,
+            "y": 2.404,
+            "z": 124.173
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.095,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:40.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "position": {
+            "x": 15.446,
+            "y": 6.729,
+            "z": 199.506
+          },
+          "forwardHeading": {
+            "x": 0.029,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.579,
+            "y": 6.862,
+            "z": 204.104
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.198,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:40.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:40.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:15:41.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:41.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:41.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:41.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_mateo_queue_entry",
+          "activeRouteId": "patrol_mateo-student_east_walkway_southbound",
+          "position": {
+            "x": 14.68,
+            "y": 0.464,
+            "z": 50.479
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": -1
+          },
+          "activeSegmentEndPosition": {
+            "x": 14.68,
+            "y": 0.328,
+            "z": 42
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.983,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:41.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "position": {
+            "x": 14.93,
+            "y": 1.935,
+            "z": 116.188
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 14.93,
+            "y": 2.404,
+            "z": 124.173
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.097,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:41.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "position": {
+            "x": 15.472,
+            "y": 6.756,
+            "z": 200.426
+          },
+          "forwardHeading": {
+            "x": 0.029,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.579,
+            "y": 6.862,
+            "z": 204.104
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.199,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:41.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:41.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:15:42.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:42.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:42.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:42.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_mateo_queue_entry",
+          "activeRouteId": "patrol_mateo-student_east_walkway_southbound",
+          "position": {
+            "x": 14.68,
+            "y": 0.443,
+            "z": 49.179
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": -1
+          },
+          "activeSegmentEndPosition": {
+            "x": 14.68,
+            "y": 0.328,
+            "z": 42
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.984,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:42.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "position": {
+            "x": 14.93,
+            "y": 2.022,
+            "z": 117.665
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 14.93,
+            "y": 2.404,
+            "z": 124.173
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.098,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:42.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "position": {
+            "x": 15.499,
+            "y": 6.782,
+            "z": 201.345
+          },
+          "forwardHeading": {
+            "x": 0.029,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.579,
+            "y": 6.862,
+            "z": 204.104
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.2,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:42.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:42.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        }
+      ]
+    },
+    {
+      "evaluatedAt": "2026-11-04T17:15:43.000Z",
+      "npcsList": [
+        {
+          "npcId": "elena-border-concierge",
+          "canonicalName": "Elena Ramos",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_elena_kiosk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 19.2,
+            "y": 0.2,
+            "z": 39.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.25,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:43.000Z",
+          "behaviorProfileType": "fixed_anchor_scheduled",
+          "autonomousBehaviorState": "fixed_station",
+          "controlMode": "fixed_station_anchor",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "carlos-farmacia-attendant",
+          "canonicalName": "Carlos Méndez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_carlos_counter",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "forwardHeading": {
+            "x": -1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": 10.5,
+            "y": 0.2,
+            "z": 0
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.35,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:43.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "valeria-optica-attendant",
+          "canonicalName": "Valeria Domínguez",
+          "actorArchetype": "business_attendant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_valeria_storefront",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "forwardHeading": {
+            "x": 1,
+            "z": 0
+          },
+          "activeSegmentEndPosition": {
+            "x": -10.5,
+            "y": 0.2,
+            "z": 1.5
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:43.000Z",
+          "behaviorProfileType": "business_local_autonomy",
+          "autonomousBehaviorState": "working_stationary",
+          "controlMode": "autonomous_business_local",
+          "patrolDirection": "none",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "mateo-student",
+          "canonicalName": "Mateo Navarro",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_hector_bench",
+          "destinationWaypointId": "wp_mateo_queue_entry",
+          "activeRouteId": "patrol_mateo-student_east_walkway_southbound",
+          "position": {
+            "x": 14.68,
+            "y": 0.422,
+            "z": 47.879
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": -1
+          },
+          "activeSegmentEndPosition": {
+            "x": 14.68,
+            "y": 0.328,
+            "z": 42
+          },
+          "currentSpeedMps": 1.3,
+          "maxCatchUpSpeedMps": 1.63,
+          "progression": 0.986,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:43.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "southbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "sofia-cross-border-retail",
+          "canonicalName": "Sofía Alarcón",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
+          "position": {
+            "x": 14.93,
+            "y": 2.109,
+            "z": 119.142
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 14.93,
+            "y": 2.404,
+            "z": 124.173
+          },
+          "currentSpeedMps": 1.48,
+          "maxCatchUpSpeedMps": 1.85,
+          "progression": 0.1,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:43.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "hector-artisan",
+          "canonicalName": "Don Héctor Méndez",
+          "actorArchetype": "community_player_proxy",
+          "movementState": "moving",
+          "currentWaypointId": "wp_bridge_north_overlook",
+          "destinationWaypointId": "wp_bridge_north_overlook",
+          "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
+          "position": {
+            "x": 15.526,
+            "y": 6.809,
+            "z": 202.264
+          },
+          "forwardHeading": {
+            "x": 0.029,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": 15.579,
+            "y": 6.862,
+            "z": 204.104
+          },
+          "currentSpeedMps": 0.92,
+          "maxCatchUpSpeedMps": 1.15,
+          "progression": 0.201,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:43.000Z",
+          "behaviorProfileType": "bridge_patrol",
+          "autonomousBehaviorState": "patrolling",
+          "controlMode": "autonomous_bridge_patrol",
+          "patrolDirection": "northbound",
+          "withinAuthorizedDomain": true,
+          "isSuspendedByPlayerInteraction": false,
+          "forceResync": false
+        },
+        {
+          "npcId": "patricia-citizen-rep",
+          "canonicalName": "Lic. Patricia Morales",
+          "actorArchetype": "public_servant",
+          "movementState": "stationary",
+          "currentWaypointId": "wp_patricia_desk",
+          "destinationWaypointId": "",
+          "activeRouteId": "",
+          "position": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "forwardHeading": {
+            "x": 0,
+            "z": 1
+          },
+          "activeSegmentEndPosition": {
+            "x": -7.6,
+            "y": 0,
+            "z": 18.8
+          },
+          "currentSpeedMps": 0,
+          "maxCatchUpSpeedMps": 1.31,
+          "progression": 0,
+          "activityState": "available",
+          "evaluatedAt": "2026-11-04T17:15:43.000Z",
           "behaviorProfileType": "fixed_anchor_scheduled",
           "autonomousBehaviorState": "fixed_station",
           "controlMode": "fixed_station_anchor",
@@ -4118,26 +7618,26 @@
           "canonicalName": "Mateo Navarro",
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
-          "currentWaypointId": "wp_hector_stand",
-          "destinationWaypointId": "wp_bridge_north_overlook",
+          "currentWaypointId": "wp_sofia_queue_mid",
+          "destinationWaypointId": "wp_sofia_queue_mid",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 15.872,
-            "y": 0.477,
-            "z": 51.386
+            "x": 15.72,
+            "y": 0.363,
+            "z": 44.179
           },
           "forwardHeading": {
-            "x": 0.063,
-            "z": 0.998
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 16.049,
-            "y": 0.52,
-            "z": 54.181
+            "x": 15.72,
+            "y": 0.384,
+            "z": 45.5
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.018,
+          "progression": 0.009,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:58.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4158,8 +7658,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 4.224,
-            "z": 151.467
+            "y": 3.534,
+            "z": 141.297
           },
           "forwardHeading": {
             "x": 0,
@@ -4167,12 +7667,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 4.415,
-            "z": 154.28
+            "y": 3.733,
+            "z": 144.242
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.141,
+          "progression": 0.127,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:58.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4192,9 +7692,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 16.253,
-            "y": 7.021,
-            "z": 221.378
+            "x": 16.025,
+            "y": 7.017,
+            "z": 216.056
           },
           "forwardHeading": {
             "x": 0.043,
@@ -4207,7 +7707,7 @@
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.226,
+          "progression": 0.218,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:58.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4368,26 +7868,26 @@
           "canonicalName": "Mateo Navarro",
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
-          "currentWaypointId": "wp_bridge_north_overlook",
-          "destinationWaypointId": "wp_bridge_north_overlook",
+          "currentWaypointId": "wp_sofia_queue_mid",
+          "destinationWaypointId": "wp_sofia_queue_mid",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 15.954,
-            "y": 0.497,
-            "z": 52.683
+            "x": 15.72,
+            "y": 0.384,
+            "z": 45.478
           },
           "forwardHeading": {
-            "x": 0.063,
-            "z": 0.998
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 16.049,
-            "y": 0.52,
-            "z": 54.181
+            "x": 15.72,
+            "y": 0.384,
+            "z": 45.5
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.02,
+          "progression": 0.011,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:59.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4408,8 +7908,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 4.324,
-            "z": 152.943
+            "y": 3.634,
+            "z": 142.773
           },
           "forwardHeading": {
             "x": 0,
@@ -4417,12 +7917,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 4.415,
-            "z": 154.28
+            "y": 3.733,
+            "z": 144.242
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.142,
+          "progression": 0.129,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:59.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4442,9 +7942,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 16.292,
-            "y": 7.022,
-            "z": 222.298
+            "x": 16.064,
+            "y": 7.017,
+            "z": 216.975
           },
           "forwardHeading": {
             "x": 0.043,
@@ -4457,7 +7957,7 @@
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.227,
+          "progression": 0.219,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:15:59.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4618,26 +8118,26 @@
           "canonicalName": "Mateo Navarro",
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
-          "currentWaypointId": "wp_bridge_north_overlook",
-          "destinationWaypointId": "wp_bridge_north_overlook",
+          "currentWaypointId": "wp_sofia_queue_mid",
+          "destinationWaypointId": "wp_hector_stand",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.037,
-            "y": 0.517,
-            "z": 53.981
+            "x": 15.72,
+            "y": 0.404,
+            "z": 46.778
           },
           "forwardHeading": {
-            "x": 0.063,
-            "z": 0.998
+            "x": 0,
+            "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 16.049,
-            "y": 0.52,
-            "z": 54.181
+            "x": 15.72,
+            "y": 0.44,
+            "z": 49
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.021,
+          "progression": 0.012,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:00.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4658,8 +8158,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 4.424,
-            "z": 154.42
+            "y": 3.734,
+            "z": 144.25
           },
           "forwardHeading": {
             "x": 0,
@@ -4667,12 +8167,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 5.066,
-            "z": 164.316
+            "y": 4.415,
+            "z": 154.28
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.144,
+          "progression": 0.131,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:00.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4692,9 +8192,9 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 16.331,
-            "y": 7.022,
-            "z": 223.217
+            "x": 16.103,
+            "y": 7.018,
+            "z": 217.894
           },
           "forwardHeading": {
             "x": 0.043,
@@ -4707,7 +8207,7 @@
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.228,
+          "progression": 0.22,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:00.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4868,26 +8368,26 @@
           "canonicalName": "Mateo Navarro",
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
-          "currentWaypointId": "wp_bridge_north_overlook",
-          "destinationWaypointId": "wp_bridge_north_overlook",
+          "currentWaypointId": "wp_hector_stand",
+          "destinationWaypointId": "wp_hector_stand",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.05,
-            "y": 0.52,
-            "z": 55.299
+            "x": 15.72,
+            "y": 0.425,
+            "z": 48.078
           },
           "forwardHeading": {
             "x": 0,
             "z": 1
           },
           "activeSegmentEndPosition": {
-            "x": 16.05,
-            "y": 0.52,
-            "z": 58
+            "x": 15.72,
+            "y": 0.44,
+            "z": 49
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.023,
+          "progression": 0.014,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:01.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4908,8 +8408,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 4.52,
-            "z": 155.897
+            "y": 3.834,
+            "z": 145.726
           },
           "forwardHeading": {
             "x": 0,
@@ -4917,12 +8417,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 5.066,
-            "z": 164.316
+            "y": 4.415,
+            "z": 154.28
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.146,
+          "progression": 0.133,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:01.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -4942,22 +8442,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 16.371,
-            "y": 7.023,
-            "z": 224.137
+            "x": 16.143,
+            "y": 7.019,
+            "z": 218.814
           },
           "forwardHeading": {
-            "x": 0.047,
+            "x": 0.043,
             "z": 0.999
           },
           "activeSegmentEndPosition": {
-            "x": 16.84,
-            "y": 6.965,
-            "z": 234.04
+            "x": 16.367,
+            "y": 7.023,
+            "z": 224.057
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.23,
+          "progression": 0.221,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:01.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5118,26 +8618,26 @@
           "canonicalName": "Mateo Navarro",
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
-          "currentWaypointId": "wp_bridge_north_overlook",
+          "currentWaypointId": "wp_hector_stand",
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.05,
-            "y": 0.52,
-            "z": 56.599
+            "x": 15.76,
+            "y": 0.446,
+            "z": 49.342
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": 0.111,
+            "z": 0.994
           },
           "activeSegmentEndPosition": {
-            "x": 16.05,
+            "x": 16.298,
             "y": 0.52,
-            "z": 58
+            "z": 54.167
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.025,
+          "progression": 0.016,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:02.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5158,8 +8658,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 4.616,
-            "z": 157.374
+            "y": 3.934,
+            "z": 147.203
           },
           "forwardHeading": {
             "x": 0,
@@ -5167,12 +8667,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 5.066,
-            "z": 164.316
+            "y": 4.415,
+            "z": 154.28
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.148,
+          "progression": 0.134,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:02.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5192,22 +8692,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 16.415,
-            "y": 7.017,
-            "z": 225.056
+            "x": 16.182,
+            "y": 7.02,
+            "z": 219.733
           },
           "forwardHeading": {
-            "x": 0.047,
+            "x": 0.043,
             "z": 0.999
           },
           "activeSegmentEndPosition": {
-            "x": 16.84,
-            "y": 6.965,
-            "z": 234.04
+            "x": 16.367,
+            "y": 7.023,
+            "z": 224.057
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.231,
+          "progression": 0.222,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:02.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5368,26 +8868,26 @@
           "canonicalName": "Mateo Navarro",
           "actorArchetype": "community_player_proxy",
           "movementState": "moving",
-          "currentWaypointId": "wp_bridge_north_overlook",
+          "currentWaypointId": "wp_hector_stand",
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 16.05,
-            "y": 0.52,
-            "z": 57.899
+            "x": 15.904,
+            "y": 0.466,
+            "z": 50.634
           },
           "forwardHeading": {
-            "x": 0,
-            "z": 1
+            "x": 0.111,
+            "z": 0.994
           },
           "activeSegmentEndPosition": {
-            "x": 16.05,
+            "x": 16.298,
             "y": 0.52,
-            "z": 58
+            "z": 54.167
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.026,
+          "progression": 0.017,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:03.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5408,8 +8908,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 4.711,
-            "z": 158.851
+            "y": 4.034,
+            "z": 148.68
           },
           "forwardHeading": {
             "x": 0,
@@ -5417,12 +8917,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 5.066,
-            "z": 164.316
+            "y": 4.415,
+            "z": 154.28
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.15,
+          "progression": 0.136,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:03.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5442,22 +8942,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 16.458,
-            "y": 7.012,
-            "z": 225.975
+            "x": 16.221,
+            "y": 7.02,
+            "z": 220.652
           },
           "forwardHeading": {
-            "x": 0.047,
+            "x": 0.043,
             "z": 0.999
           },
           "activeSegmentEndPosition": {
-            "x": 16.84,
-            "y": 6.965,
-            "z": 234.04
+            "x": 16.367,
+            "y": 7.023,
+            "z": 224.057
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.232,
+          "progression": 0.223,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:03.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5622,22 +9122,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 15.977,
-            "y": 0.514,
-            "z": 59.215
+            "x": 16.048,
+            "y": 0.486,
+            "z": 51.926
           },
           "forwardHeading": {
-            "x": -0.06,
-            "z": 0.998
+            "x": 0.111,
+            "z": 0.994
           },
           "activeSegmentEndPosition": {
-            "x": 15.549,
-            "y": 0.482,
-            "z": 66.268
+            "x": 16.298,
+            "y": 0.52,
+            "z": 54.167
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.028,
+          "progression": 0.019,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:04.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5658,8 +9158,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 4.807,
-            "z": 160.328
+            "y": 4.135,
+            "z": 150.156
           },
           "forwardHeading": {
             "x": 0,
@@ -5667,12 +9167,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 5.066,
-            "z": 164.316
+            "y": 4.415,
+            "z": 154.28
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.152,
+          "progression": 0.138,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:04.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5692,22 +9192,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 16.502,
-            "y": 7.007,
-            "z": 226.894
+            "x": 16.261,
+            "y": 7.021,
+            "z": 221.571
           },
           "forwardHeading": {
-            "x": 0.047,
+            "x": 0.043,
             "z": 0.999
           },
           "activeSegmentEndPosition": {
-            "x": 16.84,
-            "y": 6.965,
-            "z": 234.04
+            "x": 16.367,
+            "y": 7.023,
+            "z": 224.057
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.233,
+          "progression": 0.224,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:04.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5872,22 +9372,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_mateo-student_east_walkway_northbound",
           "position": {
-            "x": 15.898,
-            "y": 0.509,
-            "z": 60.513
+            "x": 16.192,
+            "y": 0.505,
+            "z": 53.218
           },
           "forwardHeading": {
-            "x": -0.06,
-            "z": 0.998
+            "x": 0.111,
+            "z": 0.994
           },
           "activeSegmentEndPosition": {
-            "x": 15.549,
-            "y": 0.482,
-            "z": 66.268
+            "x": 16.298,
+            "y": 0.52,
+            "z": 54.167
           },
           "currentSpeedMps": 1.3,
           "maxCatchUpSpeedMps": 1.63,
-          "progression": 0.029,
+          "progression": 0.02,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:05.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5908,8 +9408,8 @@
           "activeRouteId": "patrol_sofia-cross-border-retail_east_walkway_northbound",
           "position": {
             "x": 14.93,
-            "y": 4.903,
-            "z": 161.804
+            "y": 4.235,
+            "z": 151.633
           },
           "forwardHeading": {
             "x": 0,
@@ -5917,12 +9417,12 @@
           },
           "activeSegmentEndPosition": {
             "x": 14.93,
-            "y": 5.066,
-            "z": 164.316
+            "y": 4.415,
+            "z": 154.28
           },
           "currentSpeedMps": 1.48,
           "maxCatchUpSpeedMps": 1.85,
-          "progression": 0.153,
+          "progression": 0.14,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:05.000Z",
           "behaviorProfileType": "bridge_patrol",
@@ -5942,22 +9442,22 @@
           "destinationWaypointId": "wp_bridge_north_overlook",
           "activeRouteId": "patrol_hector-artisan_east_walkway_northbound",
           "position": {
-            "x": 16.545,
-            "y": 7.001,
-            "z": 227.813
+            "x": 16.3,
+            "y": 7.022,
+            "z": 222.49
           },
           "forwardHeading": {
-            "x": 0.047,
+            "x": 0.043,
             "z": 0.999
           },
           "activeSegmentEndPosition": {
-            "x": 16.84,
-            "y": 6.965,
-            "z": 234.04
+            "x": 16.367,
+            "y": 7.023,
+            "z": 224.057
           },
           "currentSpeedMps": 0.92,
           "maxCatchUpSpeedMps": 1.15,
-          "progression": 0.234,
+          "progression": 0.226,
           "activityState": "available",
           "evaluatedAt": "2026-11-04T17:16:05.000Z",
           "behaviorProfileType": "bridge_patrol",

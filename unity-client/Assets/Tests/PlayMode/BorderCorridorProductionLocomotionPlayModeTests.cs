@@ -169,9 +169,9 @@ namespace MyVirtualCommunity.PlayMode.Tests
         /// (A) AUTHENTIC WORLD CORE ROUTE INTEGRATION:
         /// Consumes ONLY real sequences produced by `evaluateRosterMovement()` in
         /// `worldcore_blue_ramp_dynamic_sequence.json` at 60 Hz with zero manual Transform writes
-        /// after initial placement. Explicitly verifies the exact slabs traversed by production
-        /// routes (BlueExitLanding southbound; MainConcourse northbound) and documents that
-        /// current production routes do NOT traverse BlueChute or NorthConcrete.
+        /// after initial placement. Verifies that production World Core routes physically walk UP
+        /// the accessible ramp (BlueExitLanding -> BlueChute -> NorthConcrete -> MainConcourse)
+        /// without ever ghosting through the yellow safety railings at Z=54.00 or X=15.05.
         /// </summary>
         [UnityTest]
         public IEnumerator ProductionCorridor_AuthenticWorldCoreRoutes_BlueExitLandingAndConcourse()
@@ -191,23 +191,32 @@ namespace MyVirtualCommunity.PlayMode.Tests
             var sb = new StringBuilder();
             sb.AppendLine("=== AUTHENTIC WORLD CORE ROUTE INTEGRATION (60 Hz, ZERO MANUAL TRANSFORM WRITES) ===");
             sb.AppendLine($"Fixture: {BlueRampFixturePath} | generatedBy={rampSeq.generatedBy}");
-            sb.AppendLine("NOTE: Production World Core routes cross Sidewalk_Ramp_BlueExitLanding_Z54_55 (southbound) and Sidewalk_Ramp_MainConcourse_Z54_58 (northbound).");
-            sb.AppendLine("NOTE: Production routes do NOT traverse Sidewalk_Ramp_BlueChute_Z54_56 or Sidewalk_Ramp_NorthConcrete_Z56_58; those are verified separately in ProductionCorridor_ControlledControllerLocomotion_AllThreeRampSlabs.");
+            sb.AppendLine("NOTE: Production World Core routes now walk UP BlueExitLanding -> BlueChute -> NorthConcrete -> MainConcourse, clearing the yellow safety railings completely.");
 
             var seenAllSlabs = new HashSet<string>(StringComparer.Ordinal);
             float dt = 1f / 60f;
 
-            // 1. Don Héctor southbound crossing Sidewalk_Ramp_BlueExitLanding_Z54_55
+            // 1. Don Héctor southbound crossing BlueExitLanding -> BlueChute -> NorthConcrete -> MainConcourse
+            var hectorSlabs = new HashSet<string>(StringComparer.Ordinal);
             bool hectorHitBlueLanding = RunAuthenticSequence(
                 mover, npcs["hector-artisan"], rampSeq.hectorSouthFrames, "HECTOR_SOUTH_REAL",
-                "Sidewalk_Ramp_BlueExitLanding_Z54_55", dt, sb, seenAllSlabs);
+                "Sidewalk_Ramp_BlueExitLanding_Z54_55", dt, sb, hectorSlabs);
             Assert.IsTrue(hectorHitBlueLanding, "Don Héctor's authentic World Core route must cross Sidewalk_Ramp_BlueExitLanding_Z54_55.");
+            Assert.IsTrue(hectorSlabs.Contains("Sidewalk_Ramp_BlueChute_Z54_56"), "Don Héctor must walk UP Sidewalk_Ramp_BlueChute_Z54_56.");
+            Assert.IsTrue(hectorSlabs.Contains("Sidewalk_Ramp_NorthConcrete_Z56_58"), "Don Héctor must exit via Sidewalk_Ramp_NorthConcrete_Z56_58.");
+            Assert.IsTrue(hectorSlabs.Contains("Sidewalk_Ramp_MainConcourse_Z54_58"), "Don Héctor must turn into Sidewalk_Ramp_MainConcourse_Z54_58.");
+            foreach (var s in hectorSlabs) seenAllSlabs.Add(s);
 
-            // 2. Mateo southbound crossing Sidewalk_Ramp_BlueExitLanding_Z54_55
+            // 2. Mateo southbound crossing BlueExitLanding -> BlueChute -> NorthConcrete -> MainConcourse
+            var mateoSouthSlabs = new HashSet<string>(StringComparer.Ordinal);
             bool mateoSouthHitLanding = RunAuthenticSequence(
                 mover, npcs["mateo-student"], rampSeq.mateoSouthFrames, "MATEO_SOUTH_REAL",
-                "Sidewalk_Ramp_BlueExitLanding_Z54_55", dt, sb, seenAllSlabs);
+                "Sidewalk_Ramp_BlueExitLanding_Z54_55", dt, sb, mateoSouthSlabs);
             Assert.IsTrue(mateoSouthHitLanding, "Mateo's authentic southbound World Core route must cross Sidewalk_Ramp_BlueExitLanding_Z54_55.");
+            Assert.IsTrue(mateoSouthSlabs.Contains("Sidewalk_Ramp_BlueChute_Z54_56"), "Mateo must walk UP Sidewalk_Ramp_BlueChute_Z54_56.");
+            Assert.IsTrue(mateoSouthSlabs.Contains("Sidewalk_Ramp_NorthConcrete_Z56_58"), "Mateo must exit via Sidewalk_Ramp_NorthConcrete_Z56_58.");
+            Assert.IsTrue(mateoSouthSlabs.Contains("Sidewalk_Ramp_MainConcourse_Z54_58"), "Mateo must turn into Sidewalk_Ramp_MainConcourse_Z54_58.");
+            foreach (var s in mateoSouthSlabs) seenAllSlabs.Add(s);
 
             // 3. Mateo northbound along Sidewalk_Ramp_MainConcourse_Z54_58
             bool mateoNorthHitConcourse = RunAuthenticSequence(

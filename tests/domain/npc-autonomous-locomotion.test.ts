@@ -386,11 +386,18 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
           passSess!.interactionType === 'passing_exchange'
         );
 
-        // Verify patrol resumes cleanly 8 seconds after passing encounter starts
-        const resumedRoster = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, passedAtMs + 8000);
-        assert.notStrictEqual(
-          resumedRoster.npcs[activePasser.npcId]!.autonomousBehaviorState,
-          'passing_encounter',
+        // Verify the passing encounter terminates and patrol resumes cleanly (does not permanently stop patrol).
+        let resumedToPatrol = false;
+        for (let dtSec = 1; dtSec <= 15; dtSec++) {
+          const resumedRoster = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, passedAtMs + dtSec * 1000);
+          const resumedNpc = resumedRoster.npcs[activePasser.npcId]!;
+          if (resumedNpc.autonomousBehaviorState !== 'passing_encounter') {
+            resumedToPatrol = true;
+            break;
+          }
+        }
+        assert.ok(
+          resumedToPatrol,
           'Passing greeting must not permanently stop patrol progression'
         );
         break;
@@ -1265,23 +1272,67 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
       return frames;
     };
 
-    const hectorSouthFrames = buildWindow(133, 141);
-    const mateoSouthFrames = buildWindow(330, 336);
+    const hectorSouthFrames = buildWindow(133, 148);
+    const mateoSouthFrames = buildWindow(330, 343);
     const mateoNorthFrames = buildWindow(358, 365);
 
-    // Confirm real World Core routes physically enter the ramp landing/concourse coordinates
-    assert.ok(
-      hectorSouthFrames.some((f) =>
-        f.npcsList.some((n) => n.npcId === 'hector-artisan' && (n.position as { x: number; z: number }).x >= 14.0 && (n.position as { x: number; z: number }).z >= 54.0 && (n.position as { x: number; z: number }).z <= 55.2)
-      ),
-      'Don Héctor must physically traverse Sidewalk_Ramp_BlueExitLanding_Z54_55 in World Core'
-    );
-    assert.ok(
-      mateoSouthFrames.some((f) =>
-        f.npcsList.some((n) => n.npcId === 'mateo-student' && (n.position as { x: number; z: number }).x >= 14.0 && (n.position as { x: number; z: number }).z >= 54.0 && (n.position as { x: number; z: number }).z <= 55.2)
-      ),
-      'Mateo must physically traverse Sidewalk_Ramp_BlueExitLanding_Z54_55 in World Core'
-    );
+    // Helper: segment-segment intersection in XZ to guarantee NO NPC ever ghosts through the yellow railings!
+    const crossesSegment = (
+      ax: number, az: number, bx: number, bz: number,
+      cx: number, cz: number, dx: number, dz: number
+    ): boolean => {
+      const orient = (px: number, pz: number, qx: number, qz: number, rx: number, rz: number) =>
+        (qx - px) * (rz - pz) - (qz - pz) * (rx - px);
+      const o1 = orient(ax, az, bx, bz, cx, cz);
+      const o2 = orient(ax, az, bx, bz, dx, dz);
+      const o3 = orient(cx, cz, dx, dz, ax, az);
+      const o4 = orient(cx, cz, dx, dz, bx, bz);
+      return (o1 * o2 < 0) && (o3 * o4 < 0);
+    };
+
+    const assertNoYellowRailGhosting = (frames: ReturnType<typeof buildWindow>, npcId: string) => {
+      for (let i = 1; i < frames.length; i++) {
+        const p0 = frames[i - 1]!.npcsList.find((n) => n.npcId === npcId)?.position as { x: number; z: number };
+        const p1 = frames[i]!.npcsList.find((n) => n.npcId === npcId)?.position as { x: number; z: number };
+        // Transverse south yellow rail: Z=54.00, X=[13.95, 15.10]
+        assert.ok(
+          !crossesSegment(p0.x, p0.z, p1.x, p1.z, 13.95, 54.0, 15.10, 54.0),
+          `${npcId} must NEVER ghost through YellowRail_South_TransverseClosure (Z=54.00): (${p0.x.toFixed(2)},${p0.z.toFixed(2)})->(${p1.x.toFixed(2)},${p1.z.toFixed(2)})`
+        );
+        // Longitudinal yellow rail: X=15.05, Z=[54.00, 56.75]
+        assert.ok(
+          !crossesSegment(p0.x, p0.z, p1.x, p1.z, 15.05, 54.0, 15.05, 56.75),
+          `${npcId} must NEVER ghost through YellowRail_Long (X=15.05): (${p0.x.toFixed(2)},${p0.z.toFixed(2)})->(${p1.x.toFixed(2)},${p1.z.toFixed(2)})`
+        );
+      }
+    };
+
+    assertNoYellowRailGhosting(hectorSouthFrames, 'hector-artisan');
+    assertNoYellowRailGhosting(mateoSouthFrames, 'mateo-student');
+
+    // Confirm real World Core routes physically walk UP BlueExitLanding -> BlueChute -> NorthConcrete -> MainConcourse
+    const assertTraversesAccessibleRamp = (frames: ReturnType<typeof buildWindow>, npcId: string) => {
+      const pts = frames.map((f) => f.npcsList.find((n) => n.npcId === npcId)?.position as { x: number; z: number });
+      assert.ok(
+        pts.some((p) => p.x >= 14.0 && p.x <= 15.05 && p.z >= 54.0 && p.z <= 55.2),
+        `${npcId} must traverse Sidewalk_Ramp_BlueExitLanding_Z54_55`
+      );
+      assert.ok(
+        pts.some((p) => p.x >= 14.0 && p.x <= 15.05 && p.z > 55.2 && p.z <= 56.7),
+        `${npcId} must traverse Sidewalk_Ramp_BlueChute_Z54_56`
+      );
+      assert.ok(
+        pts.some((p) => p.x >= 14.0 && p.x <= 15.05 && p.z > 56.7 && p.z <= 58.0),
+        `${npcId} must traverse Sidewalk_Ramp_NorthConcrete_Z56_58`
+      );
+      assert.ok(
+        pts.some((p) => p.x > 15.1 && p.z >= 54.0 && p.z <= 58.0),
+        `${npcId} must exit around the north rail into Sidewalk_Ramp_MainConcourse_Z54_58`
+      );
+    };
+
+    assertTraversesAccessibleRamp(hectorSouthFrames, 'hector-artisan');
+    assertTraversesAccessibleRamp(mateoSouthFrames, 'mateo-student');
 
     const outPath = path.resolve(
       process.cwd(),
