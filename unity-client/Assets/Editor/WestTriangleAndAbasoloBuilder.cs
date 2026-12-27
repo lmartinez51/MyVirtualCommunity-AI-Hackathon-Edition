@@ -522,6 +522,21 @@ namespace MyVirtualCommunity.Editor
             return new List<Vector2>(GetOsmNetwork().dobladWestEdge);
         }
 
+        /// <summary>
+        /// Exposes exact OSM boundary polylines for the unified East Bridge Officials' Parking Lot
+        /// (Abasolo south edge, Calle Gardenias north edge, Av. Francisco Villa west edge).
+        /// </summary>
+        internal static void GetOfficialsParkingOsmBounds(
+            out List<Vector2> abaSouth,
+            out List<Vector2> gardNorthEdge,
+            out List<Vector2> fvWestEdge)
+        {
+            OsmNetworkData net = GetOsmNetwork();
+            abaSouth = OffsetSpinePts(net.abaSpine, x => x <= 55.0f ? -5.34f : EvalAbaEastHalfRight(x));
+            gardNorthEdge = new List<Vector2>(net.gardNorthEdge);
+            fvWestEdge = new List<Vector2>(net.fvWestEdge);
+        }
+
         private static float EvalAbasoloNorthOffset(float s)
         {
             if (s <= -46.0f) return AbasoloNorth2LaneOffset;
@@ -3222,14 +3237,6 @@ namespace MyVirtualCommunity.Editor
 
             EmitDashedCenter(net.abaSpine, 2.6f, 3.8f, p => p.x < 98.4f || InFvOrBuswayX(p), wVerts, wTris, wUvs);
             EmitEdgeStripes(net.abaSpine, EvalAbaEastHalfLeft, p => p.x < 98.4f || InFvOrBuswayX(p), wVerts, wTris, wUvs);
-
-            EmitEdgeStripes(net.srvSpine, _ => 2.40f, p => p.x < 31.8f || p.x > 82.8f, yVerts, yTris, yUvs);
-            for (int i = 10; i < net.srvSpine.Count - 8; i += 14)
-            {
-                SpinePt2D s = net.srvSpine[i];
-                if (s.pos.x >= 35.0f && s.pos.x <= 80.0f)
-                    AddPavementArrow(wVerts, wTris, wUvs, new Vector3(s.pos.x, 0f, s.pos.y), new Vector3(s.tan.x, 0f, s.tan.y), yMark + 0.001f);
-            }
 
             EmitDashedCenter(net.srvNorthSpine, 2.6f, 3.8f, p => p.y < 32.0f, wVerts, wTris, wUvs, 0.06f);
 

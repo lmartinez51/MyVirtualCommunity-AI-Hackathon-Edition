@@ -598,7 +598,7 @@ describe('Increment 5.23.1 — Valeria Indoor/Outdoor Autonomous Locomotion & Sc
     assert.strictEqual(rosterMidday.npcs['carlos-farmacia-attendant']!.withinAuthorizedDomain, true);
     // Elena & Patricia stay anchored
     assert.strictEqual(rosterMidday.npcs['elena-border-concierge']!.behaviorProfileType, 'fixed_anchor_scheduled');
-    assert.deepStrictEqual(rosterMidday.npcs['elena-border-concierge']!.position, { x: 19.2, y: 0.2, z: 39.5 });
+    assert.deepStrictEqual(rosterMidday.npcs['elena-border-concierge']!.position, { x: 18.5, y: 0.2, z: 37.48 });
     assert.strictEqual(rosterMidday.npcs['patricia-citizen-rep']!.behaviorProfileType, 'fixed_anchor_scheduled');
     assert.deepStrictEqual(rosterMidday.npcs['patricia-citizen-rep']!.position, { x: -7.6, y: 0.0, z: 18.8 });
     // Bridge patrol trio stays on bridge

@@ -206,8 +206,8 @@ export interface BridgeLoopNode {
 export const BRIDGE_FULL_LOOP_NODES: readonly BridgeLoopNode[] = Object.freeze([
   // East South Plaza Approach (Northbound)
   Object.freeze({ id: 'east_south_entry', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.24, z: 36.5 }), waypointId: 'wp_bridge_south_approach', safeHalfWidthMeters: 0.90 }),
-  Object.freeze({ id: 'east_toll_plaza', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.288, z: 39.5 }), waypointId: 'wp_bridge_toll_plaza', safeHalfWidthMeters: 0.90 }),
-  Object.freeze({ id: 'east_mateo_station', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.328, z: 42.0 }), waypointId: 'wp_mateo_queue_entry', safeHalfWidthMeters: 0.90 }),
+  Object.freeze({ id: 'east_toll_plaza', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.288, z: 39.5 }), waypointId: 'wp_bridge_toll_plaza', safeHalfWidthMeters: 0.55 }),
+  Object.freeze({ id: 'east_mateo_station', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.328, z: 42.0 }), waypointId: 'wp_mateo_queue_entry', safeHalfWidthMeters: 0.55 }),
   Object.freeze({ id: 'east_sofia_station', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.384, z: 45.5 }), waypointId: 'wp_sofia_queue_mid', safeHalfWidthMeters: 0.90 }),
   Object.freeze({ id: 'east_hector_station', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.42, y: 0.440, z: 49.0 }), waypointId: 'wp_hector_stand', safeHalfWidthMeters: 0.90 }),
   Object.freeze({ id: 'east_concourse_z54', corridor: 'east_walkway', direction: 'northbound', position: Object.freeze({ x: 15.70, y: 0.512, z: 53.50 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0 }),
@@ -292,7 +292,7 @@ export const BRIDGE_FULL_LOOP_NODES: readonly BridgeLoopNode[] = Object.freeze([
   Object.freeze({ id: 'east_ramp_concourse_turn', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 15.70, y: 0.520, z: 57.85 }), waypointId: 'wp_bridge_north_overlook', safeHalfWidthMeters: 0 }),
   Object.freeze({ id: 'east_concourse_south_z54', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 15.70, y: 0.512, z: 53.50 }), waypointId: 'wp_hector_bench', safeHalfWidthMeters: 0 }),
   Object.freeze({ id: 'east_plaza_return_z52', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.98, y: 0.488, z: 52.00 }), waypointId: 'wp_hector_bench', safeHalfWidthMeters: 0.85 }),
-  Object.freeze({ id: 'east_plaza_return_z42', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.98, y: 0.328, z: 42.00 }), waypointId: 'wp_mateo_queue_entry', safeHalfWidthMeters: 0.85 }),
+  Object.freeze({ id: 'east_plaza_return_z42', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.98, y: 0.328, z: 42.00 }), waypointId: 'wp_mateo_queue_entry', safeHalfWidthMeters: 0.55 }),
   Object.freeze({ id: 'east_plaza_return_z36', corridor: 'east_walkway', direction: 'southbound', position: Object.freeze({ x: 14.98, y: 0.240, z: 36.50 }), waypointId: 'wp_bridge_south_approach', safeHalfWidthMeters: 0.85 }),
 ]);
 
@@ -303,7 +303,7 @@ export const BRIDGE_FULL_LOOP_NODES: readonly BridgeLoopNode[] = Object.freeze([
  * - `WestWalkwayPhase1Builder.cs`: `WestWalkway_Slab_SouthExt_Z51_68`, `WestWalkway_Slab_Seg01..28`,
  *   `WestWalkway_Slab_Ramp`, and open crosswalk portal at Z=53.80..55.40m.
  * - `BridgeRoadwayRebuilder.cs`: Zebra crosswalk at Z=53.70..55.50m (Y=0.412m).
- * - Elena's fixed kiosk (19.20, 0.20, 39.50) and mid-bridge vehicle lanes remain strictly excluded.
+ * - Elena's fixed kiosk (18.50, 0.20, 37.48) and mid-bridge vehicle lanes remain strictly excluded.
  */
 export const BRIDGE_PATROL_DOMAIN: AuthorizedBridgePatrolDomain = Object.freeze({
   domainId: 'domain:puente-paso-del-norte-pedestrian-concourse',

@@ -907,8 +907,8 @@ namespace MyVirtualCommunity.Client.World
                 // Position interpolation (keep fixed physical kiosk booth anchored at its plaza foundation)
                 if (isFixedBorderKiosk)
                 {
-                    t.position = new Vector3(19.20f, 0.20f, 39.50f);
-                    t.rotation = Quaternion.Euler(0f, 0f, 0f);
+                    t.position = new Vector3(18.50f, 0.20f, 37.48f);
+                    t.rotation = Quaternion.Euler(0f, 72.5f, 0f);
                 }
                 else if (isFixedCitizenKiosk)
                 {
@@ -987,11 +987,15 @@ namespace MyVirtualCommunity.Client.World
                         }
                         else
                         {
-                            float boothStepSpeed = ResolveStepSpeed(target, target.visualTransform.position, continuousGoal);
-                            target.visualTransform.position = Vector3.MoveTowards(
+                            Vector3 groundedGoal = continuousGoal;
+                            groundedGoal.y = ResolveGroundedSurfaceY(groundedGoal);
+                            float boothStepSpeed = ResolveStepSpeed(target, target.visualTransform.position, groundedGoal);
+                            Vector3 nextVisPos = Vector3.MoveTowards(
                                 target.visualTransform.position,
-                                continuousGoal,
+                                groundedGoal,
                                 boothStepSpeed * dt);
+                            nextVisPos.y = ResolveGroundedSurfaceY(nextVisPos);
+                            target.visualTransform.position = nextVisPos;
                             if (target.movementState == "moving" && target.targetHeading.sqrMagnitude > 0.001f)
                             {
                                 Vector3 flatHeading = FlatNormalized(target.targetHeading);
@@ -1535,8 +1539,8 @@ namespace MyVirtualCommunity.Client.World
 
             if (isFixedBorderKiosk)
             {
-                target.point.transform.position = new Vector3(19.20f, 0.20f, 39.50f);
-                target.point.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+                target.point.transform.position = new Vector3(18.50f, 0.20f, 37.48f);
+                target.point.transform.rotation = Quaternion.Euler(0f, 72.5f, 0f);
             }
             else if (isFixedCitizenKiosk)
             {
@@ -1573,7 +1577,9 @@ namespace MyVirtualCommunity.Client.World
                     }
                     else
                     {
-                        target.visualTransform.position = target.targetPosition;
+                        Vector3 groundedSnap = target.targetPosition;
+                        groundedSnap.y = ResolveGroundedSurfaceY(groundedSnap);
+                        target.visualTransform.position = groundedSnap;
                         if (target.movementState == "moving" && target.targetHeading.sqrMagnitude > 0.001f)
                         {
                             Vector3 flatHeading = new Vector3(target.targetHeading.x, 0f, target.targetHeading.z).normalized;

@@ -156,8 +156,8 @@ describe('Deterministic NPC Waypoint Movement & Spatial Presence (Domain Tests)'
       const snapDuty = evaluateNpcMovement(profile, tDuty);
       assert.strictEqual(snapDuty.movementState, 'stationary');
       assert.strictEqual(snapDuty.currentWaypointId, 'wp_elena_kiosk');
-      assert.strictEqual(snapDuty.position.x, 19.2);
-      assert.strictEqual(snapDuty.position.z, 39.5);
+      assert.strictEqual(snapDuty.position.x, 18.5);
+      assert.strictEqual(snapDuty.position.z, 37.48);
     });
   });
 
@@ -170,10 +170,10 @@ describe('Deterministic NPC Waypoint Movement & Spatial Presence (Domain Tests)'
       const snapMorning = evaluateNpcMovement(profile, tMorning);
       assert.strictEqual(snapMorning.movementState, 'stationary');
       assert.strictEqual(snapMorning.currentWaypointId, 'wp_elena_kiosk');
-      assert.strictEqual(snapMorning.position.x, 19.2);
-      assert.strictEqual(snapMorning.position.z, 39.5);
+      assert.strictEqual(snapMorning.position.x, 18.5);
+      assert.strictEqual(snapMorning.position.z, 37.48);
 
-      // 13:30:01 CST -> moving towards Plaza (2.87m at 1.00 m/s = 2.87s)
+      // 13:30:01 CST -> moving towards Plaza (~2.28m at 1.00 m/s = ~2.28s)
       const tHandover = new Date('2026-11-04T20:30:01Z');
       const snapHandover = evaluateNpcMovement(profile, tHandover);
       assert.strictEqual(snapHandover.movementState, 'moving');
@@ -185,8 +185,8 @@ describe('Deterministic NPC Waypoint Movement & Spatial Presence (Domain Tests)'
       const snapPlaza = evaluateNpcMovement(profile, tPlaza);
       assert.strictEqual(snapPlaza.movementState, 'waiting');
       assert.strictEqual(snapPlaza.currentWaypointId, 'wp_bridge_plaza');
-      assert.strictEqual(snapPlaza.position.x, 17.8);
-      assert.strictEqual(snapPlaza.position.z, 42.0);
+      assert.strictEqual(snapPlaza.position.x, 17.0);
+      assert.strictEqual(snapPlaza.position.z, 39.2);
     });
   });
 

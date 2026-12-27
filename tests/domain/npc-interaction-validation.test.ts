@@ -23,8 +23,8 @@ function makePlayerState(position: Vector3D, updatedAt: string): PlayerSpatialSt
 describe('Server-Authoritative NPC Interaction Validation Domain Model', () => {
   // Wednesday 2026-11-04 10:00:00 CST (17:00:00 UTC) -> Elena & Carlos on normal duty
   const normalDutyUtc = '2026-11-04T17:00:00.000Z';
-  // Wednesday 2026-11-04 13:30:03 CST (20:30:03 UTC) -> Elena walking to bridge plaza (in transit)
-  const inTransitUtc = '2026-11-04T20:30:03.000Z';
+  // Wednesday 2026-11-04 13:30:01 CST (20:30:01 UTC) -> Elena walking to bridge plaza (in transit, ~2.28s route)
+  const inTransitUtc = '2026-11-04T20:30:01.000Z';
   // Wednesday 2026-11-04 13:35:00 CST (20:35:00 UTC) -> Elena at bridge plaza (contextual)
   const contextualUtc = '2026-11-04T20:35:00.000Z';
   // Wednesday 2026-11-04 23:00:00 CST (2026-11-05T06:00:00.000Z) -> Off duty
@@ -57,7 +57,7 @@ describe('Server-Authoritative NPC Interaction Validation Domain Model', () => {
 
   it('2. Rejects when NPC does not exist in World Core', () => {
     const decision = evaluateAuthoritativeInteractionDecision({
-      player: makePlayerState({ x: 19.2, y: 0.2, z: 39.5 }, normalDutyUtc),
+      player: makePlayerState({ x: 18.5, y: 0.2, z: 37.48 }, normalDutyUtc),
       playerId: DEFAULT_PLAYER_ID,
       npcId: 'non-existent-npc',
       intent: 'talk',

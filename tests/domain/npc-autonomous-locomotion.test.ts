@@ -846,7 +846,7 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
       assert.strictEqual(elena.controlMode, 'fixed_station_anchor');
       assert.strictEqual(elena.movementState, 'stationary');
       assert.strictEqual(elena.currentWaypointId, 'wp_elena_kiosk');
-      assert.deepStrictEqual(elena.position, { x: 19.2, y: 0.2, z: 39.5 });
+      assert.deepStrictEqual(elena.position, { x: 18.5, y: 0.2, z: 37.48 });
 
       assert.strictEqual(patricia.behaviorProfileType, 'fixed_anchor_scheduled');
       assert.strictEqual(patricia.controlMode, 'fixed_station_anchor');

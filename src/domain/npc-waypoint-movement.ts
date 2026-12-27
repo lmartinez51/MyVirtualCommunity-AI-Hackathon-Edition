@@ -365,7 +365,7 @@ export const CORRIDOR_WAYPOINTS: Readonly<Record<string, Waypoint>> = Object.fre
   wp_elena_kiosk: Object.freeze({
     id: 'wp_elena_kiosk',
     associatedPlaceId: 'infrastructure:puente-paso-del-norte',
-    position: Object.freeze({ x: 19.2, y: 0.2, z: 39.5 }),
+    position: Object.freeze({ x: 18.5, y: 0.2, z: 37.48 }),
     label: Object.freeze({
       en: 'Border Pedestrian Concierge Kiosk',
       es: 'Quiosco de Orientación Peatonal Fronteriza',
@@ -387,7 +387,7 @@ export const CORRIDOR_WAYPOINTS: Readonly<Record<string, Waypoint>> = Object.fre
   wp_bridge_plaza: Object.freeze({
     id: 'wp_bridge_plaza',
     associatedPlaceId: 'infrastructure:puente-paso-del-norte',
-    position: Object.freeze({ x: 17.8, y: 0.2, z: 42.0 }),
+    position: Object.freeze({ x: 17.0, y: 0.28, z: 39.2 }),
     label: Object.freeze({
       en: 'Paso del Norte Bridge Plaza Inspection Point',
       es: 'Punto de Supervisión de la Plaza del Puente',
