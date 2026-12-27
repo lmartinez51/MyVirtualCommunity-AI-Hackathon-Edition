@@ -4236,6 +4236,15 @@ namespace MyVirtualCommunity.Client.World
             }
         }
 
+        private bool ShouldSuppressNpcNameplate(InteractionPoint pt)
+        {
+            if (pt == null) return true;
+            if (currentState == PrimaryUIState.Dialogue) return true;
+            if (activeModalPoint != null && pt == activeModalPoint) return true;
+            if (pt.isWorldBubbleActive) return true;
+            return false;
+        }
+
         private void DrawWorldSpaceNPCNameplates()
         {
             if (currentState != PrimaryUIState.Exploration || playerCamera == null) return;
@@ -4251,7 +4260,7 @@ namespace MyVirtualCommunity.Client.World
 
             foreach (var pt in points)
             {
-                if (pt == null || pt.IsSuppressedOutsideServiceHours() || ShouldHideNpcForCurrentElevation(pt)) continue;
+                if (pt == null || pt.IsSuppressedOutsideServiceHours() || ShouldHideNpcForCurrentElevation(pt) || ShouldSuppressNpcNameplate(pt)) continue;
                 Vector3 targetPos = pt.transform.position + Vector3.up * 2.15f;
                 float dist = Vector3.Distance(camPos, targetPos);
                 if (dist > 25f) continue; // Visible within 25 meters
@@ -5572,8 +5581,14 @@ namespace MyVirtualCommunity.Client.World
                 }
             }
 
-            string speakerLabel = isRequestPending
-                ? (isEs ? $"{displayName} piensa..." : $"{displayName} is thinking...")
+            NpcBubbleStyle effectiveStyle = isRequestPending ? NpcBubbleStyle.Thought : point.dialogueBubbleStyle;
+            bool useThoughtStyle = effectiveStyle == NpcBubbleStyle.Thought;
+            bool useShoutStyle = effectiveStyle == NpcBubbleStyle.Shout;
+
+            string speakerLabel = useThoughtStyle
+                ? (isRequestPending
+                    ? (isEs ? $"{displayName} piensa..." : $"{displayName} is thinking...")
+                    : (isEs ? $"{displayName} piensa..." : $"{displayName} thinks..."))
                 : displayName;
 
             string bubbleBody;
@@ -5589,9 +5604,11 @@ namespace MyVirtualCommunity.Client.World
 
             GUIStyle speakerStyle = GetComicSpeakerStyle(speakerColor);
             GUIStyle youStyle = GetComicYouLineStyle(youColor);
-            GUIStyle bodyStyle = GetComicBodyStyle(isRequestPending ? pendingBodyColor : bodyColor, isRequestPending);
+            GUIStyle bodyStyle = GetComicBodyStyle(isRequestPending ? pendingBodyColor : bodyColor, useThoughtStyle);
 
-            float innerW = bubbleWidth - (shadowPad * 2f) - (padX * 2f);
+            float effPadX = useShoutStyle ? 62f : padX;
+            float effPadY = useShoutStyle ? 34f : padY;
+            float innerW = bubbleWidth - (shadowPad * 2f) - (effPadX * 2f);
             float speakerH = Mathf.Max(18f, speakerStyle.CalcHeight(new GUIContent(speakerLabel), innerW));
             float youH = (!isRequestPending && lastUserMsg != null && !string.IsNullOrEmpty(lastUserMsg.text))
                 ? Mathf.Min(34f, youStyle.CalcHeight(new GUIContent($"{(isEs ? "Tú" : "You")}: {lastUserMsg.text}"), innerW) + 3f)
@@ -5601,7 +5618,7 @@ namespace MyVirtualCommunity.Client.World
             bool needsScroll = !isRequestPending && bodyTextH > 165f;
             float visibleBodyH = needsScroll ? 165f : Mathf.Max(22f, bodyTextH + 2f);
             float bubbleInnerH = speakerH + (youH > 0f ? youH + 2f : 0f) + 4f + visibleBodyH;
-            float bubbleHeight = bubbleInnerH + (shadowPad * 2f) + (padY * 2f);
+            float bubbleHeight = bubbleInnerH + (shadowPad * 2f) + (effPadY * 2f);
 
             float bubbleMaxRight = isDialogueHistoryDrawerOpen ? (Screen.width - 392f) : (Screen.width - 18f);
             float bubbleX = Mathf.Clamp(bubbleCenterX - bubbleWidth * 0.5f, 18f, Mathf.Max(18f, bubbleMaxRight - bubbleWidth));
@@ -5609,40 +5626,48 @@ namespace MyVirtualCommunity.Client.World
             bubbleY = Mathf.Clamp(bubbleY, 50f, Mathf.Max(50f, dockY - bubbleHeight - 16f));
 
             Rect bubbleRect = new Rect(bubbleX, bubbleY, bubbleWidth, bubbleHeight);
-            GUIStyle comicStyle = GetComicBubbleStyle(variant, useNightTheme, cornerRadius, borderThickness, shadowPad, fillColor, borderColor, shadowColor);
-            GUI.Box(bubbleRect, GUIContent.none, comicStyle);
-
-            // Tail (speaking) or 3 descending comic thought circles (thinking)
-            float anchorTailCenterX = Mathf.Clamp(bubbleCenterX, bubbleX + cornerRadius + shadowPad + 20f, bubbleX + bubbleWidth - cornerRadius - shadowPad - 20f);
-            float borderBottomY = bubbleY + bubbleHeight - shadowPad;
-            if (isRequestPending)
+            if (useShoutStyle)
             {
-                int[] dotSizes = { 14, 10, 6 };
-                float dotY = borderBottomY + 4f;
-                float tNow = Time.unscaledTime;
-                for (int d = 0; d < dotSizes.Length; d++)
-                {
-                    int sz = dotSizes[d];
-                    float pad = 4f;
-                    float wave = Mathf.Sin(tNow * 3.8f - d * 0.9f) * 1.4f;
-                    float texSize = sz + pad * 2f;
-                    Texture2D dotTex = GetComicBubbleDotTexture(variant, useNightTheme, d, sz, Mathf.Max(1.6f, borderThickness * 0.72f), fillColor, borderColor, shadowColor);
-                    float dx = anchorTailCenterX - texSize * 0.5f + d * 2f;
-                    GUI.DrawTexture(new Rect(dx, dotY + wave, texSize, texSize), dotTex, ScaleMode.ScaleToFit, true);
-                    dotY += sz + 4f;
-                }
+                Texture2D burstTex = NpcComicBubbleRenderer.GetShoutBurstTexture(useNightTheme);
+                GUI.DrawTexture(bubbleRect, burstTex, ScaleMode.StretchToFill, true);
             }
             else
             {
-                const float tailW = 36f;
-                const float tailH = 24f;
-                Texture2D tailTex = GetComicBubbleTailTexture(variant, useNightTheme, borderThickness, fillColor, borderColor, shadowColor);
-                float tailX = anchorTailCenterX - tailW * 0.5f;
-                float tailY = borderBottomY - Mathf.CeilToInt(borderThickness) - 1.5f;
-                GUI.DrawTexture(new Rect(tailX, tailY, tailW, tailH), tailTex, ScaleMode.StretchToFill, true);
+                GUIStyle comicStyle = GetComicBubbleStyle(variant, useNightTheme, cornerRadius, borderThickness, shadowPad, fillColor, borderColor, shadowColor);
+                GUI.Box(bubbleRect, GUIContent.none, comicStyle);
+
+                // Tail (speaking) or 3 descending comic thought circles (thinking / mute inner thought)
+                float anchorTailCenterX = Mathf.Clamp(bubbleCenterX, bubbleX + cornerRadius + shadowPad + 20f, bubbleX + bubbleWidth - cornerRadius - shadowPad - 20f);
+                float borderBottomY = bubbleY + bubbleHeight - shadowPad;
+                if (useThoughtStyle)
+                {
+                    int[] dotSizes = { 14, 10, 6 };
+                    float dotY = borderBottomY + 4f;
+                    float tNow = Time.unscaledTime;
+                    for (int d = 0; d < dotSizes.Length; d++)
+                    {
+                        int sz = dotSizes[d];
+                        float pad = 4f;
+                        float wave = Mathf.Sin(tNow * 3.8f - d * 0.9f) * 1.4f;
+                        float texSize = sz + pad * 2f;
+                        Texture2D dotTex = GetComicBubbleDotTexture(variant, useNightTheme, d, sz, Mathf.Max(1.6f, borderThickness * 0.72f), fillColor, borderColor, shadowColor);
+                        float dx = anchorTailCenterX - texSize * 0.5f + d * 2f;
+                        GUI.DrawTexture(new Rect(dx, dotY + wave, texSize, texSize), dotTex, ScaleMode.ScaleToFit, true);
+                        dotY += sz + 4f;
+                    }
+                }
+                else
+                {
+                    const float tailW = 36f;
+                    const float tailH = 24f;
+                    Texture2D tailTex = GetComicBubbleTailTexture(variant, useNightTheme, borderThickness, fillColor, borderColor, shadowColor);
+                    float tailX = anchorTailCenterX - tailW * 0.5f;
+                    float tailY = borderBottomY - Mathf.CeilToInt(borderThickness) - 1.5f;
+                    GUI.DrawTexture(new Rect(tailX, tailY, tailW, tailH), tailTex, ScaleMode.StretchToFill, true);
+                }
             }
 
-            GUILayout.BeginArea(new Rect(bubbleX + shadowPad + padX, bubbleY + shadowPad + padY, innerW, bubbleInnerH + 4f));
+            GUILayout.BeginArea(new Rect(bubbleX + shadowPad + effPadX, bubbleY + shadowPad + effPadY, innerW, bubbleInnerH + 4f));
             GUILayout.Label($"<b>{speakerLabel}</b>", speakerStyle);
 
             if (youH > 0f && lastUserMsg != null)

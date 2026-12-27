@@ -526,7 +526,7 @@ namespace MyVirtualCommunity.Character
                 skinColor = new Color(0.84f, 0.60f, 0.44f), // Warm sun-tanned Juarez complexion
                 eyeColor = new Color(0.22f, 0.14f, 0.09f),
                 pupilColor = new Color(0.05f, 0.05f, 0.06f),
-                hairColor = new Color(0.95f, 0.81f, 0.34f), // Iconic long golden-blonde mane
+                hairColor = new Color(0.93f, 0.78f, 0.40f), // Rich sun-bleached golden-blonde mane
                 eyebrowColor = new Color(0.18f, 0.15f, 0.13f),
                 lipColor = new Color(0.72f, 0.44f, 0.40f),
                 blushColor = new Color(0.88f, 0.56f, 0.46f, 0.18f),

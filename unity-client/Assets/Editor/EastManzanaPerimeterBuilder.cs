@@ -610,31 +610,20 @@ namespace MyVirtualCommunity.Editor
                 else AddTri(a, c, b);
             }
 
+            Vector2 rampRight = (inRampE - inRampW).normalized;
             Vector3 vInRampW = new Vector3(inRampW.x, yLip, inRampW.y);
             Vector3 vInRampE = new Vector3(inRampE.x, yLip, inRampE.y);
-            Vector3 vBackRampE = new Vector3(backRampE.x, SidewalkTopY, backRampE.y);
-            Vector3 vBackRampW = new Vector3(backRampW.x, SidewalkTopY, backRampW.y);
-            Vector3 vInWingWLow = new Vector3(inWingW.x, yLip, inWingW.y);
-            Vector3 vInWingWHigh = new Vector3(inWingW.x, SidewalkTopY, inWingW.y);
-            Vector3 vInWingELow = new Vector3(inWingE.x, yLip, inWingE.y);
-            Vector3 vInWingEHigh = new Vector3(inWingE.x, SidewalkTopY, inWingE.y);
+            Vector3 vBackRampE = new Vector3(backRampE.x, SidewalkTopY + 0.002f, backRampE.y);
+            Vector3 vBackRampW = new Vector3(backRampW.x, SidewalkTopY + 0.002f, backRampW.y);
+            Vector3 vInWingWHigh = new Vector3(inWingW.x + rampRight.x * 0.003f, SidewalkTopY + 0.002f, inWingW.y + rampRight.y * 0.003f);
+            Vector3 vInWingEHigh = new Vector3(inWingE.x - rampRight.x * 0.003f, SidewalkTopY + 0.002f, inWingE.y - rampRight.y * 0.003f);
 
             // Main sloped walking deck
             AddUpQuad(vInRampW, vBackRampW, vBackRampE, vInRampE);
 
-            // West & East flared concrete wings (smooth ramp cheek from street lip to sidewalk top!)
-            AddUpTri(vInWingWLow, vInWingWHigh, vBackRampW);
-            AddUpTri(vInWingWLow, vBackRampW, vInRampW);
-            AddUpTri(vInRampE, vBackRampE, vInWingEHigh);
-            AddUpTri(vInRampE, vInWingEHigh, vInWingELow);
-
-            // Front vertical sealing triangles on the West & East curb-return edges (prevents any slit at curb transition)
-            Vector3 vFrontBotW = new Vector3(inWingW.x, SidewalkBotY, inWingW.y);
-            Vector3 vFrontBotE = new Vector3(inWingE.x, SidewalkBotY, inWingE.y);
-            AddTri(vInWingWLow, vFrontBotW, vInWingWHigh);
-            AddTri(vInWingWHigh, vFrontBotW, vInWingWLow); // double-safe seal facing street
-            AddTri(vInWingELow, vInWingEHigh, vFrontBotE);
-            AddTri(vInWingEHigh, vInWingELow, vFrontBotE);
+            // West & East clean single-triangle flared wings (no coplanar vertical walls or sealing backfaces)
+            AddUpTri(vInRampW, vBackRampW, vInWingWHigh);
+            AddUpTri(vInRampE, vInWingEHigh, vBackRampE);
 
             Mesh deckMesh = new Mesh { name = "Ramp_Azucenas_SlopeDeck_Mesh" };
             deckMesh.vertices = verts.ToArray();

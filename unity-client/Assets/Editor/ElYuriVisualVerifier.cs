@@ -68,6 +68,29 @@ namespace MyVirtualCommunity.Editor
                 Path.Combine(OutDir, "02_el_yuri_rear_side.png"),
                 960, 760);
 
+            // Shot 3: Tight Front Close-Up (hairline, forward shoulder locks, mustache, all 4 bold chest lines)
+            RenderShot(
+                new Vector3(0.35f, 1.38f, 2.05f),
+                new Vector3(0.0f, 1.24f, 0.05f),
+                Path.Combine(OutDir, "03_el_yuri_closeup.png"),
+                960, 760);
+
+            // Shot 4: Side Profile Close-Up (verify eyebrows & volumetric mustache sit flush with zero air gap)
+            RenderShot(
+                new Vector3(1.75f, 1.48f, 0.35f),
+                new Vector3(0.0f, 1.42f, 0.08f),
+                Path.Combine(OutDir, "04_el_yuri_side_profile.png"),
+                960, 760);
+
+            // Export Day & Night spiky comic shout bubble textures for visual inspection
+            var dayBurst = NpcComicBubbleRenderer.BuildShoutBurstTexture(isNight: false);
+            File.WriteAllBytes(Path.Combine(OutDir, "05_shout_bubble_day.png"), dayBurst.EncodeToPNG());
+            Object.DestroyImmediate(dayBurst);
+
+            var nightBurst = NpcComicBubbleRenderer.BuildShoutBurstTexture(isNight: true);
+            File.WriteAllBytes(Path.Combine(OutDir, "06_shout_bubble_night.png"), nightBurst.EncodeToPNG());
+            Object.DestroyImmediate(nightBurst);
+
             Debug.Log($"[ElYuriVisualVerifier] Wrote verification shots to {OutDir}");
         }
 

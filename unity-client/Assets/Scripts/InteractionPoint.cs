@@ -310,6 +310,16 @@ namespace MyVirtualCommunity.Client.World
         public bool isHiddenUntilAuthoritativeSync = false;
 
         /// <summary>
+        /// Runtime-only flag set by peripheral/world NPC controllers (e.g., El Yuri's corner shout bubble)
+        /// while an overhead speech bubble is visible, so floating nameplates hide cleanly and never overlap.
+        /// </summary>
+        [NonSerialized]
+        public bool isWorldBubbleActive = false;
+
+        [Tooltip("Default comic bubble style for dialogue with this NPC: Speech (pointed tail), Thought (3 escalating circles for mute/inner-thought characters), or Shout (spiky starburst).")]
+        public NpcBubbleStyle dialogueBubbleStyle = NpcBubbleStyle.Speech;
+
+        /// <summary>
         /// True when Valeria Domínguez (Óptica Fashion) is outside operating hours behind the closed shutter
         /// or awaiting initial authoritative sync, suppressing [Off Duty] nameplates, [E] talk prompts, and radar hints.
         /// </summary>

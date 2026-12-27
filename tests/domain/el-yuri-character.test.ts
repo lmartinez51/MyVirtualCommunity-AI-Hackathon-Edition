@@ -14,6 +14,8 @@ import {
   resolveNpcLocomotionProfile,
 } from '../../src/domain/npc-locomotion-profiles.js';
 import { TalkToElYuriUseCase } from '../../src/application/talk-to-el-yuri.js';
+import { InMemoryWorldCoreAdapter } from '../../src/adapters/in-memory-world-core-adapter.js';
+import { validateNpcInteraction } from '../../src/application/validate-npc-interaction.js';
 
 // Wednesday 2026-11-04 in America/Ciudad_Juarez (MST = UTC-7): 12:00:00 MST = 19:00:00 UTC
 const noonUtcMs = Date.parse('2026-11-04T19:00:00.000Z');
@@ -64,14 +66,24 @@ describe('El Yuri (el-yuri) Domain & Use Case', () => {
     assert.strictEqual(azuShout.presencePhase, 'azucenas_corner_shout');
     assert.strictEqual(azuShout.isShouting, true);
     assert.strictEqual(azuShout.activeShoutText, EL_YURI_SHOUT_TEXT);
-    assert.strictEqual(azuShout.position.x, -7.9);
-    assert.strictEqual(azuShout.position.z, -39.2);
+    assert.strictEqual(azuShout.position.x, -4.2);
+    assert.strictEqual(azuShout.position.z, -38.8);
 
-    const southExit = evaluateElYuriWorldState(
-      noonUtcMs + (d.northboundEastSec + d.gardeniasShoutSec + d.crossGardeniasSec + d.southboundWestSec + d.azucenasShoutSec + 5) * 1000
-    );
+    const southExitStartSec =
+      d.northboundEastSec + d.gardeniasShoutSec + d.crossGardeniasSec + d.southboundWestSec + d.azucenasShoutSec;
+    const southExit = evaluateElYuriWorldState(noonUtcMs + (southExitStartSec + 5) * 1000);
     assert.strictEqual(southExit.presencePhase, 'south_exit_walk');
     assert.strictEqual(southExit.movementState, 'moving');
+
+    // Every second of south_exit_walk must stay strictly on Sidewalk_West_SouthOfAzucenas (X in [-5.60, -2.80])
+    for (let s = 0; s <= Math.floor(d.southExitSec); s++) {
+      const sample = evaluateElYuriWorldState(noonUtcMs + (southExitStartSec + s) * 1000);
+      if (sample.presencePhase !== 'south_exit_walk') continue;
+      assert.ok(
+        sample.position.x >= -5.5 && sample.position.x <= -3.0,
+        `south_exit_walk at +${s}s wandered off West concrete sidewalk: x=${sample.position.x}, z=${sample.position.z}`
+      );
+    }
 
     const after = evaluateElYuriWorldState(noonUtcMs + (d.totalActiveSec + 5) * 1000);
     assert.strictEqual(after.presencePhase, 'off_stage');
@@ -115,5 +127,48 @@ describe('El Yuri (el-yuri) Domain & Use Case', () => {
       language: 'es',
     });
     assert.match(albur.toLowerCase(), /palo|alburees|algodones/);
+  });
+
+  it('registers El Yuri in InMemoryWorldCoreAdapter so interaction validation succeeds when present and rejects off-stage', async () => {
+    const adapter = new InMemoryWorldCoreAdapter();
+    adapter.setSimulatedClock({
+      simulatedTime: '2026-11-04T19:00:05.000Z',
+      timeScale: 1,
+      paused: true,
+    });
+
+    const activity = await adapter.getNpcActivity(EL_YURI_NPC_ID);
+    assert.ok(activity, 'Activity snapshot must exist for el-yuri');
+    assert.strictEqual(activity.canInteract, true);
+
+    const movement = await adapter.getNpcMovement(EL_YURI_NPC_ID);
+    assert.ok(movement, 'Movement snapshot must exist for el-yuri');
+    assert.strictEqual(movement.npcId, EL_YURI_NPC_ID);
+
+    const context = await adapter.getNpcInteractionContext(EL_YURI_NPC_ID);
+    assert.ok(context, 'Interaction context must exist for el-yuri');
+    assert.strictEqual(context.canInitiateConversation, true);
+
+    // Validate talk interaction (mirrors el-riman-character.test.ts)
+    const allowedRes = await validateNpcInteraction(adapter, {
+      playerId: 'player-1',
+      npcId: EL_YURI_NPC_ID,
+      intent: 'talk',
+      evaluatedAt: '2026-11-04T19:00:05.000Z',
+      maxDistanceMeters: 500,
+    });
+    assert.strictEqual(allowedRes.allowed, true, `Expected talk to el-yuri to be allowed, got: ${JSON.stringify(allowedRes)}`);
+
+    // Verify off-stage rejection
+    await adapter.releaseNpcMovementFromInteraction('player-1', EL_YURI_NPC_ID);
+    const offStageRes = await validateNpcInteraction(adapter, {
+      playerId: 'player-1',
+      npcId: EL_YURI_NPC_ID,
+      intent: 'talk',
+      evaluatedAt: '2026-11-04T15:00:00.000Z',
+      maxDistanceMeters: 500,
+    });
+    assert.strictEqual(offStageRes.allowed, false, 'Talking to el-yuri while off_stage must be rejected');
+    assert.strictEqual(offStageRes.reasonCode, 'npc_off_duty');
   });
 });

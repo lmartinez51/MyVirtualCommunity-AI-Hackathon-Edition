@@ -72,6 +72,9 @@ import {
 import {
   EL_YURI_NPC_ID,
   ElYuriWorldStateSnapshot,
+  buildElYuriActivitySnapshot,
+  buildElYuriInteractionContext,
+  buildElYuriMovementSnapshot,
   evaluateElYuriWorldState,
 } from '../domain/el-yuri-character.js';
 import {
@@ -585,6 +588,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       const state = await this.getElSenorWorldState(evaluatedAt);
       return buildElSenorActivitySnapshot(state);
     }
+    if (npcId === EL_YURI_NPC_ID) {
+      const state = await this.getElYuriWorldState(evaluatedAt);
+      return buildElYuriActivitySnapshot(state);
+    }
     const profile = NPC_SCHEDULE_ROSTER[npcId];
     if (!profile) return null;
     const effectiveTime =
@@ -802,6 +809,38 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       return buildElSenorMovementSnapshot(state);
     }
 
+    if (cleanNpcId === EL_YURI_NPC_ID) {
+      for (const [otherNpcId, intervals] of this.interactionPauseIntervals.entries()) {
+        if (otherNpcId === cleanNpcId) continue;
+        const updated = intervals.map((iv) =>
+          iv.playerId === cleanPlayerId && iv.endedAtMs === null
+            ? Object.freeze({ ...iv, endedAtMs: Math.max(iv.startedAtMs, suspendedAtMs) })
+            : iv
+        );
+        this.interactionPauseIntervals.set(otherNpcId, updated);
+      }
+
+      const list = [...(this.interactionPauseIntervals.get(EL_YURI_NPC_ID) ?? [])];
+      const alreadyActive = list.some(
+        (iv) => iv.playerId === cleanPlayerId && iv.endedAtMs === null
+      );
+      if (!alreadyActive) {
+        list.push(
+          Object.freeze({
+            npcId: EL_YURI_NPC_ID,
+            playerId: cleanPlayerId,
+            startedAtMs: suspendedAtMs,
+            endedAtMs: null,
+            reason: 'authorized_player_interaction' as const,
+          })
+        );
+        this.interactionPauseIntervals.set(EL_YURI_NPC_ID, list);
+      }
+
+      const state = await this.getElYuriWorldState(effectiveTime, cleanPlayerId);
+      return buildElYuriMovementSnapshot(state);
+    }
+
     const profile = NPC_MOVEMENT_PROFILES[cleanNpcId];
     if (!profile) return null;
 
@@ -900,6 +939,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       const state = await this.getElSenorWorldState(effectiveTime, cleanPlayerId);
       return buildElSenorMovementSnapshot(state);
     }
+    if (targetNpcId === EL_YURI_NPC_ID) {
+      const state = await this.getElYuriWorldState(effectiveTime, cleanPlayerId);
+      return buildElYuriMovementSnapshot(state);
+    }
 
     if (targetNpcId && NPC_MOVEMENT_PROFILES[targetNpcId]) {
       return evaluateNpcMovement(
@@ -923,6 +966,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     if (npcId === EL_SENOR_NPC_ID) {
       const state = await this.getElSenorWorldState(evaluatedAt, playerId);
       return buildElSenorMovementSnapshot(state);
+    }
+    if (npcId === EL_YURI_NPC_ID) {
+      const state = await this.getElYuriWorldState(evaluatedAt, playerId);
+      return buildElYuriMovementSnapshot(state);
     }
     const profile = NPC_MOVEMENT_PROFILES[npcId];
     if (!profile) return null;
@@ -965,6 +1012,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     if (npcId === EL_SENOR_NPC_ID) {
       const state = await this.getElSenorWorldState(evaluatedAt, playerId);
       return buildElSenorInteractionContext(state);
+    }
+    if (npcId === EL_YURI_NPC_ID) {
+      const state = await this.getElYuriWorldState(evaluatedAt, playerId);
+      return buildElYuriInteractionContext(state);
     }
     const effectiveTime =
       evaluatedAt !== undefined
@@ -1239,6 +1290,18 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
             stepResult.player.position.z - rimanState.position.z
           );
           if (rDist > MAX_INTERACTION_DISTANCE_METERS + 1.5) {
+            await this.releaseNpcMovementFromInteraction(normalizedId, npcId, currentWorldIso);
+          }
+          continue;
+        }
+        if (npcId === EL_YURI_NPC_ID) {
+          const yuriState = await this.getElYuriWorldState(currentWorldIso, normalizedId);
+          const yDist = Math.hypot(
+            stepResult.player.position.x - yuriState.position.x,
+            stepResult.player.position.y - yuriState.position.y,
+            stepResult.player.position.z - yuriState.position.z
+          );
+          if (yDist > MAX_INTERACTION_DISTANCE_METERS + 1.5) {
             await this.releaseNpcMovementFromInteraction(normalizedId, npcId, currentWorldIso);
           }
           continue;

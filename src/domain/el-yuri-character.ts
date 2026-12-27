@@ -21,10 +21,14 @@
 
 import { deriveCivilTime, CivilTime } from './civil-time.js';
 import { BilingualText, detectLanguage } from './synthetic-witness.js';
+import { NpcActivitySnapshot, SIMULATED_ROUTINE_NOTICE } from './npc-activity.js';
 import {
+  NpcMovementSnapshot,
+  SIMULATED_MOVEMENT_NOTICE,
   Vector3D,
   Waypoint,
 } from './npc-waypoint-movement.js';
+import { NpcInteractionContext } from './npc-interaction-context.js';
 import { NpcInteractionPauseInterval } from './npc-autonomous-locomotion.js';
 import {
   computeMaxCatchUpSpeedMps,
@@ -275,12 +279,19 @@ export const EL_YURI_WEST_SOUTH_WAYPOINTS: ReadonlyArray<Waypoint> = Object.free
     associatedPlaceId: EL_YURI_PLACE_ID,
     position: Object.freeze({ x: -7.7, y: 0.2, z: -38.26 }),
     label: Object.freeze({ en: 'Calle Azucenas SW Ramp', es: 'Rampa SO Calle Azucenas' }),
+    outgoingWaypointIds: Object.freeze(['wp_yuri_azucenas_sw_curve']),
+  }),
+  Object.freeze({
+    id: 'wp_yuri_azucenas_sw_curve',
+    associatedPlaceId: EL_YURI_PLACE_ID,
+    position: Object.freeze({ x: -5.55, y: 0.2, z: -38.3 }),
+    label: Object.freeze({ en: 'SW Azucenas Sidewalk Curve', es: 'Curva Banqueta SO Calle Azucenas' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_azucenas_sw_shout']),
   }),
   Object.freeze({
     id: 'wp_yuri_azucenas_sw_shout',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: -7.9, y: 0.2, z: -39.2 }),
+    position: Object.freeze({ x: -4.2, y: 0.2, z: -38.8 }),
     label: Object.freeze({ en: 'South Corner Av. Juárez & Calle Azucenas', es: 'Esquina Sur Av. Juárez y Calle Azucenas' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_exit_approach']),
   }),
@@ -290,21 +301,21 @@ export const EL_YURI_SOUTH_EXIT_WAYPOINTS: ReadonlyArray<Waypoint> = Object.free
   Object.freeze({
     id: 'wp_yuri_azucenas_sw_exit_start',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: -7.9, y: 0.2, z: -39.2 }),
+    position: Object.freeze({ x: -4.2, y: 0.2, z: -38.8 }),
     label: Object.freeze({ en: 'South Corner Av. Juárez & Calle Azucenas', es: 'Esquina Sur Av. Juárez y Calle Azucenas' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_exit_approach']),
   }),
   Object.freeze({
     id: 'wp_yuri_exit_approach',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: -8.85, y: 0.2, z: -46.0 }),
-    label: Object.freeze({ en: 'South Exit Approach', es: 'Salida Sur Av. Juárez' }),
+    position: Object.freeze({ x: -4.05, y: 0.2, z: -41.0 }),
+    label: Object.freeze({ en: 'South Sidewalk Approach', es: 'Salida Sur Banqueta Oeste Av. Juárez' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_south_exit']),
   }),
   Object.freeze({
     id: 'wp_yuri_south_exit',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: -8.85, y: 0.2, z: -58.5 }),
+    position: Object.freeze({ x: -4.2, y: 0.2, z: -58.5 }),
     label: Object.freeze({ en: 'South Peripheral Exit', es: 'Salida Periférica Sur' }),
     outgoingWaypointIds: Object.freeze([]),
   }),
@@ -718,6 +729,186 @@ export function evaluateElYuriWorldState(
     isSuspended,
     suspendedByPlayerId
   );
+}
+
+const ALL_EL_YURI_WAYPOINTS: ReadonlyArray<Waypoint> = Object.freeze([
+  ...EL_YURI_EAST_NORTH_WAYPOINTS,
+  ...EL_YURI_GARDENIAS_CROSS_WAYPOINTS,
+  ...EL_YURI_WEST_SOUTH_WAYPOINTS,
+  ...EL_YURI_SOUTH_EXIT_WAYPOINTS,
+]);
+
+/**
+ * Projects El Yuri's deterministic noon state into standard `NpcActivitySnapshot` shape
+ * so `GET /api/world/npcs/el-yuri/activity` and interaction validation recognize him as a
+ * valid World Core NPC.
+ */
+export function buildElYuriActivitySnapshot(
+  state: ElYuriWorldStateSnapshot
+): NpcActivitySnapshot {
+  const civil = deriveCivilTime(state.evaluatedAt, EL_YURI_TIME_ZONE);
+  const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  return Object.freeze({
+    npcId: EL_YURI_NPC_ID,
+    canonicalName: EL_YURI_CANONICAL_NAME,
+    actorArchetype: 'community_player_proxy',
+    hasEmploymentSchedule: false,
+    canEnterOffDuty: true,
+    isWitness: false,
+    witnessClassification: 'none',
+    witnessId: null,
+    state: state.isPresentInCorridor ? 'available' : 'off_duty',
+    activityTitle: state.activityTitle,
+    activityDescription: state.activityDescription,
+    currentLocation: EL_YURI_PLACE_ID,
+    locationName: EL_YURI_PROFILE.locationName,
+    canInteract: state.canInteract,
+    interactionNotice: state.canInteract
+      ? null
+      : Object.freeze({
+          en: 'El Yuri walks Avenida Benito Juárez daily at 12:00 PM selling cotton candy ($30 MXN).',
+          es: 'El Yuri recorre la Avenida Benito Juárez todos los días a las 12:00 PM vendiendo algodones ($30 MXN).',
+        }),
+    evaluatedAt: state.evaluatedAt,
+    timeZone: EL_YURI_TIME_ZONE,
+    localCivilTime: state.localCivilTime,
+    dayOfWeek: civil.dayOfWeek,
+    dayName: dayNames[civil.dayOfWeek] ?? 'Monday',
+    nextTransitionTime: null,
+    isDemonstrationSchedule: true,
+    demonstrationNotice: SIMULATED_ROUTINE_NOTICE,
+  });
+}
+
+/**
+ * Projects El Yuri's deterministic noon state into standard `NpcMovementSnapshot` shape
+ * for movement inspection, pause/resume, and interaction validation queries.
+ */
+export function buildElYuriMovementSnapshot(
+  state: ElYuriWorldStateSnapshot
+): NpcMovementSnapshot {
+  return Object.freeze({
+    npcId: EL_YURI_NPC_ID,
+    canonicalName: EL_YURI_CANONICAL_NAME,
+    actorArchetype: 'community_player_proxy',
+    isWitness: false,
+    witnessClassification: 'none',
+    witnessId: null,
+    movementState: state.movementState,
+    currentWaypointId: state.currentWaypointId,
+    destinationWaypointId: state.destinationWaypointId,
+    activeRouteId: state.activeRouteId,
+    position: state.position,
+    forwardHeading: state.forwardHeading,
+    progression: state.presencePhase === 'off_stage' ? 0 : 0.5,
+    movementStartTime: null,
+    expectedDurationSeconds: state.movementState === 'moving' ? EL_YURI_SCHEDULE_DURATIONS.totalActiveSec : 0,
+    associatedPlaceId: EL_YURI_PLACE_ID,
+    activityState: state.isPresentInCorridor ? 'available' : 'off_duty',
+    activityTitle: state.activityTitle,
+    evaluatedAt: state.evaluatedAt,
+    timeZone: EL_YURI_TIME_ZONE,
+    localCivilTime: state.localCivilTime,
+    isDemonstrationMovement: true,
+    demonstrationNotice: SIMULATED_MOVEMENT_NOTICE,
+    behaviorProfileType: 'fixed_anchor_scheduled',
+    autonomousBehaviorState:
+      state.presencePhase === 'off_stage'
+        ? 'off_duty'
+        : state.isSuspendedByPlayerInteraction
+          ? 'player_interaction_paused'
+          : 'fixed_station',
+    controlMode: state.isSuspendedByPlayerInteraction
+      ? 'player_interaction_suspended'
+      : 'scheduled_routine_transition',
+    currentSpeedMps: state.currentSpeedMps,
+    maxCatchUpSpeedMps: state.maxCatchUpSpeedMps,
+    isSuspendedByPlayerInteraction: state.isSuspendedByPlayerInteraction,
+    suspendedByPlayerId: state.suspendedByPlayerId,
+    withinAuthorizedDomain: state.isPresentInCorridor,
+    activeSegmentEndPosition: state.activeSegmentEndPosition,
+  });
+}
+
+/**
+ * Projects El Yuri's deterministic noon state into standard `NpcInteractionContext` shape
+ * so `POST /api/world/interactions/validate` authorizes talking to him while he is walking
+ * or shouting in the corridor (and rejects when `off_stage`).
+ */
+export function buildElYuriInteractionContext(
+  state: ElYuriWorldStateSnapshot
+): NpcInteractionContext {
+  const isTransit = state.movementState === 'moving';
+  const availability = !state.isPresentInCorridor
+    ? 'off_duty'
+    : isTransit
+      ? 'available_in_transit'
+      : 'available_normal';
+  const mode = !state.isPresentInCorridor
+    ? 'closed'
+    : isTransit
+      ? 'in_transit'
+      : 'normal_service';
+
+  const currentWp =
+    ALL_EL_YURI_WAYPOINTS.find((w) => w.id === state.currentWaypointId) ?? ALL_EL_YURI_WAYPOINTS[0]!;
+  const destWp = state.destinationWaypointId
+    ? ALL_EL_YURI_WAYPOINTS.find((w) => w.id === state.destinationWaypointId) ?? null
+    : null;
+
+  return Object.freeze({
+    npcId: EL_YURI_NPC_ID,
+    canonicalName: EL_YURI_CANONICAL_NAME,
+    actorArchetype: 'community_player_proxy',
+    hasEmploymentSchedule: false,
+    canEnterOffDuty: true,
+    isWitness: false,
+    witnessClassification: 'none',
+    witnessId: null,
+    role: EL_YURI_PROFILE.role,
+    activityState: state.isPresentInCorridor ? 'available' : 'off_duty',
+    activityTitle: state.activityTitle,
+    activityDescription: state.activityDescription,
+    interactionAvailability: availability,
+    interactionMode: mode,
+    canInitiateConversation: state.canInteract,
+    isAvailableForNormalService: state.isPresentInCorridor && !isTransit,
+    isMoving: isTransit,
+    movementState: state.movementState,
+    currentWaypointId: state.currentWaypointId,
+    currentWaypointLabel: currentWp.label,
+    associatedPlaceId: EL_YURI_PLACE_ID,
+    destinationWaypointId: state.destinationWaypointId,
+    destinationWaypointLabel: destWp ? destWp.label : null,
+    activeRouteId: state.activeRouteId,
+    progression: state.presencePhase === 'off_stage' ? 0 : 0.5,
+    decisionReason: state.isPresentInCorridor
+      ? Object.freeze({
+          en: isTransit
+            ? 'El Yuri pauses along Avenida Benito Juárez with his cotton-candy pole to chat with you.'
+            : 'El Yuri lowers his cotton-candy pole at the corner to chat with you.',
+          es: isTransit
+            ? 'El Yuri se detiene un momento con su palo de algodones en la Avenida Benito Juárez para platicar contigo.'
+            : 'El Yuri descansa su palo de algodones en la esquina para platicar contigo.',
+        })
+      : Object.freeze({
+          en: 'El Yuri is away until his daily 12:00 PM cotton-candy route.',
+          es: 'El Yuri anda fuera hasta su recorrido diario de las 12:00 PM.',
+        }),
+    dialogueGuidance: Object.freeze({
+      en: 'Keep it warm, colloquial, and lighthearted with mild Juárez humor. Cotton candies are $30 MXN with zero pressure to buy.',
+      es: 'Plática cálida, muy coloquial y relajada al estilo juarense. Vende algodones a $30 MXN sin presionar.',
+    }),
+    contextualGreeting: Object.freeze({
+      en: '"What’s up, friend! Want one or what?! Fresh cotton candy for 30 pesos, or just stop and chat—no rush!"',
+      es: '"¡¿Qué rollo, carnal?! ¿Van a querer o qué? A treinta pesitos el algodón bien esponjadito, o nomás échate la platicada, no hay pedo."',
+    }),
+    evaluatedAt: state.evaluatedAt,
+    timeZone: EL_YURI_TIME_ZONE,
+    localCivilTime: state.localCivilTime,
+    isDemonstrationContext: true,
+    demonstrationNotice: SIMULATED_ROUTINE_NOTICE,
+  });
 }
 
 // ---------------------------------------------------------------------------

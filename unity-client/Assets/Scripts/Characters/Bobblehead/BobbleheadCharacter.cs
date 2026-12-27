@@ -463,7 +463,7 @@ namespace MyVirtualCommunity.Character
                 eyeY = 0.030f;
                 eyeX = 0.118f;
                 browY = 0.145f;
-                browZ = 0.292f;
+                browZ = 0.268f;
                 mouthY = -0.135f;
                 mouthZ = 0.308f;
                 noseZ = 0.308f;
@@ -509,8 +509,11 @@ namespace MyVirtualCommunity.Character
                 var spec = CreatePart(pupil, "Catchlight", new Vector3(0.012f, 0.014f, 0.003f));
                 AttachMeshRenderer(spec.gameObject, specDiscMesh, specMat, false);
 
-                // Arched 3D Eyebrow with tapered tail
-                var brow = CreatePart(headParent, i == 0 ? "Brow_L" : "Brow_R", new Vector3(x, browY, browZ), new Vector3(0f, sign * 6f, 0f));
+                // Arched 3D Eyebrow with tapered tail (rotated flush against Oval forehead brow ridge)
+                Vector3 browRot = config.faceShape == BobbleheadFaceShape.Oval
+                    ? new Vector3(-16f, sign * 18f, 0f)
+                    : new Vector3(0f, sign * 6f, 0f);
+                var brow = CreatePart(headParent, i == 0 ? "Brow_L" : "Brow_R", new Vector3(x, browY, browZ), browRot);
                 var browMesh = TrackMesh(BobbleheadGeometry.CreateStylizedEyebrow(i == 0));
                 AttachMeshRenderer(brow.gameObject, browMesh, browMat, false);
 
@@ -577,10 +580,13 @@ namespace MyVirtualCommunity.Character
             }
             else if (config.facialHair == BobbleheadFacialHair.ThickMustache)
             {
-                // Prominent bushy chevron Mexican mustache matching El Yuri reference photos (single clean sculpted curve)
-                var mustache = CreatePart(headParent, "Mustache_Thick", new Vector3(0f, mouthY + 0.042f, mouthZ + 0.020f + zOffset));
-                mustache.localScale = new Vector3(1.58f, 1.55f, 1.32f);
-                var mustacheMesh = TrackMesh(BobbleheadGeometry.CreateMustacheMesh(0.148f, 0.040f, 0.028f));
+                // Volumetric bushy chevron Mexican mustache rooted flush on the upper lip surface
+                float headRx = config.faceShape == BobbleheadFaceShape.Angular ? 0.3366f : (config.faceShape == BobbleheadFaceShape.Oval ? 0.3069f : 0.33f);
+                float headRy = config.faceShape == BobbleheadFaceShape.Angular ? 0.34475f : (config.faceShape == BobbleheadFaceShape.Oval ? 0.36575f : 0.35f);
+                float headRz = config.faceShape == BobbleheadFaceShape.Angular ? 0.31465f : 0.31f;
+
+                var mustache = CreatePart(headParent, "Mustache_Thick", Vector3.zero);
+                var mustacheMesh = TrackMesh(BobbleheadGeometry.CreateSculptedThickMustacheMesh(headRx, headRy, headRz, config.faceShape));
                 AttachMeshRenderer(mustache.gameObject, mustacheMesh, facialHairMat, false);
             }
             else if (config.facialHair == BobbleheadFacialHair.Goatee)
@@ -816,53 +822,66 @@ namespace MyVirtualCommunity.Character
             }
             else if (effectiveHair == BobbleheadHairType.LongShoulderHair)
             {
-                // Golden-blonde shoulder-length flowing hair inspired by El Yuri ("La Yuri")
-                var hairCap = CreatePart(headParent, "Hair_Base", new Vector3(0f, 0.088f, -0.025f));
-                hairCap.localScale = new Vector3(1.05f, 1.05f, 1.08f);
-                var capMesh = TrackMesh(BobbleheadGeometry.CreateBeanieCap(earX * 1.03f, 0.32f, 0.05f, underHeadwear: false));
-                AttachMeshRenderer(hairCap.gameObject, capMesh, hairMat);
+                // Layered, flowing golden-blonde long hair inspired by El Yuri ("La Yuri"):
+                // swept-back forehead crown, solid continuous wavy back mane with feathered ends,
+                // deeper honey underlayer, sun-bleached highlight ribbons, and forward shoulder locks.
+                Material maneBaseMat = GetMaterial("Hair", config.hairColor, 0.24f);
+                Material honeyShadowMat = GetMaterial(
+                    "HairUnderLayer",
+                    Color.Lerp(config.hairColor, new Color(0.68f, 0.50f, 0.20f), 0.34f),
+                    0.22f);
+                Material sunHighlightMat = GetMaterial(
+                    "HairHighlight",
+                    Color.Lerp(config.hairColor, new Color(1.0f, 0.94f, 0.68f), 0.42f),
+                    0.26f);
 
-                // Full rounded back-of-head hair shell covering the skull seamlessly from crown to nape
-                Material honeyMat = GetMaterial("HairHighlight", Color.Lerp(config.hairColor, new Color(1f, 0.92f, 0.58f), 0.30f), 0.16f);
-                var backShell = CreatePart(headParent, "Hair_BackShell", new Vector3(0f, 0.02f, -0.095f));
-                var backShellMesh = TrackMesh(BobbleheadGeometry.CreateStylizedHead(earX * 1.035f, 0.345f, 0.265f, 14, 18));
-                AttachMeshRenderer(backShell.gameObject, backShellMesh, hairMat);
+                // 1. Sculpted swept-back hair crown (Widow's peak + entradas; castShadows=false eliminates horizontal self-shadow band)
+                var hairCrown = CreatePart(headParent, "Hair_Crown", new Vector3(0f, 0.02f, -0.01f));
+                var crownMesh = TrackMesh(BobbleheadGeometry.CreateLongSweptHairCrownMesh(earX * 1.040f, 0.365f, 0.334f, 16, 36));
+                AttachMeshRenderer(hairCrown.gameObject, crownMesh, maneBaseMat, false);
 
-                // Soft sculpted shoulder-length waves framing left/right sides (resting smoothly over shoulders)
+                // 2. Continuous solid-thickness flowing mane wrapping back & sides well below the shoulders (casts ground shadow)
+                var backMane = CreatePart(headParent, "Hair_BackMane", new Vector3(0f, 0.04f, -0.015f));
+                var maneMesh = TrackMesh(BobbleheadGeometry.CreateLongFlowingManeMesh(earX * 1.028f, 0.326f, 0.68f, 18, 36));
+                AttachMeshRenderer(backMane.gameObject, maneMesh, maneBaseMat, true);
+
+                // 3. Deeper golden underlayer cleanly inset inward so it never pokes through mid-back
+                var underLayer = CreatePart(headParent, "Hair_BackUnderLayer", new Vector3(0f, 0.02f, -0.032f));
+                var underMesh = TrackMesh(BobbleheadGeometry.CreateLongFlowingManeMesh(earX * 0.91f, 0.280f, 0.69f, 14, 28));
+                AttachMeshRenderer(underLayer.gameObject, underMesh, honeyShadowMat, false);
+
+                // 4. Fuller vertical shoulder-draping wavy locks framing cheeks/shoulders without covering shirt text or clipping pole
                 for (int s = -1; s <= 1; s += 2)
                 {
                     string side = s < 0 ? "L" : "R";
-                    var sideWave = CreatePart(
+                    var frontLock = CreatePart(
                         headParent,
-                        $"Hair_SideWave_{side}",
-                        new Vector3(s * (earX - 0.01f), -0.10f, -0.085f),
-                        new Vector3(-6f, s * 10f, -s * 8f));
-                    var sideWaveMesh = TrackMesh(BobbleheadGeometry.CreateStylizedHead(0.088f, 0.27f, 0.12f, 12, 14));
-                    AttachMeshRenderer(sideWave.gameObject, sideWaveMesh, hairMat);
+                        $"Hair_FrontShoulder_{side}",
+                        new Vector3(s * (earX * 0.87f), 0.01f, 0.025f),
+                        new Vector3(-4f, s * 14f, -s * 4f));
+                    var frontLockMesh = TrackMesh(BobbleheadGeometry.CreateFlowingHairLockRibbonMesh(
+                        length: 0.42f,
+                        width: 0.090f,
+                        thickness: 0.042f,
+                        waveAmp: 0.012f,
+                        curlOut: 0.010f));
+                    AttachMeshRenderer(frontLock.gameObject, frontLockMesh, s < 0 ? maneBaseMat : sunHighlightMat, false);
 
-                    var sideTail = CreatePart(
+                    // Soft swept temple wisps tucked cleanly behind the receding "entradas" hairline
+                    var templeWisp = CreatePart(
                         headParent,
-                        $"Hair_SideTail_{side}",
-                        new Vector3(s * (earX - 0.02f), -0.26f, -0.125f),
-                        new Vector3(8f, s * 12f, -s * 12f));
-                    var sideTailMesh = TrackMesh(BobbleheadGeometry.CreateStylizedHead(0.082f, 0.145f, 0.10f, 10, 12));
-                    AttachMeshRenderer(sideTail.gameObject, sideTailMesh, honeyMat);
-                }
-
-                // 5 overlapping soft sculpted locks draping smoothly down the back to the shoulders
-                float[] backX = { -0.19f, -0.095f, 0.0f, 0.095f, 0.19f };
-                float[] backZ = { -0.21f, -0.265f, -0.285f, -0.265f, -0.21f };
-                float[] backH = { 0.255f, 0.285f, 0.305f, 0.285f, 0.255f };
-                float[] backYaw = { -16f, -8f, 0f, 8f, 16f };
-                for (int i = 0; i < backX.Length; i++)
-                {
-                    var backLock = CreatePart(
-                        headParent,
-                        $"Hair_BackLock_{i}",
-                        new Vector3(backX[i], -0.18f, backZ[i]),
-                        new Vector3(12f, backYaw[i], backYaw[i] * 0.4f));
-                    var backMesh = TrackMesh(BobbleheadGeometry.CreateStylizedHead(0.105f, backH[i], 0.092f, 12, 14));
-                    AttachMeshRenderer(backLock.gameObject, backMesh, i % 2 == 1 ? honeyMat : hairMat);
+                        $"Hair_TempleSweep_{side}",
+                        new Vector3(s * (earX * 0.89f), 0.04f, 0.02f),
+                        new Vector3(8f, s * 22f, -s * 6f));
+                    var wispMesh = TrackMesh(BobbleheadGeometry.CreateFlowingHairLockRibbonMesh(
+                        length: 0.24f,
+                        width: 0.062f,
+                        thickness: 0.028f,
+                        waveAmp: 0.008f,
+                        curlOut: -0.008f,
+                        rings: 10,
+                        sides: 8));
+                    AttachMeshRenderer(templeWisp.gameObject, wispMesh, sunHighlightMat, false);
                 }
             }
             // BobbleheadHairType.Bald generates 0 hair pieces, leaving the clean skull

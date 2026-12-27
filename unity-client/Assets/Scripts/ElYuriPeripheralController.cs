@@ -205,15 +205,18 @@ namespace MyVirtualCommunity.Client.World
             new Vector3(-5.80f, 0.20f, -15.60f),
             new Vector3(-7.70f, 0.20f, -26.11f),
             new Vector3(-7.70f, 0.20f, -38.26f),
-            new Vector3(-7.90f, 0.20f, -39.20f)
+            new Vector3(-5.55f, 0.20f, -38.30f),
+            new Vector3(-4.20f, 0.20f, -38.80f)
         };
 
         private static readonly Vector3[] SouthExitWaypoints =
         {
-            new Vector3(-7.90f, 0.20f, -39.20f),
-            new Vector3(-8.85f, 0.20f, -46.00f),
-            new Vector3(-8.85f, 0.20f, -58.50f)
+            new Vector3(-4.20f, 0.20f, -38.80f),
+            new Vector3(-4.05f, 0.20f, -41.00f),
+            new Vector3(-4.20f, 0.20f, -58.50f)
         };
+
+        private const float ShoutBubbleDisplaySeconds = 7.5f;
 
         [Header("Dependencies")]
         [SerializeField] private ApiClient apiClient;
@@ -266,24 +269,47 @@ namespace MyVirtualCommunity.Client.World
         private readonly List<GameObject> _cottonCandyItems = new List<GameObject>();
         private readonly List<Material> _propMaterials = new List<Material>();
         private readonly List<Texture2D> _propTextures = new List<Texture2D>();
+        private readonly List<Mesh> _propMeshes = new List<Mesh>();
         private GameObject _poleRoot;
         private AudioSource _shoutAudioSource;
         private AudioClip _shoutAudioClip;
-        private Texture2D _worldBubbleDayTex;
-        private Texture2D _worldBubbleNightTex;
-        private GUIStyle _worldBubbleDayStyle;
-        private GUIStyle _worldBubbleNightStyle;
         private TimeOfDayEnvironmentController _cachedTimeOfDay;
         private FirstPersonPlayer _cachedPlayer;
 
         public string CurrentPresencePhase => _presencePhase;
         public bool IsPresentInCorridor => _isPresent;
         public bool IsShouting => _isShouting && _isPresent && !_isDialogueOpen;
+        public bool IsShoutBubbleVisible => IsShouting && (Time.unscaledTime - _phaseEnteredTime) <= ShoutBubbleDisplaySeconds;
         public string ActiveShoutText => _activeShoutText;
         public int CottonCandiesRemaining => _remainingStock;
         public int CottonCandiesBoughtByPlayer => _boughtCount;
         public BobbleheadCharacter Character => bobbleheadCharacter;
         public NpcAnimationController AnimationController => animationController;
+        /// <summary>Optional target override used by automated PlayMode tests to verify 360° dialogue look-at.</summary>
+        public Transform DebugLookTargetOverride { get; set; }
+
+        private bool TryGetPlayerLookWorldPosition(out Vector3 targetWorldPos)
+        {
+            if (DebugLookTargetOverride != null)
+            {
+                targetWorldPos = DebugLookTargetOverride.position;
+                return true;
+            }
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                targetWorldPos = cam.transform.position;
+                return true;
+            }
+            if (_cachedPlayer == null) _cachedPlayer = FindFirstObjectByType<FirstPersonPlayer>();
+            if (_cachedPlayer != null)
+            {
+                targetWorldPos = _cachedPlayer.transform.position + Vector3.up * 1.60f;
+                return true;
+            }
+            targetWorldPos = Vector3.zero;
+            return false;
+        }
 
         public void BindComponents(
             InteractionPoint point,
@@ -343,8 +369,11 @@ namespace MyVirtualCommunity.Client.World
                 if (_propTextures[i] != null) DestroyImmediate(_propTextures[i]);
             }
             _propTextures.Clear();
-            if (_worldBubbleDayTex != null) DestroyImmediate(_worldBubbleDayTex);
-            if (_worldBubbleNightTex != null) DestroyImmediate(_worldBubbleNightTex);
+            for (int i = 0; i < _propMeshes.Count; i++)
+            {
+                if (_propMeshes[i] != null) DestroyImmediate(_propMeshes[i]);
+            }
+            _propMeshes.Clear();
         }
 
         public void NotifyDialogueState(bool isOpen)
@@ -353,6 +382,10 @@ namespace MyVirtualCommunity.Client.World
             if (animationController != null)
             {
                 animationController.SetPlayerDialogueActive(isOpen);
+            }
+            if (interactionPoint != null)
+            {
+                interactionPoint.isWorldBubbleActive = IsShoutBubbleVisible;
             }
         }
 
@@ -464,19 +497,118 @@ namespace MyVirtualCommunity.Client.World
             Texture2D printTex = GenerateShirtPrintTexture();
             _propTextures.Add(printTex);
 
-            GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            quad.name = "ElYuri_ShirtPrint";
-            DestroyImmediate(quad.GetComponent<Collider>());
-            quad.transform.SetParent(torso, false);
-            // Bobblehead torso front faces +Z; Quad faces -Z by default so rotate Y=180 to face outward
-            quad.transform.localPosition = new Vector3(0.0f, 0.16f, 0.205f);
-            quad.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
-            quad.transform.localScale = new Vector3(0.28f, 0.125f, 1f);
+            Mesh curvedMesh = CreateCurvedShirtPrintMesh();
+            _propMeshes.Add(curvedMesh);
 
-            MeshRenderer mr = quad.GetComponent<MeshRenderer>();
+            GameObject decalObj = new GameObject("ElYuri_ShirtPrint");
+            decalObj.transform.SetParent(torso, false);
+            decalObj.transform.localPosition = Vector3.zero;
+            decalObj.transform.localRotation = Quaternion.identity;
+            decalObj.transform.localScale = Vector3.one;
+
+            MeshFilter mf = decalObj.AddComponent<MeshFilter>();
+            mf.sharedMesh = curvedMesh;
+
+            MeshRenderer mr = decalObj.AddComponent<MeshRenderer>();
             mr.sharedMaterial = CreatePropMaterial("ElYuri_ShirtPrint_Mat", Color.white, 0.05f, printTex, transparent: true);
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             mr.receiveShadows = true;
+        }
+
+        /// <summary>
+        /// Builds a torso-conforming curved front chest decal matching BobbleheadGeometry.CreateTorsoMesh
+        /// for El Yuri's Masculine silhouette (+0.007m proud clearance, zero sinking or clipping).
+        /// </summary>
+        private static Mesh CreateCurvedShirtPrintMesh()
+        {
+            const float torsoRadTop = 0.238f;
+            const float torsoRadBot = 0.185f;
+            const float rxTop = torsoRadTop * 1.08f;
+            const float rzTop = torsoRadTop * 0.76f;
+            const float rxBot = torsoRadBot;
+            const float rzBot = torsoRadBot * 0.82f;
+            const float height = 0.34f;
+            const float clearance = 0.007f;
+
+            const float tMin = 0.16f;
+            const float tMax = 0.82f;
+            const float phiLeftDeg = 46f;   // +X viewer-left when facing +Z front
+            const float phiRightDeg = -46f; // -X viewer-right when facing +Z front
+            const int cols = 18;
+            const int rows = 12;
+
+            Mesh mesh = new Mesh { name = "ElYuri_CurvedShirtPrint_Mesh" };
+            var vertices = new List<Vector3>((rows + 1) * (cols + 1));
+            var uvs = new List<Vector2>((rows + 1) * (cols + 1));
+            var triangles = new List<int>(rows * cols * 6);
+
+            int stride = cols + 1;
+            for (int r = 0; r <= rows; r++)
+            {
+                float v = (float)r / rows;
+                float t = Mathf.Lerp(tMin, tMax, v);
+                float y = Mathf.Lerp(-height * 0.5f, height * 0.5f, t);
+
+                float profileT = t < 0.86f ? Mathf.Pow(t / 0.86f, 0.85f) : Mathf.Lerp(1.0f, 0.74f, (t - 0.86f) / 0.14f);
+                float rx = Mathf.Lerp(rxBot, rxTop, profileT);
+                float rz = Mathf.Lerp(rzBot, rzTop, profileT);
+
+                if (t > 0.28f && t < 0.88f)
+                {
+                    float chestBulge = Mathf.Sin((t - 0.28f) / 0.60f * Mathf.PI) * 0.020f;
+                    rz += chestBulge;
+                    rx += chestBulge * 0.55f;
+                }
+                else if (t <= 0.28f)
+                {
+                    float hemBulge = t < 0.12f ? Mathf.Sin(t / 0.12f * Mathf.PI) * 0.006f : 0f;
+                    rx += hemBulge;
+                    rz += hemBulge;
+                }
+
+                for (int c = 0; c <= cols; c++)
+                {
+                    float u = (float)c / cols;
+                    float phi = Mathf.Lerp(phiLeftDeg, phiRightDeg, u) * Mathf.Deg2Rad;
+                    float cosP = Mathf.Cos(phi);
+                    float sinP = Mathf.Sin(phi);
+                    float frontSeam = (cosP > 0.92f && t < 0.88f) ? 0.004f * ((cosP - 0.92f) / 0.08f) : 0f;
+
+                    float x = sinP * rx;
+                    float z = cosP * rz + frontSeam;
+                    Vector3 outNorm = new Vector3(sinP / rx, 0f, cosP / rz).normalized;
+
+                    vertices.Add(new Vector3(x, y, z) + outNorm * clearance);
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            // Outward +Z clockwise winding viewed from +Z: a=(r,c) BL, c1=(r+1,c) TL, b=(r,c+1) BR
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    int a = r * stride + c;
+                    int b = a + 1;
+                    int c1 = (r + 1) * stride + c;
+                    int d = c1 + 1;
+
+                    triangles.Add(a);
+                    triangles.Add(c1);
+                    triangles.Add(b);
+
+                    triangles.Add(b);
+                    triangles.Add(c1);
+                    triangles.Add(d);
+                }
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         private void BuildCottonCandyPole(Transform torso)
@@ -585,8 +717,8 @@ namespace MyVirtualCommunity.Client.World
 
         private static Texture2D GenerateShirtPrintTexture()
         {
-            const int w = 256;
-            const int h = 112;
+            const int w = 512;
+            const int h = 320;
             Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Bilinear,
@@ -595,10 +727,23 @@ namespace MyVirtualCommunity.Client.World
             Color[] pixels = new Color[w * h];
             for (int i = 0; i < pixels.Length; i++) pixels[i] = Color.clear;
 
-            Color ink = new Color(0.05f, 0.05f, 0.07f, 1.0f);
-            DrawBitmapString(pixels, w, h, "¿QUE NO VAN", 22, 74, 3, ink);
-            DrawBitmapString(pixels, w, h, "A QUERER?", 38, 44, 3, ink);
-            DrawBitmapString(pixels, w, h, "¡O QUE!!!", 48, 12, 3, ink);
+            Color ink = new Color(0.03f, 0.03f, 0.04f, 1.0f);
+            const int scale = 9;
+            const int glyphH = 7 * scale; // 63 px
+            const int lineGap = 10;
+            string[] lines = { "¿QUE NO", "VAN A", "QUERER?", "¡O QUE!!!" };
+
+            int totalH = lines.Length * glyphH + (lines.Length - 1) * lineGap;
+            int topY = (h + totalH) / 2 - glyphH;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i];
+                int lineW = MeasureBitmapStringWidth(line, scale) + 2; // +2 for bold horizontal stroke
+                int startX = (w - lineW) / 2;
+                int startY = topY - i * (glyphH + lineGap);
+                DrawBoldBitmapString(pixels, w, h, line, startX, startY, scale, ink);
+            }
 
             tex.SetPixels(pixels);
             tex.Apply(false, false);
@@ -617,34 +762,51 @@ namespace MyVirtualCommunity.Client.World
             ['V'] = new[] { "#...#", "#...#", "#...#", "#...#", "#...#", ".#.#.", "..#.." },
             ['?'] = new[] { ".###.", "#...#", "...#.", "..#..", "..#..", ".....", "..#.." },
             ['¿'] = new[] { "..#..", ".....", "..#..", "..#..", ".#...", "#...#", ".###." },
-            ['!'] = new[] { "..#..", "..#..", "..#..", "..#..", "..#..", ".....", "..#.." },
-            ['¡'] = new[] { "..#..", ".....", "..#..", "..#..", "..#..", "..#..", "..#.." },
-            [' '] = new[] { ".....", ".....", ".....", ".....", ".....", ".....", "....." }
+            ['!'] = new[] { "#.", "#.", "#.", "#.", "#.", "..", "#." },
+            ['¡'] = new[] { "#.", "..", "#.", "#.", "#.", "#.", "#." },
+            [' '] = new[] { "...", "...", "...", "...", "...", "...", "..." }
         };
 
-        private static void DrawBitmapString(Color[] pixels, int texW, int texH, string text, int startX, int startY, int scale, Color color)
+        private static int MeasureBitmapStringWidth(string text, int scale)
+        {
+            int width = 0;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char ch = text[i];
+                int cols = Glyph5x7.TryGetValue(ch, out string[] rows) ? rows[0].Length : 4;
+                width += cols * scale;
+                if (i < text.Length - 1) width += scale; // 1-unit gap between glyphs
+            }
+            return width;
+        }
+
+        private static void DrawBoldBitmapString(Color[] pixels, int texW, int texH, string text, int startX, int startY, int scale, Color color)
         {
             int cursorX = startX;
             foreach (char ch in text)
             {
                 if (!Glyph5x7.TryGetValue(ch, out string[] rows))
                 {
-                    cursorX += 4 * scale;
+                    cursorX += 5 * scale;
                     continue;
                 }
+                int glyphCols = rows[0].Length;
                 for (int r = 0; r < 7; r++)
                 {
                     // Flip vertically so row 0 is at the top in Texture2D UV coordinates
                     string row = rows[r];
-                    for (int c = 0; c < 5; c++)
+                    for (int c = 0; c < glyphCols; c++)
                     {
                         if (row[c] != '#') continue;
-                        for (int sy = 0; sy < scale; sy++)
+                        // Thick double-stroke dilation: +2px horizontal, +1px vertical
+                        int basePx = cursorX + c * scale;
+                        int basePy = startY + (6 - r) * scale;
+                        for (int sy = 0; sy < scale + 1; sy++)
                         {
-                            for (int sx = 0; sx < scale; sx++)
+                            for (int sx = 0; sx < scale + 2; sx++)
                             {
-                                int px = cursorX + c * scale + sx;
-                                int py = startY + (6 - r) * scale + sy;
+                                int px = basePx + sx;
+                                int py = basePy + sy;
                                 if (px >= 0 && px < texW && py >= 0 && py < texH)
                                 {
                                     pixels[py * texW + px] = color;
@@ -653,7 +815,7 @@ namespace MyVirtualCommunity.Client.World
                         }
                     }
                 }
-                cursorX += 6 * scale;
+                cursorX += (glyphCols + 1) * scale;
             }
         }
 
@@ -812,7 +974,7 @@ namespace MyVirtualCommunity.Client.World
             if (snapNow && _isPresent)
             {
                 Vector3 grounded = _targetPosition;
-                grounded.y = NpcGroundingUtility.ResolveGroundedSurfaceY(grounded);
+                grounded.y = ResolveStepGroundedY(grounded, _targetHeading);
                 transform.position = grounded;
                 if (_targetHeading.sqrMagnitude > 0.001f)
                 {
@@ -956,6 +1118,28 @@ namespace MyVirtualCommunity.Client.World
             ApplyAuthoritativeState(dto, forceResync, NpcSnapshotAuthority.LocalFallback);
         }
 
+        private static float ResolveStepGroundedY(Vector3 pos, Vector3 moveDirXZ)
+        {
+            float yCenter = NpcGroundingUtility.ResolveGroundedSurfaceY(pos);
+            float maxY = yCenter;
+            Vector3 flatDir = new Vector3(moveDirXZ.x, 0f, moveDirXZ.z);
+            if (flatDir.sqrMagnitude > 0.0001f)
+            {
+                flatDir.Normalize();
+                float yFront = NpcGroundingUtility.ResolveGroundedSurfaceY(pos + flatDir * 0.26f);
+                if (yFront > maxY && (yFront - yCenter) <= 0.26f)
+                {
+                    maxY = yFront;
+                }
+                float yBack = NpcGroundingUtility.ResolveGroundedSurfaceY(pos - flatDir * 0.16f);
+                if (yBack > maxY && (yBack - yCenter) <= 0.26f)
+                {
+                    maxY = yBack;
+                }
+            }
+            return maxY;
+        }
+
         private void TriggerShoutAudio()
         {
             if (_shoutAudioSource == null || _shoutAudioClip == null) return;
@@ -984,7 +1168,10 @@ namespace MyVirtualCommunity.Client.World
                     _maxCatchUpSpeedMps);
 
                 Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
-                nextPos.y = NpcGroundingUtility.ResolveGroundedSurfaceY(nextPos);
+                float targetY = ResolveStepGroundedY(nextPos, _targetHeading);
+                nextPos.y = targetY > nextPos.y + 0.02f
+                    ? targetY
+                    : Mathf.MoveTowards(transform.position.y, targetY, 2.4f * dt);
                 transform.position = nextPos;
 
                 if (_targetHeading.sqrMagnitude > 0.001f)
@@ -997,6 +1184,21 @@ namespace MyVirtualCommunity.Client.World
             {
                 Quaternion targetRot = Quaternion.LookRotation(_targetHeading, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, 6.0f * dt);
+            }
+            else if (_isDialogueOpen || _isSuspendedByDialogue)
+            {
+                if (TryGetPlayerLookWorldPosition(out Vector3 playerWorldPos))
+                {
+                    Vector3 toPlayerXZ = new Vector3(
+                        playerWorldPos.x - transform.position.x,
+                        0f,
+                        playerWorldPos.z - transform.position.z);
+                    if (toPlayerXZ.sqrMagnitude > 0.0025f)
+                    {
+                        Quaternion facePlayerRot = Quaternion.LookRotation(toPlayerXZ.normalized, Vector3.up);
+                        transform.rotation = Quaternion.Slerp(transform.rotation, facePlayerRot, Mathf.Clamp01(8.5f * dt));
+                    }
+                }
             }
 
             if (dt > 0.0001f)
@@ -1046,6 +1248,24 @@ namespace MyVirtualCommunity.Client.World
                     bobbleheadCharacter.RightForearm.localRotation = Quaternion.Euler(-26f, 0f, -10f);
                 }
             }
+
+            // Smooth head tracking toward the player from any angle during active conversation
+            if ((_isDialogueOpen || _isSuspendedByDialogue) &&
+                bobbleheadCharacter.HeadHinge != null &&
+                TryGetPlayerLookWorldPosition(out Vector3 eyeTarget))
+            {
+                Vector3 toEye = eyeTarget - bobbleheadCharacter.HeadHinge.position;
+                if (toEye.sqrMagnitude > 0.0025f)
+                {
+                    Vector3 localDir = transform.InverseTransformDirection(toEye.normalized);
+                    float yaw = Mathf.Clamp(Mathf.Atan2(localDir.x, Mathf.Max(0.05f, localDir.z)) * Mathf.Rad2Deg, -52f, 52f);
+                    float pitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(localDir.y, -0.95f, 0.95f)) * Mathf.Rad2Deg, -18f, 22f);
+                    bobbleheadCharacter.HeadHinge.localRotation = Quaternion.Slerp(
+                        bobbleheadCharacter.HeadHinge.localRotation,
+                        Quaternion.Euler(pitch, yaw, 0f),
+                        Mathf.Clamp01(10.0f * Time.deltaTime));
+                }
+            }
         }
 
         // -------------------------------------------------------------------
@@ -1054,8 +1274,7 @@ namespace MyVirtualCommunity.Client.World
 
         private void OnGUI()
         {
-            if (!IsShouting) return;
-            if ((Time.unscaledTime - _phaseEnteredTime) > 7.5f) return;
+            if (!IsShoutBubbleVisible) return;
 
             if (_cachedPlayer == null) _cachedPlayer = FindFirstObjectByType<FirstPersonPlayer>();
             if (_cachedPlayer != null &&
@@ -1082,89 +1301,14 @@ namespace MyVirtualCommunity.Client.World
             if (_cachedTimeOfDay == null) _cachedTimeOfDay = FindFirstObjectByType<TimeOfDayEnvironmentController>();
             bool isNight = _cachedTimeOfDay == null || _cachedTimeOfDay.IsNight;
 
-            GUIStyle boxStyle = GetWorldBubbleStyle(isNight);
-            float bw = 240f;
-            float bh = 58f;
             float bob = Mathf.Sin(Time.unscaledTime * 4.5f) * 3f;
-            float bx = Mathf.Clamp(sp.x - bw * 0.5f, 16f, Screen.width - bw - 16f);
-            float by = Mathf.Clamp(Screen.height - sp.y - bh - 12f + bob, 60f, Screen.height - bh - 40f);
-
-            GUI.Box(new Rect(bx, by, bw, bh), GUIContent.none, boxStyle);
-
-            GUIStyle titleSt = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 11,
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = isNight ? new Color(1.0f, 0.56f, 0.76f) : new Color(0.76f, 0.16f, 0.44f) }
-            };
-            GUIStyle shoutSt = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = 14,
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = isNight ? Color.white : new Color(0.11f, 0.13f, 0.18f) }
-            };
-            GUI.Label(new Rect(bx + 8f, by + 6f, bw - 16f, 18f), "El Yuri", titleSt);
-            GUI.Label(new Rect(bx + 8f, by + 24f, bw - 16f, 26f), ShoutText, shoutSt);
-        }
-
-        private GUIStyle GetWorldBubbleStyle(bool isNight)
-        {
-            if (isNight)
-            {
-                if (_worldBubbleNightStyle == null)
-                {
-                    _worldBubbleNightTex = BuildRoundedTex(new Color(0.09f, 0.11f, 0.18f, 0.94f), new Color(0.98f, 0.56f, 0.76f, 0.94f));
-                    _worldBubbleNightStyle = new GUIStyle(GUI.skin.box)
-                    {
-                        normal = { background = _worldBubbleNightTex },
-                        border = new RectOffset(18, 18, 18, 18)
-                    };
-                }
-                return _worldBubbleNightStyle;
-            }
-            if (_worldBubbleDayStyle == null)
-            {
-                _worldBubbleDayTex = BuildRoundedTex(new Color(0.96f, 0.95f, 0.91f, 0.97f), new Color(0.16f, 0.16f, 0.22f, 0.95f));
-                _worldBubbleDayStyle = new GUIStyle(GUI.skin.box)
-                {
-                    normal = { background = _worldBubbleDayTex },
-                    border = new RectOffset(18, 18, 18, 18)
-                };
-            }
-            return _worldBubbleDayStyle;
-        }
-
-        private static Texture2D BuildRoundedTex(Color fill, Color border)
-        {
-            const int dim = 48;
-            Texture2D tex = new Texture2D(dim, dim, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp
-            };
-            float r = 16f;
-            float half = dim * 0.5f - 2f;
-            float c = dim * 0.5f;
-            Color[] px = new Color[dim * dim];
-            for (int y = 0; y < dim; y++)
-            {
-                for (int x = 0; x < dim; x++)
-                {
-                    float qx = Mathf.Abs(x + 0.5f - c) - (half - r);
-                    float qy = Mathf.Abs(y + 0.5f - c) - (half - r);
-                    float sd = Mathf.Sqrt(Mathf.Max(qx, 0f) * Mathf.Max(qx, 0f) + Mathf.Max(qy, 0f) * Mathf.Max(qy, 0f)) + Mathf.Min(Mathf.Max(qx, qy), 0f) - r;
-                    float outer = Mathf.Clamp01(0.7f - sd);
-                    float inner = Mathf.Clamp01(0.7f - (sd + 2.6f));
-                    Color col = Color.Lerp(border, fill, inner);
-                    col.a *= outer;
-                    px[y * dim + x] = col;
-                }
-            }
-            tex.SetPixels(px);
-            tex.Apply(false, false);
-            return tex;
+            Vector2 guiAnchor = new Vector2(sp.x, Screen.height - sp.y);
+            NpcComicBubbleRenderer.DrawWorldShoutBurstBubble(
+                guiAnchor,
+                "El Yuri",
+                ShoutText,
+                isNight,
+                bob);
         }
 
         private void SetPresenceVisible(bool visible)
@@ -1179,6 +1323,7 @@ namespace MyVirtualCommunity.Client.World
             {
                 interactionPoint.isHiddenUntilAuthoritativeSync = !visible;
                 interactionPoint.canInteract = visible;
+                if (!visible) interactionPoint.isWorldBubbleActive = false;
             }
         }
 
@@ -1190,6 +1335,7 @@ namespace MyVirtualCommunity.Client.World
             interactionPoint.destinationWaypointId = _destinationWaypointId;
             interactionPoint.activeRouteId = _activeRouteId;
             interactionPoint.isSuspendedByPlayerInteraction = _isDialogueOpen || _isSuspendedByDialogue;
+            interactionPoint.isWorldBubbleActive = IsShoutBubbleVisible;
             interactionPoint.activityState = _isPresent
                 ? (_movementState == "moving" ? "available_in_transit" : "available_normal")
                 : "off_duty";

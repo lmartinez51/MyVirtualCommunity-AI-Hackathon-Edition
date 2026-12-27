@@ -517,6 +517,11 @@ namespace MyVirtualCommunity.Editor
             fvWestEdge = new List<Vector2>(net.fvWestEdge);
         }
 
+        internal static List<Vector2> GetDobladoWestEdge()
+        {
+            return new List<Vector2>(GetOsmNetwork().dobladWestEdge);
+        }
+
         private static float EvalAbasoloNorthOffset(float s)
         {
             if (s <= -46.0f) return AbasoloNorth2LaneOffset;

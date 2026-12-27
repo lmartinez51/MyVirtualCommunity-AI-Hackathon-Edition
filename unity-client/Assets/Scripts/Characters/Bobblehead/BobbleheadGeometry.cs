@@ -1283,10 +1283,12 @@ namespace MyVirtualCommunity.Character
                 float yArch = Mathf.Sin(t * Mathf.PI) * arch;
                 float curThick = thickness * Mathf.Lerp(1.15f, 0.45f, t) * Mathf.Sin(t * Mathf.PI * 0.90f + 0.15f);
 
-                vertices.Add(new Vector3(x, yArch + curThick * 0.5f, 0.014f));
+                float curveBack = -0.012f * Mathf.Pow(2f * t - 1f, 2f);
+
+                vertices.Add(new Vector3(x, yArch + curThick * 0.5f, 0.007f + curveBack));
                 normals.Add(Vector3.forward);
 
-                vertices.Add(new Vector3(x, yArch - curThick * 0.5f, 0.008f));
+                vertices.Add(new Vector3(x, yArch - curThick * 0.5f, 0.003f + curveBack));
                 normals.Add(Vector3.forward);
             }
 
@@ -3208,6 +3210,521 @@ namespace MyVirtualCommunity.Character
                     int d = c + 1;
 
                     // Outward +Z winding in Unity left-handed coordinates: (c-a) x (b-a) = (0,-1,0) x (+1,0,0) = (0,0,+1)
+                    triangles.Add(a);
+                    triangles.Add(c);
+                    triangles.Add(b);
+
+                    triangles.Add(b);
+                    triangles.Add(c);
+                    triangles.Add(d);
+                }
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Sculpted swept-back hair crown sitting cleanly over the head (+Z front).
+        /// Recedes gently at the center forehead for a natural open hairline and slopes
+        /// lower over the temples/ears with subtle brushed-back longitudinal strand ridges.
+        /// </summary>
+        public static Mesh CreateLongSweptHairCrownMesh(
+            float rx = 0.34f,
+            float ry = 0.36f,
+            float rz = 0.325f,
+            int latSegments = 16,
+            int lonSegments = 36)
+        {
+            Mesh mesh = new Mesh { name = "Bobblehead_LongSweptHairCrown_Mesh" };
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+
+            int stride = lonSegments + 1;
+            for (int r = 0; r <= latSegments; r++)
+            {
+                float v = (float)r / latSegments; // 0 = hairline edge, 1 = top apex
+                for (int c = 0; c <= lonSegments; c++)
+                {
+                    float u = (float)c / lonSegments;
+                    float phi = u * 2f * Mathf.PI; // 0 = +Z front, pi = -Z back
+                    float cosP = Mathf.Cos(phi);
+                    float sinP = Mathf.Sin(phi);
+
+                    // Base hairline: high across forehead, smoothly wrapping upper back (-0.28 rad)
+                    // with castShadows=false so Hair_Crown blends seamlessly over the tucked top rim of Hair_BackMane
+                    float absPhi = phi <= Mathf.PI ? phi : (2f * Mathf.PI - phi);
+                    float frontFade = Mathf.SmoothStep(1.42f, 0.35f, absPhi);
+                    float minLat = Mathf.Lerp(-0.28f, 0.64f, frontFade);
+
+                    // Iconic Widow's peak gentle V-dip at center forehead (safely above eyebrows)
+                    float widowPeakDip = Mathf.Exp(-Mathf.Pow(absPhi / 0.24f, 2f)) * 0.14f;
+                    minLat -= widowPeakDip;
+
+                    // Classic receding temple "entradas" bays above outer eyebrows/temples
+                    float entradasLift = Mathf.Exp(-Mathf.Pow((absPhi - 0.62f) / 0.26f, 2f)) * 0.30f;
+                    minLat += entradasLift;
+                    minLat = Mathf.Clamp(minLat, -0.30f, 1.05f);
+
+                    float maxLat = Mathf.PI * 0.495f;
+                    float lat = Mathf.Lerp(minLat, maxLat, v);
+                    float cosL = Mathf.Cos(lat);
+                    float sinL = Mathf.Sin(lat);
+
+                    // Soft swept-back crown volume & subtle longitudinal strand ridges (tapered near center seam for smoothness)
+                    float ridgeFade = Mathf.Sin(v * Mathf.PI * 0.88f);
+                    float ridges = (Mathf.Cos(phi * 14f) * 0.005f + Mathf.Cos(phi * 23f + 0.7f) * 0.002f) * ridgeFade;
+                    float crownLift = Mathf.Clamp01(cosP * 0.5f + 0.5f) * Mathf.Sin(v * Mathf.PI) * 0.018f;
+                    float edgeFlare = (1f - v) * 0.004f;
+
+                    float scale = 1.0f + edgeFlare;
+                    float x = sinP * cosL * (rx * scale + ridges);
+                    float z = cosP * cosL * (rz * scale + ridges) - (1f - v) * 0.006f;
+                    float y = sinL * ry + crownLift + ridges * 0.25f;
+
+                    // Soft center-back volume for fuller blonde flow
+                    if (cosP < 0f)
+                    {
+                        float backBias = -cosP;
+                        z -= backBias * (1f - v) * 0.014f;
+                    }
+
+                    vertices.Add(new Vector3(x, y, z));
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            // Winding: r goes bottom->top (+Y), c goes +phi (at +Z, toward +X)
+            for (int r = 0; r < latSegments; r++)
+            {
+                for (int c = 0; c < lonSegments; c++)
+                {
+                    int a = r * stride + c;
+                    int b = a + 1;
+                    int d = (r + 1) * stride + c;
+                    int e = d + 1;
+
+                    triangles.Add(a);
+                    triangles.Add(b);
+                    triangles.Add(e);
+
+                    triangles.Add(a);
+                    triangles.Add(e);
+                    triangles.Add(d);
+                }
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            // Weld normals across the phi = 0 / 2*PI seam so center forehead has ZERO crease
+            Vector3[] norms = mesh.normals;
+            for (int r = 0; r <= latSegments; r++)
+            {
+                int i0 = r * stride;
+                int i1 = r * stride + lonSegments;
+                Vector3 avg = (norms[i0] + norms[i1]).normalized;
+                norms[i0] = avg;
+                norms[i1] = avg;
+            }
+            mesh.normals = norms;
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Continuous solid-thickness flowing hair curtain wrapping around the back and sides
+        /// of the head down past the shoulders with multi-frequency wave flutes, outward flipped
+        /// tips, and a feathered uneven bottom hem. Outer and inner shells are stitched cleanly
+        /// along all exposed edges so there are zero paper-thin backfaces from any angle.
+        /// </summary>
+        public static Mesh CreateLongFlowingManeMesh(
+            float headRx = 0.345f,
+            float headRz = 0.33f,
+            float totalDrop = 0.46f,
+            int rings = 18,
+            int cols = 34)
+        {
+            Mesh mesh = new Mesh { name = "Bobblehead_LongFlowingMane_Mesh" };
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+
+            float arcHalfRad = 104f * Mathf.Deg2Rad;
+            int stride = cols + 1;
+            int shellCount = (rings + 1) * stride;
+
+            Vector3 EvalManePoint(float u, float t, bool inner)
+            {
+                // a in [-104 deg, +104 deg], centered on -Z (phi = PI) so sides fall smoothly downward
+                float a = Mathf.Lerp(-arcHalfRad, arcHalfRad, u);
+                float phi = Mathf.PI + a;
+                float sinP = Mathf.Sin(phi);
+                float cosP = Mathf.Cos(phi);
+
+                // Softly feathered layered bottom hem (longer across the back center, slightly tapered on sides)
+                float centerBias = (u - 0.5f) * 2f; // -1..+1
+                float dropFactor = 0.82f
+                    + 0.22f * Mathf.Cos(centerBias * Mathf.PI * 0.5f)
+                    + 0.040f * Mathf.Sin(u * 11f * Mathf.PI)
+                    + 0.020f * Mathf.Cos(u * 19f * Mathf.PI);
+                float colDrop = totalDrop * Mathf.Clamp(dropFactor, 0.74f, 1.14f);
+
+                // Top edge tucks smoothly INSIDE the rounded crown so zero hood/ledge sticks out
+                float yStart = Mathf.Lerp(0.08f, 0.14f, Mathf.Cos(centerBias * Mathf.PI * 0.5f));
+                float y = yStart - t * colDrop;
+
+                // Natural gravity drape silhouette: rounded top tuck -> smooth skull wrap -> relaxed vertical fall
+                float radialProfile;
+                if (t < 0.20f)
+                {
+                    float g = 1f - (t / 0.20f);
+                    radialProfile = 1.015f - g * g * 0.18f;
+                }
+                else if (t < 0.62f)
+                {
+                    radialProfile = Mathf.Lerp(1.015f, 0.995f, (t - 0.20f) / 0.42f);
+                }
+                else
+                {
+                    radialProfile = Mathf.Lerp(0.995f, 1.06f, (t - 0.62f) / 0.38f);
+                }
+
+                // Multi-frequency organic strand waves along circumference + gentle S-wave down length
+                float fluteFade = Mathf.SmoothStep(0.12f, 0.42f, t);
+                float flutes = (Mathf.Cos(u * 2f * Mathf.PI * 8f) * 0.012f
+                    + Mathf.Cos(u * 2f * Mathf.PI * 15f + 0.8f) * 0.0045f) * fluteFade;
+                float sWave = Mathf.Sin(t * 1.9f * Mathf.PI + u * 5.0f) * 0.008f * fluteFade;
+                float tipFlip = Mathf.Pow(Mathf.Clamp01((t - 0.78f) / 0.22f), 1.6f) * 0.010f;
+
+                // Real shell thickness (~0.038m mid-body tapering smoothly to ~0.008m at soft ends)
+                float sideEdgeTaper = Mathf.SmoothStep(0f, 0.14f, u) * Mathf.SmoothStep(1f, 0.86f, u);
+                float thickness = Mathf.Lerp(0.038f, 0.008f, Mathf.Pow(t, 1.45f)) * (0.48f + 0.52f * sideEdgeTaper);
+                float radialOffset = inner ? -thickness * 0.5f : thickness * 0.5f;
+
+                float rX = headRx * radialProfile + flutes + sWave + tipFlip + radialOffset;
+                float rZ = headRz * radialProfile + flutes + sWave + tipFlip + radialOffset;
+
+                float x = sinP * rX;
+                float z = cosP * rZ;
+
+                return new Vector3(x, y, z);
+            }
+
+            // Outer shell (indices 0 .. shellCount - 1)
+            for (int r = 0; r <= rings; r++)
+            {
+                float t = (float)r / rings;
+                for (int c = 0; c <= cols; c++)
+                {
+                    float u = (float)c / cols;
+                    vertices.Add(EvalManePoint(u, t, inner: false));
+                    uvs.Add(new Vector2(u, 1f - t));
+                }
+            }
+
+            // Inner shell (indices shellCount .. 2*shellCount - 1)
+            for (int r = 0; r <= rings; r++)
+            {
+                float t = (float)r / rings;
+                for (int c = 0; c <= cols; c++)
+                {
+                    float u = (float)c / cols;
+                    vertices.Add(EvalManePoint(u, t, inner: true));
+                    uvs.Add(new Vector2(u, 1f - t));
+                }
+            }
+
+            // Outer shell faces: at -Z back, increasing u moves phi from ~48deg to ~292deg (around -Z from +X to -X)
+            // With r going DOWN (-Y), outward (-Z) winding is (a, c, b) where a=(r,c), b=(r,c+1), c=(r+1,c)
+            // Check at a=PI (x=0,z=-r): b-a = (-dx, 0, 0), c-a = (0, -dy, 0).
+            // Unity LH Cross(c-a, b-a) = (0,-1,0) x (-1,0,0) = (0,0,-1) OUTWARD!
+            for (int r = 0; r < rings; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    int a = r * stride + c;
+                    int b = a + 1;
+                    int d = (r + 1) * stride + c;
+                    int e = d + 1;
+
+                    // Outer shell (facing outward)
+                    triangles.Add(a);
+                    triangles.Add(d);
+                    triangles.Add(b);
+
+                    triangles.Add(b);
+                    triangles.Add(d);
+                    triangles.Add(e);
+
+                    // Inner shell (reversed winding so normals face inward/toward neck)
+                    int ia = shellCount + a;
+                    int ib = shellCount + b;
+                    int id = shellCount + d;
+                    int ie = shellCount + e;
+
+                    triangles.Add(ia);
+                    triangles.Add(ib);
+                    triangles.Add(id);
+
+                    triangles.Add(ib);
+                    triangles.Add(ie);
+                    triangles.Add(id);
+                }
+            }
+
+            // Stitch bottom feathered hem (r = rings)
+            int botBase = rings * stride;
+            for (int c = 0; c < cols; c++)
+            {
+                int o0 = botBase + c;
+                int o1 = o0 + 1;
+                int i0 = shellCount + o0;
+                int i1 = shellCount + o1;
+
+                triangles.Add(o0);
+                triangles.Add(i0);
+                triangles.Add(o1);
+
+                triangles.Add(o1);
+                triangles.Add(i0);
+                triangles.Add(i1);
+            }
+
+            // Stitch left side edge (c = 0) and right side edge (c = cols)
+            for (int r = 0; r < rings; r++)
+            {
+                int lo0 = r * stride;
+                int lo1 = (r + 1) * stride;
+                int li0 = shellCount + lo0;
+                int li1 = shellCount + lo1;
+
+                triangles.Add(lo0);
+                triangles.Add(li0);
+                triangles.Add(lo1);
+
+                triangles.Add(lo1);
+                triangles.Add(li0);
+                triangles.Add(li1);
+
+                int ro0 = r * stride + cols;
+                int ro1 = (r + 1) * stride + cols;
+                int ri0 = shellCount + ro0;
+                int ri1 = shellCount + ro1;
+
+                triangles.Add(ro0);
+                triangles.Add(ro1);
+                triangles.Add(ri0);
+
+                triangles.Add(ro1);
+                triangles.Add(ri1);
+                triangles.Add(ri0);
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Tapered oval-section wavy hair lock ribbon starting at local (0,0,0) and draping
+        /// downward along -Y with an S-wave, subtle curled tip, and feathered tapered point.
+        /// </summary>
+        public static Mesh CreateFlowingHairLockRibbonMesh(
+            float length = 0.34f,
+            float width = 0.072f,
+            float thickness = 0.034f,
+            float waveAmp = 0.018f,
+            float curlOut = 0.030f,
+            int rings = 14,
+            int sides = 10)
+        {
+            Mesh mesh = new Mesh { name = "Bobblehead_FlowingHairLockRibbon_Mesh" };
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+
+            int stride = sides + 1;
+            for (int r = 0; r <= rings; r++)
+            {
+                float t = (float)r / rings;
+                float y = -t * length;
+
+                // Gentle S-wave + outward curled tip
+                float waveZ = Mathf.Sin(t * 2.2f * Mathf.PI) * waveAmp;
+                float curlZ = Mathf.Pow(Mathf.Clamp01((t - 0.65f) / 0.35f), 1.6f) * curlOut;
+                float waveX = Mathf.Sin(t * 1.4f * Mathf.PI + 0.5f) * (waveAmp * 0.45f);
+
+                // Full body widening slightly mid-lock then tapering sharply to feathered tip (0.15x)
+                float taper;
+                if (t < 0.25f)
+                {
+                    taper = Mathf.Lerp(0.88f, 1.05f, t / 0.25f);
+                }
+                else
+                {
+                    taper = Mathf.Lerp(1.05f, 0.15f, Mathf.Pow((t - 0.25f) / 0.75f, 1.2f));
+                }
+                float rx = (width * 0.5f) * taper;
+                float rz = (thickness * 0.5f) * taper;
+
+                for (int s = 0; s <= sides; s++)
+                {
+                    float u = (float)s / sides;
+                    float theta = u * 2f * Mathf.PI;
+                    float px = waveX + Mathf.Cos(theta) * rx;
+                    float pz = waveZ + curlZ + Mathf.Sin(theta) * rz;
+                    vertices.Add(new Vector3(px, y, pz));
+                    uvs.Add(new Vector2(u, 1f - t));
+                }
+            }
+
+            // Winding: r goes -Y, s goes CCW around Y -> verify outward normal at theta=PI/2 (0,y,+rz):
+            // a=(r,s), b=(r,s+1)->(-dx,0,0), d=(r+1,s)->(0,-dy,0). LH Cross(d-a, b-a)=(0,0,-1) inward!
+            // Therefore outward is (a, b, d) and (b, e, d).
+            for (int r = 0; r < rings; r++)
+            {
+                for (int s = 0; s < sides; s++)
+                {
+                    int a = r * stride + s;
+                    int b = a + 1;
+                    int d = (r + 1) * stride + s;
+                    int e = d + 1;
+
+                    triangles.Add(a);
+                    triangles.Add(b);
+                    triangles.Add(d);
+
+                    triangles.Add(b);
+                    triangles.Add(e);
+                    triangles.Add(d);
+                }
+            }
+
+            // Tip cap
+            int tipCenter = vertices.Count;
+            vertices.Add(new Vector3(
+                Mathf.Sin(1.4f * Mathf.PI + 0.5f) * (waveAmp * 0.45f),
+                -length - 0.008f,
+                Mathf.Sin(2.2f * Mathf.PI) * waveAmp + curlOut));
+            uvs.Add(new Vector2(0.5f, 0f));
+            int lastRing = rings * stride;
+            for (int s = 0; s < sides; s++)
+            {
+                triangles.Add(tipCenter);
+                triangles.Add(lastRing + s + 1);
+                triangles.Add(lastRing + s);
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>
+        /// Volumetric 3D bushy Mexican chevron mustache sculpted directly onto the exact
+        /// frontal head surface so it is 100% rooted against the upper lip from every angle
+        /// (front, 3/4, and pure side profile) with zero floating gap.
+        /// </summary>
+        public static Mesh CreateSculptedThickMustacheMesh(
+            float headRx = 0.3069f,
+            float headRy = 0.36575f,
+            float headRz = 0.31f,
+            BobbleheadFaceShape shape = BobbleheadFaceShape.Oval)
+        {
+            const int lonSegs = 22;
+            const int latRings = 8;
+
+            Mesh mesh = new Mesh { name = "Bobblehead_SculptedThickMustache_Mesh" };
+            var vertices = new List<Vector3>((latRings + 1) * (lonSegs + 1));
+            var uvs = new List<Vector2>((latRings + 1) * (lonSegs + 1));
+            var triangles = new List<int>(latRings * lonSegs * 6);
+
+            float maxPhiRad = 23f * Mathf.Deg2Rad;
+            for (int lat = 0; lat <= latRings; lat++)
+            {
+                float v = (float)lat / latRings; // 0 = upper edge under nose, 1 = lower edge over upper lip
+                for (int lon = 0; lon <= lonSegs; lon++)
+                {
+                    float u = (float)lon / lonSegs; // 0 = left corner (-X), 0.5 = philtrum (+Z), 1 = right corner (+X)
+                    float phi = Mathf.Lerp(-maxPhiRad, maxPhiRad, u);
+                    float sinPhi = Mathf.Sin(phi);
+                    float cosPhi = Mathf.Cos(phi);
+                    float absU = Mathf.Abs(u * 2f - 1f); // 0 center, 1 outer tip
+
+                    // Chevron curve: peaks cleanly under nose, sweeps gently downward toward mouth corners
+                    float wingCurve = Mathf.Pow(absU, 1.45f);
+                    float topTheta = Mathf.Lerp(-0.175f, -0.275f, wingCurve);
+                    float botTheta = Mathf.Lerp(-0.320f, -0.405f, wingCurve);
+                    float theta = Mathf.Lerp(topTheta, botTheta, v);
+
+                    float cosTheta = Mathf.Cos(theta);
+                    float sinTheta = Mathf.Sin(theta);
+
+                    // Match CreateStylizedHead(shape) cheek bulge + jaw corner relief on frontal surface
+                    float cheekBulge = 1.0f;
+                    if (theta < 0.20f && theta > -0.75f)
+                    {
+                        if (shape == BobbleheadFaceShape.Round)
+                            cheekBulge += 0.088f * Mathf.Cos((theta + 0.26f) * Mathf.PI);
+                        else if (shape == BobbleheadFaceShape.Oval)
+                            cheekBulge += 0.044f * Mathf.Cos((theta + 0.26f) * Mathf.PI);
+                        else if (shape == BobbleheadFaceShape.Angular)
+                            cheekBulge += 0.072f * Mathf.Cos((theta + 0.22f) * Mathf.PI);
+                    }
+                    float cheekFactor = 1.0f + (cheekBulge - 1.0f) * Mathf.Max(0f, cosPhi);
+
+                    float jawBaseStrength = shape == BobbleheadFaceShape.Angular ? 0.055f : (shape == BobbleheadFaceShape.Round ? 0.022f : 0.015f);
+                    float jawCorner = 0f;
+                    if (theta > -0.68f && theta < -0.10f && cosPhi > 0.05f)
+                    {
+                        float latWeight = Mathf.Sin((theta + 0.68f) / 0.58f * Mathf.PI);
+                        float sideWeight = Mathf.Pow(Mathf.Abs(sinPhi), 1.35f) * Mathf.Clamp01(cosPhi * 1.4f);
+                        jawCorner = jawBaseStrength * latWeight * sideWeight;
+                    }
+
+                    float hx = headRx * cosTheta * (cheekFactor + jawCorner) * sinPhi;
+                    float hy = headRy * sinTheta;
+                    float hz = headRz * cosTheta * cheekFactor * cosPhi;
+
+                    Vector3 surfacePos = new Vector3(hx, hy, hz);
+                    Vector3 outNorm = new Vector3(hx / (headRx * headRx), hy / (headRy * headRy), hz / (headRz * headRz)).normalized;
+
+                    // Rooted -5mm inside lip skin at perimeter edges, swelling smoothly outward +14mm across body
+                    float edgeU = Mathf.Max(0f, Mathf.Sin(u * Mathf.PI));
+                    float edgeV = Mathf.Max(0f, Mathf.Sin(v * Mathf.PI));
+                    float volumeMask = Mathf.Pow(edgeV, 0.48f) * Mathf.Pow(edgeU, 0.36f);
+                    float thickness = Mathf.Lerp(-0.005f, 0.014f, volumeMask);
+                    float hairRipple = Mathf.Cos(u * Mathf.PI * 14f) * 0.0014f * volumeMask;
+
+                    vertices.Add(surfacePos + outNorm * (thickness + hairRipple));
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            int stride = lonSegs + 1;
+            for (int lat = 0; lat < latRings; lat++)
+            {
+                for (int lon = 0; lon < lonSegs; lon++)
+                {
+                    int a = lat * stride + lon;
+                    int b = a + 1;
+                    int c = (lat + 1) * stride + lon;
+                    int d = c + 1;
+
+                    // Outward +Z winding in Unity left-handed coordinates
                     triangles.Add(a);
                     triangles.Add(c);
                     triangles.Add(b);
