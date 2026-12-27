@@ -441,44 +441,51 @@ namespace MyVirtualCommunity.Editor
             swApron.AddRange(swArc);
             CreateFlatPrism("Roadway_Azucenas_West_SW_Apron", root, swApron, RoadBotY, topY, asphaltMat, addCollider: true);
 
-            // Crosswalk & lane markings across Calle Azucenas West mouth
+            // Crosswalk & lane markings across Calle Azucenas West mouth (painted flush look at Y = 0.004f)
+            const float paintedY = 0.004f;
             var verts = new List<Vector3>();
             var tris = new List<int>();
             var uvs = new List<Vector2>();
 
-            // Pedestrian crosswalk bars linking SW & NW ramps across Azucenas (X = -8.25..-6.35, Z = -36.2..-29.6)
-            for (float z = AzSouthAtJuarez + 0.65f; z <= AzNorthAtJuarez - 0.65f; z += 0.90f)
+            float midZ = 0.5f * (AzNorthAtJuarez + AzSouthAtJuarez);
+
+            // 8 symmetric pedestrian crosswalk bars centered between SW & NW ramps (X = -8.70..-6.70)
+            for (int i = 0; i < 8; i++)
             {
+                float z = midZ + (i - 3.5f) * 0.86f;
                 AddQuadXZ(verts, tris, uvs,
-                    new Vector2(-8.25f, z - 0.20f),
-                    new Vector2(-6.35f, z - 0.20f),
-                    new Vector2(-6.35f, z + 0.20f),
-                    new Vector2(-8.25f, z + 0.20f),
-                    MarkingsY);
+                    new Vector2(-8.70f, z - 0.21f),
+                    new Vector2(-6.70f, z - 0.21f),
+                    new Vector2(-6.70f, z + 0.21f),
+                    new Vector2(-8.70f, z + 0.21f),
+                    paintedY);
             }
 
-            // Stop line for Eastbound Calle Azucenas traffic before crosswalk
+            // Stop line for Eastbound Calle Azucenas traffic aligned before crosswalk
             AddQuadXZ(verts, tris, uvs,
-                new Vector2(-9.60f, AzSouthAtJuarez + 0.25f),
-                new Vector2(-9.25f, AzSouthAtJuarez + 0.25f),
-                new Vector2(-9.25f, 0.5f * (AzSouthAtJuarez + AzNorthAtJuarez)),
-                new Vector2(-9.60f, 0.5f * (AzSouthAtJuarez + AzNorthAtJuarez)),
-                MarkingsY);
+                new Vector2(-10.05f, AzSouthAtJuarez + 0.25f),
+                new Vector2(-9.65f, AzSouthAtJuarez + 0.25f),
+                new Vector2(-9.65f, midZ - 0.12f),
+                new Vector2(-10.05f, midZ - 0.12f),
+                paintedY);
 
-            // Center dashed divider west of crosswalk
-            float midZ = 0.5f * (AzNorthAtJuarez + AzSouthAtJuarez);
-            for (float x = -11.5f; x > WestExtentX + 2.0f; x -= 5.0f)
+            // Center dashed divider west of crosswalk (2.40m dashes every 4.80m)
+            for (float x = -10.80f; x > WestExtentX + 2.0f; x -= 4.80f)
             {
-                float xStart = Mathf.Max(x - 2.4f, WestExtentX + 1.0f);
+                float xStart = Mathf.Max(x - 2.40f, WestExtentX + 1.0f);
                 AddQuadXZ(verts, tris, uvs,
                     new Vector2(xStart, midZ - 0.06f),
                     new Vector2(x, midZ - 0.06f),
                     new Vector2(x, midZ + 0.06f),
                     new Vector2(xStart, midZ + 0.06f),
-                    MarkingsY);
+                    paintedY);
             }
 
-            CreateMeshObject("Roadway_Calle_Azucenas_West_Markings", root, verts, tris, uvs, whiteStripeMat);
+            GameObject markingsGo = CreateMeshObject("Roadway_Calle_Azucenas_West_Markings", root, verts, tris, uvs, whiteStripeMat);
+            if (markingsGo != null && markingsGo.TryGetComponent<MeshRenderer>(out var markMr))
+            {
+                markMr.shadowCastingMode = ShadowCastingMode.Off;
+            }
         }
 
         private static void BuildNorthWestCornerSidewalk(Transform root, List<Vector2> nwArc,
@@ -530,7 +537,7 @@ namespace MyVirtualCommunity.Editor
             // Black Cylindrical Steel Corner Bollards matching reference photo
             CreateBollard("Bollard_NW_Corner_East", root, new Vector3(-3.45f, SidewalkTopY, -26.95f), bollardBlackMat, bollardReflectiveMat);
             CreateBollard("Bollard_NW_Corner_Apex", root, new Vector3(-5.30f, SidewalkTopY, -28.35f), bollardBlackMat, bollardReflectiveMat);
-            CreateBollard("Bollard_NW_Ramp_West", root, new Vector3(-9.05f, SidewalkTopY, -28.55f), bollardBlackMat, bollardReflectiveMat);
+            CreateBollard("Bollard_NW_Ramp_West", root, new Vector3(-9.50f, SidewalkTopY, -28.55f), bollardBlackMat, bollardReflectiveMat);
         }
 
         private static void BuildNorthWestCornerBuilding(Transform root, Material creamStuccoMat, Material weatheredCreamMat,
@@ -1190,7 +1197,7 @@ namespace MyVirtualCommunity.Editor
 
             // Foreground SW Corner Bollards & Dark Octagonal Pedestrian Lamppost (matching right foreground of photo)
             CreateBollard("Bollard_SW_Corner_East", root, new Vector3(-3.20f, SidewalkTopY, -39.95f), bollardBlackMat, bollardReflectiveMat);
-            CreateBollard("Bollard_SW_Corner_Apex", root, new Vector3(-5.85f, SidewalkTopY, -37.35f), bollardBlackMat, bollardReflectiveMat);
+            CreateBollard("Bollard_SW_Corner_Apex", root, new Vector3(-5.65f, SidewalkTopY, -37.55f), bollardBlackMat, bollardReflectiveMat);
             CreateForegroundLamppost("Lamppost_SW_Corner", root, new Vector3(-4.85f, SidewalkTopY, -39.55f), lampPoleMat, bollardReflectiveMat);
         }
 

@@ -82,6 +82,7 @@ namespace MyVirtualCommunity.Editor
         private static int FixWestAzucenasCorners(Material adaBlueMat, Material yellowMat)
         {
             int count = 0;
+            Transform westRoot = FindInScene("West_Azucenas_Corner_Root")?.transform;
 
             // 1. Remove stray diagonal gray strip inside SW manzana
             GameObject strayStrip = FindInScene("Sidewalk_West_SW_TactileGuideStrip");
@@ -92,24 +93,195 @@ namespace MyVirtualCommunity.Editor
                 count++;
             }
 
-            // 2. Rebuild SW & NW ramp decks with inset cheeks (zero z-fighting) + ADA Blue + Yellow tactile
-            count += RebuildCleanAzucenasRamp(
-                "Azucenas_West_SW_Ramp",
-                xWest: -8.80f, xEast: -6.60f,
-                apronEdgeZ: -36.71f, slopeDirZ: -1f,
-                adaBlueMat, yellowMat);
+            // 2. Relocate bollards so NW bollard clears the ramp wing by 0.40m and SW apex bollard sits cleanly inland
+            GameObject nwBollard = FindInScene("Bollard_NW_Ramp_West");
+            if (nwBollard != null)
+            {
+                nwBollard.transform.position = new Vector3(-9.50f, SidewalkTopY, -28.55f);
+                Debug.Log("[CornersStandardizer] Moved Bollard_NW_Ramp_West to (-9.50, 0.20, -28.55).");
+                count++;
+            }
+            GameObject swBollard = FindInScene("Bollard_SW_Corner_Apex");
+            if (swBollard != null)
+            {
+                swBollard.transform.position = new Vector3(-5.65f, SidewalkTopY, -37.55f);
+                Debug.Log("[CornersStandardizer] Moved Bollard_SW_Corner_Apex to (-5.65, 0.20, -37.55).");
+                count++;
+            }
 
-            count += RebuildCleanAzucenasRamp(
-                "Azucenas_West_NW_Ramp",
-                xWest: -8.80f, xEast: -6.60f,
-                apronEdgeZ: -29.11f, slopeDirZ: +1f,
-                adaBlueMat, yellowMat);
+            // 3. Rebuild SW & NW pedestrian ramps with tapered ADA Blue curb returns, single-triangle cheeks,
+            //    outward-facing FlushLip, and 5 tactile relief ribs
+            count += RebuildWestAzucenasRecessedRamp("Azucenas_West_SW_Ramp", westRoot,
+                xWingW: -9.10f, xRampW: -8.80f, xRampE: -6.60f, xWingE: -6.30f,
+                apronEdgeZ: -36.71f, slopeDirZ: -1f, adaBlueMat, yellowMat);
 
-            // 3. Paint curved corner curbs Yellow
+            count += RebuildWestAzucenasRecessedRamp("Azucenas_West_NW_Ramp", westRoot,
+                xWingW: -9.10f, xRampW: -8.80f, xRampE: -6.60f, xWingE: -6.30f,
+                apronEdgeZ: -29.11f, slopeDirZ: +1f, adaBlueMat, yellowMat);
+
+            // 4. Paint curved corner curbs Yellow
             count += PaintObject("Azucenas_West_SW_Curb_Arc", yellowMat, disableShadows: false);
             count += PaintObject("Azucenas_West_NW_Curb_Arc", yellowMat, disableShadows: false);
 
+            // 5. Rebuild Calle Azucenas West markings: 8 symmetric crosswalk bars, aligned stop bar & dashed centerline
+            count += RebuildWestAzucenasMarkings();
+
+            // 6. Add crisp SW lot perimeter border for clear separation between sidewalk & south manzana
+            count += BuildWestSwLotBorder(westRoot);
+
             return count;
+        }
+
+        private static int RebuildWestAzucenasRecessedRamp(
+            string rampName, Transform fallbackParent,
+            float xWingW, float xRampW, float xRampE, float xWingE,
+            float apronEdgeZ, float slopeDirZ,
+            Material adaBlueMat, Material yellowMat)
+        {
+            GameObject existing = FindInScene(rampName);
+            Transform parent = existing != null ? existing.transform.parent : fallbackParent;
+            if (existing != null) Object.DestroyImmediate(existing);
+
+            const float slopeDepth = 1.35f;
+            const float yLip = RoadTopY + 0.015f;
+            Vector2 inNorm = new Vector2(0f, slopeDirZ);
+
+            Vector2 pWingW = new Vector2(xWingW, apronEdgeZ);
+            Vector2 pRampW = new Vector2(xRampW, apronEdgeZ);
+            Vector2 pRampE = new Vector2(xRampE, apronEdgeZ);
+            Vector2 pWingE = new Vector2(xWingE, apronEdgeZ);
+
+            Vector2 inWingW = pWingW + inNorm * CurbWidth;
+            Vector2 inRampW = pRampW + inNorm * CurbWidth;
+            Vector2 inRampE = pRampE + inNorm * CurbWidth;
+            Vector2 inWingE = pWingE + inNorm * CurbWidth;
+            Vector2 backRampW = inRampW + inNorm * slopeDepth;
+            Vector2 backRampE = inRampE + inNorm * slopeDepth;
+
+            BuildRealRecessedAzucenasRamp(rampName, parent,
+                pWingW, pRampW, pRampE, pWingE,
+                inWingW, inRampW, inRampE, inWingE,
+                backRampW, backRampE,
+                slopeDepth, yLip, adaBlueMat, yellowMat);
+
+            Debug.Log($"[CornersStandardizer] Rebuilt {rampName} with tapered ADA Blue curbs, clean cheeks & 5 tactile ribs.");
+            return 1;
+        }
+
+        private static int RebuildWestAzucenasMarkings()
+        {
+            GameObject markingsGo = FindInScene("Roadway_Calle_Azucenas_West_Markings");
+            if (markingsGo == null || !markingsGo.TryGetComponent<MeshFilter>(out var mf))
+            {
+                Debug.LogWarning("[CornersStandardizer] Missing Roadway_Calle_Azucenas_West_Markings");
+                return 0;
+            }
+
+            const float paintedY = 0.004f;
+            const float azNorth = -29.11f;
+            const float azSouth = -36.71f;
+            const float midZ = 0.5f * (azNorth + azSouth); // -32.91f
+            const float westExtentX = -42.00f;
+
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            var uvs = new List<Vector2>();
+
+            void AddMarkQuad(Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+            {
+                int k = verts.Count;
+                verts.Add(new Vector3(a.x, paintedY, a.y));
+                verts.Add(new Vector3(b.x, paintedY, b.y));
+                verts.Add(new Vector3(c.x, paintedY, c.y));
+                verts.Add(new Vector3(d.x, paintedY, d.y));
+                uvs.Add(Vector2.zero); uvs.Add(Vector2.right); uvs.Add(Vector2.one); uvs.Add(Vector2.up);
+                Vector3 n = Vector3.Cross(verts[k + 1] - verts[k], verts[k + 2] - verts[k]);
+                if (n.y >= 0f)
+                {
+                    tris.Add(k); tris.Add(k + 1); tris.Add(k + 2);
+                    tris.Add(k); tris.Add(k + 2); tris.Add(k + 3);
+                }
+                else
+                {
+                    tris.Add(k); tris.Add(k + 2); tris.Add(k + 1);
+                    tris.Add(k); tris.Add(k + 3); tris.Add(k + 2);
+                }
+            }
+
+            // 8 symmetric crosswalk bars centered on ramp mouths (X = -8.70..-6.70)
+            for (int i = 0; i < 8; i++)
+            {
+                float z = midZ + (i - 3.5f) * 0.86f;
+                AddMarkQuad(
+                    new Vector2(-8.70f, z - 0.21f),
+                    new Vector2(-6.70f, z - 0.21f),
+                    new Vector2(-6.70f, z + 0.21f),
+                    new Vector2(-8.70f, z + 0.21f));
+            }
+
+            // Eastbound stop bar aligned before crosswalk
+            AddMarkQuad(
+                new Vector2(-10.05f, azSouth + 0.25f),
+                new Vector2(-9.65f, azSouth + 0.25f),
+                new Vector2(-9.65f, midZ - 0.12f),
+                new Vector2(-10.05f, midZ - 0.12f));
+
+            // Center dashed divider west of crosswalk (2.40m dashes every 4.80m to -41.0m)
+            for (float x = -10.80f; x > westExtentX + 2.0f; x -= 4.80f)
+            {
+                float xStart = Mathf.Max(x - 2.40f, westExtentX + 1.0f);
+                AddMarkQuad(
+                    new Vector2(xStart, midZ - 0.06f),
+                    new Vector2(x, midZ - 0.06f),
+                    new Vector2(x, midZ + 0.06f),
+                    new Vector2(xStart, midZ + 0.06f));
+            }
+
+            var mesh = new Mesh { name = "Roadway_Calle_Azucenas_West_Markings_Clean" };
+            mesh.vertices = verts.ToArray();
+            mesh.triangles = tris.ToArray();
+            mesh.uv = uvs.ToArray();
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mf.sharedMesh = mesh;
+            if (markingsGo.TryGetComponent<MeshRenderer>(out var mr))
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+
+            Debug.Log("[CornersStandardizer] Rebuilt Roadway_Calle_Azucenas_West_Markings (8 symmetric bars, stop bar, dashed centerline at Y=0.004m).");
+            return 1;
+        }
+
+        private static int BuildWestSwLotBorder(Transform parent)
+        {
+            GameObject existing = FindInScene("Sidewalk_West_SW_LotBorder");
+            if (existing != null) Object.DestroyImmediate(existing);
+
+            Material borderMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Settings/West_DarkZocalo.mat")
+                              ?? AssetDatabase.LoadAssetAtPath<Material>("Assets/Settings/CurbMaterial.mat");
+            if (borderMat == null) return 0;
+
+            var root = new GameObject("Sidewalk_West_SW_LotBorder");
+            if (parent != null) root.transform.SetParent(parent);
+            root.transform.position = Vector3.zero;
+
+            const float y0 = SidewalkTopY;
+            const float y1 = SidewalkTopY + 0.014f;
+            const float halfW = 0.09f;
+
+            void AddBorderBar(string name, float x0, float x1, float z0, float z1)
+            {
+                var go = CreateFlatBox(name, root.transform, x0, x1, z0, z1, y0, y1, borderMat);
+                go.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
+
+            // L-shaped perimeter border framing Sidewalk_West_SW_FlagstoneApron
+            AddBorderBar("Border_East", -5.60f - halfW, -5.60f + halfW, -59.50f, -38.41f + halfW);
+            AddBorderBar("Border_NotchHoriz", -9.20f - halfW, -5.60f + halfW, -38.41f - halfW, -38.41f + halfW);
+            AddBorderBar("Border_NotchStep", -9.20f - halfW, -9.20f + halfW, -38.41f - halfW, -37.01f + halfW);
+            AddBorderBar("Border_North", -38.00f, -9.20f + halfW, -37.01f - halfW, -37.01f + halfW);
+
+            Debug.Log("[CornersStandardizer] Built Sidewalk_West_SW_LotBorder for SW lot visual separation.");
+            return 1;
         }
 
         private static int RebuildCleanAzucenasRamp(
@@ -581,6 +753,39 @@ namespace MyVirtualCommunity.Editor
             tm.RecalculateNormals();
             tm.RecalculateBounds();
             tmf.sharedMesh = tm;
+
+            // 5. Five subtle yellow tactile relief ribs matching NE Azucenas (Ramp_Azucenas_TactileRib_0..4)
+            for (int r = 0; r < 5; r++)
+            {
+                float ru0 = Mathf.Lerp(u0 + 0.03f, u1 - 0.06f, r / 4.0f);
+                float ru1 = ru0 + 0.025f;
+                Vector2 r0W = Vector2.Lerp(inRampW, backRampW, ru0) + rampRightDir * 0.08f;
+                Vector2 r0E = Vector2.Lerp(inRampE, backRampE, ru0) - rampRightDir * 0.08f;
+                Vector2 r1E = Vector2.Lerp(inRampE, backRampE, ru1) - rampRightDir * 0.08f;
+                Vector2 r1W = Vector2.Lerp(inRampW, backRampW, ru1) + rampRightDir * 0.08f;
+                float ry0 = Mathf.Lerp(yLip, SidewalkTopY + 0.002f, ru0) + 0.009f;
+                float ry1 = Mathf.Lerp(yLip, SidewalkTopY + 0.002f, ru1) + 0.009f;
+
+                GameObject ribGo = new GameObject($"{rampName}_TactileRib_{r}");
+                ribGo.transform.SetParent(root.transform);
+                var rmf = ribGo.AddComponent<MeshFilter>();
+                var rmr = ribGo.AddComponent<MeshRenderer>();
+                rmr.sharedMaterial = yellowMat;
+                rmr.shadowCastingMode = ShadowCastingMode.Off;
+
+                Vector3 rv0 = new Vector3(r0W.x, ry0, r0W.y);
+                Vector3 rv1 = new Vector3(r0E.x, ry0, r0E.y);
+                Vector3 rv2 = new Vector3(r1E.x, ry1, r1E.y);
+                Vector3 rv3 = new Vector3(r1W.x, ry1, r1W.y);
+                Vector3 rn = Vector3.Cross(rv1 - rv0, rv2 - rv0);
+                var rm = new Mesh { name = $"{rampName}_TactileRib_{r}_Mesh" };
+                rm.vertices = new[] { rv0, rv1, rv2, rv3 };
+                rm.triangles = rn.y >= 0f ? new[] { 0, 1, 2, 0, 2, 3 } : new[] { 0, 2, 1, 0, 3, 2 };
+                rm.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
+                rm.RecalculateNormals();
+                rm.RecalculateBounds();
+                rmf.sharedMesh = rm;
+            }
         }
 
         private static Mesh BuildCleanSlopeDeckMesh(string meshName,
@@ -976,7 +1181,8 @@ namespace MyVirtualCommunity.Editor
             RenderShot(new Vector3(6.0f, 2.2f, -33.5f), new Vector3(10.0f, 0.2f, -38.8f), Path.Combine(OutDir, "03_azucenas_se.png"));
             RenderShot(new Vector3(4.5f, 5.5f, 20.5f), new Vector3(10.5f, 0.2f, 27.5f), Path.Combine(OutDir, "04_gardenias_se_ne.png"));
             RenderShot(new Vector3(8.8f, 1.8f, -31.8f), new Vector3(11.0f, 0.15f, -28.6f), Path.Combine(OutDir, "05_azucenas_ne_ramp.png"));
-            Debug.Log($"[CornersStandardizer] Rendered 5 verification shots to {OutDir}");
+            RenderShot(new Vector3(-7.70f, 1.65f, -27.20f), new Vector3(-7.70f, 0.10f, -35.50f), Path.Combine(OutDir, "06_azucenas_west_crossing.png"));
+            Debug.Log($"[CornersStandardizer] Rendered 6 verification shots to {OutDir}");
         }
 
         private static void RenderShot(Vector3 camPos, Vector3 lookAt, string path)
