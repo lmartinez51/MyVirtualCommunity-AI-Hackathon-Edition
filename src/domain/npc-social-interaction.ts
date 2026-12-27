@@ -228,7 +228,12 @@ export function isNpcEligibleForSocialInteraction(
     return false;
   }
 
-  if (mov.movementState === 'moving' || ctx.interactionAvailability === 'available_in_transit') {
+  const isActivePassingEncounter =
+    mov.behaviorProfileType === 'bridge_patrol' &&
+    mov.autonomousBehaviorState === 'passing_encounter' &&
+    Boolean(mov.passingEncounterPartnerNpcId);
+
+  if (!isActivePassingEncounter && (mov.movementState === 'moving' || ctx.interactionAvailability === 'available_in_transit')) {
     return false;
   }
 

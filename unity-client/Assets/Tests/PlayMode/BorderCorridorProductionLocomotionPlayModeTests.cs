@@ -651,6 +651,323 @@ namespace MyVirtualCommunity.PlayMode.Tests
             File.WriteAllText(Path.Combine(evidenceDir, "telemetry.txt"), sb.ToString());
         }
 
+        [UnityTest]
+        public IEnumerator BridgePatrol_NinetyDegreeTurns_FaceDirectionOfTravelWithoutCrabWalk()
+        {
+            yield return LoadProductionCorridor();
+            var mover = UnityEngine.Object.FindAnyObjectByType<NpcWaypointMovementController>();
+            Assert.IsNotNull(mover);
+            mover.DiscoverSceneReferences();
+            var npcs = MapSceneNpcs();
+            var mateo = npcs["mateo-student"];
+            var mateoVis = ResolveVisual(mateo);
+
+            // Initial snapshot approaching the 90-degree blue ramp entrance corner (14.52, 54.60) moving East -> North
+            Assert.IsTrue(mover.ApplySingleNpcSnapshot(new NpcMovementSnapshotDto
+            {
+                npcId = "mateo-student",
+                movementState = "moving",
+                behaviorProfileType = "bridge_patrol",
+                autonomousBehaviorState = "patrolling",
+                currentSpeedMps = 1.30f,
+                maxCatchUpSpeedMps = 1.63f,
+                evaluatedAt = "2026-12-27T18:00:00.000Z",
+                position = new Vector3Dto { x = 14.00f, y = 0.404f, z = 54.60f },
+                forwardHeading = new HeadingDto { x = 1f, z = 0f },
+                activeSegmentEndPosition = new Vector3Dto { x = 14.52f, y = 0.404f, z = 54.60f },
+                nextSegmentHeading = new HeadingDto { x = 0f, z = 1f }
+            }, snapImmediately: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+
+            const float dt = 1f / 60f;
+            float maxObservedSpeed = 0f;
+            Vector3 prevPos = mateoVis.transform.position;
+            bool checkedNorthAlignment = false;
+            float worstNorthTurnYawError = 0f;
+
+            for (int frame = 1; frame <= 210; frame++)
+            {
+                float t = frame * dt;
+                if (frame == 60)
+                {
+                    // Realistic delayed poll (still heading north up the blue ramp)
+                    mover.ApplySingleNpcSnapshot(new NpcMovementSnapshotDto
+                    {
+                        npcId = "mateo-student",
+                        movementState = "moving",
+                        behaviorProfileType = "bridge_patrol",
+                        autonomousBehaviorState = "patrolling",
+                        currentSpeedMps = 1.30f,
+                        maxCatchUpSpeedMps = 1.63f,
+                        evaluatedAt = "2026-12-27T18:00:01.000Z",
+                        position = new Vector3Dto { x = 14.52f, y = 0.435f, z = 55.38f },
+                        forwardHeading = new HeadingDto { x = 0f, z = 1f },
+                        activeSegmentEndPosition = new Vector3Dto { x = 14.52f, y = 0.515f, z = 57.85f },
+                        nextSegmentHeading = new HeadingDto { x = 1f, z = 0f }
+                    }, snapImmediately: false, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true);
+                }
+                else if (frame == 120)
+                {
+                    mover.ApplySingleNpcSnapshot(new NpcMovementSnapshotDto
+                    {
+                        npcId = "mateo-student",
+                        movementState = "moving",
+                        behaviorProfileType = "bridge_patrol",
+                        autonomousBehaviorState = "patrolling",
+                        currentSpeedMps = 1.30f,
+                        maxCatchUpSpeedMps = 1.63f,
+                        evaluatedAt = "2026-12-27T18:00:02.000Z",
+                        position = new Vector3Dto { x = 14.52f, y = 0.485f, z = 56.68f },
+                        forwardHeading = new HeadingDto { x = 0f, z = 1f },
+                        activeSegmentEndPosition = new Vector3Dto { x = 14.52f, y = 0.515f, z = 57.85f },
+                        nextSegmentHeading = new HeadingDto { x = 1f, z = 0f }
+                    }, snapImmediately: false, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true);
+                }
+                else if (frame == 180)
+                {
+                    mover.ApplySingleNpcSnapshot(new NpcMovementSnapshotDto
+                    {
+                        npcId = "mateo-student",
+                        movementState = "moving",
+                        behaviorProfileType = "bridge_patrol",
+                        autonomousBehaviorState = "patrolling",
+                        currentSpeedMps = 1.30f,
+                        maxCatchUpSpeedMps = 1.63f,
+                        evaluatedAt = "2026-12-27T18:00:03.000Z",
+                        position = new Vector3Dto { x = 14.65f, y = 0.515f, z = 57.85f },
+                        forwardHeading = new HeadingDto { x = 1f, z = 0f },
+                        activeSegmentEndPosition = new Vector3Dto { x = 15.70f, y = 0.520f, z = 57.85f },
+                        nextSegmentHeading = new HeadingDto { x = 0f, z = -1f }
+                    }, snapImmediately: false, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true);
+                }
+
+                mover.StepVisualMovement(dt);
+                Vector3 pos = mateoVis.transform.position;
+                float stepDistXZ = Vector2.Distance(new Vector2(prevPos.x, prevPos.z), new Vector2(pos.x, pos.z));
+                float speed = stepDistXZ / dt;
+                if (speed > maxObservedSpeed) maxObservedSpeed = speed;
+
+                // Between 0.45s after cornering (t=0.85s..1.90s), NPC MUST face North rather than crab-walking
+                if (t >= 0.85f && t <= 1.90f && pos.z > 54.80f && pos.z < 57.40f)
+                {
+                    float err = Vector3.Angle(mateo.transform.forward, Vector3.forward);
+                    if (err > worstNorthTurnYawError) worstNorthTurnYawError = err;
+                    checkedNorthAlignment = true;
+                }
+
+                if (pos.z >= 54.00f && pos.z <= 56.70f)
+                {
+                    Assert.IsTrue(pos.x <= 14.70f || pos.x >= 15.40f,
+                        $"Mateo clipped into yellow railing at X={pos.x:F3}, Z={pos.z:F3}");
+                    Assert.Less(pos.x, 16.05f,
+                        $"Mateo clipped near east parapet at X={pos.x:F3}, Z={pos.z:F3}");
+                }
+
+                prevPos = pos;
+            }
+
+            Assert.IsTrue(checkedNorthAlignment, "Mateo should have progressed northward up the blue ramp.");
+            Assert.Less(worstNorthTurnYawError, 38f, $"Expected prompt yaw alignment after 90° corner, got worst error={worstNorthTurnYawError:F1}°");
+            Assert.LessOrEqual(maxObservedSpeed, 1.63f + 0.05f, $"Observed speed {maxObservedSpeed:F2} exceeded maxCatchUpSpeedMps.");
+        }
+
+        [UnityTest]
+        public IEnumerator BridgePatrol_PlayerOnSideOfPinch_AvoidsImmediatelyWithoutLongFreeze()
+        {
+            yield return LoadProductionCorridor();
+            var mover = UnityEngine.Object.FindAnyObjectByType<NpcWaypointMovementController>();
+            Assert.IsNotNull(mover);
+            mover.DiscoverSceneReferences();
+            var npcs = MapSceneNpcs();
+            var mateo = npcs["mateo-student"];
+            var mateoVis = ResolveVisual(mateo);
+
+            var playerGo = new GameObject("TempTestPlayer_BridgePinch");
+            playerGo.transform.position = new Vector3(15.30f, 0.52f, 55.20f);
+            mover.SetTestPlayerTransformForTesting(playerGo.transform);
+
+            try
+            {
+                Assert.IsTrue(mover.ApplySingleNpcSnapshot(new NpcMovementSnapshotDto
+                {
+                    npcId = "mateo-student",
+                    movementState = "moving",
+                    behaviorProfileType = "bridge_patrol",
+                    autonomousBehaviorState = "patrolling",
+                    currentSpeedMps = 1.30f,
+                    maxCatchUpSpeedMps = 1.63f,
+                    evaluatedAt = "2026-12-27T18:05:00.000Z",
+                    position = new Vector3Dto { x = 15.70f, y = 0.510f, z = 53.00f },
+                    forwardHeading = new HeadingDto { x = 0f, z = 1f },
+                    activeSegmentEndPosition = new Vector3Dto { x = 15.70f, y = 0.520f, z = 58.00f }
+                }, snapImmediately: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+
+                const float dt = 1f / 60f;
+                float maxObservedSpeed = 0f;
+                float maxXInPinch = 0f;
+                Vector3 prevPos = mateoVis.transform.position;
+
+                for (int frame = 1; frame <= 300; frame++)
+                {
+                    if (frame % 60 == 0)
+                    {
+                        int sec = frame / 60;
+                        float zTarget = Mathf.Min(58.00f, 53.00f + sec * 1.30f);
+                        mover.ApplySingleNpcSnapshot(new NpcMovementSnapshotDto
+                        {
+                            npcId = "mateo-student",
+                            movementState = "moving",
+                            behaviorProfileType = "bridge_patrol",
+                            autonomousBehaviorState = "patrolling",
+                            currentSpeedMps = 1.30f,
+                            maxCatchUpSpeedMps = 1.63f,
+                            evaluatedAt = $"2026-12-27T18:05:0{sec}.000Z",
+                            position = new Vector3Dto { x = 15.70f, y = 0.520f, z = zTarget },
+                            forwardHeading = new HeadingDto { x = 0f, z = 1f },
+                            activeSegmentEndPosition = new Vector3Dto { x = 15.70f, y = 0.520f, z = 58.00f }
+                        }, snapImmediately: false, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true);
+                    }
+
+                    mover.StepVisualMovement(dt);
+                    Vector3 pos = mateoVis.transform.position;
+                    float speed = Vector2.Distance(new Vector2(prevPos.x, prevPos.z), new Vector2(pos.x, pos.z)) / dt;
+                    if (speed > maxObservedSpeed) maxObservedSpeed = speed;
+
+                    if (pos.z >= 54.00f && pos.z <= 56.70f)
+                    {
+                        Assert.GreaterOrEqual(pos.x, 15.42f, $"Mateo clipped yellow railing at X={pos.x:F3}, Z={pos.z:F3}");
+                        Assert.LessOrEqual(pos.x, 16.00f, $"Mateo clipped east parapet at X={pos.x:F3}, Z={pos.z:F3}");
+                        if (pos.x > maxXInPinch) maxXInPinch = pos.x;
+                    }
+                    prevPos = pos;
+                }
+
+                Assert.Greater(mateoVis.transform.position.z, 56.50f,
+                    $"Mateo froze against player instead of passing cleanly (final Z={mateoVis.transform.position.z:F2}).");
+                Assert.Greater(maxXInPinch, 15.80f,
+                    $"Mateo should have shifted east away from player at X=15.30 (maxXInPinch={maxXInPinch:F3}).");
+                Assert.LessOrEqual(maxObservedSpeed, 1.63f + 0.05f,
+                    $"Observed speed {maxObservedSpeed:F2} exceeded maxCatchUpSpeedMps.");
+            }
+            finally
+            {
+                mover.SetTestPlayerTransformForTesting(null);
+                UnityEngine.Object.DestroyImmediate(playerGo);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator BridgePatrol_HeadOnBottleneckEncounter_YieldsAtWideMouthWithoutDeadlockOrGhosting()
+        {
+            yield return LoadProductionCorridor();
+            var mover = UnityEngine.Object.FindAnyObjectByType<NpcWaypointMovementController>();
+            Assert.IsNotNull(mover);
+            mover.DiscoverSceneReferences();
+            var npcs = MapSceneNpcs();
+            var mateoVis = ResolveVisual(npcs["mateo-student"]);
+            var sofiaVis = ResolveVisual(npcs["sofia-cross-border-retail"]);
+
+            Assert.IsTrue(mover.ApplySingleNpcSnapshot(new NpcMovementSnapshotDto
+            {
+                npcId = "mateo-student",
+                movementState = "moving",
+                behaviorProfileType = "bridge_patrol",
+                autonomousBehaviorState = "patrolling",
+                currentSpeedMps = 1.30f,
+                maxCatchUpSpeedMps = 1.63f,
+                evaluatedAt = "2026-12-27T18:10:00.000Z",
+                position = new Vector3Dto { x = 15.70f, y = 0.510f, z = 53.15f },
+                forwardHeading = new HeadingDto { x = 0f, z = 1f },
+                activeSegmentEndPosition = new Vector3Dto { x = 15.70f, y = 0.520f, z = 58.00f }
+            }, snapImmediately: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+
+            Assert.IsTrue(mover.ApplySingleNpcSnapshot(new NpcMovementSnapshotDto
+            {
+                npcId = "sofia-cross-border-retail",
+                movementState = "moving",
+                behaviorProfileType = "bridge_patrol",
+                autonomousBehaviorState = "patrolling",
+                currentSpeedMps = 1.48f,
+                maxCatchUpSpeedMps = 1.85f,
+                evaluatedAt = "2026-12-27T18:10:00.000Z",
+                position = new Vector3Dto { x = 15.70f, y = 0.520f, z = 55.90f },
+                forwardHeading = new HeadingDto { x = 0f, z = -1f },
+                activeSegmentEndPosition = new Vector3Dto { x = 15.70f, y = 0.500f, z = 51.00f }
+            }, snapImmediately: true, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true));
+
+            const float dt = 1f / 60f;
+            float minDistInPinch = float.MaxValue;
+            bool observedYieldAtSouthMouth = false;
+
+            for (int frame = 1; frame <= 360; frame++)
+            {
+                if (frame % 60 == 0)
+                {
+                    int sec = frame / 60;
+                    float mateoZ = Mathf.Min(58.00f, 53.15f + sec * 1.30f);
+                    float sofiaZ = Mathf.Max(51.00f, 55.90f - sec * 1.48f);
+                    string ts = $"2026-12-27T18:10:0{sec}.000Z";
+                    mover.ApplySingleNpcSnapshot(new NpcMovementSnapshotDto
+                    {
+                        npcId = "mateo-student",
+                        movementState = "moving",
+                        behaviorProfileType = "bridge_patrol",
+                        autonomousBehaviorState = "patrolling",
+                        currentSpeedMps = 1.30f,
+                        maxCatchUpSpeedMps = 1.63f,
+                        evaluatedAt = ts,
+                        position = new Vector3Dto { x = 15.70f, y = 0.520f, z = mateoZ },
+                        forwardHeading = new HeadingDto { x = 0f, z = 1f },
+                        activeSegmentEndPosition = new Vector3Dto { x = 15.70f, y = 0.520f, z = 58.00f }
+                    }, snapImmediately: false, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true);
+                    mover.ApplySingleNpcSnapshot(new NpcMovementSnapshotDto
+                    {
+                        npcId = "sofia-cross-border-retail",
+                        movementState = "moving",
+                        behaviorProfileType = "bridge_patrol",
+                        autonomousBehaviorState = "patrolling",
+                        currentSpeedMps = 1.48f,
+                        maxCatchUpSpeedMps = 1.85f,
+                        evaluatedAt = ts,
+                        position = new Vector3Dto { x = 15.70f, y = 0.510f, z = sofiaZ },
+                        forwardHeading = new HeadingDto { x = 0f, z = -1f },
+                        activeSegmentEndPosition = new Vector3Dto { x = 15.70f, y = 0.500f, z = 51.00f }
+                    }, snapImmediately: false, authority: NpcSnapshotAuthority.WorldCore, requireTimestamp: true);
+                }
+
+                mover.StepVisualMovement(dt);
+                Vector3 mp = mateoVis.transform.position;
+                Vector3 sp = sofiaVis.transform.position;
+
+                if (sp.z >= 54.00f && sp.z <= 56.50f && mp.z < 53.85f)
+                {
+                    observedYieldAtSouthMouth = true;
+                }
+
+                if ((mp.z >= 54.00f && mp.z <= 56.70f) || (sp.z >= 54.00f && sp.z <= 56.70f))
+                {
+                    float d = Vector2.Distance(new Vector2(mp.x, mp.z), new Vector2(sp.x, sp.z));
+                    if (d < minDistInPinch) minDistInPinch = d;
+                }
+
+                if (mp.z >= 54.00f && mp.z <= 56.70f)
+                {
+                    Assert.GreaterOrEqual(mp.x, 15.42f, $"Mateo clipped railing at X={mp.x:F3}, Z={mp.z:F3}");
+                    Assert.LessOrEqual(mp.x, 16.00f, $"Mateo clipped parapet at X={mp.x:F3}, Z={mp.z:F3}");
+                }
+                if (sp.z >= 54.00f && sp.z <= 56.70f)
+                {
+                    Assert.GreaterOrEqual(sp.x, 15.42f, $"Sofia clipped railing at X={sp.x:F3}, Z={sp.z:F3}");
+                    Assert.LessOrEqual(sp.x, 16.00f, $"Sofia clipped parapet at X={sp.x:F3}, Z={sp.z:F3}");
+                }
+            }
+
+            Assert.IsTrue(observedYieldAtSouthMouth, "Mateo should yield at the south mouth while Sofia is inside the pinch.");
+            Assert.GreaterOrEqual(minDistInPinch, 0.70f,
+                $"NPCs ghosted too closely inside the pinch (minDistInPinch={minDistInPinch:F3}m).");
+            Assert.Greater(mateoVis.transform.position.z, 56.50f,
+                $"Deadlock detected: Mateo failed to resume and clear the pinch (final Z={mateoVis.transform.position.z:F2}).");
+        }
+
         private static void CaptureShot(Vector3 camPos, Vector3 lookAt, string filename)
         {
             const int w = 960, h = 540;

@@ -99,6 +99,10 @@ namespace MyVirtualCommunity.Client.World
             public bool hasReceivedAuthoritativeSnapshot = false;
             public bool isVisualHiddenAwaitingInitialSync = false;
             public bool hasValidTarget = false;
+            public float activePlayerAvoidSide = 0f;
+            public float playerBlockedElapsed = 0f;
+            public float bottleneckYieldElapsed = 0f;
+            public float smoothedLateralOffset = 0f;
         }
 
         private static void SetTargetVisualRenderersVisible(NpcPresentationTarget target, bool visible)
@@ -135,9 +139,24 @@ namespace MyVirtualCommunity.Client.World
             return candidate;
         }
 
-        private Vector3 ComputeContinuousGoal(NpcPresentationTarget target)
+        private static Vector3 FlatNormalized(Vector3 v)
+        {
+            v.y = 0f;
+            float sqr = v.sqrMagnitude;
+            return sqr > 0.000001f ? v / Mathf.Sqrt(sqr) : Vector3.zero;
+        }
+
+        private Vector3 ComputeContinuousGoal(
+            NpcPresentationTarget target,
+            out Vector3 effectiveHeading,
+            out bool foldedPastCorner,
+            out Vector3 cornerPosition)
         {
             Vector3 goal = target.targetPosition;
+            effectiveHeading = FlatNormalized(target.targetHeading);
+            foldedPastCorner = false;
+            cornerPosition = target.hasActiveSegmentEnd ? target.activeSegmentEndPosition : target.targetPosition;
+
             if (movementAuthorityState == AuthoritativeMovementState.Fresh &&
                 target.movementState == "moving" &&
                 !target.isSuspendedByPlayerInteraction &&
@@ -155,14 +174,17 @@ namespace MyVirtualCommunity.Client.World
                         leadDist > distToSegEnd)
                     {
                         Vector3 continuationDir = target.hasNextSegmentHeading
-                            ? new Vector3(target.nextSegmentHeading.x, 0f, target.nextSegmentHeading.z).normalized
-                            : new Vector3(target.targetHeading.x, 0f, target.targetHeading.z).normalized;
+                            ? FlatNormalized(target.nextSegmentHeading)
+                            : FlatNormalized(target.targetHeading);
                         if (continuationDir.sqrMagnitude < 0.001f)
                         {
-                            continuationDir = new Vector3(target.targetHeading.x, 0f, target.targetHeading.z).normalized;
+                            continuationDir = FlatNormalized(target.targetHeading);
                         }
                         float leftover = leadDist - distToSegEnd;
+                        foldedPastCorner = true;
+                        cornerPosition = target.activeSegmentEndPosition;
                         goal = target.activeSegmentEndPosition + continuationDir * leftover;
+                        effectiveHeading = continuationDir;
                         // Fold second corner of the 1.18m north ramp-to-concourse U-turn so fast walkers (1.48 m/s)
                         // never overrun X=15.70 toward the X=16.34 east parapet before the next poll arrives.
                         if (continuationDir.x > 0.5f && goal.x > 15.70f && goal.z >= 57.4f && goal.z <= 58.3f)
@@ -170,6 +192,7 @@ namespace MyVirtualCommunity.Client.World
                             float spillSouth = goal.x - 15.70f;
                             goal.x = 15.70f;
                             goal.z -= spillSouth;
+                            effectiveHeading = Vector3.back;
                         }
                     }
                     else
@@ -184,7 +207,7 @@ namespace MyVirtualCommunity.Client.World
                     // Never extrapolate off-segment for multi-zone indoor/outdoor NPCs (Valeria); rely strictly on authoritative segment endpoints
                     if (!string.Equals(npcId, "valeria-optica-attendant", StringComparison.OrdinalIgnoreCase))
                     {
-                        Vector3 flatHeading = new Vector3(target.targetHeading.x, 0f, target.targetHeading.z).normalized;
+                        Vector3 flatHeading = FlatNormalized(target.targetHeading);
                         goal += flatHeading * leadDist;
                         if (string.Equals(target.behaviorProfileType, "business_local_autonomy", StringComparison.OrdinalIgnoreCase))
                         {
@@ -198,16 +221,161 @@ namespace MyVirtualCommunity.Client.World
             return goal;
         }
 
-        private static bool ShouldHoldForwardInsteadOfBackstepping(NpcPresentationTarget target, Vector3 currentPos, Vector3 continuousGoal)
+        private static Vector3 StepAlongCornerPath(
+            Vector3 currentPos,
+            Vector3 continuousGoal,
+            Vector3 activeCorner,
+            bool foldedPastCorner,
+            Vector3 segHeading,
+            Vector3 foldedHeading,
+            Vector3 nextHeadingHint,
+            bool hasNextHint,
+            bool isBridgePatrol,
+            float maxStep,
+            out Vector3 stepHeading)
+        {
+            Vector3 segDir = FlatNormalized(segHeading);
+            Vector3 foldDir = FlatNormalized(foldedHeading);
+            if (foldDir.sqrMagnitude < 0.001f) foldDir = segDir;
+
+            Vector2 curXZ = new Vector2(currentPos.x, currentPos.z);
+            Vector2 cornerXZ = new Vector2(activeCorner.x, activeCorner.z);
+            Vector2 toCornerXZ = cornerXZ - curXZ;
+            float distToCorner = toCornerXZ.magnitude;
+
+            if (foldedPastCorner)
+            {
+                bool beforeCorner = distToCorner > 0.04f &&
+                    segDir.sqrMagnitude > 0.001f &&
+                    Vector2.Dot(toCornerXZ / distToCorner, new Vector2(segDir.x, segDir.z)) > 0.05f;
+                if (beforeCorner)
+                {
+                    if (maxStep <= distToCorner)
+                    {
+                        Vector3 next = Vector3.MoveTowards(currentPos, activeCorner, maxStep);
+                        float remain = Mathf.Max(0f, distToCorner - maxStep);
+                        float blend = Mathf.Clamp01(1f - remain / 0.35f) * 0.55f;
+                        stepHeading = Vector3.Slerp(segDir, foldDir, blend).normalized;
+                        return next;
+                    }
+                    else
+                    {
+                        float leftover = maxStep - distToCorner;
+                        stepHeading = foldDir;
+                        return Vector3.MoveTowards(activeCorner, continuousGoal, leftover);
+                    }
+                }
+
+                stepHeading = foldDir;
+                return Vector3.MoveTowards(currentPos, continuousGoal, maxStep);
+            }
+
+            stepHeading = segDir;
+            if (isBridgePatrol && hasNextHint && distToCorner <= 0.35f)
+            {
+                Vector3 nextDir = FlatNormalized(nextHeadingHint);
+                if (nextDir.sqrMagnitude > 0.001f && segDir.sqrMagnitude > 0.001f && Vector3.Dot(segDir, nextDir) < 0.7f)
+                {
+                    float blend = Mathf.Clamp01(1f - distToCorner / 0.35f) * 0.45f;
+                    stepHeading = Vector3.Slerp(segDir, nextDir, blend).normalized;
+                }
+            }
+            return Vector3.MoveTowards(currentPos, continuousGoal, maxStep);
+        }
+
+        private void RotateTransformSmoothly(Transform rotTarget, Vector3 desiredHeading, Vector3 actualDeltaXZ, float dt, bool isMoving)
+        {
+            Vector3 dir = FlatNormalized(desiredHeading);
+            if (isMoving && dt > 0.0001f)
+            {
+                float moveDist = actualDeltaXZ.magnitude;
+                if (moveDist > 0.0005f && (moveDist / dt) > 0.25f)
+                {
+                    Vector3 actualDir = actualDeltaXZ / moveDist;
+                    if (dir.sqrMagnitude < 0.001f || Vector3.Dot(actualDir, dir) <= -0.15f)
+                    {
+                        // Never rotate backward against actual forward travel velocity during moving locomotion
+                        dir = actualDir;
+                    }
+                    else
+                    {
+                        dir = Vector3.Slerp(dir, actualDir, 0.70f).normalized;
+                    }
+                }
+            }
+
+            if (dir.sqrMagnitude < 0.001f) return;
+            Quaternion targetRot = Quaternion.LookRotation(dir, Vector3.up);
+            float angle = Quaternion.Angle(rotTarget.rotation, targetRot);
+            if (angle > 25f)
+            {
+                rotTarget.rotation = Quaternion.RotateTowards(rotTarget.rotation, targetRot, 320f * dt);
+            }
+            else
+            {
+                rotTarget.rotation = Quaternion.Slerp(rotTarget.rotation, targetRot, rotationLerpSpeed * dt);
+            }
+        }
+
+        private static bool IsOnEastBlueRamp(Vector3 p)
+        {
+            return p.z >= 53.85f && p.z <= 57.05f && p.x >= 13.80f && p.x <= 15.05f;
+        }
+
+        private static bool IsInsideEastPinch(Vector3 p)
+        {
+            return p.x > 15.05f && p.x < 17.50f && p.z >= 53.65f && p.z <= 57.05f;
+        }
+
+        private static float GetBridgeCorridorLateralLimit(Vector3 p)
+        {
+            if (IsOnEastBlueRamp(p)) return 0.12f;
+            if (IsInsideEastPinch(p)) return 0.25f;
+            return 0.45f;
+        }
+
+        private static float ClampBridgeLateralX(Vector3 p)
+        {
+            if (IsOnEastBlueRamp(p)) return Mathf.Clamp(p.x, 14.40f, 14.64f);
+            if (IsInsideEastPinch(p)) return Mathf.Clamp(p.x, 15.45f, 15.95f);
+            return p.x;
+        }
+
+        private static Vector3 ApplyBoundedBridgeOffsetToGoal(Vector3 currentPos, Vector3 baseGoal, Vector3 headingDir, float lateralOffset)
+        {
+            Vector3 fwd = FlatNormalized(headingDir);
+            Vector3 offsetGoal = baseGoal;
+            if (Mathf.Abs(lateralOffset) > 0.001f && fwd.sqrMagnitude > 0.001f)
+            {
+                Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
+                offsetGoal.x += right.x * lateralOffset;
+                offsetGoal.z += right.z * lateralOffset;
+            }
+            if (IsOnEastBlueRamp(currentPos) || IsOnEastBlueRamp(offsetGoal))
+            {
+                offsetGoal.x = Mathf.Clamp(offsetGoal.x, 14.40f, 14.64f);
+            }
+            else if (IsInsideEastPinch(currentPos) || IsInsideEastPinch(offsetGoal))
+            {
+                offsetGoal.x = Mathf.Clamp(offsetGoal.x, 15.45f, 15.95f);
+            }
+            return offsetGoal;
+        }
+
+        private static bool ShouldHoldForwardInsteadOfBackstepping(
+            NpcPresentationTarget target,
+            Vector3 currentPos,
+            Vector3 continuousGoal,
+            Vector3 effectiveHeading)
         {
             if (target.movementState != "moving" ||
                 target.isSuspendedByPlayerInteraction ||
                 target.authoritativeSpeedMps <= 0.05f ||
-                target.targetHeading.sqrMagnitude <= 0.001f)
+                effectiveHeading.sqrMagnitude <= 0.001f)
             {
                 return false;
             }
-            Vector2 flatHead = new Vector2(target.targetHeading.x, target.targetHeading.z).normalized;
+            Vector2 flatHead = new Vector2(effectiveHeading.x, effectiveHeading.z).normalized;
             Vector2 toGoal = new Vector2(continuousGoal.x - currentPos.x, continuousGoal.z - currentPos.z);
             float dist = toGoal.magnitude;
             if (dist <= 0.0001f || dist >= 1.50f) return false;
@@ -251,17 +419,195 @@ namespace MyVirtualCommunity.Client.World
 
         private FirstPersonPlayer cachedPlayer;
         private CharacterController cachedPlayerCC;
+        private Transform testPlayerTransformOverride;
 
-        private bool IsBlockedAheadByActivePlayer(Vector3 npcPos, Vector3 continuousGoal)
+        public void SetTestPlayerTransformForTesting(Transform t)
         {
+            testPlayerTransformOverride = t;
+        }
+
+        private Transform ResolveActivePlayerTransform()
+        {
+            if (testPlayerTransformOverride != null && testPlayerTransformOverride.gameObject.activeInHierarchy)
+            {
+                return testPlayerTransformOverride;
+            }
             if (cachedPlayer == null || !cachedPlayer.isActiveAndEnabled)
             {
                 cachedPlayer = FindFirstObjectByType<FirstPersonPlayer>();
                 cachedPlayerCC = cachedPlayer != null ? cachedPlayer.GetComponent<CharacterController>() : null;
             }
-            if (cachedPlayer == null || !cachedPlayer.isActiveAndEnabled) return false;
+            return (cachedPlayer != null && cachedPlayer.isActiveAndEnabled) ? cachedPlayer.transform : null;
+        }
 
-            Vector3 pPos = cachedPlayer.transform.position;
+        private void ResolveBridgePlayerAvoidance(
+            NpcPresentationTarget target,
+            Vector3 npcPos,
+            Vector3 forwardDir,
+            float dt,
+            out float desiredLateralShift,
+            out bool hardBlocked)
+        {
+            desiredLateralShift = 0f;
+            hardBlocked = false;
+
+            Transform pTr = ResolveActivePlayerTransform();
+            if (pTr == null || forwardDir.sqrMagnitude < 0.001f)
+            {
+                target.activePlayerAvoidSide = 0f;
+                target.playerBlockedElapsed = 0f;
+                return;
+            }
+
+            Vector3 pPos = pTr.position;
+            if (Mathf.Abs(pPos.y - npcPos.y) > 1.6f)
+            {
+                target.activePlayerAvoidSide = 0f;
+                target.playerBlockedElapsed = 0f;
+                return;
+            }
+
+            Vector3 fwd = FlatNormalized(forwardDir);
+            Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
+            Vector3 toPlayer = new Vector3(pPos.x - npcPos.x, 0f, pPos.z - npcPos.z);
+            float along = Vector3.Dot(toPlayer, fwd);
+            float lat = Vector3.Dot(toPlayer, right);
+
+            if (along < -0.15f || along > 2.40f || Mathf.Abs(lat) >= 0.72f)
+            {
+                target.activePlayerAvoidSide = 0f;
+                target.playerBlockedElapsed = Mathf.Max(0f, target.playerBlockedElapsed - dt * 2f);
+                return;
+            }
+
+            float maxLat = GetBridgeCorridorLateralLimit(npcPos);
+            if (IsInsideEastPinch(npcPos) && Mathf.Abs(right.x) > 0.5f)
+            {
+                // Explicitly choose the safe side inside [15.45, 15.95] relative to the un-offset corridor centerline (15.70)
+                float baseCenterX = Mathf.Clamp(target.targetPosition.x, 15.45f, 15.95f);
+                float targetWorldX = Mathf.Abs(15.95f - pPos.x) >= Mathf.Abs(15.45f - pPos.x) ? 15.95f : 15.45f;
+                float worldShiftX = targetWorldX - baseCenterX;
+                desiredLateralShift = Mathf.Clamp(worldShiftX * Mathf.Sign(right.x), -maxLat, maxLat);
+                target.activePlayerAvoidSide = desiredLateralShift >= 0f ? 1f : -1f;
+            }
+            else
+            {
+                float avoidSide = target.activePlayerAvoidSide;
+                if (Mathf.Abs(avoidSide) < 0.5f)
+                {
+                    avoidSide = lat >= 0f ? -1f : 1f;
+                    target.activePlayerAvoidSide = avoidSide;
+                }
+                float needed = Mathf.Min(maxLat, Mathf.Max(0f, 0.72f - Mathf.Abs(lat)));
+                desiredLateralShift = avoidSide * needed;
+            }
+
+            float residualLat = Mathf.Abs(lat - desiredLateralShift);
+            if (along >= 0.05f && along <= 0.72f && residualLat < 0.44f && target.playerBlockedElapsed < 1.20f)
+            {
+                hardBlocked = true;
+                target.playerBlockedElapsed += dt;
+            }
+            else
+            {
+                target.playerBlockedElapsed = Mathf.Max(0f, target.playerBlockedElapsed - dt * 2f);
+            }
+        }
+
+        private void ResolveBridgeNpcCourtesyAndSeparation(
+            string myId,
+            NpcPresentationTarget target,
+            Vector3 npcPos,
+            Vector3 forwardDir,
+            float dt,
+            out float npcLateralShift,
+            out bool yieldAtBottleneck)
+        {
+            npcLateralShift = 0f;
+            yieldAtBottleneck = false;
+
+            Vector3 fwd = FlatNormalized(forwardDir);
+            if (fwd.sqrMagnitude < 0.001f)
+            {
+                target.bottleneckYieldElapsed = 0f;
+                return;
+            }
+
+            bool inSouthMouth = npcPos.x > 14.80f && npcPos.x < 16.50f && npcPos.z >= 52.60f && npcPos.z < 53.70f && fwd.z > 0.5f;
+            bool inNorthMouth = npcPos.x > 14.80f && npcPos.x < 16.50f && npcPos.z > 57.00f && npcPos.z <= 58.20f && fwd.z < -0.5f;
+            bool shouldYield = false;
+            float sepShift = 0f;
+            float maxLat = GetBridgeCorridorLateralLimit(npcPos);
+            Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
+
+            foreach (var otherKvp in managedNpcs)
+            {
+                NpcPresentationTarget other = otherKvp.Value;
+                if (other == null || other == target || !other.hasValidTarget || other.isSuspendedByPlayerInteraction) continue;
+                if (!string.Equals(other.behaviorProfileType, "bridge_patrol", StringComparison.OrdinalIgnoreCase)) continue;
+                if (other.point == null) continue;
+
+                Vector3 otherPos = other.visualTransform != null ? other.visualTransform.position : other.point.transform.position;
+                Vector3 otherFwd = FlatNormalized(other.targetHeading);
+                if (otherFwd.sqrMagnitude < 0.001f) continue;
+
+                if (Mathf.Abs(otherPos.y - npcPos.y) > 1.6f) continue;
+
+                bool opposingZ = (fwd.z * otherFwd.z) < -0.25f;
+                if (inSouthMouth || inNorthMouth)
+                {
+                    if (opposingZ && IsInsideEastPinch(otherPos))
+                    {
+                        shouldYield = true;
+                        break;
+                    }
+                    bool otherInSouthMouth = otherPos.x > 14.80f && otherPos.x < 16.50f && otherPos.z >= 52.60f && otherPos.z < 53.70f && otherFwd.z > 0.5f;
+                    bool otherInNorthMouth = otherPos.x > 14.80f && otherPos.x < 16.50f && otherPos.z > 57.00f && otherPos.z <= 58.20f && otherFwd.z < -0.5f;
+                    if (opposingZ && ((inSouthMouth && otherInNorthMouth) || (inNorthMouth && otherInSouthMouth)))
+                    {
+                        if (string.CompareOrdinal(otherKvp.Key, myId) < 0)
+                        {
+                            shouldYield = true;
+                            break;
+                        }
+                    }
+                }
+
+                float dx = otherPos.x - npcPos.x;
+                float dz = otherPos.z - npcPos.z;
+                float distXZ = Mathf.Sqrt(dx * dx + dz * dz);
+                if (distXZ < 1.85f && Vector3.Dot(fwd, otherFwd) < -0.25f)
+                {
+                    // Natural keep-right lateral separation when opposing walkers meet
+                    float latToOther = Vector3.Dot(new Vector3(dx, 0f, dz), right);
+                    float keepRightSign = latToOther < -0.05f ? 1f : (latToOther > 0.05f ? -1f : 1f);
+                    float desiredSep = Mathf.Min(maxLat, IsInsideEastPinch(npcPos) ? 0.25f : 0.40f);
+                    if (Mathf.Abs(sepShift) < desiredSep)
+                    {
+                        sepShift = keepRightSign * desiredSep;
+                    }
+                }
+            }
+
+            if (shouldYield && target.bottleneckYieldElapsed < 3.5f)
+            {
+                yieldAtBottleneck = true;
+                target.bottleneckYieldElapsed += dt;
+                npcLateralShift = Mathf.Min(maxLat, 0.25f);
+            }
+            else
+            {
+                if (!shouldYield) target.bottleneckYieldElapsed = 0f;
+                npcLateralShift = sepShift;
+            }
+        }
+
+        private bool IsBlockedAheadByActivePlayer(Vector3 npcPos, Vector3 continuousGoal)
+        {
+            Transform pTr = ResolveActivePlayerTransform();
+            if (pTr == null) return false;
+
+            Vector3 pPos = pTr.position;
             if (Mathf.Abs(pPos.y - npcPos.y) > 1.6f) return false;
 
             Vector2 toPlayer = new Vector2(pPos.x - npcPos.x, pPos.z - npcPos.z);
@@ -512,9 +858,13 @@ namespace MyVirtualCommunity.Client.World
                       target.movementState != "moving" &&
                       target.progression <= 0.001f));
 
+                bool isBridgePatrol = string.Equals(target.behaviorProfileType, "bridge_patrol", StringComparison.OrdinalIgnoreCase);
+                Vector3 effectiveHeading = FlatNormalized(target.targetHeading);
+                bool foldedPastCorner = false;
+                Vector3 cornerPosition = target.hasActiveSegmentEnd ? target.activeSegmentEndPosition : target.targetPosition;
                 Vector3 continuousGoal = (isFixedBorderKiosk || isFixedCitizenKiosk)
                     ? target.targetPosition
-                    : ComputeContinuousGoal(target);
+                    : ComputeContinuousGoal(target, out effectiveHeading, out foldedPastCorner, out cornerPosition);
 
                 bool isStaleFrozen = movementAuthorityState == AuthoritativeMovementState.Stale && !isFixedBorderKiosk && !isFixedCitizenKiosk;
                 bool shouldRotateToHeading =
@@ -525,6 +875,34 @@ namespace MyVirtualCommunity.Client.World
                      !target.isSuspendedByPlayerInteraction &&
                      (!string.Equals(target.autonomousBehaviorState, "off_duty", StringComparison.OrdinalIgnoreCase) ||
                       string.Equals(target.currentWaypointId, "wp_valeria_off_duty_station", StringComparison.OrdinalIgnoreCase)));
+
+                Vector3 bridgeRefHeading = effectiveHeading.sqrMagnitude > 0.001f ? effectiveHeading : FlatNormalized(target.targetHeading);
+                float bridgeLateralTarget = 0f;
+                bool bridgeHardBlocked = false;
+                bool bridgeYieldAtBottleneck = false;
+                Vector3 refPosForAvoid = target.visualTransform != null ? target.visualTransform.position : t.position;
+                bool isPassingWhileDrifting =
+                    string.Equals(target.autonomousBehaviorState, "passing_encounter", StringComparison.OrdinalIgnoreCase) &&
+                    Vector2.Distance(
+                        new Vector2(refPosForAvoid.x, refPosForAvoid.z),
+                        new Vector2(continuousGoal.x, continuousGoal.z)) > 0.08f;
+                bool isMovingFree = target.movementState == "moving" && !target.isSuspendedByPlayerInteraction;
+                if (!isStaleFrozen && !isFixedBorderKiosk && !isFixedCitizenKiosk && isBridgePatrol && (isMovingFree || isPassingWhileDrifting))
+                {
+                    Vector3 refPos = refPosForAvoid;
+                    ResolveBridgePlayerAvoidance(target, refPos, bridgeRefHeading, dt, out float pLat, out bridgeHardBlocked);
+                    ResolveBridgeNpcCourtesyAndSeparation(kvp.Key, target, refPos, bridgeRefHeading, dt, out float nLat, out bridgeYieldAtBottleneck);
+                    float maxLat = GetBridgeCorridorLateralLimit(refPos);
+                    bridgeLateralTarget = Mathf.Clamp(pLat + nLat, -maxLat, maxLat);
+                    target.smoothedLateralOffset = Mathf.MoveTowards(target.smoothedLateralOffset, bridgeLateralTarget, 1.4f * dt);
+                }
+                else if (isBridgePatrol)
+                {
+                    target.smoothedLateralOffset = Mathf.MoveTowards(target.smoothedLateralOffset, 0f, 1.4f * dt);
+                    target.activePlayerAvoidSide = 0f;
+                    target.playerBlockedElapsed = 0f;
+                    target.bottleneckYieldElapsed = 0f;
+                }
 
                 // Position interpolation (keep fixed physical kiosk booth anchored at its plaza foundation)
                 if (isFixedBorderKiosk)
@@ -543,13 +921,34 @@ namespace MyVirtualCommunity.Client.World
                     {
                         EnsurePlayerCollisionIgnored(target);
                     }
-                    bool blockedByPlayer = target.movementState == "moving" &&
-                        !target.isSuspendedByPlayerInteraction &&
-                        IsBlockedAheadByActivePlayer(t.position, continuousGoal);
-                    if (!blockedByPlayer && !ShouldHoldForwardInsteadOfBackstepping(target, t.position, continuousGoal))
+
+                    Vector3 prevTPos = t.position;
+                    Vector3 stepHeading = bridgeRefHeading;
+                    bool blockedMove = isBridgePatrol
+                        ? (bridgeHardBlocked || bridgeYieldAtBottleneck)
+                        : (isMovingFree && IsBlockedAheadByActivePlayer(t.position, continuousGoal));
+                    bool holdForward = ShouldHoldForwardInsteadOfBackstepping(target, t.position, continuousGoal, bridgeRefHeading);
+
+                    if (!blockedMove && !holdForward)
                     {
                         float effectiveSpeed = ResolveStepSpeed(target, t.position, continuousGoal);
-                        Vector3 nextPos = Vector3.MoveTowards(t.position, continuousGoal, effectiveSpeed * dt);
+                        float maxStep = effectiveSpeed * dt;
+                        Vector3 moveGoal = isBridgePatrol && !foldedPastCorner
+                            ? ApplyBoundedBridgeOffsetToGoal(t.position, continuousGoal, bridgeRefHeading, target.smoothedLateralOffset)
+                            : continuousGoal;
+                        Vector3 nextPos = StepAlongCornerPath(
+                            t.position,
+                            moveGoal,
+                            cornerPosition,
+                            foldedPastCorner,
+                            FlatNormalized(target.targetHeading),
+                            bridgeRefHeading,
+                            target.nextSegmentHeading,
+                            target.hasNextSegmentHeading,
+                            isBridgePatrol,
+                            maxStep,
+                            out stepHeading);
+
                         float dxGoal = nextPos.x - continuousGoal.x;
                         float dzGoal = nextPos.z - continuousGoal.z;
                         nextPos.y = (dxGoal * dxGoal + dzGoal * dzGoal <= 0.000001f)
@@ -558,15 +957,11 @@ namespace MyVirtualCommunity.Client.World
                         t.position = nextPos;
                     }
 
-                    // Heading rotation when moving, turning around, passing encounter, or business autonomy dwell
-                    if (shouldRotateToHeading && target.targetHeading.sqrMagnitude > 0.001f)
+                    // Heading rotation coupled with actual travel direction (eliminates 90° crab-walking)
+                    if (shouldRotateToHeading && (stepHeading.sqrMagnitude > 0.001f || target.targetHeading.sqrMagnitude > 0.001f))
                     {
-                        Vector3 flatHeading = new Vector3(target.targetHeading.x, 0, target.targetHeading.z).normalized;
-                        if (flatHeading.sqrMagnitude > 0.001f)
-                        {
-                            Quaternion targetRot = Quaternion.LookRotation(flatHeading, Vector3.up);
-                            t.rotation = Quaternion.Slerp(t.rotation, targetRot, rotationLerpSpeed * dt);
-                        }
+                        Vector3 deltaXZ = new Vector3(t.position.x - prevTPos.x, 0f, t.position.z - prevTPos.z);
+                        RotateTransformSmoothly(t, stepHeading, deltaXZ, dt, isMovingFree && !blockedMove && !holdForward);
                     }
                 }
 
@@ -599,7 +994,7 @@ namespace MyVirtualCommunity.Client.World
                                 boothStepSpeed * dt);
                             if (target.movementState == "moving" && target.targetHeading.sqrMagnitude > 0.001f)
                             {
-                                Vector3 flatHeading = new Vector3(target.targetHeading.x, 0f, target.targetHeading.z).normalized;
+                                Vector3 flatHeading = FlatNormalized(target.targetHeading);
                                 if (flatHeading.sqrMagnitude > 0.001f)
                                 {
                                     Quaternion targetRot = Quaternion.LookRotation(flatHeading, Vector3.up);
@@ -626,31 +1021,41 @@ namespace MyVirtualCommunity.Client.World
                         }
                         else
                         {
-                            bool visBlockedByPlayer = target.movementState == "moving" &&
-                                !target.isSuspendedByPlayerInteraction &&
-                                IsBlockedAheadByActivePlayer(target.visualTransform.position, continuousGoal);
-                            if (!visBlockedByPlayer && !ShouldHoldForwardInsteadOfBackstepping(target, target.visualTransform.position, continuousGoal))
+                            Vector3 prevVisPos = target.visualTransform.position;
+                            Vector3 visStepHeading = bridgeRefHeading;
+                            bool visBlockedMove = isBridgePatrol
+                                ? (bridgeHardBlocked || bridgeYieldAtBottleneck)
+                                : (isMovingFree && IsBlockedAheadByActivePlayer(target.visualTransform.position, continuousGoal));
+                            bool visHoldForward = ShouldHoldForwardInsteadOfBackstepping(target, target.visualTransform.position, continuousGoal, bridgeRefHeading);
+
+                            if (!visBlockedMove && !visHoldForward)
                             {
                                 float visSpeed = ResolveStepSpeed(target, target.visualTransform.position, continuousGoal);
-                                Vector3 nextVisPos = Vector3.MoveTowards(
+                                float visMaxStep = visSpeed * dt;
+                                Vector3 visMoveGoal = isBridgePatrol && !foldedPastCorner
+                                    ? ApplyBoundedBridgeOffsetToGoal(target.visualTransform.position, continuousGoal, bridgeRefHeading, target.smoothedLateralOffset)
+                                    : continuousGoal;
+                                Vector3 nextVisPos = StepAlongCornerPath(
                                     target.visualTransform.position,
-                                    continuousGoal,
-                                    visSpeed * dt);
+                                    visMoveGoal,
+                                    cornerPosition,
+                                    foldedPastCorner,
+                                    FlatNormalized(target.targetHeading),
+                                    bridgeRefHeading,
+                                    target.nextSegmentHeading,
+                                    target.hasNextSegmentHeading,
+                                    isBridgePatrol,
+                                    visMaxStep,
+                                    out visStepHeading);
+
                                 nextVisPos.y = ResolveGroundedSurfaceY(nextVisPos);
                                 target.visualTransform.position = nextVisPos;
                             }
 
-                            if (shouldRotateToHeading && target.targetHeading.sqrMagnitude > 0.001f)
+                            if (shouldRotateToHeading && (visStepHeading.sqrMagnitude > 0.001f || target.targetHeading.sqrMagnitude > 0.001f))
                             {
-                                Vector3 flatHeading = new Vector3(target.targetHeading.x, 0f, target.targetHeading.z).normalized;
-                                if (flatHeading.sqrMagnitude > 0.001f)
-                                {
-                                    Quaternion targetRot = Quaternion.LookRotation(flatHeading, Vector3.up);
-                                    target.visualTransform.rotation = Quaternion.Slerp(
-                                        target.visualTransform.rotation,
-                                        targetRot,
-                                        rotationLerpSpeed * dt);
-                                }
+                                Vector3 visDeltaXZ = new Vector3(target.visualTransform.position.x - prevVisPos.x, 0f, target.visualTransform.position.z - prevVisPos.z);
+                                RotateTransformSmoothly(target.visualTransform, visStepHeading, visDeltaXZ, dt, isMovingFree && !visBlockedMove && !visHoldForward);
                             }
                         }
                     }

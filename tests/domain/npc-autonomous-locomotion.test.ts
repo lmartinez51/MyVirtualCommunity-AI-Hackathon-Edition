@@ -372,6 +372,42 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
         passedPartnerId = activePasser.passingEncounterPartnerNpcId!;
         passedAtMs = tMs;
 
+        // Regression guard: passing encounters must stay walk-and-greet (never freeze as 'stationary'
+        // or flip forwardHeading 180° while authoritative positions keep advancing past each other).
+        assert.strictEqual(
+          activePasser.movementState,
+          'moving',
+          `Passing encounter for ${activePasser.npcId} must remain 'moving', not 'stationary'`
+        );
+        assert.ok(
+          (activePasser.currentSpeedMps ?? 0) > 0.5,
+          `Passing encounter must preserve walking speed (got ${activePasser.currentSpeedMps})`
+        );
+        const nextRoster1s = evaluateRosterMovement(NPC_MOVEMENT_PROFILES, passedAtMs + 1000);
+        const nextPasser1s = nextRoster1s.npcs[activePasser.npcId]!;
+        const headingDot =
+          activePasser.forwardHeading.x * nextPasser1s.forwardHeading.x +
+          activePasser.forwardHeading.z * nextPasser1s.forwardHeading.z;
+        assert.ok(
+          headingDot > 0.5,
+          `Passing encounter must NOT flip forwardHeading 180° across 1s (dot=${headingDot.toFixed(3)})`
+        );
+        const partnerNow = roster.npcs[passedPartnerId]!;
+        const inZeroWidthPinch =
+          Math.abs(activePasser.position.x - 15.7) < 0.35 &&
+          activePasser.position.z >= 53.5 &&
+          activePasser.position.z <= 58.0;
+        if (!inZeroWidthPinch) {
+          const sepDist = Math.hypot(
+            partnerNow.position.x - activePasser.position.x,
+            partnerNow.position.z - activePasser.position.z
+          );
+          assert.ok(
+            sepDist >= MIN_PERSONAL_SPACE_METERS - 1e-3,
+            `Wide-corridor passing encounter must keep >= ${MIN_PERSONAL_SPACE_METERS}m separation (got ${sepDist.toFixed(3)}m)`
+          );
+        }
+
         // Verify social-interactions endpoint surfaces passing_greeting / passing_exchange
         const socialSnap = evaluateRosterSocialInteractions({
           evaluatedAt: new Date(tMs).toISOString(),

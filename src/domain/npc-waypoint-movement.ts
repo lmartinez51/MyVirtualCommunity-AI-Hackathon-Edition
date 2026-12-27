@@ -1886,23 +1886,12 @@ function applyRosterPassingEncounters(
 
     const snapA = baseNpcs[c.npcIdA]!;
     const snapB = baseNpcs[c.npcIdB]!;
-    const dx = snapB.position.x - snapA.position.x;
-    const dz = snapB.position.z - snapA.position.z;
-    const len = Math.hypot(dx, dz) || 1;
-    const headAToB = Object.freeze({
-      x: Math.round((dx / len) * 1000) / 1000,
-      z: Math.round((dz / len) * 1000) / 1000,
-    });
-    const headBToA = Object.freeze({
-      x: Math.round((-dx / len) * 1000) / 1000,
-      z: Math.round((-dz / len) * 1000) / 1000,
-    });
 
+    // Passing encounters are walk-and-greet moments: keep authoritative movementState,
+    // currentSpeedMps, and true corridor forwardHeading so NPCs continue walking side-by-side
+    // without freezing in place, flipping 180°, or breaking lateral personal-space separation.
     baseNpcs[c.npcIdA] = Object.freeze({
       ...snapA,
-      movementState: 'stationary',
-      currentSpeedMps: 0,
-      forwardHeading: headAToB,
       autonomousBehaviorState: 'passing_encounter',
       passingEncounterPartnerNpcId: c.npcIdB,
       passingEncounterSessionId: c.sessionId,
@@ -1910,9 +1899,6 @@ function applyRosterPassingEncounters(
     });
     baseNpcs[c.npcIdB] = Object.freeze({
       ...snapB,
-      movementState: 'stationary',
-      currentSpeedMps: 0,
-      forwardHeading: headBToA,
       autonomousBehaviorState: 'passing_encounter',
       passingEncounterPartnerNpcId: c.npcIdA,
       passingEncounterSessionId: c.sessionId,
