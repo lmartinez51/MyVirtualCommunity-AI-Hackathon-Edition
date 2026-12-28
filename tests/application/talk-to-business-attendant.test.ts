@@ -21,16 +21,17 @@ describe('TalkToBusinessAttendantUseCase (Application Unit Tests)', () => {
     return { worldCore, metaModel, useCase };
   }
 
-  it('1. Returns the server-controlled roster with exactly 2 business attendants', () => {
+  it('1. Returns the server-controlled roster with exactly 3 business attendants', () => {
     const { useCase } = createFixture();
     const roster = useCase.getRoster();
 
-    assert.strictEqual(roster.total, 2);
-    assert.strictEqual(roster.attendants.length, 2);
+    assert.strictEqual(roster.total, 3);
+    assert.strictEqual(roster.attendants.length, 3);
 
     const ids = roster.attendants.map((a) => a.id);
     assert.ok(ids.includes('carlos-farmacia-attendant'));
     assert.ok(ids.includes('valeria-optica-attendant'));
+    assert.ok(ids.includes('cecy-mexico-magico-attendant'));
   });
 
   it('2. Rejects unknown attendant ID with UnknownBusinessAttendantError', async () => {

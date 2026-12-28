@@ -3,8 +3,14 @@ import { BusinessSchedule } from './business-schedule.js';
 import { BusinessOperationalStatus } from './operational-status.js';
 import { formatBorderFetchTime } from './border-crossing.js';
 import { BilingualText } from './synthetic-witness.js';
+import { NpcActivitySnapshot } from './npc-activity.js';
+import { NpcMovementSnapshot } from './npc-waypoint-movement.js';
+import { NpcInteractionContext } from './npc-interaction-context.js';
 
-export type BusinessAttendantId = 'carlos-farmacia-attendant' | 'valeria-optica-attendant';
+export type BusinessAttendantId =
+  | 'carlos-farmacia-attendant'
+  | 'valeria-optica-attendant'
+  | 'cecy-mexico-magico-attendant';
 
 export type AttendantInquiryTopic =
   | 'hours'
@@ -202,6 +208,79 @@ export const BUSINESS_ATTENDANT_ROSTER: Record<BusinessAttendantId, BusinessAtte
       }),
     ]),
   }),
+
+  'cecy-mexico-magico-attendant': Object.freeze({
+    id: 'cecy-mexico-magico-attendant',
+    businessId: createBusinessId('cafe:mexico-magico'),
+    businessCanonicalName: 'México Mágico',
+    name: 'Cecy',
+    avatar: '☕',
+    role: Object.freeze({
+      en: 'Virtual Café Barista & Attendant',
+      es: 'Barista y Encargada Virtual',
+    }),
+    personality: Object.freeze({
+      en: 'Warm, cheerful, helpful, casual yet respectful; loves greeting guests with a smile and chatting about café de olla, frappés, and pan de muerto while keeping official store hours accurate.',
+      es: 'Amable, alegre, servicial y de trato casual pero respetuoso; le encanta recibir a los clientes con una sonrisa y platicar del café de olla, frappés y pan de muerto, manteniendo claros los horarios oficiales del local.',
+    }),
+    bio: Object.freeze({
+      en: 'Simulated barista behind the counter at México Mágico on Avenida Juárez. Greets visitors, shares verified hours and location, and helps preview café orders while the wallet system is simulated.',
+      es: 'Barista virtual detrás del mostrador de México Mágico sobre la Avenida Juárez. Recibe a los visitantes, comparte horarios verificados y ubicación, y atiende pedidos simulados del menú.',
+    }),
+    virtualMarker: VIRTUAL_ATTENDANT_MARKER,
+    virtualDisclosure: VIRTUAL_ATTENDANT_DISCLOSURE,
+    verifiedAddress: 'Av. Benito Juárez 832, Centro, 32000 Juárez, Chih., México',
+    coordinates: Object.freeze({
+      latitude: 31.74534,
+      longitude: -106.48646,
+    }),
+    authorizedTopics: Object.freeze({
+      en: 'Store location, authoritative opening hours, current open/closed status, friendly café greetings, and simulated menu overview.',
+      es: 'Ubicación de la cafetería, horarios oficiales autorizados, estado de apertura actual, bienvenida cordial y vista general del menú simulado.',
+    }),
+    boundaryNotice: Object.freeze({
+      en: 'Live inventory counts and real money payment processing are not yet connected; payments in this experience are simulated.',
+      es: 'El inventario en vivo y los cobros con dinero real aún no están conectados; los pagos en esta experiencia son simulados.',
+    }),
+    suggestedPrompts: Object.freeze([
+      Object.freeze({
+        id: 'hours-query',
+        topic: 'hours',
+        label: Object.freeze({ en: 'Operating hours', es: 'Horario de atención' }),
+        prompt: Object.freeze({
+          en: 'What are the operating hours for México Mágico?',
+          es: '¿Cuáles son los horarios de atención de México Mágico?',
+        }),
+      }),
+      Object.freeze({
+        id: 'status-query',
+        topic: 'status',
+        label: Object.freeze({ en: 'Open right now?', es: '¿Está abierto ahorita?' }),
+        prompt: Object.freeze({
+          en: 'Is México Mágico open right now?',
+          es: '¿Está abierto México Mágico ahorita?',
+        }),
+      }),
+      Object.freeze({
+        id: 'menu-query',
+        topic: 'general',
+        label: Object.freeze({ en: 'Menu recommendations', es: '¿Qué recomiendas?' }),
+        prompt: Object.freeze({
+          en: 'What do you recommend from the México Mágico menu?',
+          es: '¿Qué me recomiendas del menú de México Mágico?',
+        }),
+      }),
+      Object.freeze({
+        id: 'location-query',
+        topic: 'location',
+        label: Object.freeze({ en: 'Café location', es: 'Ubicación del café' }),
+        prompt: Object.freeze({
+          en: 'Where is México Mágico located on Avenida Juárez?',
+          es: '¿Dónde está ubicado México Mágico en la Avenida Juárez?',
+        }),
+      }),
+    ]),
+  }),
 });
 
 /**
@@ -292,6 +371,21 @@ export function formatOperatingHoursDescription(
   const openStr = `${pad2(schedule.hours.openHour)}:${pad2(schedule.hours.openMinute)}`;
   const closeStr = `${pad2(schedule.hours.closeHour)}:${pad2(schedule.hours.closeMinute)}`;
 
+  if (schedule.hoursByDay && Object.keys(schedule.hoursByDay).length > 0) {
+    const fri = schedule.hoursByDay[5];
+    const sat = schedule.hoursByDay[6];
+    if (
+      schedule.businessId === 'cafe:mexico-magico' &&
+      fri && sat &&
+      fri.openHour === 8 && fri.closeHour === 24 &&
+      sat.openHour === 8 && sat.closeHour === 24
+    ) {
+      return isEs
+        ? `Domingo a jueves de ${openStr} a ${closeStr}, viernes y sábado de 08:00 a 24:00 (${schedule.timeZone}).`
+        : `Sunday through Thursday from ${openStr} to ${closeStr}, Friday and Saturday from 08:00 to 24:00 (${schedule.timeZone}).`;
+    }
+  }
+
   const daysEn = schedule.operatingDays.includes(0)
     ? 'Every day'
     : 'Monday through Saturday (closed Sunday)';
@@ -369,6 +463,10 @@ export function getDeterministicAttendantResponse(
           ? isEs
             ? 'Nos ubicamos sobre la acera este de la Avenida Juárez, a unos 250 metros al sur del Puente Internacional Paso del Norte, justo frente a Óptica Fashion.'
             : 'We are located on the east side of Avenida Juárez, approximately 250 meters south of the Paso del Norte International Bridge, right across from Óptica Fashion.'
+          : profile.id === 'cecy-mexico-magico-attendant'
+          ? isEs
+            ? 'Nos ubicamos sobre la acera oeste de la Avenida Juárez, entre Azucenas y Gardenias, a unos pasos del Puente Internacional Paso del Norte.'
+            : 'We are located on the west side of Avenida Juárez, between Azucenas and Gardenias, just steps from the Paso del Norte International Bridge.'
           : isEs
           ? 'Nos ubicamos sobre la acera oeste de la Avenida Juárez, frente a Farmacias Benavides y a pocos pasos del acceso peatonal al puente internacional.'
           : 'We are located on the west side of Avenida Juárez, directly across from Farmacias Benavides and just steps south of the international bridge entrance.';
@@ -396,6 +494,11 @@ export function getDeterministicAttendantResponse(
     }
 
     case 'pricing': {
+      if (profile.id === 'cecy-mexico-magico-attendant') {
+        return isEs
+          ? `¡Con gusto! Por ahora los cobros en México Mágico son simulados mientras se integra el sistema de cartera. Puedes probar con nuestros favoritos: Café de Olla ($35 MXN), Frappé ($55 MXN) y Pan de Muerto ($30 MXN).`
+          : `Happy to help! Payments at México Mágico are currently simulated while the wallet system is wired up. You can try our quick favorites: Café de Olla ($35 MXN), Frappé ($55 MXN), and Pan de Muerto ($30 MXN).`;
+      }
       return isEs
         ? `No dispongo de información de precios, promociones ni descuentos en los registros verificados del sistema para ${businessName}. Le sugerimos consultar directamente en tienda en ${address}.`
         : `I do not have access to verified pricing, discounts, or promotions for ${businessName}. Please check directly with the staff at ${address}.`;
@@ -409,6 +512,11 @@ export function getDeterministicAttendantResponse(
 
     case 'general':
     default: {
+      if (profile.id === 'cecy-mexico-magico-attendant') {
+        return isEs
+          ? `¡Buen día, bienvenido! Soy Cecy, de México Mágico. ¡Pase con confianza! Te recomiendo muchísimo nuestro Café de Olla calientito ($35 MXN), el Frappé ($55 MXN) o el Pan de Muerto ($30 MXN) — los pagos aquí son simulados por ahora. Atendemos ${hoursDesc}`
+          : `Good day, welcome in! I'm Cecy from México Mágico. Come on in! I really recommend our warm Café de Olla ($35 MXN), Frappé ($55 MXN), or Pan de Muerto ($30 MXN) — payments are simulated for now. Our hours are ${hoursDesc}`;
+      }
       return isEs
         ? `¡Hola! Soy ${attendantName}, ${profile.role.es} de ${businessName}. Estoy aquí para orientarle sobre nuestros horarios de atención (${hoursDesc}) y nuestra ubicación en ${address}. ¿En qué le puedo colaborar hoy?`
         : `Hello! I'm ${attendantName}, ${profile.role.en} for ${businessName}. I'm here to assist you with our confirmed business hours (${hoursDesc}) and store location at ${address}. How may I help you today?`;
@@ -478,4 +586,191 @@ CRITICAL TRUTH INVARIANTS:
   ].join('\n');
 
   return { systemPrompt, userContent };
+}
+
+// ---------------------------------------------------------------------------
+// WORLD CORE INTERACTION / ACTIVITY / MOVEMENT PROJECTIONS FOR CECY (MÉXICO MÁGICO)
+// ---------------------------------------------------------------------------
+
+export const CECY_NPC_ID = 'cecy-mexico-magico-attendant' as const;
+export const CECY_PLACE_ID = 'cafe:mexico-magico' as const;
+export const CECY_STATION_POSITION = Object.freeze({ x: -13.38, y: 0.38, z: -15.36 });
+export const CECY_STATION_HEADING = Object.freeze({ x: 0, z: 1 });
+
+export function buildCecyActivitySnapshot(
+  status: BusinessOperationalStatus
+): NpcActivitySnapshot {
+  const isOpen = status.isOpen;
+  const civil = status.civilTime;
+  const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const pad2 = (n: number) => n.toString().padStart(2, '0');
+  const localCivilTime = `${civil.year}-${pad2(civil.month)}-${pad2(civil.day)} ${pad2(civil.hour)}:${pad2(civil.minute)}`;
+
+  return Object.freeze({
+    npcId: CECY_NPC_ID,
+    canonicalName: 'Cecy',
+    actorArchetype: 'business_attendant',
+    hasEmploymentSchedule: true,
+    canEnterOffDuty: true,
+    isWitness: false,
+    witnessClassification: 'none',
+    witnessId: null,
+    state: isOpen ? 'available' : 'off_duty',
+    activityTitle: isOpen
+      ? Object.freeze({ en: 'Serving behind the counter', es: 'Atendiendo detrás del mostrador' })
+      : Object.freeze({ en: 'Café closed', es: 'Cafetería cerrada' }),
+    activityDescription: isOpen
+      ? Object.freeze({
+          en: 'Cecy is welcoming customers at México Mágico (Sun–Thu 08:00–22:00, Fri–Sat 08:00–24:00).',
+          es: 'Cecy está recibiendo clientes en México Mágico (Dom–Jue 08:00–22:00, Vie–Sáb 08:00–24:00).',
+        })
+      : Object.freeze({
+          en: 'México Mágico is currently closed outside business hours.',
+          es: 'México Mágico se encuentra cerrado fuera de su horario de atención.',
+        }),
+    currentLocation: CECY_PLACE_ID,
+    locationName: Object.freeze({ en: 'México Mágico', es: 'México Mágico' }),
+    canInteract: isOpen,
+    interactionNotice: isOpen
+      ? null
+      : Object.freeze({
+          en: 'México Mágico is currently closed (Sun–Thu 08:00–22:00, Fri–Sat 08:00–24:00).',
+          es: 'México Mágico está cerrado ahorita (Dom–Jue 08:00–22:00, Vie–Sáb 08:00–24:00).',
+        }),
+    evaluatedAt: status.evaluatedAtUtc,
+    timeZone: status.timeZone,
+    localCivilTime,
+    dayOfWeek: civil.dayOfWeek,
+    dayName: dayNames[civil.dayOfWeek] ?? 'Monday',
+    nextTransitionTime: null,
+    isDemonstrationSchedule: true,
+    demonstrationNotice: Object.freeze({
+      en: 'Grounded in authoritative México Mágico business hours.',
+      es: 'Basado en el horario oficial de México Mágico.',
+    }),
+  });
+}
+
+export function buildCecyMovementSnapshot(
+  status: BusinessOperationalStatus
+): NpcMovementSnapshot {
+  const isOpen = status.isOpen;
+  const civil = status.civilTime;
+  const pad2 = (n: number) => n.toString().padStart(2, '0');
+  const localCivilTime = `${civil.year}-${pad2(civil.month)}-${pad2(civil.day)} ${pad2(civil.hour)}:${pad2(civil.minute)}`;
+
+  return Object.freeze({
+    npcId: CECY_NPC_ID,
+    canonicalName: 'Cecy',
+    actorArchetype: 'business_attendant',
+    isWitness: false,
+    witnessClassification: 'none',
+    witnessId: null,
+    movementState: 'arrived',
+    currentWaypointId: 'mexico-magico-barista-station',
+    destinationWaypointId: null,
+    activeRouteId: null,
+    position: CECY_STATION_POSITION,
+    forwardHeading: CECY_STATION_HEADING,
+    progression: 1,
+    movementStartTime: null,
+    expectedDurationSeconds: 0,
+    associatedPlaceId: CECY_PLACE_ID,
+    activityState: isOpen ? 'available' : 'off_duty',
+    activityTitle: isOpen
+      ? Object.freeze({ en: 'Serving behind the counter', es: 'Atendiendo detrás del mostrador' })
+      : Object.freeze({ en: 'Café closed', es: 'Cafetería cerrada' }),
+    evaluatedAt: status.evaluatedAtUtc,
+    timeZone: status.timeZone,
+    localCivilTime,
+    isDemonstrationMovement: true,
+    demonstrationNotice: Object.freeze({
+      en: 'Bounded barista pocket behind the POS counter at México Mágico.',
+      es: 'Área acotada de barista detrás del mostrador de México Mágico.',
+    }),
+    behaviorProfileType: 'fixed_anchor_scheduled',
+    autonomousBehaviorState: isOpen ? 'fixed_station' : 'off_duty',
+    controlMode: 'scheduled_routine_transition',
+    currentSpeedMps: 0,
+    maxCatchUpSpeedMps: 0.42,
+    isSuspendedByPlayerInteraction: false,
+    suspendedByPlayerId: null,
+    withinAuthorizedDomain: true,
+    activeSegmentEndPosition: CECY_STATION_POSITION,
+  });
+}
+
+export function buildCecyInteractionContext(
+  status: BusinessOperationalStatus
+): NpcInteractionContext {
+  const isOpen = status.isOpen;
+  const civil = status.civilTime;
+  const pad2 = (n: number) => n.toString().padStart(2, '0');
+  const localCivilTime = `${civil.year}-${pad2(civil.month)}-${pad2(civil.day)} ${pad2(civil.hour)}:${pad2(civil.minute)}`;
+
+  return Object.freeze({
+    npcId: CECY_NPC_ID,
+    canonicalName: 'Cecy',
+    actorArchetype: 'business_attendant',
+    hasEmploymentSchedule: true,
+    canEnterOffDuty: true,
+    isWitness: false,
+    witnessClassification: 'none',
+    witnessId: null,
+    role: BUSINESS_ATTENDANT_ROSTER['cecy-mexico-magico-attendant'].role,
+    activityState: isOpen ? 'available' : 'off_duty',
+    activityTitle: isOpen
+      ? Object.freeze({ en: 'Serving behind the counter', es: 'Atendiendo detrás del mostrador' })
+      : Object.freeze({ en: 'Café closed', es: 'Cafetería cerrada' }),
+    activityDescription: isOpen
+      ? Object.freeze({
+          en: 'Cecy is ready behind the counter at México Mágico.',
+          es: 'Cecy te espera detrás del mostrador en México Mágico.',
+        })
+      : Object.freeze({
+          en: 'México Mágico is currently closed.',
+          es: 'México Mágico está cerrado en este momento.',
+        }),
+    interactionAvailability: isOpen ? 'available_normal' : 'off_duty',
+    interactionMode: isOpen ? 'normal_service' : 'closed',
+    canInitiateConversation: isOpen,
+    isAvailableForNormalService: isOpen,
+    isMoving: false,
+    movementState: 'arrived',
+    currentWaypointId: 'mexico-magico-barista-station',
+    currentWaypointLabel: Object.freeze({
+      en: 'México Mágico POS Counter',
+      es: 'Mostrador de México Mágico',
+    }),
+    associatedPlaceId: CECY_PLACE_ID,
+    destinationWaypointId: null,
+    destinationWaypointLabel: null,
+    activeRouteId: null,
+    progression: 1,
+    decisionReason: isOpen
+      ? Object.freeze({
+          en: 'México Mágico is open; Cecy is available behind the counter.',
+          es: 'México Mágico está abierto; Cecy está disponible detrás del mostrador.',
+        })
+      : Object.freeze({
+          en: 'México Mágico is closed outside operating hours.',
+          es: 'México Mágico está cerrado fuera de horario.',
+        }),
+    dialogueGuidance: Object.freeze({
+      en: 'Warm, cheerful, casual yet respectful café barista grounded in verified México Mágico hours.',
+      es: 'Barista amable, alegre y respetuosa con trato casual, basada en el horario oficial de México Mágico.',
+    }),
+    contextualGreeting: Object.freeze({
+      en: '"Good day, welcome in!"',
+      es: '"¡Buen día, bienvenido, pase!"',
+    }),
+    evaluatedAt: status.evaluatedAtUtc,
+    timeZone: status.timeZone,
+    localCivilTime,
+    isDemonstrationContext: true,
+    demonstrationNotice: Object.freeze({
+      en: 'Grounded in authoritative México Mágico business hours.',
+      es: 'Basado en el horario oficial de México Mágico.',
+    }),
+  });
 }

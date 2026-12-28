@@ -41,27 +41,32 @@ describe('Storefront Business Attendants Domain Models and Constraints', () => {
     lastEntryCutoffMinutes: 0,
   });
 
-  it('1. Roster contains exactly the two configured business attendants', () => {
+  it('1. Roster contains exactly the three configured business attendants', () => {
     const keys = Object.keys(BUSINESS_ATTENDANT_ROSTER) as BusinessAttendantId[];
-    assert.strictEqual(keys.length, 2);
+    assert.strictEqual(keys.length, 3);
     assert.ok(keys.includes('carlos-farmacia-attendant'));
     assert.ok(keys.includes('valeria-optica-attendant'));
+    assert.ok(keys.includes('cecy-mexico-magico-attendant'));
   });
 
   it('2. Each attendant references the correct existing business ID', () => {
     const carlos = BUSINESS_ATTENDANT_ROSTER['carlos-farmacia-attendant'];
     const valeria = BUSINESS_ATTENDANT_ROSTER['valeria-optica-attendant'];
+    const cecy = BUSINESS_ATTENDANT_ROSTER['cecy-mexico-magico-attendant'];
 
     assert.strictEqual(carlos.businessId, 'pharmacy:farmacias-benavides');
     assert.strictEqual(valeria.businessId, 'optical:optica-fashion');
+    assert.strictEqual(cecy.businessId, 'cafe:mexico-magico');
   });
 
   it('3. Canonical business names remain unchanged in both languages', () => {
     const carlos = BUSINESS_ATTENDANT_ROSTER['carlos-farmacia-attendant'];
     const valeria = BUSINESS_ATTENDANT_ROSTER['valeria-optica-attendant'];
+    const cecy = BUSINESS_ATTENDANT_ROSTER['cecy-mexico-magico-attendant'];
 
     assert.strictEqual(carlos.businessCanonicalName, 'Farmacias Benavides');
     assert.strictEqual(valeria.businessCanonicalName, 'Óptica Fashion');
+    assert.strictEqual(cecy.businessCanonicalName, 'México Mágico');
   });
 
   it('4. Virtual attendant identity marker and disclosure are explicitly preserved', () => {

@@ -51,6 +51,16 @@ namespace MyVirtualCommunity.Client.World
         [Tooltip("Maximum distance in meters at which the player can interact with the door/keypad.")]
         public float interactionRadius = 2.65f;
 
+        [Header("Stealth Exterior Keypad Mode")]
+        [Tooltip("When true (or for the exterior mysterious door while locked), suppresses all HUD text prompts and only responds to [E]/click when aiming directly at the keypad up close.")]
+        public bool stealthKeypadAimOnly = false;
+
+        [Tooltip("Tight horizontal (XZ) distance in meters required to interact with the stealth keypad.")]
+        public float stealthInteractionRadius = 1.45f;
+
+        [Tooltip("Maximum 3D distance in meters from the raycast hit point to keypadInteractionAnchor for direct keypad aim.")]
+        public float stealthKeypadHitTolerance = 0.26f;
+
         [Tooltip("Interior threshold X coordinate: player west of this X is inside the room and can always exit.")]
         public float interiorThresholdX = -12.04f;
 
@@ -159,6 +169,25 @@ namespace MyVirtualCommunity.Client.World
             return isEs
                 ? (!string.IsNullOrEmpty(doorTitleEs) ? doorTitleEs : "Puerta misteriosa")
                 : (!string.IsNullOrEmpty(doorTitleEn) ? doorTitleEn : "Mysterious Door");
+        }
+
+        public bool IsStealthExteriorKeypad =>
+            stealthKeypadAimOnly ||
+            string.Equals(doorId, "door:building-a-south-secret-wedge", StringComparison.OrdinalIgnoreCase);
+
+        public bool ShouldUseStealthPromptMode(Vector3 playerWorldPos)
+        {
+            return IsStealthExteriorKeypad && !isUnlocked && !IsPlayerInsideRoom(playerWorldPos);
+        }
+
+        public bool IsDirectStealthKeypadAim(Vector3 playerWorldPos, Vector3 hitPoint)
+        {
+            if (isSessionEntryDisabled && !IsPlayerInsideRoom(playerWorldPos)) return false;
+            float dx = playerWorldPos.x - keypadInteractionAnchor.x;
+            float dz = playerWorldPos.z - keypadInteractionAnchor.z;
+            float horizDist = Mathf.Sqrt(dx * dx + dz * dz);
+            if (horizDist > stealthInteractionRadius) return false;
+            return Vector3.Distance(hitPoint, keypadInteractionAnchor) <= stealthKeypadHitTolerance;
         }
 
         public bool IsPlayerInsideRoom(Vector3 playerWorldPos)

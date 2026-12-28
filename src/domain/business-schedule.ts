@@ -122,10 +122,10 @@ export function validateBusinessSchedule(raw: unknown): BusinessSchedule {
     typeof closeHour !== 'number' ||
     !Number.isInteger(closeHour) ||
     closeHour < 0 ||
-    closeHour > 23
+    closeHour > 24
   ) {
     throw new InvalidScheduleError(
-      `Invalid closeHour "${String(closeHour)}": must be integer 0-23`
+      `Invalid closeHour "${String(closeHour)}": must be integer 0-23 (or 24 with closeMinute 0 for midnight)`
     );
   }
 
@@ -133,10 +133,11 @@ export function validateBusinessSchedule(raw: unknown): BusinessSchedule {
     typeof closeMinute !== 'number' ||
     !Number.isInteger(closeMinute) ||
     closeMinute < 0 ||
-    closeMinute > 59
+    closeMinute > 59 ||
+    (closeHour === 24 && closeMinute !== 0)
   ) {
     throw new InvalidScheduleError(
-      `Invalid closeMinute "${String(closeMinute)}": must be integer 0-59`
+      `Invalid closeMinute "${String(closeMinute)}": must be integer 0-59 (and 0 when closeHour is 24)`
     );
   }
 
@@ -190,8 +191,9 @@ export function validateBusinessSchedule(raw: unknown): BusinessSchedule {
       if (
         typeof dOpenH !== 'number' || !Number.isInteger(dOpenH) || dOpenH < 0 || dOpenH > 23 ||
         typeof dOpenM !== 'number' || !Number.isInteger(dOpenM) || dOpenM < 0 || dOpenM > 59 ||
-        typeof dCloseH !== 'number' || !Number.isInteger(dCloseH) || dCloseH < 0 || dCloseH > 23 ||
-        typeof dCloseM !== 'number' || !Number.isInteger(dCloseM) || dCloseM < 0 || dCloseM > 59
+        typeof dCloseH !== 'number' || !Number.isInteger(dCloseH) || dCloseH < 0 || dCloseH > 24 ||
+        typeof dCloseM !== 'number' || !Number.isInteger(dCloseM) || dCloseM < 0 || dCloseM > 59 ||
+        (dCloseH === 24 && dCloseM !== 0)
       ) {
         throw new InvalidScheduleError(`Invalid operating hours in hoursByDay for day ${dayNum}`);
       }

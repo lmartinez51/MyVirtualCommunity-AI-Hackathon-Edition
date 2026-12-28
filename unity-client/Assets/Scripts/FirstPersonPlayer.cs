@@ -1612,10 +1612,9 @@ namespace MyVirtualCommunity.Client.World
             foreach (var point in points)
             {
                 if (point == null || point.interactionTemporarilyDisabled || point.IsSuppressedOutsideServiceHours() || ShouldHideNpcForCurrentElevation(point)) continue;
+                if (!CanPlayerInteractWithPointAtPosition(point, playerPos)) continue;
                 float dist = Vector3.Distance(point.transform.position, playerPos);
-                float radius = point.category == InteractionCategory.PeripheralResident
-                    ? point.interactionRadius
-                    : Mathf.Max(point.interactionRadius, maxInteractionDistance);
+                float radius = GetEffectiveInteractionRadius(point);
 
                 if (dist <= radius && dist < nearestDist)
                 {
@@ -1745,20 +1744,27 @@ namespace MyVirtualCommunity.Client.World
                         }
 
                         var kd = c.GetComponentInParent<SecretKeypadDoorController>();
-                        if (kd != null && kd.IsWithinInteractionRange(playerPos) && hits[i].distance < bestAimDoorDist)
+                        if (kd != null && hits[i].distance < bestAimDoorDist)
                         {
                             // Never target interior safes (allowInteriorSafetyBypass == false) while standing outside on the street
                             if (!kd.allowInteriorSafetyBypass && !isInsideSecretRoom) continue;
-                            bestAimDoorDist = hits[i].distance;
-                            aimedDoor = kd;
+
+                            bool validDoorTarget = kd.ShouldUseStealthPromptMode(playerPos)
+                                ? kd.IsDirectStealthKeypadAim(playerPos, hits[i].point)
+                                : kd.IsWithinInteractionRange(playerPos);
+
+                            if (validDoorTarget)
+                            {
+                                bestAimDoorDist = hits[i].distance;
+                                aimedDoor = kd;
+                            }
                         }
 
                         var ip = c.GetComponentInParent<InteractionPoint>();
-                        if (ip != null && !ip.IsSuppressedOutsideServiceHours() && !ShouldHideNpcForCurrentElevation(ip) && hits[i].distance < bestAimPointDist)
+                        if (ip != null && !ip.IsSuppressedOutsideServiceHours() && !ShouldHideNpcForCurrentElevation(ip) &&
+                            CanPlayerInteractWithPointAtPosition(ip, playerPos) && hits[i].distance < bestAimPointDist)
                         {
-                            float ipRadius = ip.category == InteractionCategory.PeripheralResident
-                                ? ip.interactionRadius
-                                : Mathf.Max(ip.interactionRadius, maxInteractionDistance);
+                            float ipRadius = GetEffectiveInteractionRadius(ip);
                             if (Vector3.Distance(ip.transform.position, playerPos) <= ipRadius)
                             {
                                 bestAimPointDist = hits[i].distance;
@@ -1846,6 +1852,7 @@ namespace MyVirtualCommunity.Client.World
                 {
                     if (door == null) continue;
                     if (!door.allowInteriorSafetyBypass && !isInsideSecretRoom) continue;
+                    if (door.ShouldUseStealthPromptMode(playerPos)) continue;
                     if (!door.IsWithinInteractionRange(playerPos)) continue;
                     float d = Vector3.Distance(door.keypadInteractionAnchor, playerPos);
                     Vector3 toDoor = (door.keypadInteractionAnchor - (playerPos + Vector3.up * 1.1f)).normalized;
@@ -1914,6 +1921,7 @@ namespace MyVirtualCommunity.Client.World
         public void OpenInteractionModal(InteractionPoint point)
         {
             if (point == null || point.interactionTemporarilyDisabled || point.IsSuppressedOutsideServiceHours()) return;
+            if (!CanPlayerInteractWithPointAtPosition(point, transform.position)) return;
             if (currentState == PrimaryUIState.PauseMenu ||
                 currentState == PrimaryUIState.ControlsGuide ||
                 currentState == PrimaryUIState.Journal) return;
@@ -3129,6 +3137,88 @@ namespace MyVirtualCommunity.Client.World
             dialogueScrollPosition.y = float.MaxValue;
         }
 
+        private float GetEffectiveInteractionRadius(InteractionPoint point)
+        {
+            if (point == null) return maxInteractionDistance;
+            if (point.category == InteractionCategory.PeripheralResident || IsCecyMexicoMagico(point))
+            {
+                return point.interactionRadius;
+            }
+            return Mathf.Max(point.interactionRadius, maxInteractionDistance);
+        }
+
+        private bool CanPlayerInteractWithPointAtPosition(InteractionPoint point, Vector3 playerPos)
+        {
+            if (point == null) return false;
+            if (IsCecyMexicoMagico(point))
+            {
+                return MexicoMagicoBaristaController.IsPointInsideMexicoMagicoInterior(playerPos);
+            }
+            return true;
+        }
+
+        private bool IsCecyMexicoMagico(InteractionPoint point)
+        {
+            return point != null &&
+                   string.Equals(point.characterId, MexicoMagicoBaristaController.CharacterId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void DoCecySimulatedPayment(InteractionPoint point, string itemNameEs, string itemNameEn, int priceMxn)
+        {
+            if (point == null) return;
+
+            // Hook point for future PlayerWalletService / persistent currency integration
+            var cecyCtrl = FindFirstObjectByType<MexicoMagicoBaristaController>();
+            if (cecyCtrl != null)
+            {
+                cecyCtrl.RecordSimulatedPurchase(itemNameEs, priceMxn);
+            }
+
+            string charKey = point.characterId;
+            if (!dialogueHistories.ContainsKey(charKey))
+            {
+                dialogueHistories[charKey] = new List<DialogueMessage>();
+            }
+            bool isEs = currentLanguage == "es";
+            string itemLabel = isEs ? itemNameEs : itemNameEn;
+            dialogueHistories[charKey].Add(new DialogueMessage
+            {
+                isUser = false,
+                senderName = "Cecy",
+                avatar = "[Cecy]",
+                text = isEs
+                    ? $"¡Muchísimas gracias! Aquí tienes tu {itemLabel} (${priceMxn} MXN — pago simulado registrado). ¡Que lo disfrutes mucho!"
+                    : $"Thank you so much! Here's your {itemLabel} (${priceMxn} MXN — simulated payment recorded). Enjoy!",
+                provenanceBadge = isEs
+                    ? "[Comercio] México Mágico · Pago simulado (cartera futura)"
+                    : "[Storefront] México Mágico · Simulated payment (future wallet)",
+                timestamp = DateTime.Now.ToString("HH:mm")
+            });
+            dialogueScrollPosition.y = float.MaxValue;
+        }
+
+        private void DrawCecyPaymentButtons(InteractionPoint point, bool isEs, float height)
+        {
+            GUILayout.BeginHorizontal();
+            GUI.color = new Color(1f, 0.72f, 0.88f);
+            if (GUILayout.Button(isEs ? "[Pagar] Café de Olla ($35)" : "[Pay] Café de Olla ($35)", GUILayout.Height(height)))
+            {
+                DoCecySimulatedPayment(point, "Café de Olla", "Café de Olla", 35);
+            }
+            GUI.color = new Color(0.62f, 0.94f, 0.92f);
+            if (GUILayout.Button(isEs ? "[Pagar] Frappé ($55)" : "[Pay] Frappé ($55)", GUILayout.Height(height)))
+            {
+                DoCecySimulatedPayment(point, "Frappé", "Frappé", 55);
+            }
+            GUI.color = new Color(1f, 0.86f, 0.56f);
+            if (GUILayout.Button(isEs ? "[Pagar] Pan de Muerto ($30)" : "[Pay] Pan de Muerto ($30)", GUILayout.Height(height)))
+            {
+                DoCecySimulatedPayment(point, "Pan de Muerto", "Pan de Muerto", 30);
+            }
+            GUI.color = Color.white;
+            GUILayout.EndHorizontal();
+        }
+
         private bool IsElYuriBuyAvailable(InteractionPoint point)
         {
             if (point == null || !string.Equals(point.characterId, ElYuriRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
@@ -4100,7 +4190,10 @@ namespace MyVirtualCommunity.Client.World
                         }
                         else if (!inBackroomsHud && ShouldPreferKeypadDoorOverNpc() && isCursorLocked)
                         {
-                            DrawKeypadDoorPrompt(currentNearbyKeypadDoor);
+                            if (!currentNearbyKeypadDoor.ShouldUseStealthPromptMode(transform.position))
+                            {
+                                DrawKeypadDoorPrompt(currentNearbyKeypadDoor);
+                            }
                         }
                         else if (!inBackroomsHud && currentNearbyPoint != null && isCursorLocked)
                         {
@@ -4126,7 +4219,10 @@ namespace MyVirtualCommunity.Client.World
                         }
                         else if (currentNearbyKeypadDoor != null && isCursorLocked)
                         {
-                            DrawKeypadDoorPrompt(currentNearbyKeypadDoor);
+                            if (!currentNearbyKeypadDoor.ShouldUseStealthPromptMode(transform.position))
+                            {
+                                DrawKeypadDoorPrompt(currentNearbyKeypadDoor);
+                            }
                         }
                         DrawFlashlightStatusBadgeHUD();
                     }
@@ -4146,6 +4242,37 @@ namespace MyVirtualCommunity.Client.World
             }
         }
 
+        private Texture2D stealthReticleRingTex;
+
+        private Texture2D GetStealthReticleRingTexture()
+        {
+            if (stealthReticleRingTex != null) return stealthReticleRingTex;
+            const int s = 32;
+            stealthReticleRingTex = new Texture2D(s, s, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            float c = (s - 1) * 0.5f;
+            float outerR = 13.5f;
+            float innerR = 10.0f;
+            Color[] px = new Color[s * s];
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    float d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+                    float aOut = Mathf.Clamp01(outerR - d + 0.5f);
+                    float aIn = Mathf.Clamp01(d - innerR + 0.5f);
+                    float a = Mathf.Min(aOut, aIn);
+                    px[y * s + x] = new Color(1f, 0.24f, 0.24f, a);
+                }
+            }
+            stealthReticleRingTex.SetPixels(px);
+            stealthReticleRingTex.Apply(false, false);
+            return stealthReticleRingTex;
+        }
+
         private void DrawReticle()
         {
             if (currentState != PrimaryUIState.Exploration || !isCursorLocked) return;
@@ -4155,8 +4282,23 @@ namespace MyVirtualCommunity.Client.World
             const float size = 6f;
 
             Color oldColor = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, 0.75f);
-            GUI.Box(new Rect(centerX - (size * 0.5f), centerY - (size * 0.5f), size, size), GUIContent.none);
+            bool stealthCue = currentAimedKeypadDoor != null &&
+                              currentAimedKeypadDoor.ShouldUseStealthPromptMode(transform.position);
+            if (stealthCue)
+            {
+                // Variant B: zero text, subtle crimson pulsing micro-ring around the center dot
+                float pulse = 0.62f + 0.30f * Mathf.Sin(Time.unscaledTime * 4.2f);
+                float ringSz = 18f + 2f * Mathf.Sin(Time.unscaledTime * 4.2f);
+                GUI.color = new Color(1f, 0.28f, 0.28f, pulse);
+                GUI.DrawTexture(new Rect(centerX - ringSz * 0.5f, centerY - ringSz * 0.5f, ringSz, ringSz), GetStealthReticleRingTexture(), ScaleMode.ScaleToFit, true);
+                GUI.color = new Color(1f, 0.32f, 0.28f, 0.96f);
+                GUI.Box(new Rect(centerX - (size * 0.5f), centerY - (size * 0.5f), size, size), GUIContent.none);
+            }
+            else
+            {
+                GUI.color = new Color(1f, 1f, 1f, 0.75f);
+                GUI.Box(new Rect(centerX - (size * 0.5f), centerY - (size * 0.5f), size, size), GUIContent.none);
+            }
             GUI.color = oldColor;
         }
 
@@ -5198,10 +5340,8 @@ namespace MyVirtualCommunity.Client.World
                 string badge = entry.Item4;
                 string name = !string.IsNullOrEmpty(pt.characterName) ? pt.characterName : pt.title;
 
-                float ptEffectiveRadius = pt.category == InteractionCategory.PeripheralResident
-                    ? pt.interactionRadius
-                    : Mathf.Max(pt.interactionRadius, maxInteractionDistance);
-                bool inRange = dist <= ptEffectiveRadius;
+                float ptEffectiveRadius = GetEffectiveInteractionRadius(pt);
+                bool inRange = dist <= ptEffectiveRadius && CanPlayerInteractWithPointAtPosition(pt, playerPos);
                 string rangeHint = inRange ? " <color=#44ffbb>[E: Hablar]</color>" : $" <color=#bbccdd>({(int)dist}m)</color>";
 
                 string actBadge = "";
@@ -5602,11 +5742,12 @@ namespace MyVirtualCommunity.Client.World
             bool showSenorPay = isElSenor && IsElSenorPayAvailable(point);
             bool showSenorPaid = isElSenor && !showSenorPay && HasElSenorBeenPaid(point);
             bool showYuriBuy = IsElYuriBuyAvailable(point);
+            bool showCecyPay = IsCecyMexicoMagico(point);
             bool hasError = !isRequestPending && !string.IsNullOrEmpty(requestErrorMessage);
 
             float dockWidth = Mathf.Min(Screen.width - 36f, 760f);
             float promptExtra = hasPrompts ? (prompts.Length > 2 ? 62f : 34f) : 0f;
-            float payExtra = (showSenorPay || showYuriBuy) ? 38f : (showSenorPaid ? 24f : 0f);
+            float payExtra = (showSenorPay || showYuriBuy || showCecyPay) ? 38f : (showSenorPaid ? 24f : 0f);
             float errExtra = hasError ? 30f : 0f;
             float dockHeight = 90f + promptExtra + payExtra + errExtra;
             float dockX = (Screen.width - dockWidth) * 0.5f;
@@ -5878,6 +6019,13 @@ namespace MyVirtualCommunity.Client.World
                 GUILayout.Space(4);
             }
 
+            // Cecy (México Mágico) quick simulated payment buttons (future wallet hook)
+            if (IsCecyMexicoMagico(point))
+            {
+                DrawCecyPaymentButtons(point, isEs, 26f);
+                GUILayout.Space(4);
+            }
+
             // El Señor payment action
             if (showSenorPay)
             {
@@ -6093,6 +6241,13 @@ namespace MyVirtualCommunity.Client.World
                     DoElYuriPurchase(point);
                 }
                 GUI.color = Color.white;
+            }
+
+            // 5.5b Cecy (México Mágico) quick simulated payment buttons when RightSidePanelAll mode is active
+            if (IsCecyMexicoMagico(point))
+            {
+                GUILayout.Space(6);
+                DrawCecyPaymentButtons(point, isEs, 28f);
             }
 
             // 5.6 El Señor payment support when RightSidePanelAll mode is active

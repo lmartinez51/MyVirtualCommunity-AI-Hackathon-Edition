@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { InMemoryWorldCoreAdapter } from '../../src/adapters/in-memory-world-core-adapter.js';
 import { createBusinessId } from '../../src/domain/business-id.js';
+import { validateBusinessSchedule } from '../../src/domain/business-schedule.js';
 
 describe('InMemoryWorldCoreAdapter Fixture', () => {
   it('initializes with canonical Ciudad Juárez business schedules', async () => {
@@ -103,6 +104,50 @@ describe('InMemoryWorldCoreAdapter Fixture', () => {
     assert.equal((await adapter.getBusinessOperationalStatus(opticaId, satAfternoon))?.isOpen, true); // Sat 15:15 (open until 17:00)
     assert.equal((await adapter.getBusinessOperationalStatus(opticaId, friEvening))?.isOpen, false); // Fri 19:30 (closed at 17:00)
     assert.equal((await adapter.getBusinessOperationalStatus(opticaId, sunMorning))?.isOpen, false); // Sun 10:00 (closed Sundays)
+  });
+
+  it('evaluates México Mágico daily hours including midnight (24:00) close on Fri/Sat', async () => {
+    const adapter = new InMemoryWorldCoreAdapter();
+    const mmId = createBusinessId('cafe:mexico-magico');
+
+    // November 2026 in America/Ciudad_Juarez is MST (UTC-7):
+    // 2026-11-19 Thu, 2026-11-20 Fri, 2026-11-21 Sat, 2026-11-22 Sun.
+    // Sunday 07:55 local (14:55Z) -> CLOSED
+    assert.equal((await adapter.getBusinessOperationalStatus(mmId, '2026-11-22T14:55:00.000Z'))?.isOpen, false);
+    // Sunday 08:00 local (15:00Z) -> OPEN
+    assert.equal((await adapter.getBusinessOperationalStatus(mmId, '2026-11-22T15:00:00.000Z'))?.isOpen, true);
+    // Sunday 21:55 local (2026-11-23T04:55Z) -> OPEN
+    assert.equal((await adapter.getBusinessOperationalStatus(mmId, '2026-11-23T04:55:00.000Z'))?.isOpen, true);
+    // Sunday 22:00 local (2026-11-23T05:00Z) -> CLOSED
+    assert.equal((await adapter.getBusinessOperationalStatus(mmId, '2026-11-23T05:00:00.000Z'))?.isOpen, false);
+    // Thursday 22:05 local (2026-11-20T05:05Z) -> CLOSED
+    assert.equal((await adapter.getBusinessOperationalStatus(mmId, '2026-11-20T05:05:00.000Z'))?.isOpen, false);
+    // Friday 22:30 local (2026-11-21T05:30Z) -> OPEN (midnight close)
+    assert.equal((await adapter.getBusinessOperationalStatus(mmId, '2026-11-21T05:30:00.000Z'))?.isOpen, true);
+    // Friday 23:55 local (2026-11-21T06:55Z) -> OPEN, closeTimeCivil === '24:00'
+    const friLate = await adapter.getBusinessOperationalStatus(mmId, '2026-11-21T06:55:00.000Z');
+    assert.equal(friLate?.isOpen, true);
+    assert.equal(friLate?.closeTimeCivil, '24:00');
+    // Saturday 00:05 local (2026-11-21T07:05Z) -> CLOSED
+    assert.equal((await adapter.getBusinessOperationalStatus(mmId, '2026-11-21T07:05:00.000Z'))?.isOpen, false);
+    // Saturday 23:45 local (2026-11-22T06:45Z) -> OPEN, closeTimeCivil === '24:00'
+    const satLate = await adapter.getBusinessOperationalStatus(mmId, '2026-11-22T06:45:00.000Z');
+    assert.equal(satLate?.isOpen, true);
+    assert.equal(satLate?.closeTimeCivil, '24:00');
+    // Sunday 00:05 local (2026-11-22T07:05Z) -> CLOSED
+    assert.equal((await adapter.getBusinessOperationalStatus(mmId, '2026-11-22T07:05:00.000Z'))?.isOpen, false);
+
+    // Invalid midnight override: closeHour 24 with non-zero closeMinute must throw
+    assert.throws(() =>
+      validateBusinessSchedule({
+        businessId: 'cafe:invalid-midnight',
+        name: 'Invalid Midnight Cafe',
+        timeZone: 'America/Ciudad_Juarez',
+        operatingDays: [5],
+        hours: { openHour: 8, openMinute: 0, closeHour: 24, closeMinute: 15 },
+        lastEntryCutoffMinutes: 0,
+      })
+    );
   });
 });
 

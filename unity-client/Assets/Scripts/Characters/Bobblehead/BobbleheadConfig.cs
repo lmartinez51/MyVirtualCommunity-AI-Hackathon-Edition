@@ -374,6 +374,40 @@ namespace MyVirtualCommunity.Character
             };
         }
 
+        public static BobbleheadConfig CreateCecyMexicoMagicoConfig()
+        {
+            return new BobbleheadConfig
+            {
+                archetypeId = ArchetypeIdentifier,
+                characterName = "Cecy",
+                totalHeight = 1.66f,
+                headScale = 0.96f,
+                faceShape = BobbleheadFaceShape.Oval,
+                facialHair = BobbleheadFacialHair.None,
+                bodyPresentation = BobbleheadBodyPresentation.Feminine,
+                skinColor = new Color(0.90f, 0.74f, 0.62f),
+                eyeColor = new Color(0.28f, 0.18f, 0.11f),          // Warm dark-hazel eyes
+                pupilColor = new Color(0.04f, 0.04f, 0.05f),
+                hairColor = new Color(0.13f, 0.08f, 0.06f),         // Deep espresso-brown hair
+                eyebrowColor = new Color(0.13f, 0.08f, 0.06f),
+                lipColor = new Color(0.84f, 0.36f, 0.44f),          // Soft rosy smile
+                blushColor = new Color(0.94f, 0.56f, 0.56f, 0.36f),
+                hairStyle = BobbleheadHairType.HighPonytail,        // Practical cheerful barista ponytail
+                headwear = BobbleheadHeadwearType.None,
+                outfitType = BobbleheadOutfitType.BorderConcierge,  // Clean uniform shirt/blouse (no visor!)
+                outerwearColor = new Color(0.15f, 0.54f, 0.52f),    // México Mágico turquoise uniform blouse
+                innerwearColor = new Color(0.92f, 0.14f, 0.52f),    // Rosa mexicano collar trim accent
+                pantsColor = new Color(0.13f, 0.13f, 0.16f),        // Dark tailored café trousers
+                shoeBaseColor = new Color(0.10f, 0.10f, 0.12f),     // Comfortable black work shoes
+                shoeAccentColor = new Color(0.92f, 0.14f, 0.52f),   // Subtle rosa mexicano sole accent
+                hasNameBadge = false,                               // Custom "Cecy" square badge lives on her apron!
+                badgeText = "",
+                hasGlasses = false,
+                hasBackpack = false,
+                hasSatchel = false
+            };
+        }
+
         public static BobbleheadConfig CreateMateoNavarroConfig()
         {
             return new BobbleheadConfig

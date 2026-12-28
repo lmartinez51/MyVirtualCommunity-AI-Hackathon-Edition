@@ -21,11 +21,12 @@ describe('Storefront Business Attendants API Integration Tests', () => {
       const data = (await res.json()) as any;
 
       assert.strictEqual(data.success, true);
-      assert.strictEqual(data.total, 2);
-      assert.strictEqual(data.attendants.length, 2);
+      assert.strictEqual(data.total, 3);
+      assert.strictEqual(data.attendants.length, 3);
 
       const carlos = data.attendants.find((a: any) => a.id === 'carlos-farmacia-attendant');
       const valeria = data.attendants.find((a: any) => a.id === 'valeria-optica-attendant');
+      const cecy = data.attendants.find((a: any) => a.id === 'cecy-mexico-magico-attendant');
 
       assert.ok(carlos, 'Carlos must exist in roster');
       assert.strictEqual(carlos.businessId, 'pharmacy:farmacias-benavides');
@@ -43,11 +44,15 @@ describe('Storefront Business Attendants API Integration Tests', () => {
       assert.strictEqual(valeria.businessId, 'optical:optica-fashion');
       assert.strictEqual(valeria.businessCanonicalName, 'Óptica Fashion');
 
+      assert.ok(cecy, 'Cecy must exist in roster');
+      assert.strictEqual(cecy.businessId, 'cafe:mexico-magico');
+      assert.strictEqual(cecy.businessCanonicalName, 'México Mágico');
+
       // Also test alias endpoint /api/business-attendants
       const aliasRes = await fetch(`${url}/api/business-attendants`);
       assert.strictEqual(aliasRes.status, 200);
       const aliasData = (await aliasRes.json()) as any;
-      assert.strictEqual(aliasData.total, 2);
+      assert.strictEqual(aliasData.total, 3);
     } finally {
       await serverInstance.stop();
     }
@@ -423,6 +428,82 @@ describe('Storefront Business Attendants API Integration Tests', () => {
       const dataCarlos = (await resCarlos.json()) as any;
       assert.strictEqual(dataCarlos.success, true);
       assert.strictEqual(dataCarlos.response.attendantId, 'carlos-farmacia-attendant');
+    } finally {
+      await serverInstance.stop();
+    }
+  });
+
+  it('14. POST /api/world/npcs/cecy-mexico-magico-attendant/interact validates Cecy cleanly during open & closed hours', async () => {
+    const worldCore = new InMemoryWorldCoreAdapter();
+    const metaModel = new MockMetaModelAdapter();
+    const serverInstance = createAssistantServer({ worldCore, metaModel });
+
+    await serverInstance.start(0, '127.0.0.1');
+    const addr = serverInstance.server.address() as any;
+    const url = `http://127.0.0.1:${addr.port}`;
+
+    try {
+      // 1. Open hours check (Friday 22:30 local = 2026-11-21T05:30:00Z, open until 24:00)
+      const ctxRes = await fetch(
+        `${url}/api/world/npcs/cecy-mexico-magico-attendant/interaction-context?at=2026-11-21T05:30:00.000Z`
+      );
+      assert.strictEqual(ctxRes.status, 200);
+      const ctxData = (await ctxRes.json()) as any;
+      assert.strictEqual(ctxData.success, true);
+      assert.strictEqual(ctxData.context.npcId, 'cecy-mexico-magico-attendant');
+      assert.strictEqual(ctxData.context.interactionAvailability, 'available_normal');
+      assert.strictEqual(ctxData.context.canInitiateConversation, true);
+
+      // 2. Interact validation route no longer returns 404 npc-not-found!
+      const interactRes = await fetch(
+        `${url}/api/world/npcs/cecy-mexico-magico-attendant/interact?at=2026-11-21T05:30:00.000Z`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ playerId: 'player-1', intent: 'talk' }),
+        }
+      );
+      assert.strictEqual(interactRes.status, 200);
+      const interactData = (await interactRes.json()) as any;
+      assert.strictEqual(interactData.success, true);
+      assert.notStrictEqual(interactData.reasonCode, 'npc_not_found');
+
+      // 3. Closed hours check (Sunday 07:00 local = 2026-11-22T14:00:00Z)
+      const closedCtxRes = await fetch(
+        `${url}/api/world/npcs/cecy-mexico-magico-attendant/interaction-context?at=2026-11-22T14:00:00.000Z`
+      );
+      assert.strictEqual(closedCtxRes.status, 200);
+      const closedCtxData = (await closedCtxRes.json()) as any;
+      assert.strictEqual(closedCtxData.context.interactionAvailability, 'off_duty');
+      assert.strictEqual(closedCtxData.context.canInitiateConversation, false);
+
+      const closedRes = await fetch(
+        `${url}/api/world/npcs/cecy-mexico-magico-attendant/interact?at=2026-11-22T14:00:00.000Z`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ playerId: 'player-1', intent: 'talk' }),
+        }
+      );
+      assert.strictEqual(closedRes.status, 200);
+      const closedData = (await closedRes.json()) as any;
+      assert.strictEqual(closedData.allowed, false);
+      assert.notStrictEqual(closedData.reasonCode, 'npc_not_found');
+
+      // 4. Chat endpoint works for Cecy
+      const chatRes = await fetch(`${url}/api/businesses/attendants/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          attendantId: 'cecy-mexico-magico-attendant',
+          message: '¿Qué me recomiendas del menú de México Mágico?',
+          language: 'es',
+        }),
+      });
+      assert.strictEqual(chatRes.status, 200);
+      const chatData = (await chatRes.json()) as any;
+      assert.strictEqual(chatData.success, true);
+      assert.strictEqual(chatData.response.attendantId, 'cecy-mexico-magico-attendant');
     } finally {
       await serverInstance.stop();
     }

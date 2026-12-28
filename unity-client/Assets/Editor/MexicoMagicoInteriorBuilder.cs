@@ -9,6 +9,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using MyVirtualCommunity.Character;
+using MyVirtualCommunity.Client.World;
 using UColor = UnityEngine.Color;
 using GColor = System.Drawing.Color;
 using GFont = System.Drawing.Font;
@@ -191,17 +193,28 @@ namespace MyVirtualCommunity.Editor
             Material coolFluoMat = CreateOrGetEmissiveMat($"{MatDir}/MM_CoolFluorescent.mat", new UColor(0.92f, 0.97f, 1.0f), new UColor(0.78f, 0.92f, 1.0f) * 2.2f);
             Material laptopScreenMat = CreateOrGetEmissiveMat($"{MatDir}/MM_LaptopScreen.mat", new UColor(0.18f, 0.42f, 0.76f), new UColor(0.24f, 0.52f, 0.92f) * 1.15f);
             Material sensorLedMat = CreateOrGetEmissiveMat($"{MatDir}/MM_SensorRedLed.mat", new UColor(1.0f, 0.12f, 0.12f), new UColor(1.0f, 0.12f, 0.12f) * 2.0f);
+            Material napkinWhiteMat = CreateOrGetColorMat($"{MatDir}/MM_NapkinWhite.mat", new UColor(0.97f, 0.96f, 0.94f), 0.10f, 0f);
+            Material darkSmokyGlassMat = CreateOrGetTransparentColorMat($"{MatDir}/MM_SmokyDispenserGlass.mat", new UColor(0.14f, 0.15f, 0.18f, 0.56f), 0.85f);
+            Material sugarGranuleMat = CreateOrGetColorMat($"{MatDir}/MM_SugarGranule.mat", new UColor(0.98f, 0.97f, 0.95f), 0.18f, 0f);
+            Material spiceAmberMat = CreateOrGetColorMat($"{MatDir}/MM_SpiceAmber.mat", new UColor(0.46f, 0.28f, 0.14f), 0.18f, 0f);
+            Material menuCoverMat = CreateOrGetTexMat($"{MatDir}/MM_SpiralMenuCover.mat", $"{TexDir}/T_MM_SpiralMenuCover.png", 0.34f, Vector2.one);
+            Material menuPagesMat = CreateOrGetColorMat($"{MatDir}/MM_MenuPages.mat", new UColor(0.94f, 0.91f, 0.85f), 0.12f, 0f);
+            Material cecyApronMat = CreateOrGetTexMat($"{MatDir}/MM_CecyApron.mat", $"{TexDir}/T_MM_CecyApron.png", 0.16f, Vector2.one);
+            Material cecyApronSkirtMat = CreateOrGetTexMat($"{MatDir}/MM_CecyApronSkirt.mat", $"{TexDir}/T_MM_CecyApronSkirt.png", 0.16f, Vector2.one);
+            Material cecyApronStrapMat = CreateOrGetTexMat($"{MatDir}/MM_CecyApronStrap.mat", $"{TexDir}/T_MM_CecyApronStrap.png", 0.16f, Vector2.one);
+            Material cecyApronBlackMat = CreateOrGetColorMat($"{MatDir}/MM_CecyApronFabric.mat", new UColor(0.11f, 0.11f, 0.14f), 0.14f, 0f);
 
-            // Skull palette matching colorful Día de los Muertos display in Photo 2
+            // Sculpted, UV-mapped Día de los Muertos ceramic calaverita mesh + 7 hand-painted glaze materials
+            Mesh calaveritaMesh = EnsureCalaveritaMeshAsset($"{MatDir}/MM_CalaveritaSkull.asset");
             Material[] skullMats = new Material[]
             {
-                CreateOrGetColorMat($"{MatDir}/MM_Skull_White.mat", new UColor(0.95f, 0.94f, 0.92f), 0.40f, 0f),
-                CreateOrGetColorMat($"{MatDir}/MM_Skull_Turquoise.mat", new UColor(0.24f, 0.78f, 0.76f), 0.42f, 0f),
-                CreateOrGetColorMat($"{MatDir}/MM_Skull_Cobalt.mat", new UColor(0.20f, 0.34f, 0.68f), 0.42f, 0f),
-                CreateOrGetColorMat($"{MatDir}/MM_Skull_Orange.mat", new UColor(0.94f, 0.42f, 0.14f), 0.40f, 0f),
-                CreateOrGetColorMat($"{MatDir}/MM_Skull_Pink.mat", new UColor(0.92f, 0.18f, 0.52f), 0.42f, 0f),
-                CreateOrGetColorMat($"{MatDir}/MM_Skull_Yellow.mat", new UColor(0.96f, 0.80f, 0.18f), 0.40f, 0f),
-                CreateOrGetColorMat($"{MatDir}/MM_Skull_Purple.mat", new UColor(0.46f, 0.24f, 0.62f), 0.40f, 0f),
+                CreateOrGetTexMat($"{MatDir}/MM_Skull_White.mat", $"{TexDir}/T_MM_Calaverita_0.png", 0.58f, Vector2.one),
+                CreateOrGetTexMat($"{MatDir}/MM_Skull_Turquoise.mat", $"{TexDir}/T_MM_Calaverita_1.png", 0.58f, Vector2.one),
+                CreateOrGetTexMat($"{MatDir}/MM_Skull_Cobalt.mat", $"{TexDir}/T_MM_Calaverita_2.png", 0.58f, Vector2.one),
+                CreateOrGetTexMat($"{MatDir}/MM_Skull_Orange.mat", $"{TexDir}/T_MM_Calaverita_3.png", 0.58f, Vector2.one),
+                CreateOrGetTexMat($"{MatDir}/MM_Skull_Pink.mat", $"{TexDir}/T_MM_Calaverita_4.png", 0.58f, Vector2.one),
+                CreateOrGetTexMat($"{MatDir}/MM_Skull_Yellow.mat", $"{TexDir}/T_MM_Calaverita_5.png", 0.58f, Vector2.one),
+                CreateOrGetTexMat($"{MatDir}/MM_Skull_Purple.mat", $"{TexDir}/T_MM_Calaverita_6.png", 0.58f, Vector2.one),
             };
             Material[] syrupMats = new Material[]
             {
@@ -240,7 +253,11 @@ namespace MyVirtualCommunity.Editor
             BuildZone1BaristaCounter(root.transform, blackMetalMat, stainlessMat, mirrorSteelMat, aluminumMat, espressoRedMat, copperMat, vitrineGlassMat, warmWoodBarMat, laptopSilverMat, laptopScreenMat, whitePlasticMat, plantGreenMat, diamondMenuMat, cardboardMat, warmBulbMat, syrupMats);
 
             // 4. Zone 2: Turquoise & Rosa Mexicano Seating Gallery (X = -15.40..-21.20m)
-            BuildZone2SeatingGallery(root.transform, warmWoodBarMat, blackMetalMat, pinkShelfMat, whitePlasticMat, chalkboardMat, plantGreenMat, leafBrightMat, sensorLedMat, warmBulbMat, skullMats);
+            BuildZone2SeatingGallery(
+                root.transform, warmWoodBarMat, blackMetalMat, pinkShelfMat, whitePlasticMat,
+                chalkboardMat, plantGreenMat, leafBrightMat, sensorLedMat, warmBulbMat,
+                calaveritaMesh, skullMats, stainlessMat, vitrineGlassMat, darkSmokyGlassMat,
+                napkinWhiteMat, sugarGranuleMat, spiceAmberMat, menuCoverMat, menuPagesMat);
 
             Material stepTileMat = CreateOrGetTexMat($"{MatDir}/MM_StepTile.mat", $"{TexDir}/T_MM_CeramicTileFloor.png", 0.30f, new Vector2(0.65f, 5.8f));
             Material platZ3TileMat = CreateOrGetTexMat($"{MatDir}/MM_PlatformZ3Tile.mat", $"{TexDir}/T_MM_CeramicTileFloor.png", 0.30f, new Vector2(4.6f, 5.8f));
@@ -254,6 +271,18 @@ namespace MyVirtualCommunity.Editor
 
             // 7. Interior Lighting Budget (5 warm + 1 cool rear, zero shadows for smooth FPS)
             BuildInteriorLighting(root.transform);
+
+            // Bind interior lights, emissive fixtures (excluding red sensor LED) & opaque interior surfaces (+ shell floor)
+            Transform doorPivotT = root.transform.Find("StorefrontDoor/MexicoMagico_DoorLeaf_Pivot");
+            if (doorPivotT != null && doorPivotT.TryGetComponent<StorefrontDoorScheduleController>(out var doorCtrl))
+            {
+                Renderer shellFloorRend = shellFloor != null ? shellFloor.GetComponent<Renderer>() : null;
+                doorCtrl.BindInteriorLightingFromRoot(root.transform, shellFloorRend);
+                EditorUtility.SetDirty(doorCtrl);
+            }
+
+            // 8. AI NPC Barista "Cecy" (Cecilia) behind POS counter with custom México Mágico apron & name badge
+            BuildCecyBaristaNpc(root.transform, cecyApronMat, cecyApronSkirtMat, cecyApronStrapMat, cecyApronBlackMat, pinkShelfMat);
 
             Debug.Log("[MexicoMagicoInteriorBuilder] Built complete walkable interior of México Mágico cleanly.");
         }
@@ -296,7 +325,19 @@ namespace MyVirtualCommunity.Editor
             CreateBox("MM_DoorLeaf_StileLatch", pivot.transform, new Vector3(0f, 1.07f, -0.87f), new Vector3(0.055f, 2.10f, 0.06f), blackMetalMat);
             CreateBox("MM_DoorLeaf_TopRail", pivot.transform, new Vector3(0f, 2.08f, -0.45f), new Vector3(0.055f, 0.08f, 0.90f), blackMetalMat);
             CreateBox("MM_DoorLeaf_BottomRail", pivot.transform, new Vector3(0f, 0.08f, -0.45f), new Vector3(0.055f, 0.12f, 0.90f), blackMetalMat);
-            CreateBox("MM_DoorLeaf_Glass", pivot.transform, new Vector3(0f, 1.09f, -0.45f), new Vector3(0.025f, 1.94f, 0.80f), clearGlassMat, keepCollider: true);
+            GameObject doorGlassGo = CreateBox("MM_DoorLeaf_Glass", pivot.transform, new Vector3(0f, 1.09f, -0.45f), new Vector3(0.025f, 1.94f, 0.80f), clearGlassMat, keepCollider: true);
+
+            // Schedule-driven door controller bound to authoritative World Core hours ("cafe:mexico-magico")
+            var doorCtrl = pivot.AddComponent<StorefrontDoorScheduleController>();
+            doorCtrl.linkedBusinessId = "cafe:mexico-magico";
+            doorCtrl.businessStatusPollIntervalSeconds = 5.0f;
+            doorCtrl.openLocalYaw = 88.0f;
+            doorCtrl.closedLocalYaw = 0.0f;
+            doorCtrl.swingSpeedDegreesPerSecond = 110.0f;
+            doorCtrl.protectPlayerInteriorExit = true;
+            doorCtrl.interiorSafeBoundsCenter = new Vector3(-18.88f, 1.50f, -14.85f);
+            doorCtrl.interiorSafeBoundsSize = new Vector3(13.56f, 3.00f, 2.70f);
+            doorCtrl.doorLeafCollider = doorGlassGo.GetComponent<Collider>();
 
             // Vertical pull handles on both sides at latch edge
             CreateBox("MM_DoorHandle_Out", pivot.transform, new Vector3(0.06f, 1.00f, -0.80f), new Vector3(0.032f, 0.34f, 0.026f), blackMetalMat);
@@ -454,11 +495,27 @@ namespace MyVirtualCommunity.Editor
         {
             Transform g = CreateGroup("Zone1_BaristaCounter", root);
 
-            // Official verified standing anchor for future AI NPC barista behind counter (facing North +Z)
+            // Official verified standing anchor for AI NPC barista on wooden step behind counter (facing North +Z)
             var baristaAnchor = new GameObject("MexicoMagico_BaristaStation");
             baristaAnchor.transform.SetParent(g, false);
-            baristaAnchor.transform.localPosition = new Vector3(-13.38f, FloorTopY, -15.52f);
+            baristaAnchor.transform.localPosition = new Vector3(-13.38f, FloorTopY + 0.18f, -15.36f);
             baristaAnchor.transform.localRotation = Quaternion.identity;
+
+            // Sturdy varnished wooden barista step/platform (0.92m × 0.44m × 0.18m high -> top Y = 0.38m)
+            // so Cecy stands clearly visible above the POS counter and can step down/up behind it.
+            float stepTopY = FloorTopY + 0.18f;
+            CreateBox("MM_BaristaWoodStep_Deck", g,
+                new Vector3(-13.38f, stepTopY - 0.018f, -15.32f), new Vector3(0.92f, 0.036f, 0.44f), warmWoodMat, keepCollider: true);
+            CreateBox("MM_BaristaWoodStep_SideE", g,
+                new Vector3(-12.95f, FloorTopY + 0.072f, -15.32f), new Vector3(0.05f, 0.144f, 0.42f), warmWoodMat, keepCollider: true);
+            CreateBox("MM_BaristaWoodStep_SideW", g,
+                new Vector3(-13.81f, FloorTopY + 0.072f, -15.32f), new Vector3(0.05f, 0.144f, 0.42f), warmWoodMat, keepCollider: true);
+            CreateBox("MM_BaristaWoodStep_RearKick", g,
+                new Vector3(-13.38f, FloorTopY + 0.072f, -15.515f), new Vector3(0.84f, 0.144f, 0.035f), blackMetalMat);
+            CreateBox("MM_BaristaWoodStep_FrontKick", g,
+                new Vector3(-13.38f, FloorTopY + 0.072f, -15.125f), new Vector3(0.84f, 0.144f, 0.035f), blackMetalMat);
+            CreateBox("MM_BaristaWoodStep_EdgeStrip", g,
+                new Vector3(-13.38f, stepTopY + 0.002f, -15.53f), new Vector3(0.92f, 0.005f, 0.024f), aluminumMat);
 
             // --- A. FRONT VITRINE BASE & TALL BLACK-FRAMED GLASS TOWER (X = -12.14..-12.74, Z = -15.04..-14.54) ---
             CreateBox("MM_Vitrine_Base", g,
@@ -698,7 +755,10 @@ namespace MyVirtualCommunity.Editor
             Transform root, Material warmWoodBarMat, Material blackMetalMat,
             Material pinkShelfMat, Material whitePlasticMat, Material chalkboardMat,
             Material plantGreenMat, Material leafBrightMat, Material sensorLedMat,
-            Material warmBulbMat, Material[] skullMats)
+            Material warmBulbMat, Mesh calaveritaMesh, Material[] skullMats,
+            Material stainlessMat, Material vitrineGlassMat, Material darkSmokyGlassMat,
+            Material napkinWhiteMat, Material sugarGranuleMat, Material spiceAmberMat,
+            Material menuCoverMat, Material menuPagesMat)
         {
             Transform g = CreateGroup("Zone2_SeatingGallery", root);
 
@@ -719,25 +779,25 @@ namespace MyVirtualCommunity.Editor
             CreateBox("MM_WoodBar_MidSupport", g,
                 new Vector3(-18.25f, FloorTopY + 0.44f, -16.08f), new Vector3(5.20f, 0.88f, 0.04f), blackMetalMat);
 
-            // Countertop condiments (sugar shakers, napkin holders, menus, decorative skull mugs)
+            // Countertop condiments (classic glass sugar pourers, matte-black napkin dispensers, spiral MENÚ notebooks, decorative calaveritas)
+            float barTopY = FloorTopY + 0.92f;
             float[] propXs = new float[] { -16.30f, -17.90f, -19.50f };
+            float[] menuYaws = new float[] { -7f, 6f, -5f };
             for (int p = 0; p < propXs.Length; p++)
             {
-                var sugar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                sugar.name = $"MM_SugarShaker_{p}";
-                sugar.transform.SetParent(g, false);
-                sugar.transform.localPosition = new Vector3(propXs[p], FloorTopY + 0.98f, -15.95f);
-                sugar.transform.localScale = new Vector3(0.065f, 0.06f, 0.065f);
-                SetMat(sugar, whitePlasticMat);
-                UnityEngine.Object.DestroyImmediate(sugar.GetComponent<Collider>());
-
-                CreateBox($"MM_NapkinHolder_{p}", g,
-                    new Vector3(propXs[p] + 0.24f, FloorTopY + 0.97f, -15.92f), new Vector3(0.11f, 0.10f, 0.08f), blackMetalMat);
-                CreateBox($"MM_MenuBook_{p}", g,
-                    new Vector3(propXs[p] - 0.22f, FloorTopY + 0.928f, -15.86f), new Vector3(0.18f, 0.016f, 0.22f), blackMetalMat);
+                CreateSugarDispenser(g, $"MM_SugarDispenser_{p}",
+                    new Vector3(propXs[p], barTopY, -15.95f), vitrineGlassMat, sugarGranuleMat, stainlessMat);
+                CreateNapkinDispenser(g, $"MM_NapkinDispenser_{p}",
+                    new Vector3(propXs[p] + 0.24f, barTopY, -15.92f), blackMetalMat, darkSmokyGlassMat, napkinWhiteMat);
+                CreateSpiralMenuNotebook(g, $"MM_SpiralMenu_{p}",
+                    new Vector3(propXs[p] - 0.22f, barTopY, -15.86f), menuYaws[p], blackMetalMat, menuPagesMat, menuCoverMat);
             }
-            CreateDecorativeSkull(g, "MM_Bar_SkullMug_0", new Vector3(-17.10f, FloorTopY + 0.92f, -15.95f), skullMats[0], blackMetalMat, 0.82f);
-            CreateDecorativeSkull(g, "MM_Bar_SkullMug_1", new Vector3(-20.15f, FloorTopY + 0.92f, -15.95f), skullMats[1], blackMetalMat, 0.82f);
+            // Mini salt & pepper shaker pair clearly spaced to the East of the first napkin dispenser (matching the real photo foreground)
+            CreateMiniShaker(g, "MM_SaltShaker_0", new Vector3(-15.90f, barTopY, -15.94f), vitrineGlassMat, sugarGranuleMat, stainlessMat);
+            CreateMiniShaker(g, "MM_PepperShaker_0", new Vector3(-15.84f, barTopY, -15.94f), vitrineGlassMat, spiceAmberMat, stainlessMat);
+
+            CreateDecorativeSkull(g, "MM_Bar_SkullMug_0", new Vector3(-17.10f, barTopY, -15.95f), calaveritaMesh, skullMats[0], 0.90f);
+            CreateDecorativeSkull(g, "MM_Bar_SkullMug_1", new Vector3(-20.15f, barTopY, -15.95f), calaveritaMesh, skullMats[1], 0.90f);
 
             // 6 Black Industrial Tolix-Style Metal Barstools tucked cleanly in front of the bar
             float[] stoolXs = new float[] { -16.10f, -16.95f, -17.80f, -18.65f, -19.50f, -20.35f };
@@ -777,7 +837,7 @@ namespace MyVirtualCommunity.Editor
                 {
                     CreateDecorativeSkull(g, $"MM_GallerySkull_{i}",
                         new Vector3(shelfXs[i], shelfHeights[i] + 0.016f, SouthInnerZ + 0.13f),
-                        skullMats[i % skullMats.Length], blackMetalMat, 1.0f);
+                        calaveritaMesh, skullMats[i % skullMats.Length], 1.0f);
                 }
             }
 
@@ -1032,6 +1092,433 @@ namespace MyVirtualCommunity.Editor
         }
 
         // =========================================================================
+        // 8. AI NPC BARISTA — "CECY" (CECILIA) WITH CUSTOM MÉXICO MÁGICO APRON
+        // =========================================================================
+
+        private static void BuildCecyBaristaNpc(
+            Transform root, Material apronFrontMat, Material apronSkirtMat, Material apronStrapMat, Material apronFabricMat, Material pinkTrimMat)
+        {
+            Transform g = CreateGroup("BaristaNpc", root);
+
+            var cecyGo = new GameObject("Cecy_MexicoMagico_Attendant");
+            cecyGo.transform.SetParent(g, false);
+            cecyGo.transform.localPosition = new Vector3(-13.38f, FloorTopY + 0.18f, -15.36f); // Elevated on wooden barista step!
+            cecyGo.transform.localRotation = Quaternion.identity; // Faces North (+Z) toward customer aisle
+
+            var bobble = cecyGo.AddComponent<BobbleheadCharacter>();
+            bobble.Initialize(BobbleheadConfig.CreateCecyMexicoMagicoConfig());
+            bobble.BuildCharacter();
+
+            var anim = cecyGo.AddComponent<BobbleheadAnimator>();
+            anim.SetAttendantMode(true);
+            anim.SetExternalControllerActive(false);
+            anim.CacheInitialPoses(true);
+            anim.ForcePoseDirect();
+
+            // Attach continuous full knee-length kitchen apron (chest bib + proud shoulder straps + waist belt + knee skirt)
+            if (bobble.Torso != null)
+            {
+                Mesh apronBibMesh = EnsureCecyApronBibMeshAsset($"{MatDir}/MM_CecyApronBib.asset");
+                var bibGo = new GameObject("MM_CecyApron_Front");
+                bibGo.transform.SetParent(bobble.Torso, false);
+                bibGo.transform.localPosition = Vector3.zero;
+                bibGo.transform.localRotation = Quaternion.identity;
+                var mf = bibGo.AddComponent<MeshFilter>();
+                mf.sharedMesh = apronBibMesh;
+                var mr = bibGo.AddComponent<MeshRenderer>();
+                mr.sharedMaterial = apronFrontMat;
+                mr.shadowCastingMode = ShadowCastingMode.On;
+                mr.receiveShadows = true;
+
+                // Smooth extruded Catmull-Rom 3D fabric ribbon mesh for both left & right shoulder straps (tirantes)
+                // Runs seamlessly from front bib -> over shoulders -> down entire back into the waist belt!
+                Mesh strapsMesh = EnsureCecyApronStrapsMeshAsset($"{MatDir}/MM_CecyApronStraps.asset");
+                var strapsGo = new GameObject("MM_CecyApron_Straps");
+                strapsGo.transform.SetParent(bobble.Torso, false);
+                strapsGo.transform.localPosition = Vector3.zero;
+                strapsGo.transform.localRotation = Quaternion.identity;
+                var stmf = strapsGo.AddComponent<MeshFilter>();
+                stmf.sharedMesh = strapsMesh;
+                var stmr = strapsGo.AddComponent<MeshRenderer>();
+                stmr.sharedMaterial = apronStrapMat;
+                stmr.shadowCastingMode = ShadowCastingMode.On;
+                stmr.receiveShadows = true;
+
+                // Waist wrap belt + rosa mexicano trim strip + rear tie bow seamlessly joining bib & skirt
+                var belt = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                belt.name = "MM_CecyApron_WaistBelt";
+                belt.transform.SetParent(bobble.Torso, false);
+                belt.transform.localPosition = new Vector3(0f, -0.160f, 0f);
+                belt.transform.localScale = new Vector3(0.390f, 0.024f, 0.326f);
+                SetMat(belt, apronFabricMat);
+                UnityEngine.Object.DestroyImmediate(belt.GetComponent<Collider>());
+
+                var beltTrim = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                beltTrim.name = "MM_CecyApron_WaistTrim";
+                beltTrim.transform.SetParent(bobble.Torso, false);
+                beltTrim.transform.localPosition = new Vector3(0f, -0.160f, 0f);
+                beltTrim.transform.localScale = new Vector3(0.394f, 0.007f, 0.330f);
+                SetMat(beltTrim, pinkTrimMat);
+                UnityEngine.Object.DestroyImmediate(beltTrim.GetComponent<Collider>());
+
+                CreateBox("MM_CecyApron_BackBow", bobble.Torso,
+                    new Vector3(0f, -0.160f, -0.172f), new Vector3(0.115f, 0.050f, 0.026f), pinkTrimMat);
+            }
+
+            if (bobble.Pelvis != null)
+            {
+                // Knee-length apron skirt wrapping front half of waist down to knee height with front pocket & hem trim
+                Mesh skirtMesh = EnsureCecyApronSkirtMeshAsset($"{MatDir}/MM_CecyApronSkirt.asset");
+                var skirtGo = new GameObject("MM_CecyApron_Skirt");
+                skirtGo.transform.SetParent(bobble.Pelvis, false);
+                skirtGo.transform.localPosition = Vector3.zero;
+                skirtGo.transform.localRotation = Quaternion.identity;
+                var smf = skirtGo.AddComponent<MeshFilter>();
+                smf.sharedMesh = skirtMesh;
+                var smr = skirtGo.AddComponent<MeshRenderer>();
+                smr.sharedMaterial = apronSkirtMat;
+                smr.shadowCastingMode = ShadowCastingMode.On;
+                smr.receiveShadows = true;
+            }
+
+            // Solid capsule collider aligned with her standing body (never protrudes into POS counter)
+            var cap = cecyGo.AddComponent<CapsuleCollider>();
+            cap.center = new Vector3(0f, 0.84f, 0f);
+            cap.radius = 0.24f;
+            cap.height = 1.66f;
+
+            // InteractionPoint bound to canonical World Core BusinessAttendantId
+            var point = cecyGo.AddComponent<InteractionPoint>();
+            point.category = InteractionCategory.StorefrontAttendant;
+            point.characterId = MexicoMagicoBaristaController.CharacterId;
+            point.characterName = "Cecy";
+            point.characterRole = "Barista · México Mágico";
+            point.avatar = "[Cecy]";
+            point.actorArchetype = "business_attendant";
+            point.hasEmploymentSchedule = true;
+            point.canEnterOffDuty = true;
+            point.isWitness = false;
+            point.canInteract = true;
+            point.interactionRadius = 2.35f; // Strictly front counter interior zone (never through glass or from back stairs!)
+            point.landmarkId = "cafe:mexico-magico";
+            point.title = "Cecy — México Mágico";
+            point.subtitle = "Barista y encargada virtual · Dom–Jue 8–22h, Vie–Sáb 8–24h";
+            point.address = "Av. Benito Juárez 832, Centro, 32000 Juárez, Chih., México";
+            point.description = "Barista virtual de México Mágico detrás del mostrador. Te recibe con una sonrisa, comparte horarios oficiales y atiende pedidos simulados del menú.";
+            point.suggestedPromptsEn = new[]
+            {
+                "What are the operating hours for México Mágico?",
+                "Is México Mágico open right now?",
+                "What do you recommend from the México Mágico menu?",
+                "Where is México Mágico located on Avenida Juárez?"
+            };
+            point.suggestedPromptsEs = new[]
+            {
+                "¿Cuáles son los horarios de atención de México Mágico?",
+                "¿Está abierto México Mágico ahorita?",
+                "¿Qué me recomiendas del menú de México Mágico?",
+                "¿Dónde está ubicado México Mágico en la Avenida Juárez?"
+            };
+
+            var ctrl = cecyGo.AddComponent<MexicoMagicoBaristaController>();
+            ctrl.Configure(bobble, anim, point, cap);
+        }
+
+        private static Mesh EnsureCecyApronStrapsMeshAsset(string assetPath)
+        {
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = "MM_CecyApronStraps" };
+                AssetDatabase.CreateAsset(mesh, assetPath);
+            }
+
+            const float tTop = 0.204f, tBot = 0.174f, tH = 0.34f;
+            Vector3 TorsoSurf(float t, float phiDeg, float extraClear)
+            {
+                float y = Mathf.Lerp(-tH * 0.5f, tH * 0.5f, t);
+                float pt = t < 0.86f ? Mathf.Pow(t / 0.86f, 0.85f) : Mathf.Lerp(1.0f, 0.74f, (t - 0.86f) / 0.14f);
+                float rx = Mathf.Lerp(tBot, tTop * 1.08f, pt);
+                float rz = Mathf.Lerp(tBot * 0.82f, tTop * 0.76f, pt);
+                if (t > 0.28f && t < 0.88f)
+                {
+                    float cb = Mathf.Sin((t - 0.28f) / 0.60f * Mathf.PI) * 0.020f;
+                    rz += cb;
+                    rx += cb * 0.55f;
+                }
+                float phi = phiDeg * Mathf.Deg2Rad;
+                return new Vector3(Mathf.Sin(phi) * (rx + extraClear), y, Mathf.Cos(phi) * (rz + extraClear));
+            }
+
+            Vector3 EvalCatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
+            {
+                float t2 = t * t;
+                float t3 = t2 * t;
+                return 0.5f * ((2f * p1) +
+                    (-p0 + p2) * t +
+                    (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 +
+                    (-p0 + 3f * p1 - 3f * p2 + p3) * t3);
+            }
+
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+
+            const float halfW = 0.016f;   // 3.2cm wide tailored strap
+            const float halfT = 0.004f;   // 0.8cm crisp fabric thickness
+            const int samplesPerSeg = 6;
+            const float clear = 0.012f;
+
+            float[] sideSigns = { -1f, 1f };
+            foreach (float sx in sideSigns)
+            {
+                // 8 smooth control points hugging exact Feminine torso contour from bib -> shoulder -> waist belt
+                Vector3[] ctrl =
+                {
+                    TorsoSurf(0.70f, sx * 30f, clear),          // 0: Tucked cleanly inside top of front bib
+                    TorsoSurf(0.84f, sx * 31f, clear + 0.002f), // 1: Upper chest curve
+                    TorsoSurf(0.95f, sx * 36f, clear + 0.003f), // 2: Front collarbone rise
+                    new Vector3(sx * 0.114f, 0.181f, 0.042f),   // 3: Front shoulder crest
+                    new Vector3(sx * 0.116f, 0.183f, -0.028f),  // 4: Shoulder apex (proud of blouse!)
+                    TorsoSurf(0.92f, sx * 144f, clear + 0.003f),// 5: Rear shoulder curve
+                    TorsoSurf(0.55f, sx * 149f, clear + 0.004f),// 6: Mid-back
+                    TorsoSurf(0.01f, sx * 152f, clear + 0.003f),// 7: Anchored squarely inside back waist belt!
+                };
+
+                var spine = new List<Vector3>();
+                for (int i = 0; i < ctrl.Length - 1; i++)
+                {
+                    Vector3 p0 = ctrl[Mathf.Max(0, i - 1)];
+                    Vector3 p1 = ctrl[i];
+                    Vector3 p2 = ctrl[i + 1];
+                    Vector3 p3 = ctrl[Mathf.Min(ctrl.Length - 1, i + 2)];
+                    int steps = i == ctrl.Length - 2 ? samplesPerSeg : samplesPerSeg - 1;
+                    for (int s = 0; s <= steps; s++)
+                    {
+                        float t = s / (float)samplesPerSeg;
+                        if (i < ctrl.Length - 2 && s == samplesPerSeg) continue;
+                        spine.Add(EvalCatmullRom(p0, p1, p2, p3, t));
+                    }
+                }
+
+                int count = spine.Count;
+                var oL = new Vector3[count];
+                var oR = new Vector3[count];
+                var iL = new Vector3[count];
+                var iR = new Vector3[count];
+
+                for (int i = 0; i < count; i++)
+                {
+                    Vector3 prev = spine[Mathf.Max(0, i - 1)];
+                    Vector3 next = spine[Mathf.Min(count - 1, i + 1)];
+                    Vector3 tang = (next - prev).normalized;
+                    // Strictly outward everywhere on front (+Z), shoulder (+Y), and back (-Z) with zero flip/twist!
+                    Vector3 outN = Vector3.Cross(Vector3.right, tang).normalized;
+                    Vector3 side = Vector3.Cross(tang, outN).normalized;
+
+                    Vector3 c = spine[i];
+                    oL[i] = c + outN * halfT - side * halfW;
+                    oR[i] = c + outN * halfT + side * halfW;
+                    iL[i] = c - outN * halfT - side * halfW;
+                    iR[i] = c - outN * halfT + side * halfW;
+                }
+
+                void AddStrip(Vector3[] edgeA, Vector3[] edgeB, float uA, float uB, bool flipWinding)
+                {
+                    int baseIdx = verts.Count;
+                    for (int i = 0; i < count; i++)
+                    {
+                        float v = i / (float)(count - 1);
+                        verts.Add(edgeA[i]);
+                        uvs.Add(new Vector2(uA, v));
+                        verts.Add(edgeB[i]);
+                        uvs.Add(new Vector2(uB, v));
+                    }
+                    for (int i = 0; i < count - 1; i++)
+                    {
+                        int a = baseIdx + i * 2;
+                        int b = a + 1;
+                        int c = a + 2;
+                        int d = a + 3;
+                        if (!flipWinding)
+                        {
+                            tris.Add(a); tris.Add(b); tris.Add(c);
+                            tris.Add(b); tris.Add(d); tris.Add(c);
+                        }
+                        else
+                        {
+                            tris.Add(a); tris.Add(c); tris.Add(b);
+                            tris.Add(b); tris.Add(c); tris.Add(d);
+                        }
+                    }
+                }
+
+                // 4 solid faces: outer (with centered hot-pink stripe), inner, left edge, right edge
+                AddStrip(oL, oR, 0f, 1f, false);
+                AddStrip(iL, iR, 0.05f, 0.10f, true);
+                AddStrip(iL, oL, 0.05f, 0.10f, false);
+                AddStrip(oR, iR, 0.90f, 0.95f, false);
+            }
+
+            mesh.Clear();
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        private static Mesh EnsureCecyApronBibMeshAsset(string assetPath)
+        {
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = "MM_CecyApronBib" };
+                AssetDatabase.CreateAsset(mesh, assetPath);
+            }
+
+            // Conforms exactly to Feminine BobbleheadGeometry.CreateTorsoMesh with +0.011m proud clearance
+            const float torsoRadTop = 0.204f;
+            const float torsoRadBot = 0.174f;
+            const float rxTop = torsoRadTop * 1.08f;
+            const float rzTop = torsoRadTop * 0.76f;
+            const float rxBot = torsoRadBot;
+            const float rzBot = torsoRadBot * 0.82f;
+            const float height = 0.34f;
+            const float clearance = 0.012f;
+
+            const float tMin = 0.00f;
+            const float tMax = 0.80f;
+            const float phiLeftDeg = 54f;
+            const float phiRightDeg = -54f;
+            const int cols = 16;
+            const int rows = 10;
+
+            var verts = new List<Vector3>((rows + 1) * (cols + 1));
+            var uvs = new List<Vector2>((rows + 1) * (cols + 1));
+            var tris = new List<int>(rows * cols * 6);
+
+            for (int r = 0; r <= rows; r++)
+            {
+                float v = r / (float)rows;
+                float t = Mathf.Lerp(tMin, tMax, v);
+                float y = Mathf.Lerp(-height * 0.5f, height * 0.5f, t);
+
+                float profileT = t < 0.86f ? Mathf.Pow(t / 0.86f, 0.85f) : Mathf.Lerp(1.0f, 0.74f, (t - 0.86f) / 0.14f);
+                float rx = Mathf.Lerp(rxBot, rxTop, profileT);
+                float rz = Mathf.Lerp(rzBot, rzTop, profileT);
+                if (t > 0.28f && t < 0.88f)
+                {
+                    float chestBulge = Mathf.Sin((t - 0.28f) / 0.60f * Mathf.PI) * 0.020f;
+                    rz += chestBulge;
+                    rx += chestBulge * 0.55f;
+                }
+
+                for (int c = 0; c <= cols; c++)
+                {
+                    float u = c / (float)cols;
+                    float phi = Mathf.Lerp(phiLeftDeg, phiRightDeg, u) * Mathf.Deg2Rad;
+                    float cosP = Mathf.Cos(phi);
+                    float sinP = Mathf.Sin(phi);
+                    float x = sinP * (rx + clearance);
+                    float z = cosP * (rz + clearance);
+                    verts.Add(new Vector3(x, y, z));
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            int stride = cols + 1;
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    int a = r * stride + c;
+                    int b = a + 1;
+                    int d = a + stride;
+                    int e = d + 1;
+                    // Outward facing +Z (phiLeft -> phiRight goes +X -> -X, so (a, d, b) faces +Z!)
+                    tris.Add(a); tris.Add(d); tris.Add(b);
+                    tris.Add(b); tris.Add(d); tris.Add(e);
+                }
+            }
+
+            mesh.Clear();
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        private static Mesh EnsureCecyApronSkirtMeshAsset(string assetPath)
+        {
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = "MM_CecyApronSkirt" };
+                AssetDatabase.CreateAsset(mesh, assetPath);
+            }
+
+            // Wraps front ~156° around Feminine pelvis down to knee height (Y = 0.225m from soles)
+            const int cols = 18;
+            const int rows = 8;
+            const float yTop = 0.02f;
+            const float yBot = -0.275f;
+            const float rxTop = 0.194f;
+            const float rzTop = 0.166f;
+            const float rxBot = 0.214f;
+            const float rzBot = 0.178f;
+            const float phiLeftDeg = 78f;
+            const float phiRightDeg = -78f;
+
+            var verts = new List<Vector3>((rows + 1) * (cols + 1));
+            var uvs = new List<Vector2>((rows + 1) * (cols + 1));
+            var tris = new List<int>(rows * cols * 6);
+
+            for (int r = 0; r <= rows; r++)
+            {
+                float v = r / (float)rows;
+                float y = Mathf.Lerp(yBot, yTop, v);
+                float rx = Mathf.Lerp(rxBot, rxTop, v);
+                float rz = Mathf.Lerp(rzBot, rzTop, v);
+                for (int c = 0; c <= cols; c++)
+                {
+                    float u = c / (float)cols;
+                    float phi = Mathf.Lerp(phiLeftDeg, phiRightDeg, u) * Mathf.Deg2Rad;
+                    verts.Add(new Vector3(Mathf.Sin(phi) * rx, y, Mathf.Cos(phi) * rz));
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            int stride = cols + 1;
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    int a = r * stride + c;
+                    int b = a + 1;
+                    int d = a + stride;
+                    int e = d + 1;
+                    tris.Add(a); tris.Add(d); tris.Add(b);
+                    tris.Add(b); tris.Add(d); tris.Add(e);
+                }
+            }
+
+            mesh.Clear();
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        // =========================================================================
         // PROP HELPERS (Barstools, Cage Lamps, Sugar Skulls, Potted Plants)
         // =========================================================================
 
@@ -1039,25 +1526,216 @@ namespace MyVirtualCommunity.Editor
         {
             Transform s = CreateGroup(name, parent);
             s.localPosition = floorPos;
-            CreateBox("Seat", s, new Vector3(0f, 0.76f, 0f), new Vector3(0.32f, 0.036f, 0.32f), mat);
-            // 4 splayed legs
-            float[] lx = new float[] { -0.14f, 0.14f };
-            float[] lz = new float[] { -0.14f, 0.14f };
-            foreach (float x in lx)
-                foreach (float z in lz)
+
+            // Seat top slab + recessed under-seat apron
+            CreateBox("Seat", s, new Vector3(0f, 0.760f, 0f), new Vector3(0.32f, 0.036f, 0.32f), mat);
+            CreateBox("SeatApron", s, new Vector3(0f, 0.728f, 0f), new Vector3(0.28f, 0.030f, 0.28f), mat);
+
+            // 4 properly splayed legs: top anchors strictly tucked under the seat corners, feet flared outward on the floor
+            float topR = 0.130f;
+            float topY = 0.742f;
+            float botR = 0.175f;
+            float botY = 0.0f;
+            int[] signs = new int[] { -1, 1 };
+            foreach (int sx in signs)
+            {
+                foreach (int sz in signs)
                 {
-                    var leg = CreateBox($"Leg_{x:F2}_{z:F2}", s, new Vector3(x * 1.12f, 0.38f, z * 1.12f), new Vector3(0.024f, 0.76f, 0.024f), mat);
-                    leg.transform.localRotation = Quaternion.Euler(z > 0 ? 4f : -4f, 0f, x > 0 ? -4f : 4f);
+                    Vector3 top = new Vector3(sx * topR, topY, sz * topR);
+                    Vector3 bot = new Vector3(sx * botR, botY, sz * botR);
+                    Vector3 dir = top - bot;
+                    var leg = CreateBox($"Leg_{sx}_{sz}", s, 0.5f * (top + bot), new Vector3(0.022f, dir.magnitude, 0.022f), mat);
+                    leg.transform.localRotation = Quaternion.FromToRotation(Vector3.up, dir.normalized);
+
+                    // Floor rubber foot pad
+                    CreateBox($"FootPad_{sx}_{sz}", s, new Vector3(bot.x, 0.006f, bot.z), new Vector3(0.028f, 0.012f, 0.028f), mat);
                 }
-            // Footrest ring
-            CreateBox("FootF", s, new Vector3(0f, 0.24f, 0.15f), new Vector3(0.30f, 0.02f, 0.02f), mat);
-            CreateBox("FootB", s, new Vector3(0f, 0.24f, -0.15f), new Vector3(0.30f, 0.02f, 0.02f), mat);
-            CreateBox("FootL", s, new Vector3(-0.15f, 0.24f, 0f), new Vector3(0.02f, 0.02f, 0.30f), mat);
-            CreateBox("FootR", s, new Vector3(0.15f, 0.24f, 0f), new Vector3(0.02f, 0.02f, 0.30f), mat);
-            // Short Tolix backrest on North (+Z) edge
-            CreateBox("BackPostL", s, new Vector3(-0.11f, 0.90f, 0.15f), new Vector3(0.022f, 0.26f, 0.022f), mat);
-            CreateBox("BackPostR", s, new Vector3(0.11f, 0.90f, 0.15f), new Vector3(0.022f, 0.26f, 0.022f), mat);
-            CreateBox("BackRest", s, new Vector3(0f, 0.99f, 0.16f), new Vector3(0.28f, 0.08f, 0.024f), mat);
+            }
+
+            // Flush footrest rungs calculated exactly along the splayed leg geometry at Y = 0.24m
+            float footY = 0.24f;
+            float tFoot = footY / topY;
+            float rFoot = Mathf.Lerp(botR, topR, tFoot);
+            float barLen = rFoot * 2.0f;
+            CreateBox("FootF", s, new Vector3(0f, footY, rFoot), new Vector3(barLen, 0.018f, 0.018f), mat);
+            CreateBox("FootB", s, new Vector3(0f, footY, -rFoot), new Vector3(barLen, 0.018f, 0.018f), mat);
+            CreateBox("FootL", s, new Vector3(-rFoot, footY, 0f), new Vector3(0.018f, 0.018f, barLen), mat);
+            CreateBox("FootR", s, new Vector3(rFoot, footY, 0f), new Vector3(0.018f, 0.018f, barLen), mat);
+
+            // Refined Tolix backrest on North (+Z) edge with subtle ergonomic backward rake
+            Vector3 pBotL = new Vector3(-0.125f, 0.760f, 0.145f);
+            Vector3 pTopL = new Vector3(-0.125f, 1.000f, 0.182f);
+            Vector3 pDirL = pTopL - pBotL;
+            var postL = CreateBox("BackPostL", s, 0.5f * (pBotL + pTopL), new Vector3(0.020f, pDirL.magnitude, 0.020f), mat);
+            postL.transform.localRotation = Quaternion.FromToRotation(Vector3.up, pDirL.normalized);
+
+            Vector3 pBotR = new Vector3(0.125f, 0.760f, 0.145f);
+            Vector3 pTopR = new Vector3(0.125f, 1.000f, 0.182f);
+            Vector3 pDirR = pTopR - pBotR;
+            var postR = CreateBox("BackPostR", s, 0.5f * (pBotR + pTopR), new Vector3(0.020f, pDirR.magnitude, 0.020f), mat);
+            postR.transform.localRotation = Quaternion.FromToRotation(Vector3.up, pDirR.normalized);
+
+            // Slim vertical center splat bar
+            Vector3 pBotC = new Vector3(0f, 0.760f, 0.145f);
+            Vector3 pTopC = new Vector3(0f, 0.990f, 0.180f);
+            Vector3 pDirC = pTopC - pBotC;
+            var splat = CreateBox("BackSplat", s, 0.5f * (pBotC + pTopC), new Vector3(0.032f, pDirC.magnitude, 0.012f), mat);
+            splat.transform.localRotation = Quaternion.FromToRotation(Vector3.up, pDirC.normalized);
+
+            var backRest = CreateBox("BackRest", s, new Vector3(0f, 1.000f, 0.182f), new Vector3(0.285f, 0.062f, 0.022f), mat);
+            backRest.transform.localRotation = Quaternion.FromToRotation(Vector3.up, pDirL.normalized);
+        }
+
+        private static void CreateNapkinDispenser(
+            Transform parent, string name, Vector3 basePos,
+            Material blackMat, Material smokyGlassMat, Material napkinWhiteMat)
+        {
+            Transform d = CreateGroup(name, parent);
+            d.localPosition = basePos;
+
+            // Slightly wider matte-black base foot + main body + beveled top hood
+            CreateBox("BaseFoot", d, new Vector3(0f, 0.008f, 0f), new Vector3(0.126f, 0.016f, 0.088f), blackMat);
+            CreateBox("MainBody", d, new Vector3(0f, 0.062f, 0f), new Vector3(0.116f, 0.098f, 0.078f), blackMat);
+            var hood = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            hood.name = "TopHood";
+            hood.transform.SetParent(d, false);
+            hood.transform.localPosition = new Vector3(0f, 0.110f, 0f);
+            hood.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            hood.transform.localScale = new Vector3(0.078f, 0.058f, 0.032f);
+            SetMat(hood, blackMat);
+            UnityEngine.Object.DestroyImmediate(hood.GetComponent<Collider>());
+
+            // Internal white stack of paper napkins + smoky-clear front viewing window (facing +Z corridor)
+            CreateBox("NapkinStack", d, new Vector3(0f, 0.062f, 0.032f), new Vector3(0.092f, 0.074f, 0.018f), napkinWhiteMat);
+            CreateBox("FrontWindow", d, new Vector3(0f, 0.062f, 0.041f), new Vector3(0.096f, 0.078f, 0.004f), smokyGlassMat);
+
+            // Folded white napkin corner peeking out top slot
+            var peek = CreateBox("NapkinPeek", d, new Vector3(0f, 0.132f, 0.004f), new Vector3(0.064f, 0.024f, 0.004f), napkinWhiteMat);
+            peek.transform.localRotation = Quaternion.Euler(18f, 0f, -6f);
+        }
+
+        private static void CreateSugarDispenser(
+            Transform parent, string name, Vector3 basePos,
+            Material glassMat, Material sugarMat, Material chromeMat)
+        {
+            Transform d = CreateGroup(name, parent);
+            d.localPosition = basePos;
+
+            // Inner white granular sugar fill (lower ~56%)
+            var fill = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            fill.name = "SugarFill";
+            fill.transform.SetParent(d, false);
+            fill.transform.localPosition = new Vector3(0f, 0.040f, 0f);
+            fill.transform.localScale = new Vector3(0.062f, 0.038f, 0.062f);
+            SetMat(fill, sugarMat);
+            UnityEngine.Object.DestroyImmediate(fill.GetComponent<Collider>());
+
+            // Tall clear diner glass body
+            var jar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            jar.name = "GlassBody";
+            jar.transform.SetParent(d, false);
+            jar.transform.localPosition = new Vector3(0f, 0.066f, 0f);
+            jar.transform.localScale = new Vector3(0.072f, 0.066f, 0.072f);
+            SetMat(jar, glassMat);
+            UnityEngine.Object.DestroyImmediate(jar.GetComponent<Collider>());
+
+            // Brushed chrome screw collar & dome cap
+            var collar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            collar.name = "ChromeCollar";
+            collar.transform.SetParent(d, false);
+            collar.transform.localPosition = new Vector3(0f, 0.132f, 0f);
+            collar.transform.localScale = new Vector3(0.076f, 0.010f, 0.076f);
+            SetMat(collar, chromeMat);
+            UnityEngine.Object.DestroyImmediate(collar.GetComponent<Collider>());
+
+            var dome = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            dome.name = "ChromeDome";
+            dome.transform.SetParent(d, false);
+            dome.transform.localPosition = new Vector3(0f, 0.138f, 0f);
+            dome.transform.localScale = new Vector3(0.072f, 0.032f, 0.072f);
+            SetMat(dome, chromeMat);
+            UnityEngine.Object.DestroyImmediate(dome.GetComponent<Collider>());
+
+            // Angled chrome pouring spout
+            var spout = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            spout.name = "PourSpout";
+            spout.transform.SetParent(d, false);
+            spout.transform.localPosition = new Vector3(0f, 0.156f, 0.016f);
+            spout.transform.localRotation = Quaternion.Euler(32f, 0f, 0f);
+            spout.transform.localScale = new Vector3(0.015f, 0.016f, 0.015f);
+            SetMat(spout, chromeMat);
+            UnityEngine.Object.DestroyImmediate(spout.GetComponent<Collider>());
+        }
+
+        private static void CreateMiniShaker(
+            Transform parent, string name, Vector3 basePos,
+            Material glassMat, Material fillMat, Material chromeMat)
+        {
+            Transform sh = CreateGroup(name, parent);
+            sh.localPosition = basePos;
+
+            var fill = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            fill.name = "Fill";
+            fill.transform.SetParent(sh, false);
+            fill.transform.localPosition = new Vector3(0f, 0.022f, 0f);
+            fill.transform.localScale = new Vector3(0.028f, 0.020f, 0.028f);
+            SetMat(fill, fillMat);
+            UnityEngine.Object.DestroyImmediate(fill.GetComponent<Collider>());
+
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            body.name = "Glass";
+            body.transform.SetParent(sh, false);
+            body.transform.localPosition = new Vector3(0f, 0.030f, 0f);
+            body.transform.localScale = new Vector3(0.034f, 0.030f, 0.034f);
+            SetMat(body, glassMat);
+            UnityEngine.Object.DestroyImmediate(body.GetComponent<Collider>());
+
+            var cap = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            cap.name = "Cap";
+            cap.transform.SetParent(sh, false);
+            cap.transform.localPosition = new Vector3(0f, 0.062f, 0f);
+            cap.transform.localScale = new Vector3(0.034f, 0.018f, 0.034f);
+            SetMat(cap, chromeMat);
+            UnityEngine.Object.DestroyImmediate(cap.GetComponent<Collider>());
+        }
+
+        private static void CreateSpiralMenuNotebook(
+            Transform parent, string name, Vector3 basePos, float yawDegrees,
+            Material blackMat, Material pagesMat, Material coverMat)
+        {
+            Transform nb = CreateGroup(name, parent);
+            nb.localPosition = basePos;
+            nb.localRotation = Quaternion.Euler(0f, yawDegrees, 0f);
+
+            // Black back cover + cream paper block
+            CreateBox("BackCover", nb, new Vector3(0f, 0.0015f, 0f), new Vector3(0.180f, 0.003f, 0.230f), blackMat);
+            CreateBox("PageBlock", nb, new Vector3(-0.002f, 0.0075f, 0f), new Vector3(0.172f, 0.009f, 0.222f), pagesMat);
+            CreateBox("FrontCoverBase", nb, new Vector3(0f, 0.0135f, 0f), new Vector3(0.180f, 0.003f, 0.230f), blackMat);
+
+            // Printed México Mágico MENÚ front cover quad (faces UP +Y, readable right-side-up from +Z customer side!)
+            var coverQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            coverQuad.name = "FrontCoverArt";
+            coverQuad.transform.SetParent(nb, false);
+            coverQuad.transform.localPosition = new Vector3(0f, 0.0155f, 0f);
+            coverQuad.transform.localRotation = Quaternion.Euler(90f, 180f, 0f);
+            coverQuad.transform.localScale = new Vector3(0.178f, 0.228f, 1.0f);
+            SetMat(coverQuad, coverMat);
+            UnityEngine.Object.DestroyImmediate(coverQuad.GetComponent<Collider>());
+
+            // 14 black wire spiral rings along the left spine edge (from customer +Z POV facing -Z, left = +X)
+            int rings = 14;
+            for (int r = 0; r < rings; r++)
+            {
+                float rz = Mathf.Lerp(-0.102f, 0.102f, r / (float)(rings - 1));
+                var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                ring.name = $"SpiralRing_{r}";
+                ring.transform.SetParent(nb, false);
+                ring.transform.localPosition = new Vector3(0.091f, 0.0085f, rz);
+                ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                ring.transform.localScale = new Vector3(0.016f, 0.0025f, 0.020f);
+                SetMat(ring, blackMat);
+                UnityEngine.Object.DestroyImmediate(ring.GetComponent<Collider>());
+            }
         }
 
         private static void CreateCagePendantLamp(Transform parent, string name, Vector3 bulbPos, Material blackMat, Material bulbMat)
@@ -1105,40 +1783,154 @@ namespace MyVirtualCommunity.Editor
             CreateBox("CageBotBarB", l, new Vector3(0f, -0.10f, 0f), new Vector3(0.012f, 0.010f, 0.18f), blackMat);
         }
 
-        private static void CreateDecorativeSkull(Transform parent, string name, Vector3 basePos, Material colorMat, Material darkMat, float scale)
+        private static void CreateDecorativeSkull(Transform parent, string name, Vector3 basePos, Mesh skullMesh, Material ceramicMat, float scale)
         {
-            Transform sk = CreateGroup(name, parent);
-            sk.localPosition = basePos;
-            sk.localScale = Vector3.one * scale;
+            var sk = new GameObject(name);
+            sk.transform.SetParent(parent, false);
+            sk.transform.localPosition = basePos;
+            sk.transform.localRotation = Quaternion.identity;
+            sk.transform.localScale = Vector3.one * scale;
 
-            var cran = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            cran.name = "Cranium";
-            cran.transform.SetParent(sk, false);
-            cran.transform.localPosition = new Vector3(0f, 0.12f, 0f);
-            cran.transform.localScale = new Vector3(0.15f, 0.15f, 0.155f);
-            SetMat(cran, colorMat);
-            UnityEngine.Object.DestroyImmediate(cran.GetComponent<Collider>());
+            var mf = sk.AddComponent<MeshFilter>();
+            mf.sharedMesh = skullMesh;
+            var mr = sk.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = ceramicMat;
+            mr.shadowCastingMode = ShadowCastingMode.On;
+            mr.receiveShadows = true;
+        }
 
-            CreateBox("Jaw", sk, new Vector3(0f, 0.045f, 0.025f), new Vector3(0.095f, 0.08f, 0.10f), colorMat);
+        private static Mesh EnsureCalaveritaMeshAsset(string assetPath)
+        {
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            if (mesh == null)
+            {
+                mesh = new Mesh { name = "MM_CalaveritaSkull" };
+                AssetDatabase.CreateAsset(mesh, assetPath);
+            }
 
-            // Dark hollow eyes facing North (+Z into café corridor)
-            var eyeL = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            eyeL.name = "EyeL";
-            eyeL.transform.SetParent(sk, false);
-            eyeL.transform.localPosition = new Vector3(-0.032f, 0.115f, 0.068f);
-            eyeL.transform.localScale = new Vector3(0.038f, 0.042f, 0.024f);
-            SetMat(eyeL, darkMat);
-            UnityEngine.Object.DestroyImmediate(eyeL.GetComponent<Collider>());
+            const int lonSegs = 28;
+            const int latSegs = 20;
+            const float height = 0.185f;
 
-            var eyeR = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            eyeR.name = "EyeR";
-            eyeR.transform.SetParent(sk, false);
-            eyeR.transform.localPosition = new Vector3(0.032f, 0.115f, 0.068f);
-            eyeR.transform.localScale = new Vector3(0.038f, 0.042f, 0.024f);
-            SetMat(eyeR, darkMat);
-            UnityEngine.Object.DestroyImmediate(eyeR.GetComponent<Collider>());
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
 
-            CreateBox("Nose", sk, new Vector3(0f, 0.082f, 0.078f), new Vector3(0.018f, 0.024f, 0.018f), darkMat);
+            for (int i = 0; i <= latSegs; i++)
+            {
+                float v = i / (float)latSegs; // 0 = flat base, 1 = crown
+                float y = v * height;
+
+                // Anatomical rounded skull silhouette (tapered jaw -> prominent cheekbones -> rounded cranium)
+                float rx;
+                float rzFront;
+                float rzBack;
+                float zOffset;
+
+                if (v < 0.26f)
+                {
+                    float t = v / 0.26f;
+                    float sm = t * t * (3f - 2f * t);
+                    rx = Mathf.Lerp(0.046f, 0.062f, sm);
+                    rzFront = Mathf.Lerp(0.062f, 0.072f, sm);
+                    rzBack = Mathf.Lerp(0.048f, 0.056f, sm);
+                    zOffset = Mathf.Lerp(0.014f, 0.010f, sm);
+                }
+                else if (v < 0.48f)
+                {
+                    float t = (v - 0.26f) / 0.22f;
+                    float bulge = Mathf.Sin(t * Mathf.PI);
+                    rx = Mathf.Lerp(0.062f, 0.068f, t) + bulge * 0.008f; // Cheekbone fullness
+                    rzFront = Mathf.Lerp(0.072f, 0.074f, t) + bulge * 0.005f;
+                    rzBack = Mathf.Lerp(0.056f, 0.074f, t);
+                    zOffset = Mathf.Lerp(0.010f, 0.002f, t);
+                }
+                else
+                {
+                    float t = (v - 0.48f) / 0.52f;
+                    float dome = Mathf.Sqrt(Mathf.Max(0.0001f, 1f - t * t));
+                    rx = 0.072f * dome;
+                    rzFront = 0.078f * dome;
+                    rzBack = 0.084f * dome;
+                    zOffset = 0.002f * (1f - t);
+                }
+
+                // Slightly narrow bottom edge only if at exact pole
+                if (i == latSegs)
+                {
+                    rx = 0f; rzFront = 0f; rzBack = 0f;
+                }
+
+                for (int j = 0; j <= lonSegs; j++)
+                {
+                    float u = j / (float)lonSegs; // u=0.5 faces +Z front!
+                    float phi = (u - 0.5f) * Mathf.PI * 2f;
+                    float sp = Mathf.Sin(phi);
+                    float cp = Mathf.Cos(phi);
+
+                    float rz = cp >= 0f ? rzFront : rzBack;
+                    // Subtle cheekbone pinch on front-lower sides
+                    float cheekPinch = 1.0f;
+                    if (v > 0.14f && v < 0.34f && cp > 0.2f)
+                    {
+                        float env = Mathf.Sin(((v - 0.14f) / 0.20f) * Mathf.PI);
+                        cheekPinch = 1.0f - env * 0.08f * Mathf.Abs(sp);
+                    }
+
+                    // Gentle concave dimple for real ceramic eye socket silhouette
+                    float eyeIndent = 0f;
+                    if (cp > 0.35f && v > 0.40f && v < 0.64f)
+                    {
+                        float duL = (u - 0.415f) / 0.055f;
+                        float duR = (u - 0.585f) / 0.055f;
+                        float dv = (v - 0.52f) / 0.095f;
+                        float dL = duL * duL + dv * dv;
+                        float dR = duR * duR + dv * dv;
+                        if (dL < 1f) eyeIndent = Mathf.Max(eyeIndent, (1f - dL) * 0.007f);
+                        if (dR < 1f) eyeIndent = Mathf.Max(eyeIndent, (1f - dR) * 0.007f);
+                    }
+
+                    float x = sp * rx * cheekPinch;
+                    float z = cp * (rz - eyeIndent) + zOffset;
+                    verts.Add(new Vector3(x, y, z));
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            int rowStride = lonSegs + 1;
+            for (int i = 0; i < latSegs; i++)
+            {
+                for (int j = 0; j < lonSegs; j++)
+                {
+                    int a = i * rowStride + j;
+                    int b = a + 1;
+                    int c = a + rowStride;
+                    int d = c + 1;
+                    // Clockwise winding in Unity LH coords faces outward (+Z at u=0.5)
+                    tris.Add(a); tris.Add(b); tris.Add(c);
+                    tris.Add(b); tris.Add(d); tris.Add(c);
+                }
+            }
+
+            // Flat bottom cap at Y = 0 so skull rests cleanly on shelf/bar
+            int centerIdx = verts.Count;
+            verts.Add(new Vector3(0f, 0f, 0.007f));
+            uvs.Add(new Vector2(0.05f, 0.05f));
+            for (int j = 0; j < lonSegs; j++)
+            {
+                tris.Add(centerIdx);
+                tris.Add(j + 1);
+                tris.Add(j);
+            }
+
+            mesh.Clear();
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            EditorUtility.SetDirty(mesh);
+            return mesh;
         }
 
         private static void CreateSmallPottedPlant(Transform parent, string name, Vector3 basePos, Material potMat, Material leafMat)
@@ -1232,27 +2024,29 @@ namespace MyVirtualCommunity.Editor
                 GameObject.Find("MM_BackKitchenDoor_Leaf") != null &&
                 GameObject.Find("MM_StorageRack_Col") != null);
 
-            // 3b. Future AI NPC barista standing anchor unobstructed behind POS counter
+            // 3b. AI NPC barista standing anchor on wooden step unobstructed behind POS counter (Cecy capsule r=0.24m)
             GameObject baristaGo = GameObject.Find("MexicoMagico_BaristaStation");
             bool baristaClear = false;
             if (baristaGo != null)
             {
                 Vector3 bp = baristaGo.transform.position;
                 Collider[] bHits = Physics.OverlapCapsule(
-                    new Vector3(bp.x, bp.y + 0.37f, bp.z),
-                    new Vector3(bp.x, bp.y + 1.43f, bp.z),
-                    0.32f, ~0, QueryTriggerInteraction.Ignore);
+                    new Vector3(bp.x, bp.y + 0.30f, bp.z),
+                    new Vector3(bp.x, bp.y + 1.35f, bp.z),
+                    0.24f, ~0, QueryTriggerInteraction.Ignore);
                 baristaClear = true;
                 foreach (var bh in bHits)
                 {
-                    if (bh != null && bh.enabled && !bh.isTrigger)
+                    if (bh != null && bh.enabled && !bh.isTrigger &&
+                        bh.gameObject.name != "Cecy_MexicoMagico_Attendant" &&
+                        !bh.gameObject.name.StartsWith("MM_BaristaWoodStep", StringComparison.Ordinal))
                     {
                         Debug.LogError($"  [BARISTA OBSTACLE] hit '{bh.gameObject.name}' bounds={bh.bounds}");
                         baristaClear = false;
                     }
                 }
             }
-            Check("Future AI NPC anchor MexicoMagico_BaristaStation (-13.38, 0.20, -15.52) is clear of all colliders (r=0.32m)", baristaClear);
+            Check("AI NPC anchor MexicoMagico_BaristaStation (-13.38, 0.38, -15.36) on wooden step is clear of furniture colliders (r=0.24m)", baristaClear);
 
             // 4. Full continuous walkability (effective player radius 0.32m) from sidewalk -> through open door -> Zone 1 customer aisle -> Zone 2 -> up 3 steps onto Zone 3 platform!
             float r = 0.32f;
@@ -1294,6 +2088,154 @@ namespace MyVirtualCommunity.Editor
             bool gZ4 = Physics.Raycast(new Vector3(-24.90f, 1.8f, -14.30f), Vector3.down, out var hZ4, 1.5f) && Mathf.Abs(hZ4.point.y - 0.95f) < 0.02f;
             Check($"Floor grounding verified (door={hDoor.point.y:F2}, corr={hCorr.point.y:F2}, z3={hZ3.point.y:F2}, z4={hZ4.point.y:F2})",
                 gDoor && gCorr && gZ3 && gZ4);
+
+            // 6. Schedule-driven door controller (closed blocking, open clear, player-inside exit safety)
+            GameObject doorPivot = GameObject.Find("MexicoMagico_DoorLeaf_Pivot");
+            StorefrontDoorScheduleController doorCtrl = doorPivot != null ? doorPivot.GetComponent<StorefrontDoorScheduleController>() : null;
+            bool doorScheduleOk = false;
+            if (doorCtrl != null && doorCtrl.linkedBusinessId == "cafe:mexico-magico")
+            {
+                // Closed state blocks doorway at Z=-14.01
+                doorCtrl.SetClosedImmediate(true);
+                bool closedBlocked = false;
+                Collider[] cHits = Physics.OverlapCapsule(
+                    new Vector3(-11.96f, 0.57f, -14.01f),
+                    new Vector3(-11.96f, 1.43f, -14.01f),
+                    0.28f, ~0, QueryTriggerInteraction.Ignore);
+                foreach (var ch in cHits)
+                {
+                    if (ch != null && ch.enabled && ch.gameObject.name == "MM_DoorLeaf_Glass")
+                    {
+                        closedBlocked = true;
+                        break;
+                    }
+                }
+
+                // Player-inside safety holds door open even when business reports CLOSED
+                var tempPlayer = new GameObject("Temp_InsidePlayerProbe");
+                tempPlayer.transform.position = new Vector3(-14.50f, 0.20f, -14.50f);
+                doorCtrl.ApplyAuthoritativeBusinessStatus(new MyVirtualCommunity.Client.Api.BusinessOperationalStatusDto
+                {
+                    businessId = "cafe:mexico-magico",
+                    status = "CLOSED",
+                    isOpen = false
+                });
+                doorCtrl.StepDoorForVerification(1.5f, tempPlayer.transform);
+                bool heldOpenInside = doorCtrl.HeldOpenForPlayerExit && doorCtrl.CurrentLocalYaw > 45f;
+                UnityEngine.Object.DestroyImmediate(tempPlayer);
+
+                // Restore open state for saved scene
+                doorCtrl.SetClosedImmediate(false);
+                doorScheduleOk = closedBlocked && heldOpenInside;
+                Debug.Log($"  [DOOR] closedBlocked={closedBlocked}, heldOpenInside={heldOpenInside}");
+            }
+            Check("StorefrontDoorScheduleController ('cafe:mexico-magico') closes flush to block entry & holds open when player is inside", doorScheduleOk);
+
+            // 6b. Schedule-driven interior lighting dimming (6 point lights + 13 emissive fixtures; sensor LED excluded)
+            bool lightingDimOk = false;
+            if (doorCtrl != null)
+            {
+                Light l0 = GameObject.Find("MM_Light_0")?.GetComponent<Light>();
+                Light l5 = GameObject.Find("MM_Light_5")?.GetComponent<Light>();
+                bool boundOk = doorCtrl.controlInteriorLighting && doorCtrl.ManagedLightCount == 6 && doorCtrl.ManagedEmissiveCount == 13 && doorCtrl.ManagedSurfaceCount > 20;
+
+                doorCtrl.SetClosedImmediate(true);
+                bool allLightsStillOn = true;
+                for (int li = 0; li < 6; li++)
+                {
+                    Light lt = GameObject.Find($"MM_Light_{li}")?.GetComponent<Light>();
+                    if (lt == null || !lt.enabled) allLightsStillOn = false;
+                }
+                bool dimmedClosed = l0 != null && l5 != null &&
+                                    l0.intensity > 0.05f && l0.intensity < 0.25f &&
+                                    l5.intensity > 0.10f && l5.intensity < 0.35f &&
+                                    doorCtrl.CurrentLightingOpenFactor <= 0.001f;
+                float l0Closed = l0 != null ? l0.intensity : -1f;
+                float l5Closed = l5 != null ? l5.intensity : -1f;
+
+                doorCtrl.SetClosedImmediate(false);
+                bool restoredOpen = l0 != null && l5 != null &&
+                                    Mathf.Abs(l0.intensity - 1.05f) < 0.01f &&
+                                    Mathf.Abs(l5.intensity - 1.65f) < 0.01f &&
+                                    doorCtrl.CurrentLightingOpenFactor >= 0.999f;
+
+                lightingDimOk = boundOk && allLightsStillOn && dimmedClosed && restoredOpen;
+                Debug.Log($"  [DIM] boundOk={boundOk} (lights={doorCtrl.ManagedLightCount}, emissives={doorCtrl.ManagedEmissiveCount}, surfaces={doorCtrl.ManagedSurfaceCount}), allOn={allLightsStillOn}, l0Closed={l0Closed:F3}, l5Closed={l5Closed:F3}, restoredOpen={restoredOpen}");
+            }
+            Check("Interior lighting & emissive fixtures dim visibly when closed (staying faintly lit) and restore cleanly when open", lightingDimOk);
+
+            // 7. AI NPC Cecy (barista, apron, bounded pocket, one-time welcome bubble, head tracking, schedule visibility)
+            GameObject cecyGo = GameObject.Find("Cecy_MexicoMagico_Attendant");
+            MexicoMagicoBaristaController cecyCtrl = cecyGo != null ? cecyGo.GetComponent<MexicoMagicoBaristaController>() : null;
+            InteractionPoint cecyPoint = cecyGo != null ? cecyGo.GetComponent<InteractionPoint>() : null;
+            bool cecyOk = false;
+            if (cecyGo != null && cecyCtrl != null && cecyPoint != null &&
+                cecyPoint.characterId == MexicoMagicoBaristaController.CharacterId &&
+                GameObject.Find("MM_CecyApron_Front") != null)
+            {
+                // Bounded pocket furniture clearance (on-step serving spots + off-step floor spot)
+                bool pocketClear = true;
+                Vector3[] pocketSpots = new[]
+                {
+                    new Vector3(-13.38f, 0.38f, -15.36f),
+                    new Vector3(-13.12f, 0.38f, -15.36f),
+                    new Vector3(-13.66f, 0.20f, -15.84f),
+                };
+                foreach (Vector3 ps in pocketSpots)
+                {
+                    Collider[] hits = Physics.OverlapCapsule(
+                        new Vector3(ps.x, ps.y + 0.30f, ps.z),
+                        new Vector3(ps.x, ps.y + 1.25f, ps.z),
+                        0.24f, ~0, QueryTriggerInteraction.Ignore);
+                    foreach (var h in hits)
+                    {
+                        if (h != null && h.enabled && !h.isTrigger &&
+                            h.gameObject.name != "Cecy_MexicoMagico_Attendant" &&
+                            !h.gameObject.name.StartsWith("MM_BaristaWoodStep", StringComparison.Ordinal))
+                        {
+                            Debug.LogError($"  [CECY POCKET OBSTACLE] pos={ps} hit '{h.gameObject.name}'");
+                            pocketClear = false;
+                        }
+                    }
+                }
+
+                // Wooden step grounding check
+                bool stepGrounded = Physics.Raycast(new Vector3(-13.38f, 1.0f, -15.32f), Vector3.down, out var hStep, 1.5f)
+                    && Mathf.Abs(hStep.point.y - 0.38f) < 0.02f;
+
+                // Welcome bubble state machine: silent at door -> fires once 2 steps in -> stays off after timer -> resets on exit
+                cecyCtrl.ApplyAuthoritativeOpenState(true);
+                cecyCtrl.StepForVerification(0.1f, new Vector3(-11.50f, 0.20f, -14.01f)); // Outside
+                bool silentDoor = !cecyCtrl.HasGreetedThisVisit;
+                cecyCtrl.StepForVerification(0.1f, new Vector3(-12.10f, 0.20f, -14.01f)); // Just inside door
+                silentDoor = silentDoor && !cecyCtrl.HasGreetedThisVisit;
+
+                cecyCtrl.StepForVerification(0.2f, new Vector3(-12.90f, 0.20f, -14.04f)); // 2 steps inside & off to side!
+                bool greetedOnce = cecyCtrl.HasGreetedThisVisit && cecyCtrl.IsWelcomeBubbleVisible && Mathf.Abs(cecyCtrl.CurrentHeadYaw) > 10f;
+
+                // Verify direct HeadHinge rotation matches smoothed yaw (no jitter fighting)
+                var hinge = cecyGo.GetComponent<BobbleheadCharacter>()?.HeadHinge;
+                bool headHingeTurned = hinge != null && Mathf.Abs(Mathf.DeltaAngle(0f, hinge.localEulerAngles.y)) > 8f;
+
+                cecyCtrl.StepForVerification(6.0f, new Vector3(-13.80f, 0.20f, -14.04f)); // Still inside after duration
+                bool noRepeatInside = cecyCtrl.HasGreetedThisVisit && !cecyCtrl.IsWelcomeBubbleVisible;
+
+                cecyCtrl.StepForVerification(0.1f, new Vector3(-11.50f, 0.20f, -14.01f)); // Exit to sidewalk
+                bool resetOnExit = !cecyCtrl.HasGreetedThisVisit;
+
+                // Schedule visibility hide/show & strict interior-only tight counter radius checks
+                cecyCtrl.ApplyAuthoritativeOpenState(false);
+                bool hiddenWhenClosed = !cecyCtrl.IsVisible && !cecyPoint.canInteract;
+                cecyCtrl.ApplyAuthoritativeOpenState(true);
+
+                bool radiusTight = Mathf.Abs(cecyPoint.interactionRadius - 2.35f) < 0.01f;
+                bool outsideBlocked = !MexicoMagicoBaristaController.IsPointInsideMexicoMagicoInterior(new Vector3(-11.20f, 0.20f, -15.00f));
+                bool insideAllowed = MexicoMagicoBaristaController.IsPointInsideMexicoMagicoInterior(new Vector3(-13.38f, 0.20f, -14.04f));
+
+                cecyOk = pocketClear && stepGrounded && silentDoor && greetedOnce && headHingeTurned && noRepeatInside && resetOnExit && hiddenWhenClosed && radiusTight && outsideBlocked && insideAllowed;
+                Debug.Log($"  [CECY] pocketClear={pocketClear}, stepGrounded={stepGrounded}, silentDoor={silentDoor}, greetedOnce={greetedOnce}, headYaw={cecyCtrl.CurrentHeadYaw:F1}, headHingeTurned={headHingeTurned}, noRepeatInside={noRepeatInside}, resetOnExit={resetOnExit}, hiddenWhenClosed={hiddenWhenClosed}, radiusTight={radiusTight}, outsideBlocked={outsideBlocked}, insideAllowed={insideAllowed}");
+            }
+            Check("AI NPC Cecy ('cecy-mexico-magico-attendant') pocket clear, welcome once/visit, head-tracking & schedule hide/show", cecyOk);
 
             Debug.Log($"[MexicoMagicoVerify] SUMMARY: {passed}/{total} checks passed.");
             return passed == total;
@@ -1346,6 +2288,116 @@ namespace MyVirtualCommunity.Editor
                 cam.transform.position = new Vector3(-17.80f, 1.68f, -15.55f);
                 cam.transform.LookAt(new Vector3(-18.25f, 2.02f, -13.56f));
                 RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "06_interior_chalkboard_and_skulls_closeup.png"));
+
+                // Shot 7: Close-up of front neon banner & scannable Google Maps QR code in bottom-right corner
+                cam.fieldOfView = 34f;
+                cam.transform.position = new Vector3(-8.20f, 2.66f, -14.85f);
+                cam.transform.LookAt(new Vector3(-11.81f, 2.68f, -14.85f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "07_banner_qr_closeup.png"));
+
+                // Shot 8: Exterior door closed state (outside business hours) with visibly dimmed interior & Cecy off-duty
+                var doorPivot = GameObject.Find("MexicoMagico_DoorLeaf_Pivot");
+                var doorCtrl = doorPivot != null ? doorPivot.GetComponent<StorefrontDoorScheduleController>() : null;
+                var cecyGoShot = GameObject.Find("Cecy_MexicoMagico_Attendant");
+                var cecyCtrlShot = cecyGoShot != null ? cecyGoShot.GetComponent<MexicoMagicoBaristaController>() : null;
+                if (doorCtrl != null) doorCtrl.SetClosedImmediate(true);
+                if (cecyCtrlShot != null) cecyCtrlShot.ApplyAuthoritativeOpenState(false);
+                cam.fieldOfView = 48f;
+                cam.transform.position = new Vector3(-7.60f, 1.55f, -14.15f);
+                cam.transform.LookAt(new Vector3(-11.96f, 1.35f, -14.15f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "08_exterior_door_closed.png"));
+
+                // Shot 13: Interior closed dimmed state (same angle as Shot 3 for direct open-vs-closed comparison)
+                cam.fieldOfView = 66f;
+                cam.transform.position = new Vector3(-15.20f, 1.62f, -14.70f);
+                cam.transform.LookAt(new Vector3(-24.60f, 1.60f, -14.40f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "13_interior_closed_dimmed.png"));
+
+                // Shots 14 & 15: Nighttime comparison using exact src/domain/time-of-day.ts Night parameters
+                GameObject sunGo = GameObject.Find("Sun_DirectionalLight");
+                Light sunLight = sunGo != null ? sunGo.GetComponent<Light>() : null;
+                float origSunInt = sunLight != null ? sunLight.intensity : 1f;
+                UColor origSunCol = sunLight != null ? sunLight.color : UColor.white;
+                float origAmbInt = RenderSettings.ambientIntensity;
+                UColor origAmbSky = RenderSettings.ambientSkyColor;
+                UColor origAmbEq = RenderSettings.ambientEquatorColor;
+                UColor origAmbGnd = RenderSettings.ambientGroundColor;
+                try
+                {
+                    if (sunLight != null)
+                    {
+                        sunLight.intensity = 0.25f;
+                        if (ColorUtility.TryParseHtmlString("#8CAAD8", out UColor nightSun)) sunLight.color = nightSun;
+                    }
+                    RenderSettings.ambientIntensity = 0.65f;
+                    if (ColorUtility.TryParseHtmlString("#1E2538", out UColor nSky)) RenderSettings.ambientSkyColor = nSky;
+                    if (ColorUtility.TryParseHtmlString("#161B2A", out UColor nEq)) RenderSettings.ambientEquatorColor = nEq;
+                    if (ColorUtility.TryParseHtmlString("#0E111A", out UColor nGnd)) RenderSettings.ambientGroundColor = nGnd;
+
+                    // Shot 14: Nighttime OPEN (door open, lights full, Cecy on duty)
+                    if (doorCtrl != null) doorCtrl.SetClosedImmediate(false);
+                    if (cecyCtrlShot != null) cecyCtrlShot.ApplyAuthoritativeOpenState(true);
+                    cam.fieldOfView = 50f;
+                    cam.transform.position = new Vector3(-6.40f, 1.65f, -14.95f);
+                    cam.transform.LookAt(new Vector3(-11.95f, 1.60f, -14.85f));
+                    RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "14_night_exterior_open.png"));
+
+                    // Shot 15: Nighttime CLOSED (door closed, lights dimmed, Cecy off duty)
+                    if (doorCtrl != null) doorCtrl.SetClosedImmediate(true);
+                    if (cecyCtrlShot != null) cecyCtrlShot.ApplyAuthoritativeOpenState(false);
+                    RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "15_night_exterior_closed.png"));
+                }
+                finally
+                {
+                    if (sunLight != null)
+                    {
+                        sunLight.intensity = origSunInt;
+                        sunLight.color = origSunCol;
+                    }
+                    RenderSettings.ambientIntensity = origAmbInt;
+                    RenderSettings.ambientSkyColor = origAmbSky;
+                    RenderSettings.ambientEquatorColor = origAmbEq;
+                    RenderSettings.ambientGroundColor = origAmbGnd;
+                    if (doorCtrl != null) doorCtrl.SetClosedImmediate(false);
+                    if (cecyCtrlShot != null) cecyCtrlShot.ApplyAuthoritativeOpenState(true);
+                }
+
+                // Shot 9: Close-up of fixed Tolix barstools, painted calaveritas, napkin/sugar dispensers, mini shakers & spiral MENÚ
+                cam.fieldOfView = 54f;
+                cam.transform.position = new Vector3(-15.35f, 1.56f, -14.52f);
+                cam.transform.LookAt(new Vector3(-16.85f, 1.16f, -15.92f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "09_bar_props_stools_and_skulls_closeup.png"));
+
+                // Shot 10: Close-up of AI NPC Cecy elevated on wooden step behind the POS counter
+                cam.fieldOfView = 44f;
+                cam.transform.position = new Vector3(-13.06f, 1.62f, -14.06f);
+                cam.transform.LookAt(new Vector3(-13.38f, 1.24f, -15.36f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "10_cecy_barista_closeup.png"));
+
+                // Shot 11: Unobstructed full-front view of Cecy on wooden step showing tirantes, continuous knee-length apron & "Cecy" badge
+                string[] tempHideNames =
+                {
+                    "MM_PosCounter_Body", "MM_PosCounter_Top", "MM_PosCounter_ToeKick",
+                    "MM_PosCounter_MirrorTrim", "MM_PosCounter_MirrorPanel",
+                    "MM_CashDrawer", "MM_Laptop_Base", "MM_Laptop_Lid", "MM_CardTerminal"
+                };
+                var tempHidden = new List<GameObject>();
+                foreach (var n in tempHideNames)
+                {
+                    var go = GameObject.Find(n);
+                    if (go != null && go.activeSelf) { go.SetActive(false); tempHidden.Add(go); }
+                }
+                cam.fieldOfView = 52f;
+                cam.transform.position = new Vector3(-13.38f, 1.18f, -13.78f);
+                cam.transform.LookAt(new Vector3(-13.38f, 0.96f, -15.36f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "11_cecy_full_front_apron.png"));
+
+                // Shot 12: Rear view of Cecy verifying smooth shoulder straps connect cleanly into back waist belt & bow
+                cam.fieldOfView = 48f;
+                cam.transform.position = new Vector3(-13.38f, 1.16f, -16.08f);
+                cam.transform.LookAt(new Vector3(-13.38f, 0.96f, -15.36f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "12_cecy_back_straps.png"));
+                foreach (var go in tempHidden) go.SetActive(true);
             }
             finally
             {
@@ -1366,7 +2418,7 @@ namespace MyVirtualCommunity.Editor
 
         private static void GenerateAllProceduralTextures()
         {
-            GenerateWideNeonBanner(BannerTexPath, 1560, 300);
+            GenerateWideNeonBanner(BannerTexPath, 2048, 394);
             GeneratePlywoodCeiling($"{TexDir}/T_MM_PlywoodCeiling.png", 1024, 1024);
             GenerateCeramicTileFloor($"{TexDir}/T_MM_CeramicTileFloor.png", 512, 512);
             GeneratePaintedBrick($"{TexDir}/T_MM_BrickTurquoise.png", 512, 512, GColor.FromArgb(56, 181, 174), GColor.FromArgb(30, 118, 112), seed: 17);
@@ -1376,7 +2428,48 @@ namespace MyVirtualCommunity.Editor
             GenerateDisplayPosterStrip($"{TexDir}/T_MM_DisplayPosterStrip.png", 512, 1024);
             GenerateDiamondMenuDecal($"{TexDir}/T_MM_DiamondMenuDecal.png", 512, 512);
             GenerateVisaDecal($"{TexDir}/T_MM_VisaDoorDecal.png", 256, 128);
+            GenerateSpiralMenuCover($"{TexDir}/T_MM_SpiralMenuCover.png", 512, 640);
+            GenerateCecyApronTexture($"{TexDir}/T_MM_CecyApron.png", 512, 640);
+            GenerateCecyApronSkirtTexture($"{TexDir}/T_MM_CecyApronSkirt.png", 512, 512);
+            GenerateCecyApronStrapTexture($"{TexDir}/T_MM_CecyApronStrap.png", 64, 64);
+
+            GColor[] skullBases =
+            {
+                GColor.FromArgb(255, 245, 242, 236), // White
+                GColor.FromArgb(255, 58, 198, 192),  // Turquoise
+                GColor.FromArgb(255, 48, 86, 174),   // Cobalt
+                GColor.FromArgb(255, 238, 108, 36),  // Orange
+                GColor.FromArgb(255, 234, 42, 134),  // Hot Pink
+                GColor.FromArgb(255, 246, 204, 44),  // Yellow
+                GColor.FromArgb(255, 118, 60, 158),  // Purple
+            };
+            GColor[] skullAccentsA =
+            {
+                GColor.FromArgb(255, 234, 34, 126),  // Pink on White
+                GColor.FromArgb(255, 248, 196, 40),  // Gold on Turquoise
+                GColor.FromArgb(255, 248, 148, 34),  // Marigold on Cobalt
+                GColor.FromArgb(255, 54, 196, 188),  // Turquoise on Orange
+                GColor.FromArgb(255, 250, 214, 52),  // Yellow on Pink
+                GColor.FromArgb(255, 232, 34, 128),  // Pink on Yellow
+                GColor.FromArgb(255, 250, 158, 36),  // Orange on Purple
+            };
+            GColor[] skullAccentsB =
+            {
+                GColor.FromArgb(255, 52, 190, 182),  // Turquoise on White
+                GColor.FromArgb(255, 234, 38, 130),  // Pink on Turquoise
+                GColor.FromArgb(255, 245, 242, 235), // Cream on Cobalt
+                GColor.FromArgb(255, 245, 240, 228), // Cream on Orange
+                GColor.FromArgb(255, 54, 196, 188),  // Turquoise on Pink
+                GColor.FromArgb(255, 48, 86, 174),   // Cobalt on Yellow
+                GColor.FromArgb(255, 54, 200, 190),  // Turquoise on Purple
+            };
+            for (int i = 0; i < skullBases.Length; i++)
+            {
+                GenerateCalaveritaTexture($"{TexDir}/T_MM_Calaverita_{i}.png", 512, 512, skullBases[i], skullAccentsA[i], skullAccentsB[i], seed: 300 + i * 19);
+            }
         }
+
+        private const string MexicoMagicoMapsUrl = "https://maps.app.goo.gl/BfEXMtANRxJnqU63A";
 
         private static void GenerateWideNeonBanner(string path, int w, int h)
         {
@@ -1388,25 +2481,475 @@ namespace MyVirtualCommunity.Editor
 
             GColor hotPink = GColor.FromArgb(255, 255, 28, 134);
             GColor dimPink = GColor.FromArgb(120, 255, 28, 134);
-            using (var penOuter = new Pen(hotPink, 10f))
-            using (var penInner = new Pen(dimPink, 4f))
+            GColor turquoise = GColor.FromArgb(255, 56, 181, 174);
+            using (var penOuter = new Pen(hotPink, 13f))
+            using (var penInner = new Pen(dimPink, 5f))
             {
-                g.DrawRectangle(penOuter, 18, 18, w - 36, h - 36);
-                g.DrawRectangle(penInner, 34, 34, w - 68, h - 68);
+                g.DrawRectangle(penOuter, 24, 24, w - 48, h - 48);
+                g.DrawRectangle(penInner, 45, 45, w - 90, h - 90);
             }
 
+            // Shift text layout left to leave crisp visual balance beside the bottom-right QR code
             using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            using var fontTop = new GFont("Georgia", 58f, GFontStyle.Bold, GraphicsUnit.Pixel);
-            using var fontBot = new GFont("Georgia", 62f, GFontStyle.Bold, GraphicsUnit.Pixel);
+            using var fontTop = new GFont("Georgia", 74f, GFontStyle.Bold, GraphicsUnit.Pixel);
+            using var fontBot = new GFont("Georgia", 80f, GFontStyle.Bold, GraphicsUnit.Pixel);
             using var glowBrush = new SolidBrush(GColor.FromArgb(75, 255, 20, 128));
             using var textBrush = new SolidBrush(hotPink);
 
-            g.DrawString("CAFÉ PREMIUM • CAFÉ DE OLLA", fontTop, glowBrush, new RectangleF(0, 56, w, 98), sf);
-            g.DrawString("CAFÉ PREMIUM • CAFÉ DE OLLA", fontTop, textBrush, new RectangleF(0, 54, w, 98), sf);
+            float textAreaX = 58f;
+            float textAreaW = 1647f;
+            g.DrawString("CAFÉ PREMIUM • CAFÉ DE OLLA", fontTop, glowBrush, new RectangleF(textAreaX, 74f, textAreaW, 128f), sf);
+            g.DrawString("CAFÉ PREMIUM • CAFÉ DE OLLA", fontTop, textBrush, new RectangleF(textAreaX, 71f, textAreaW, 128f), sf);
 
-            g.DrawString("PAN DE MUERTO", fontBot, glowBrush, new RectangleF(0, 158, w, 96), sf);
-            g.DrawString("PAN DE MUERTO", fontBot, textBrush, new RectangleF(0, 156, w, 96), sf);
+            g.DrawString("PAN DE MUERTO", fontBot, glowBrush, new RectangleF(textAreaX, 208f, textAreaW, 126f), sf);
+            g.DrawString("PAN DE MUERTO", fontBot, textBrush, new RectangleF(textAreaX, 205f, textAreaW, 126f), sf);
 
+            // Real ISO/IEC 18004 QR Code (Version 3-M, 29x29) in bottom-right inside inner neon border
+            bool[,] qr = QrCodeEncoder.EncodeByteModeLevelM(MexicoMagicoMapsUrl);
+            int n = qr.GetLength(0);
+            int quietModules = 4;
+            int modSize = 7; // Exact integer pixels -> 37 * 7 = 259x259 px
+            int cardSize = (n + quietModules * 2) * modSize;
+            int qrCardX = 1726;
+            int qrCardY = 78;
+
+            g.SmoothingMode = SmoothingMode.None;
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode = PixelOffsetMode.Default;
+
+            // High-contrast blush-white quiet zone card + deep plum-magenta modules (>16:1 contrast!)
+            using (var cardBg = new SolidBrush(GColor.FromArgb(255, 255, 245, 250)))
+            using (var modBrush = new SolidBrush(GColor.FromArgb(255, 36, 3, 20)))
+            using (var framePen = new Pen(hotPink, 4f))
+            using (var cornerPen = new Pen(turquoise, 4f))
+            {
+                g.FillRectangle(cardBg, qrCardX, qrCardY, cardSize, cardSize);
+
+                int ox = qrCardX + quietModules * modSize;
+                int oy = qrCardY + quietModules * modSize;
+                for (int r = 0; r < n; r++)
+                {
+                    for (int c = 0; c < n; c++)
+                    {
+                        if (qr[r, c])
+                        {
+                            g.FillRectangle(modBrush, ox + c * modSize, oy + r * modSize, modSize, modSize);
+                        }
+                    }
+                }
+
+                // Hot-pink accent border strictly OUTSIDE the 4-module quiet zone
+                int fx = qrCardX - 4;
+                int fy = qrCardY - 4;
+                int fs = cardSize + 8;
+                g.DrawRectangle(framePen, fx, fy, fs, fs);
+
+                // Subtle turquoise corner brackets tying into México Mágico's brick palette
+                int bl = 22;
+                g.DrawLine(cornerPen, fx - 2, fy - 2, fx + bl, fy - 2);
+                g.DrawLine(cornerPen, fx - 2, fy - 2, fx - 2, fy + bl);
+                g.DrawLine(cornerPen, fx + fs + 2, fy - 2, fx + fs - bl, fy - 2);
+                g.DrawLine(cornerPen, fx + fs + 2, fy - 2, fx + fs + 2, fy + bl);
+                g.DrawLine(cornerPen, fx - 2, fy + fs + 2, fx + bl, fy + fs + 2);
+                g.DrawLine(cornerPen, fx - 2, fy + fs + 2, fx - 2, fy + fs - bl);
+                g.DrawLine(cornerPen, fx + fs + 2, fy + fs + 2, fx + fs - bl, fy + fs + 2);
+                g.DrawLine(cornerPen, fx + fs + 2, fy + fs + 2, fx + fs + 2, fy + fs - bl);
+            }
+
+            bmp.Save(path, ImageFormat.Png);
+        }
+
+        private static void GenerateSpiralMenuCover(string path, int w, int h)
+        {
+            using var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+            using var g = System.Drawing.Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            g.Clear(GColor.FromArgb(255, 18, 18, 22));
+
+            GColor hotPink = GColor.FromArgb(255, 255, 28, 134);
+            GColor dimPink = GColor.FromArgb(145, 255, 28, 134);
+            GColor turquoise = GColor.FromArgb(255, 56, 181, 174);
+            GColor cream = GColor.FromArgb(255, 248, 238, 222);
+
+            // Double hot-pink neon border (shifted slightly left of spiral spine margin)
+            int padR = 54;
+            using (var penOuter = new Pen(hotPink, 8f))
+            using (var penInner = new Pen(dimPink, 3f))
+            using (var penTurq = new Pen(turquoise, 5f))
+            {
+                g.DrawRectangle(penOuter, 26, 26, w - 26 - padR, h - 52);
+                g.DrawRectangle(penInner, 40, 40, w - 40 - padR - 14, h - 80);
+
+                // Subtle turquoise corner brackets
+                int bx0 = 22, by0 = 22, bx1 = w - padR + 4, by1 = h - 22, bl = 34;
+                g.DrawLine(penTurq, bx0, by0, bx0 + bl, by0);
+                g.DrawLine(penTurq, bx0, by0, bx0, by0 + bl);
+                g.DrawLine(penTurq, bx1, by0, bx1 - bl, by0);
+                g.DrawLine(penTurq, bx1, by0, bx1, by0 + bl);
+                g.DrawLine(penTurq, bx0, by1, bx0 + bl, by1);
+                g.DrawLine(penTurq, bx0, by1, bx0, by1 - bl);
+                g.DrawLine(penTurq, bx1, by1, bx1 - bl, by1);
+                g.DrawLine(penTurq, bx1, by1, bx1, by1 - bl);
+            }
+
+            float cx = (26 + (w - padR)) * 0.5f;
+            float cw = (w - 26 - padR) - 24f;
+            using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+
+            // Top brand header
+            using (var fontBrand = new GFont("Georgia", 26f, GFontStyle.Bold, GraphicsUnit.Pixel))
+            using (var brushCream = new SolidBrush(cream))
+            {
+                g.DrawString("MÉXICO MÁGICO", fontBrand, brushCream, new RectangleF(cx - cw * 0.5f, 78, cw, 44), sf);
+            }
+
+            // Small stylized folk-art calaverita medallion in turquoise & hot pink
+            float my = 205f;
+            using (var medPen = new Pen(turquoise, 4f))
+            using (var pinkBrush = new SolidBrush(hotPink))
+            using (var turqBrush = new SolidBrush(turquoise))
+            using (var darkBrush = new SolidBrush(GColor.FromArgb(255, 18, 18, 22)))
+            {
+                g.DrawEllipse(medPen, cx - 58, my - 58, 116, 116);
+                g.FillEllipse(pinkBrush, cx - 36, my - 38, 72, 66);
+                g.FillRectangle(pinkBrush, cx - 20, my + 12, 40, 26);
+                g.FillEllipse(darkBrush, cx - 22, my - 16, 16, 18);
+                g.FillEllipse(darkBrush, cx + 6, my - 16, 16, 18);
+                g.FillPolygon(darkBrush, new[] { new PointF(cx, my + 2), new PointF(cx - 6, my + 12), new PointF(cx + 6, my + 12) });
+                g.FillEllipse(turqBrush, cx - 6, my - 30, 12, 12);
+                for (int t = -1; t <= 1; t++)
+                    g.DrawLine(new Pen(darkBrush, 2f), cx + t * 9, my + 20, cx + t * 9, my + 34);
+            }
+
+            // Bold iconic "MENÚ" in hot pink Georgia serif with subtle neon glow
+            using (var fontMenu = new GFont("Georgia", 92f, GFontStyle.Bold, GraphicsUnit.Pixel))
+            using (var glowBrush = new SolidBrush(GColor.FromArgb(85, 255, 20, 128)))
+            using (var textBrush = new SolidBrush(hotPink))
+            {
+                g.DrawString("MENÚ", fontMenu, glowBrush, new RectangleF(cx - cw * 0.5f, 314, cw, 116), sf);
+                g.DrawString("MENÚ", fontMenu, textBrush, new RectangleF(cx - cw * 0.5f, 310, cw, 116), sf);
+            }
+
+            // Decorative divider & snack bar subtitle
+            using (var divPen = new Pen(turquoise, 3f))
+            {
+                g.DrawLine(divPen, cx - 96, 444, cx + 96, 444);
+            }
+            using (var fontSub = new GFont("Georgia", 21f, GFontStyle.Bold, GraphicsUnit.Pixel))
+            using (var brushTurq = new SolidBrush(turquoise))
+            using (var brushCream = new SolidBrush(cream))
+            {
+                g.DrawString("CAFÉ & SNACK BAR", fontSub, brushTurq, new RectangleF(cx - cw * 0.5f, 466, cw, 38), sf);
+                g.DrawString("Café de Olla • Frappés", new GFont("Georgia", 18f, GFontStyle.Italic, GraphicsUnit.Pixel), brushCream, new RectangleF(cx - cw * 0.5f, 514, cw, 32), sf);
+                g.DrawString("Pan de Muerto", new GFont("Georgia", 18f, GFontStyle.Italic, GraphicsUnit.Pixel), brushCream, new RectangleF(cx - cw * 0.5f, 544, cw, 32), sf);
+            }
+
+            // Small punched spiral-binding holes on right edge (mapped to +X spine facing customer)
+            using (var holeBrush = new SolidBrush(GColor.FromArgb(255, 8, 8, 10)))
+            {
+                for (int i = 0; i < 14; i++)
+                {
+                    float hy = 34f + i * ((h - 68f) / 13f);
+                    g.FillEllipse(holeBrush, w - 28f, hy - 6f, 12f, 12f);
+                }
+            }
+
+            bmp.Save(path, ImageFormat.Png);
+        }
+
+        private static void GenerateCalaveritaTexture(
+            string path, int w, int h, GColor baseCol, GColor accentA, GColor accentB, int seed)
+        {
+            using var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+            using var g = System.Drawing.Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(baseCol);
+
+            var rnd = new System.Random(seed);
+            GColor dark = GColor.FromArgb(255, 22, 16, 20);
+            GColor cream = GColor.FromArgb(255, 250, 246, 236);
+
+            // Subtle hand-glazed ceramic shading & speckles
+            using (var shadeBrush = new SolidBrush(GColor.FromArgb(28, 0, 0, 0)))
+            {
+                g.FillRectangle(shadeBrush, 0, h - 55, w, 55);
+            }
+            for (int s = 0; s < 140; s++)
+            {
+                int sx = rnd.Next(w);
+                int sy = rnd.Next(h);
+                int sr = rnd.Next(1, 3);
+                using var sp = new SolidBrush(GColor.FromArgb(rnd.Next(12, 32), 20, 14, 18));
+                g.FillEllipse(sp, sx, sy, sr, sr);
+            }
+
+            // NOTE: Unity UV v=1 is PNG top (y=0), v=0 is bottom (y=h). u=0.50 is x=w*0.50 (+Z front!).
+            // Horizontal circumference is ~1.85x taller arc -> draw motifs slightly taller in Y to project circularly!
+            float cx = w * 0.50f;
+
+            // 1. Forehead cempasúchil marigold blossom (v ≈ 0.76 -> y ≈ 123)
+            DrawFolkFlower(g, cx, h * 0.24f, 18f, 32f, 10, accentA, accentB, cream);
+            // Flanking temple swirls / dots
+            using (var brB = new SolidBrush(accentB))
+            using (var brA = new SolidBrush(accentA))
+            using (var penA = new Pen(accentA, 5f))
+            {
+                g.FillEllipse(brB, cx - 54f, h * 0.26f, 14f, 22f);
+                g.FillEllipse(brB, cx + 40f, h * 0.26f, 14f, 22f);
+                g.FillEllipse(brA, cx - 72f, h * 0.30f, 10f, 16f);
+                g.FillEllipse(brA, cx + 62f, h * 0.30f, 10f, 16f);
+                g.DrawArc(penA, cx - 80f, h * 0.16f, 44f, 68f, 120f, 140f);
+                g.DrawArc(penA, cx + 36f, h * 0.16f, 44f, 68f, 280f, 140f);
+            }
+
+            // 2. Ornate scalloped petal eye rings + deep hollow dark sockets (v ≈ 0.52 -> y ≈ 246)
+            float eyeY = h * 0.48f;
+            float eyeDx = w * 0.085f; // u = 0.415 and 0.585 matching mesh eyeIndent!
+            DrawCalaveritaEye(g, cx - eyeDx, eyeY, 21f, 36f, 12, accentA, accentB, cream, dark);
+            DrawCalaveritaEye(g, cx + eyeDx, eyeY, 21f, 36f, 12, accentA, accentB, cream, dark);
+
+            // 3. Inverted heart / teardrop nose cavity (v ≈ 0.34 -> y ≈ 338)
+            float noseY = h * 0.66f;
+            using (var darkBr = new SolidBrush(dark))
+            using (var rimPen = new Pen(accentB, 3f))
+            {
+                PointF[] nosePoly =
+                {
+                    new PointF(cx, noseY - 28f),
+                    new PointF(cx + 12f, noseY + 4f),
+                    new PointF(cx + 7f, noseY + 18f),
+                    new PointF(cx, noseY + 10f),
+                    new PointF(cx - 7f, noseY + 18f),
+                    new PointF(cx - 12f, noseY + 4f),
+                };
+                g.FillPolygon(darkBr, nosePoly);
+                g.DrawPolygon(rimPen, nosePoly);
+            }
+
+            // 4. Painted cheek floral dots
+            using (var brA = new SolidBrush(accentA))
+            using (var brB = new SolidBrush(accentB))
+            {
+                g.FillEllipse(brA, cx - 86f, h * 0.60f, 14f, 22f);
+                g.FillEllipse(brA, cx + 72f, h * 0.60f, 14f, 22f);
+                g.FillEllipse(brB, cx - 102f, h * 0.68f, 10f, 16f);
+                g.FillEllipse(brB, cx + 92f, h * 0.68f, 10f, 16f);
+            }
+
+            // 5. Grinning Día de los Muertos painted smile with individual tooth blocks (v ≈ 0.15 -> y ≈ 435)
+            float mouthY = h * 0.85f;
+            float mouthW = 92f;
+            using (var toothBr = new SolidBrush(cream))
+            using (var darkPen = new Pen(dark, 4f))
+            using (var thinPen = new Pen(dark, 3f))
+            {
+                // Curved cream tooth band
+                FillRoundedOrRectToothRow(g, cx, mouthY, mouthW, 34f, toothBr, darkPen, thinPen);
+                // Smile end curls
+                g.DrawArc(darkPen, cx - mouthW * 0.5f - 22f, mouthY - 24f, 22f, 30f, 20f, 150f);
+                g.DrawArc(darkPen, cx + mouthW * 0.5f, mouthY - 24f, 22f, 30f, 10f, 150f);
+            }
+
+            // 6. Subtle back-of-head crown mandala/swirl so skulls also look handcrafted from side angles
+            DrawFolkFlower(g, 0f, h * 0.36f, 20f, 34f, 10, accentB, accentA, cream);
+            DrawFolkFlower(g, w, h * 0.36f, 20f, 34f, 10, accentB, accentA, cream);
+
+            bmp.Save(path, ImageFormat.Png);
+        }
+
+        private static void DrawFolkFlower(
+            System.Drawing.Graphics g, float cx, float cy, float rx, float ry,
+            int petals, GColor petalCol, GColor innerCol, GColor dotCol)
+        {
+            using var brP = new SolidBrush(petalCol);
+            using var brI = new SolidBrush(innerCol);
+            using var brD = new SolidBrush(dotCol);
+            for (int i = 0; i < petals; i++)
+            {
+                float ang = i * (360f / petals) * Mathf.Deg2Rad;
+                float px = cx + Mathf.Cos(ang) * rx;
+                float py = cy + Mathf.Sin(ang) * ry;
+                g.FillEllipse(brP, px - rx * 0.42f, py - ry * 0.36f, rx * 0.84f, ry * 0.72f);
+            }
+            g.FillEllipse(brI, cx - rx * 0.62f, cy - ry * 0.58f, rx * 1.24f, ry * 1.16f);
+            g.FillEllipse(brD, cx - rx * 0.28f, cy - ry * 0.26f, rx * 0.56f, ry * 0.52f);
+        }
+
+        private static void DrawCalaveritaEye(
+            System.Drawing.Graphics g, float cx, float cy, float rx, float ry,
+            int petals, GColor petalA, GColor petalB, GColor dotCol, GColor socketCol)
+        {
+            using var brA = new SolidBrush(petalA);
+            using var brB = new SolidBrush(petalB);
+            using var brDot = new SolidBrush(dotCol);
+            using var brSock = new SolidBrush(socketCol);
+
+            // Outer ring of alternating scalloped marigold petals
+            for (int i = 0; i < petals; i++)
+            {
+                float ang = i * (360f / petals) * Mathf.Deg2Rad;
+                float px = cx + Mathf.Cos(ang) * rx * 1.04f;
+                float py = cy + Mathf.Sin(ang) * ry * 1.02f;
+                g.FillEllipse(i % 2 == 0 ? brA : brB, px - rx * 0.36f, py - ry * 0.30f, rx * 0.72f, ry * 0.60f);
+            }
+            // Crisp inner cream beaded ring
+            g.FillEllipse(brDot, cx - rx * 0.88f, cy - ry * 0.86f, rx * 1.76f, ry * 1.72f);
+            // Deep hollow dark eye socket
+            g.FillEllipse(brSock, cx - rx * 0.74f, cy - ry * 0.74f, rx * 1.48f, ry * 1.48f);
+        }
+
+        private static void FillRoundedOrRectToothRow(
+            System.Drawing.Graphics g, float cx, float cy, float totalW, float totalH,
+            Brush toothBr, Pen borderPen, Pen linePen)
+        {
+            float left = cx - totalW * 0.5f;
+            float top = cy - totalH * 0.5f;
+            g.FillRectangle(toothBr, left, top, totalW, totalH);
+            g.DrawRectangle(borderPen, left, top, totalW, totalH);
+            // Horizontal jaw split
+            g.DrawLine(linePen, left, cy, left + totalW, cy);
+            // 7 vertical tooth divisions
+            int teeth = 7;
+            for (int t = 1; t < teeth; t++)
+            {
+                float tx = left + (totalW * t) / teeth;
+                g.DrawLine(linePen, tx, top, tx, top + totalH);
+            }
+        }
+
+        private static void GenerateCecyApronTexture(string path, int w, int h)
+        {
+            using var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+            using var g = System.Drawing.Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+
+            // Rich matte black/charcoal café apron fabric
+            g.Clear(GColor.FromArgb(255, 22, 22, 28));
+
+            GColor hotPink = GColor.FromArgb(255, 255, 28, 134);
+            GColor dimPink = GColor.FromArgb(145, 255, 28, 134);
+            GColor turquoise = GColor.FromArgb(255, 56, 181, 174);
+            GColor cream = GColor.FromArgb(255, 252, 246, 238);
+            GColor plum = GColor.FromArgb(255, 42, 6, 26);
+
+            // Subtle fabric weave lines
+            using (var weavePen = new Pen(GColor.FromArgb(16, 255, 255, 255), 1f))
+            {
+                for (int y = 0; y < h; y += 6) g.DrawLine(weavePen, 0, y, w, y);
+            }
+
+            // Double rosa mexicano & turquoise trim border framing top & sides (bottom flows cleanly into waist belt!)
+            using (var outerPen = new Pen(hotPink, 16f))
+            using (var innerPen = new Pen(turquoise, 5f))
+            {
+                g.DrawLine(outerPen, 16, 16, w - 16, 16);
+                g.DrawLine(outerPen, 16, 16, 16, h);
+                g.DrawLine(outerPen, w - 16, 16, w - 16, h);
+
+                g.DrawLine(innerPen, 34, 34, w - 34, 34);
+                g.DrawLine(innerPen, 34, 34, 34, h);
+                g.DrawLine(innerPen, w - 34, 34, w - 34, h);
+            }
+
+            using var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+
+            // Upper-left chest (Cecy's left chest -> viewer's right)
+            // White/cream square name badge framed in rosa mexicano & turquoise!
+            float bx = 276f, by = 62f, bw = 178f, bh = 96f;
+            using (var badgeBg = new SolidBrush(cream))
+            using (var badgePink = new Pen(hotPink, 5f))
+            using (var badgeTurq = new Pen(turquoise, 2f))
+            using (var badgeText = new SolidBrush(plum))
+            using (var nameFont = new GFont("Georgia", 46f, GFontStyle.Bold, GraphicsUnit.Pixel))
+            {
+                g.FillRectangle(badgeBg, bx, by, bw, bh);
+                g.DrawRectangle(badgePink, bx, by, bw, bh);
+                g.DrawRectangle(badgeTurq, bx + 6f, by + 6f, bw - 12f, bh - 12f);
+                g.DrawString("Cecy", nameFont, badgeText, new RectangleF(bx, by, bw, bh), sf);
+            }
+
+            // Center apron branding: "MÉXICO MÁGICO" larger & crisper without competing pocket!
+            using (var glowBrush = new SolidBrush(GColor.FromArgb(80, 255, 20, 128)))
+            using (var pinkBrush = new SolidBrush(hotPink))
+            using (var brandFont = new GFont("Georgia", 72f, GFontStyle.Bold, GraphicsUnit.Pixel))
+            {
+                g.DrawString("MÉXICO", brandFont, glowBrush, new RectangleF(24, 224, w - 48, 96), sf);
+                g.DrawString("MÉXICO", brandFont, pinkBrush, new RectangleF(24, 220, w - 48, 96), sf);
+                g.DrawString("MÁGICO", brandFont, glowBrush, new RectangleF(24, 316, w - 48, 96), sf);
+                g.DrawString("MÁGICO", brandFont, pinkBrush, new RectangleF(24, 312, w - 48, 96), sf);
+            }
+
+            // Turquoise accent divider + crisp subtitle
+            using (var divPen = new Pen(turquoise, 6f))
+            using (var subFont = new GFont("Georgia", 30f, GFontStyle.Bold, GraphicsUnit.Pixel))
+            using (var turqBrush = new SolidBrush(turquoise))
+            {
+                g.DrawLine(divPen, 84, 444, w - 84, 444);
+                g.DrawString("CAFÉ & SNACK BAR", subFont, turqBrush, new RectangleF(24, 470, w - 48, 56), sf);
+            }
+
+            bmp.Save(path, ImageFormat.Png);
+        }
+
+        private static void GenerateCecyApronSkirtTexture(string path, int w, int h)
+        {
+            using var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+            using var g = System.Drawing.Graphics.FromImage(bmp);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(GColor.FromArgb(255, 22, 22, 28));
+
+            GColor hotPink = GColor.FromArgb(255, 255, 28, 134);
+            GColor turquoise = GColor.FromArgb(255, 56, 181, 174);
+
+            // Subtle matching fabric weave
+            using (var weavePen = new Pen(GColor.FromArgb(16, 255, 255, 255), 1f))
+            {
+                for (int y = 0; y < h; y += 6) g.DrawLine(weavePen, 0, y, w, y);
+            }
+
+            // Side vertical trim + bold bottom hem matching the chest bib so it reads as ONE continuous apron!
+            using (var outerPen = new Pen(hotPink, 16f))
+            using (var innerPen = new Pen(turquoise, 5f))
+            {
+                g.DrawLine(outerPen, 16, 0, 16, h - 16);
+                g.DrawLine(outerPen, w - 16, 0, w - 16, h - 16);
+                g.DrawLine(outerPen, 16, h - 16, w - 16, h - 16);
+
+                g.DrawLine(innerPen, 34, 0, 34, h - 34);
+                g.DrawLine(innerPen, w - 34, 0, w - 34, h - 34);
+                g.DrawLine(innerPen, 34, h - 34, w - 34, h - 34);
+            }
+
+            // Centered wide utility/order pocket across the front skirt
+            using (var pocketBg = new SolidBrush(GColor.FromArgb(255, 16, 16, 22)))
+            using (var pocketPink = new Pen(hotPink, 6f))
+            using (var pocketTurq = new Pen(turquoise, 3f))
+            {
+                g.FillRectangle(pocketBg, 108, 108, w - 216, 176);
+                g.DrawRectangle(pocketPink, 108, 108, w - 216, 176);
+                g.DrawLine(pocketTurq, 114, 128, w - 114, 128);
+                // Center pocket stitch divider (pen/order pad!)
+                g.DrawLine(pocketTurq, w * 0.5f, 108, w * 0.5f, 284);
+            }
+
+            bmp.Save(path, ImageFormat.Png);
+        }
+
+        private static void GenerateCecyApronStrapTexture(string path, int w, int h)
+        {
+            using var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+            using var g = System.Drawing.Graphics.FromImage(bmp);
+            g.Clear(GColor.FromArgb(255, 22, 22, 28));
+            // Crisp woven hot-pink center stripe & subtle turquoise edge stitching
+            using (var pinkBr = new SolidBrush(GColor.FromArgb(255, 255, 28, 134)))
+            using (var turqBr = new SolidBrush(GColor.FromArgb(255, 56, 181, 174)))
+            {
+                g.FillRectangle(turqBr, 4, 0, 4, h);
+                g.FillRectangle(turqBr, w - 8, 0, 4, h);
+                g.FillRectangle(pinkBr, w / 2 - 8, 0, 16, h);
+            }
             bmp.Save(path, ImageFormat.Png);
         }
 
@@ -1649,6 +3192,7 @@ namespace MyVirtualCommunity.Editor
             g.DrawArc(new Pen(GColor.FromArgb(230, 50, 40, 46), 4f), cx - 18, cy + 12, 36, 22, 0, 180);
         }
 
+
         private static void GenerateDisplayPosterStrip(string path, int w, int h)
         {
             using var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
@@ -1772,6 +3316,17 @@ namespace MyVirtualCommunity.Editor
                 $"{TexDir}/T_MM_ChalkboardMural.png",
                 $"{TexDir}/T_MM_DisplayPosterStrip.png",
                 $"{TexDir}/T_MM_DiamondMenuDecal.png",
+                $"{TexDir}/T_MM_SpiralMenuCover.png",
+                $"{TexDir}/T_MM_CecyApron.png",
+                $"{TexDir}/T_MM_CecyApronSkirt.png",
+                $"{TexDir}/T_MM_CecyApronStrap.png",
+                $"{TexDir}/T_MM_Calaverita_0.png",
+                $"{TexDir}/T_MM_Calaverita_1.png",
+                $"{TexDir}/T_MM_Calaverita_2.png",
+                $"{TexDir}/T_MM_Calaverita_3.png",
+                $"{TexDir}/T_MM_Calaverita_4.png",
+                $"{TexDir}/T_MM_Calaverita_5.png",
+                $"{TexDir}/T_MM_Calaverita_6.png",
             };
             foreach (string p in clampPaths)
             {
@@ -1779,6 +3334,13 @@ namespace MyVirtualCommunity.Editor
                 {
                     ti.wrapMode = TextureWrapMode.Clamp;
                     ti.textureCompression = TextureImporterCompression.Uncompressed;
+                    if (p == BannerTexPath)
+                    {
+                        ti.maxTextureSize = 2048;
+                        ti.mipmapEnabled = true;
+                        ti.filterMode = FilterMode.Trilinear;
+                        ti.anisoLevel = 8;
+                    }
                     ti.SaveAndReimport();
                 }
             }

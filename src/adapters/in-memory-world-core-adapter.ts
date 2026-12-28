@@ -86,6 +86,13 @@ import {
   evaluateElGueroMustangWorldState,
 } from '../domain/el-guero-mustang-character.js';
 import {
+  CECY_NPC_ID,
+  CECY_PLACE_ID,
+  buildCecyActivitySnapshot,
+  buildCecyInteractionContext,
+  buildCecyMovementSnapshot,
+} from '../domain/business-attendant.js';
+import {
   EL_SENOR_NPC_ID,
   EL_SENOR_TEST_MODE,
   ElSenorWorldStateSnapshot,
@@ -340,6 +347,24 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       lastEntryCutoffMinutes: 0,
     });
 
+    const mexicoMagico = validateBusinessSchedule({
+      businessId: 'cafe:mexico-magico',
+      name: 'México Mágico',
+      timeZone: 'America/Ciudad_Juarez',
+      operatingDays: [0, 1, 2, 3, 4, 5, 6], // Sunday through Saturday
+      hours: {
+        openHour: 8,
+        openMinute: 0,
+        closeHour: 22,
+        closeMinute: 0,
+      },
+      hoursByDay: {
+        5: { openHour: 8, openMinute: 0, closeHour: 24, closeMinute: 0 }, // Friday 8:00 AM - 12:00 AM
+        6: { openHour: 8, openMinute: 0, closeHour: 24, closeMinute: 0 }, // Saturday 8:00 AM - 12:00 AM
+      },
+      lastEntryCutoffMinutes: 0,
+    });
+
     this.schedules.set(wingSpot.businessId, wingSpot);
     this.schedules.set(tiaLupe.businessId, tiaLupe);
     this.schedules.set(farmaciasBenavides.businessId, farmaciasBenavides);
@@ -347,6 +372,7 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     this.schedules.set(farmaciaJuarez.businessId, farmaciaJuarez);
     this.schedules.set(dentalMexico.businessId, dentalMexico);
     this.schedules.set(casaCambioJuarezSur.businessId, casaCambioJuarezSur);
+    this.schedules.set(mexicoMagico.businessId, mexicoMagico);
     this.simulatedWorldTime = null;
     this.simulatedClockStartMs = null;
     this.simulatedClockAnchorRealMs = null;
@@ -599,6 +625,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     if (npcId === EL_YURI_NPC_ID) {
       const state = await this.getElYuriWorldState(evaluatedAt);
       return buildElYuriActivitySnapshot(state);
+    }
+    if (npcId === CECY_NPC_ID) {
+      const status = await this.getBusinessOperationalStatus(createBusinessId(CECY_PLACE_ID), evaluatedAt);
+      return status ? buildCecyActivitySnapshot(status) : null;
     }
     if (npcId === EL_GUERO_MUSTANG_NPC_ID) {
       const state = await this.getElGueroMustangWorldState(evaluatedAt);
@@ -1014,6 +1044,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       const state = await this.getElGueroMustangWorldState(evaluatedAt, playerId);
       return buildElGueroMustangMovementSnapshot(state);
     }
+    if (npcId === CECY_NPC_ID) {
+      const status = await this.getBusinessOperationalStatus(createBusinessId(CECY_PLACE_ID), evaluatedAt);
+      return status ? buildCecyMovementSnapshot(status) : null;
+    }
     const profile = NPC_MOVEMENT_PROFILES[npcId];
     if (!profile) return null;
     const effectiveTime =
@@ -1063,6 +1097,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     if (npcId === EL_GUERO_MUSTANG_NPC_ID) {
       const state = await this.getElGueroMustangWorldState(evaluatedAt, playerId);
       return buildElGueroMustangInteractionContext(state);
+    }
+    if (npcId === CECY_NPC_ID) {
+      const status = await this.getBusinessOperationalStatus(createBusinessId(CECY_PLACE_ID), evaluatedAt);
+      return status ? buildCecyInteractionContext(status) : null;
     }
     const effectiveTime =
       evaluatedAt !== undefined
