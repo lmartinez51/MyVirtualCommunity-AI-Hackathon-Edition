@@ -13,7 +13,8 @@ namespace MyVirtualCommunity.Character
         SidePartedWavy,
         HighPonytail,
         Bald,
-        LongShoulderHair = 8
+        LongShoulderHair = 8,
+        MessyTousledBlonde = 9
     }
 
     public enum BobbleheadHeadwearType
@@ -538,6 +539,40 @@ namespace MyVirtualCommunity.Character
                 pantsColor = new Color(0.16f, 0.20f, 0.28f), // Dark denim jeans
                 shoeBaseColor = new Color(0.22f, 0.22f, 0.24f),
                 shoeAccentColor = new Color(0.85f, 0.85f, 0.88f),
+                hasNameBadge = false,
+                badgeText = "",
+                hasGlasses = false,
+                hasBackpack = false,
+                hasSatchel = false
+            };
+        }
+
+        public static BobbleheadConfig CreateElGueroMustangConfig()
+        {
+            return new BobbleheadConfig
+            {
+                archetypeId = ArchetypeIdentifier,
+                characterName = "El Güero Mustang",
+                totalHeight = 1.72f,
+                headScale = 0.98f,
+                faceShape = BobbleheadFaceShape.Oval,
+                facialHair = BobbleheadFacialHair.None,
+                bodyPresentation = BobbleheadBodyPresentation.Masculine,
+                skinColor = new Color(0.75f, 0.54f, 0.41f), // Sun-weathered dusty complexion
+                eyeColor = new Color(0.32f, 0.42f, 0.46f),
+                pupilColor = new Color(0.05f, 0.05f, 0.06f),
+                hairColor = new Color(0.76f, 0.61f, 0.36f), // Dirty sandy-blonde hair matching photo
+                eyebrowColor = new Color(0.54f, 0.43f, 0.25f),
+                lipColor = new Color(0.64f, 0.40f, 0.36f),
+                blushColor = new Color(0.48f, 0.34f, 0.26f, 0.22f),
+                hairStyle = BobbleheadHairType.MessyTousledBlonde,
+                headwear = BobbleheadHeadwearType.None,
+                outfitType = BobbleheadOutfitType.StreetwearJacket,
+                outerwearColor = new Color(0.18f, 0.19f, 0.16f), // Worn dark olive-charcoal overshirt
+                innerwearColor = new Color(0.62f, 0.57f, 0.51f), // Dusty beige-grey inner tee
+                pantsColor = new Color(0.20f, 0.21f, 0.22f),     // Scuffed dark trousers
+                shoeBaseColor = new Color(0.18f, 0.17f, 0.16f),
+                shoeAccentColor = new Color(0.34f, 0.32f, 0.29f),
                 hasNameBadge = false,
                 badgeText = "",
                 hasGlasses = false,

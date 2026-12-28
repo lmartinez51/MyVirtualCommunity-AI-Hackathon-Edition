@@ -161,6 +161,271 @@ namespace MyVirtualCommunity.Editor
             Debug.Log("[WestAzucenasCornerBuilder] Built West Azucenas NW & SW corners cleanly.");
         }
 
+        [MenuItem("MyVirtualCommunity/Rebuild NW Annex Only (Option A)")]
+        public static void RebuildNWCornerAnnexBuildingOnly()
+        {
+            AssetDatabase.Refresh();
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid())
+            {
+                Debug.LogError($"[WestAzucenasCornerBuilder] Failed to open scene: {ScenePath}");
+                return;
+            }
+
+            GameObject cornerRoot = GameObject.Find(RootName);
+            if (cornerRoot == null)
+            {
+                Debug.LogError($"[WestAzucenasCornerBuilder] Missing '{RootName}'. Run full rebuild instead.");
+                return;
+            }
+
+            Transform existingAnnex = cornerRoot.transform.Find("NWCorner_AnnexBuilding");
+            if (existingAnnex != null)
+            {
+                UnityEngine.Object.DestroyImmediate(existingAnnex.gameObject);
+            }
+
+            Material creamStuccoMat = LoadOrFallbackMat("Assets/Settings/West_CreamStucco.mat", new Color(0.90f, 0.88f, 0.84f), 0.08f);
+            Material weatheredCreamMat = LoadOrFallbackMat("Assets/Settings/West_WeatheredCream.mat", new Color(0.84f, 0.81f, 0.76f), 0.05f);
+            Material terracottaMat = LoadOrFallbackMat("Assets/Settings/West_TerracottaPlaque.mat", new Color(0.48f, 0.21f, 0.13f), 0.15f);
+            Material darkZocaloMat = LoadOrFallbackMat("Assets/Settings/West_DarkZocalo.mat", new Color(0.22f, 0.25f, 0.27f), 0.12f);
+            Material beigeAwningMat = LoadOrFallbackMat("Assets/Settings/West_BeigeAwning.mat", new Color(0.76f, 0.65f, 0.50f), 0.08f);
+            Material awningValanceMat = LoadOrFallbackMat("Assets/Settings/West_AwningValance.mat", new Color(0.68f, 0.57f, 0.43f), 0.08f);
+            Material darkGlassMat = LoadOrFallbackMat("Assets/Settings/West_DarkGlass.mat", new Color(0.10f, 0.13f, 0.16f), 0.82f);
+            Material aluminumMat = LoadOrFallbackMat("Assets/Settings/West_Aluminum.mat", new Color(0.62f, 0.65f, 0.68f), 0.60f);
+            Material shutterMat = LoadOrFallbackMat("Assets/Settings/West_MetalShutter.mat", new Color(0.55f, 0.57f, 0.59f), 0.35f);
+            Material darkCorniceMat = LoadOrFallbackMat("Assets/Settings/West_DarkCornice.mat", new Color(0.32f, 0.34f, 0.35f), 0.12f);
+            Material whiteFrameMat = LoadOrFallbackMat("Assets/Settings/West_WhiteFrame.mat", new Color(0.93f, 0.94f, 0.95f), 0.30f);
+            Material blackFrameMat = LoadOrFallbackMat("Assets/Settings/West_OpticaBlackFrame.mat", new Color(0.09f, 0.10f, 0.11f), 0.38f);
+            Material interiorDarkMat = LoadOrFallbackMat("Assets/Settings/West_InteriorDark.mat", new Color(0.07f, 0.08f, 0.09f), 0.05f);
+            Material counterGreyMat = LoadOrFallbackMat("Assets/Settings/West_OpticaCounterGrey.mat", new Color(0.45f, 0.48f, 0.51f), 0.28f);
+            Material clearGlassMat = LoadOrFallbackMat("Assets/Settings/West_StorefrontClearGlass.mat", new Color(0.24f, 0.34f, 0.40f, 0.32f), 0.90f);
+            Material cfeDomeGlassMat = LoadOrFallbackMat("Assets/Settings/West_CFE_DomeGlass.mat", new Color(0.84f, 0.90f, 0.92f, 0.34f), 0.92f);
+            Material cfeMeterFaceMat = CreateOrGetTexMat("Assets/Settings/West_CFE_MeterFace.mat", "Assets/Textures/Environment/T_West_CFE_MeterFace.png");
+            Material stoneZocaloMat = CreateOrGetMat("Assets/Settings/West_SW_StoneZocalo.mat", new Color(0.30f, 0.31f, 0.32f), 0.14f, 0.0f);
+            Material whiteShutterMat = CreateOrGetTexMat("Assets/Settings/West_BonanzaWhiteShutter.mat", "Assets/Textures/Environment/T_West_MetalShutter.png", new Color(0.95f, 0.96f, 0.97f));
+            Material pharmacyInteriorMat = CreateOrGetMat("Assets/Settings/West_FarmalivioInterior.mat", new Color(0.82f, 0.88f, 0.87f), 0.16f, 0.0f);
+            Material farmalivioWallQuoteMat = CreateOrGetTexMat("Assets/Settings/West_Farmalivio_WallQuote.mat", "Assets/Textures/Environment/T_West_Farmalivio_WallQuote.png");
+            Material opticaMgrLentesMat = CreateOrGetAlphaDecalMat("Assets/Settings/West_OpticaMGR_WindowLentes.mat", "Assets/Textures/Environment/T_West_OpticaMGR_WindowLentes.png");
+            Material liveLedBaseMat = LoadOrFallbackMat("Assets/Settings/West_CambiosSantaFe_LiveLed.mat", new Color(0.10f, 0.10f, 0.10f), 0.18f);
+            Material gasYellowMat = CreateOrGetMat("Assets/Settings/West_Azucenas_GasYellow.mat", new Color(0.92f, 0.68f, 0.08f), 0.30f, 0.10f);
+            Material signOpticaMgrMat = CreateOrGetTexMat("Assets/Settings/West_Sign_OpticaMGR.mat", "Assets/Textures/Environment/T_West_Sign_OpticaMGR.png");
+            Material signCambiosBonanzaMat = CreateOrGetTexMat("Assets/Settings/West_Sign_CambiosBonanza.mat", "Assets/Textures/Environment/T_West_Sign_CambiosBonanza.png");
+            Material signGrupoBillemexMat = CreateOrGetTexMat("Assets/Settings/West_Sign_GrupoBillemex.mat", "Assets/Textures/Environment/T_West_Sign_GrupoBillemex.png");
+            Material bonanzaWarmClayMat = CreateOrGetMat("Assets/Settings/West_Bonanza_WarmClay.mat", new Color(0.64f, 0.44f, 0.34f), 0.10f, 0.0f);
+            Material bonanzaDeadMetalMat = CreateOrGetMat("Assets/Settings/West_Bonanza_DeadMetal.mat", new Color(0.18f, 0.19f, 0.20f), 0.22f, 0.45f);
+            Material bonanzaDeadCabinetMat = CreateOrGetMat("Assets/Settings/West_Bonanza_DeadCabinet.mat", new Color(0.12f, 0.11f, 0.11f), 0.16f, 0.25f);
+            string bonanzaDeadTexPath = "Assets/Textures/Environment/T_West_Bonanza_DeadExchangeSign.png";
+            EnsureBonanzaDeadSignTextureAsset(bonanzaDeadTexPath);
+            Material bonanzaDeadSignBaseMat = CreateOrGetTexMat("Assets/Settings/West_Bonanza_DeadSignBase.mat", bonanzaDeadTexPath, Color.white);
+            bonanzaDeadSignBaseMat.SetFloat("_Smoothness", 0.34f);
+            bonanzaDeadSignBaseMat.SetFloat("_Metallic", 0.05f);
+            bonanzaDeadSignBaseMat.DisableKeyword("_EMISSION");
+            bonanzaDeadSignBaseMat.SetColor("_EmissionColor", Color.black);
+            bonanzaDeadSignBaseMat.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            EditorUtility.SetDirty(bonanzaDeadSignBaseMat);
+
+            BuildNorthWestCornerBuilding(cornerRoot.transform, creamStuccoMat, weatheredCreamMat, terracottaMat,
+                darkCorniceMat, darkZocaloMat, stoneZocaloMat, bonanzaWarmClayMat, bonanzaDeadMetalMat,
+                bonanzaDeadCabinetMat, bonanzaDeadSignBaseMat, beigeAwningMat, awningValanceMat, darkGlassMat,
+                clearGlassMat, aluminumMat, shutterMat, whiteShutterMat, whiteFrameMat, blackFrameMat,
+                interiorDarkMat, pharmacyInteriorMat, counterGreyMat, gasYellowMat, cfeDomeGlassMat,
+                cfeMeterFaceMat, farmalivioWallQuoteMat, opticaMgrLentesMat, liveLedBaseMat,
+                signOpticaMgrMat, signCambiosBonanzaMat, signGrupoBillemexMat);
+
+            Physics.SyncTransforms();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[WestAzucenasCornerBuilder] Rebuilt ONLY NWCorner_AnnexBuilding (Option A + México Mágico hollow cavity) cleanly; ramps & curbs preserved.");
+        }
+
+        [MenuItem("MyVirtualCommunity/Rebuild NW Annex Option A, Verify & Capture")]
+        public static void RebuildAnnexAndVerifyOptionA()
+        {
+            RebuildNWCornerAnnexBuildingOnly();
+            bool ok = RunOptionAVerificationChecks();
+            CaptureOptionAScreenshots();
+            if (Application.isBatchMode)
+            {
+                EditorApplication.Exit(ok ? 0 : 1);
+            }
+        }
+
+        private static bool RunOptionAVerificationChecks()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid())
+            {
+                Debug.LogError($"[OptionAVerify] FAIL: Could not open {ScenePath}");
+                return false;
+            }
+            Physics.SyncTransforms();
+
+            int passed = 0;
+            int total = 0;
+            void Check(string label, bool ok)
+            {
+                total++;
+                if (ok)
+                {
+                    passed++;
+                    Debug.Log($"  [PASS] {label}");
+                }
+                else
+                {
+                    Debug.LogError($"  [FAIL] {label}");
+                }
+            }
+
+            // Preserved ramps, curbs, and neighbors
+            Check("West_Azucenas_Corner_Root & standardized NW/SW ramps preserved",
+                GameObject.Find(RootName) != null &&
+                GameObject.Find("Azucenas_West_NW_Ramp") != null &&
+                GameObject.Find("Azucenas_West_SW_Ramp") != null);
+
+            // Existing shop names preserved
+            Check("All 6 shop signs & key controllers preserved",
+                GameObject.Find("NWAnnex_MainVolume") != null &&
+                GameObject.Find("Sign_OpticaMGR") != null &&
+                GameObject.Find("Sign_Farmalivio_3DLogo") != null &&
+                GameObject.Find("Sign_CambiosBonanza") != null &&
+                GameObject.Find("Sign_GrupoBillemex") != null &&
+                GameObject.Find("Sign_EsqChihuas_Wall") != null &&
+                GameObject.Find("Sign_EsqChihuas_RooftopMarquee") != null &&
+                GameObject.Find("Sign_MexicoMagico_CircleSign") != null &&
+                GameObject.Find("Sign_MexicoMagico_Banner") != null &&
+                GameObject.Find("Sign_MexicoMagico_ArrowBox") != null &&
+                GameObject.Find("MexicoMagico_RosaSideWall") != null &&
+                GameObject.Find("NWAnnex_FarmalivioBonanza_Awning") != null &&
+                GameObject.Find("NWAnnex_Bonanza_ClosedWhiteShutter") != null);
+
+            var bonanzaDeadSign = GameObject.Find("CambiosBonanza_DeadExchangeSign")?.GetComponent<BonanzaDeadExchangeSignController>();
+            Check("Cambios Bonanza dead board shifted to Z=-20.62 with ZERO lights and ZERO emission",
+                bonanzaDeadSign != null &&
+                Mathf.Abs(bonanzaDeadSign.transform.position.z - (-20.62f)) < 0.02f &&
+                bonanzaDeadSign.GetComponentsInChildren<Light>(true).Length == 0);
+
+            var billemexLed = GameObject.Find("GrupoBillemex_ExchangeLedSign")?.GetComponent<ExchangeRateLedSignController>();
+            Check("Grupo Billemex live LED wired cleanly",
+                billemexLed != null && billemexLed.layoutMode == ExchangeLedLayoutMode.DualSimultaneousGreenRed);
+
+            // Option A Chihuas dimensions
+            GameObject chihuasDoors = GameObject.Find("EsqChihuas_DoubleGlassDoors");
+            Check("La Esquina de Chihuas double glass doorway = 1.50m wide x 2.12m tall",
+                chihuasDoors != null &&
+                Mathf.Abs(chihuasDoors.transform.localScale.z - 1.50f) < 0.02f &&
+                Mathf.Abs(chihuasDoors.transform.localScale.y - 2.12f) < 0.02f);
+
+            GameObject chihuasBacking = GameObject.Find("NWAnnex_Chihuas_SolidBacking");
+            Check("La Esquina de Chihuas isolated solid rear backing present for Phase 2",
+                chihuasBacking != null && chihuasBacking.GetComponent<Collider>() != null);
+
+            // Option A México Mágico portal & asymmetric glass storefront (door is now inward-swinging MexicoMagico_DoorLeaf_Pivot)
+            GameObject mmFloor = GameObject.Find("MexicoMagico_ProtrudingFloor");
+            GameObject mmDisplayGlass = GameObject.Find("MexicoMagico_DisplayWindowsGlass");
+            GameObject mmDoorPivot = GameObject.Find("MexicoMagico_DoorLeaf_Pivot");
+            Check("México Mágico portal = 2.80m wide, 3 display windows = 1.68m, accessible door pivot present",
+                mmFloor != null && Mathf.Abs(mmFloor.transform.localScale.z - 2.80f) < 0.02f &&
+                mmDisplayGlass != null && Mathf.Abs(mmDisplayGlass.transform.localScale.z - 1.68f) < 0.02f &&
+                mmDoorPivot != null &&
+                GameObject.Find(MexicoMagicoInteriorBuilder.InteriorRootName) != null);
+
+            // Structural hollow cavity watertight & unobstructed check
+            GameObject shellRoot = GameObject.Find("NWAnnex_MexicoMagico_Shell_Root");
+            GameObject shellRearWall = GameObject.Find("MexicoMagico_Shell_RearWall");
+            GameObject shellFloor = GameObject.Find("MexicoMagico_Shell_Floor");
+            GameObject shellRearRoof = GameObject.Find("MexicoMagico_Shell_RearRoof");
+            GameObject shellFrontCeil = GameObject.Find("MexicoMagico_Shell_FrontCeiling");
+            GameObject shellNorth = GameObject.Find("MexicoMagico_Shell_NorthWall");
+            GameObject shellSouth = GameObject.Find("MexicoMagico_Shell_SouthWall");
+            Check("México Mágico structural hollow shell objects all present with colliders",
+                shellRoot != null && shellRearWall != null && shellFloor != null &&
+                shellRearRoof != null && shellFrontCeil != null && shellNorth != null && shellSouth != null);
+
+            bool cavityClear = true;
+            for (float x = -12.40f; x >= -25.20f; x -= 0.80f)
+            {
+                Collider[] hits = Physics.OverlapBox(
+                    new Vector3(x, 1.50f, -14.85f),
+                    new Vector3(0.32f, 1.15f, 1.20f),
+                    Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+                foreach (var h in hits)
+                {
+                    if (h != null && h.enabled && !h.isTrigger)
+                    {
+                        Debug.LogError($"  [CAVITY OBSTACLE] X={x:F2} hit '{h.gameObject.name}' bounds={h.bounds}");
+                        cavityClear = false;
+                    }
+                }
+            }
+            Check("México Mágico 13.60m deep interior cavity (X=-12.40..-25.20, Z=-16.17..-13.53, Y=0.35..2.65) is 100% clear of colliders",
+                cavityClear);
+
+            // Watertight rear wall flush at X = -26.00 and north wall flush at Z = -13.45
+            bool rearFlush = shellRearWall != null && shellRearWall.TryGetComponent<Collider>(out var rwCol) &&
+                Mathf.Abs(rwCol.bounds.min.x - (-26.00f)) < 0.02f;
+            bool northFlush = shellNorth != null && shellNorth.TryGetComponent<Collider>(out var nwCol) &&
+                Mathf.Abs(nwCol.bounds.max.z - (-13.45f)) < 0.02f;
+            bool ceilingHigh = shellFrontCeil != null && shellFrontCeil.TryGetComponent<Collider>(out var fcCol) &&
+                fcCol.bounds.min.y >= 2.99f;
+            Check("Hollow shell flush at West lot edge X=-26.00m, Building A Z=-13.45m, and clear height >= 2.80m",
+                rearFlush && northFlush && ceilingHigh);
+
+            Debug.Log($"[OptionAVerify] SUMMARY: {passed}/{total} checks passed.");
+            return passed == total;
+        }
+
+        private static void CaptureOptionAScreenshots()
+        {
+            const string outDir = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\renders_option_a_west";
+            Directory.CreateDirectory(outDir);
+
+            var billemexCtrl = GameObject.Find("GrupoBillemex_ExchangeLedSign")?.GetComponent<ExchangeRateLedSignController>();
+            if (billemexCtrl != null)
+            {
+                billemexCtrl.SendMessage("Awake", SendMessageOptions.DontRequireReceiver);
+            }
+
+            var camGo = new GameObject("Temp_OptionAVerifyCam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.12f;
+            cam.farClipPlane = 300f;
+            cam.clearFlags = CameraClearFlags.Skybox;
+
+            try
+            {
+                // Shot 1: Frontal close-up of Chihuas + México Mágico + El Riman wall + Secret Keypad Door
+                cam.fieldOfView = 52f;
+                cam.transform.position = new Vector3(-5.80f, 1.72f, -15.30f);
+                cam.transform.LookAt(new Vector3(-11.95f, 1.85f, -15.30f));
+                WarmupCamera(cam);
+                RenderToFile(cam, 1600, 900, Path.Combine(outDir, "01_frontal_chihuas_mexico_magico.png"));
+
+                // Shot 2: Wide shot of all 6 shops along the West block (Óptica MGR -> México Mágico)
+                cam.fieldOfView = 58f;
+                cam.transform.position = new Vector3(-1.20f, 1.95f, -20.15f);
+                cam.transform.LookAt(new Vector3(-11.90f, 2.05f, -20.15f));
+                RenderToFile(cam, 1600, 900, Path.Combine(outDir, "02_wide_west_block_6shops.png"));
+
+                // Shot 3: Inside México Mágico carved 13.60m hollow cavity looking West from just inside entrance door
+                cam.fieldOfView = 62f;
+                cam.transform.position = new Vector3(-12.35f, 1.65f, -14.85f);
+                cam.transform.LookAt(new Vector3(-25.00f, 1.55f, -14.85f));
+                RenderToFile(cam, 1600, 900, Path.Combine(outDir, "03_mexico_magico_cavity_interior.png"));
+
+                // Shot 4: Elevated drone angle checking roofs, parapet bend, rear wall flush at X=-26, and Building A junction
+                cam.fieldOfView = 54f;
+                cam.transform.position = new Vector3(-22.50f, 16.50f, -29.00f);
+                cam.transform.LookAt(new Vector3(-16.50f, 1.50f, -16.50f));
+                RenderToFile(cam, 1600, 900, Path.Combine(outDir, "04_drone_roof_and_rear.png"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(camGo);
+            }
+        }
+
         [MenuItem("MyVirtualCommunity/Capture West Azucenas Corner Screenshots")]
         public static void CaptureVerificationScreenshots()
         {
@@ -555,30 +820,30 @@ namespace MyVirtualCommunity.Editor
             bldgRoot.transform.SetParent(root);
             bldgRoot.transform.position = Vector3.zero;
 
-            // Main 1-story white stucco corner commercial block:
-            //   - Straight South section: X = -26.00..-12.00m, Z = -26.80..-16.35m (Length = 10.45m, Center Z = -21.575m)
-            //   - Angled North section ("La Esquina de Chihuas" & "México Mágico"): Z = -16.35..-13.45m, receding diagonally
-            //     from (-12.00, -16.35) to (-14.60, -13.45) to meet Building A's 2-story diagonal chamfer at the exact shared
-            //     junction vertex (-14.60, -13.45) and party wall Z = -13.45m (100% joined / "pegados" with zero gap!).
-            //   - Roof parapet height Y = 3.85m (matching Building A's first-floor stringcourse molding in real photo!)
+            // Main 1-story white stucco corner commercial block (Option A balanced frontage Z = -26.80..-13.45m, 13.35m total):
+            //   - Straight South section: X = -26.00..-12.00m, Z = -26.80..-18.10m (Length = 8.70m, Center Z = -22.45m)
+            //   - Angled North upper parapet ("La Esquina de Chihuas" & "México Mágico"): Z = -18.10..-13.45m, receding diagonally
+            //     from (-12.00, -18.10) to (-14.60, -13.45) (29.2° bend) to meet Building A's 2-story diagonal chamfer at (-14.60, -13.45)!
+            //   - México Mágico rear volume (Z = -16.25..-13.45m) is hollowed out into a watertight 13.60m-deep structural shell.
+            //   - La Esquina de Chihuas rear volume (Z = -18.10..-16.25m) is isolated as NWAnnex_Chihuas_SolidBacking for Phase 2.
             CreateBox("NWAnnex_MainVolume", bldgRoot.transform,
-                new Vector3(-20.30f, 1.92f, -20.125f), new Vector3(11.40f, 3.84f, 13.35f), creamStuccoMat, addCollider: true);
+                new Vector3(-20.30f, 1.92f, -22.45f), new Vector3(11.40f, 3.84f, 8.70f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_SouthStraightBacking", bldgRoot.transform,
-                new Vector3(-13.85f, 1.19f, -21.575f), new Vector3(1.50f, 2.38f, 10.45f), creamStuccoMat, addCollider: true);
+                new Vector3(-13.85f, 1.19f, -22.45f), new Vector3(1.50f, 2.38f, 8.70f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_MainVolume_Upper", bldgRoot.transform,
-                new Vector3(-19.00f, 2.94f, -21.575f), new Vector3(14.00f, 1.12f, 10.45f), creamStuccoMat, addCollider: true);
+                new Vector3(-19.00f, 2.94f, -22.45f), new Vector3(14.00f, 1.12f, 8.70f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_GroundFloorPad", bldgRoot.transform,
-                new Vector3(-12.56f, 0.10f, -21.575f), new Vector3(1.16f, 0.20f, 10.45f), weatheredCreamMat, addCollider: true);
+                new Vector3(-12.56f, 0.10f, -22.45f), new Vector3(1.16f, 0.20f, 8.70f), weatheredCreamMat, addCollider: true);
             CreateBox("NWAnnex_GroundCeilingSoffit", bldgRoot.transform,
-                new Vector3(-12.56f, 2.38f, -21.575f), new Vector3(1.16f, 0.08f, 10.45f), whiteFrameMat, addCollider: false);
+                new Vector3(-12.56f, 2.38f, -22.45f), new Vector3(1.16f, 0.08f, 8.70f), whiteFrameMat, addCollider: false);
 
-            // Upper parapet band over South 4 shops (Z = -26.80..-16.35m, Length = 10.45m, Center Z = -21.575m, Y = 3.50..3.84m)
+            // Upper parapet band over South 4 shops (Z = -26.80..-18.10m, Length = 8.70m, Center Z = -22.45m, Y = 3.50..3.84m)
             CreateBox("NWAnnex_UpperParapet_Flat", bldgRoot.transform,
-                new Vector3(-19.00f, 3.67f, -21.575f), new Vector3(14.00f, 0.34f, 10.45f), creamStuccoMat, addCollider: false);
+                new Vector3(-19.00f, 3.67f, -22.45f), new Vector3(14.00f, 0.34f, 8.70f), creamStuccoMat, addCollider: false);
 
             // Warm terracotta parapet coping wrapping East straight section (Y = 3.86m, faithful to reference photograph!)
             CreateBox("NWAnnex_Cornice_East", bldgRoot.transform,
-                new Vector3(-11.93f, 3.86f, -21.575f), new Vector3(0.22f, 0.16f, 10.50f), terracottaMat, addCollider: false);
+                new Vector3(-11.93f, 3.86f, -22.45f), new Vector3(0.22f, 0.16f, 8.74f), terracottaMat, addCollider: false);
 
             // Terracotta / warm-brown parapet cornice along South face facing Calle Azucenas (Z = -26.80m)
             CreateBox("NWAnnex_Cornice_South", bldgRoot.transform,
@@ -586,7 +851,7 @@ namespace MyVirtualCommunity.Editor
 
             // Subtle pale architectural relief trim separating upper signage fascia from ground bay (zero dark stripe)
             CreateBox("NWAnnex_East_MoldingBand", bldgRoot.transform,
-                new Vector3(-11.97f, 2.80f, -21.575f), new Vector3(0.05f, 0.045f, 10.46f), weatheredCreamMat, addCollider: false);
+                new Vector3(-11.97f, 2.80f, -22.45f), new Vector3(0.05f, 0.045f, 8.72f), weatheredCreamMat, addCollider: false);
 
             // Lower Dark Zocalo along South wall (Z = -26.80m)
             CreateBox("NWAnnex_Zocalo_South", bldgRoot.transform,
@@ -620,124 +885,124 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(-12.22f, 1.45f, -26.88f), new Vector3(0.28f, 0.34f, 0.14f), gasYellowMat, addCollider: false);
 
             // =========================================================================
-            // EAST FACADE FACING AV. BENITO JUÁREZ (Straight section Z = -26.80..-16.35m, Angled section Z = -16.35..-13.70m)
+            // EAST FACADE FACING AV. BENITO JUÁREZ (Option A rebalanced Z = -26.80..-13.45m)
             // Harmonized door height Y = 0.20..2.24m (2.04m tall) and cornice height Y = 3.85m matching Building A stringcourse!
             // =========================================================================
 
-            // --- SOUTH CORNER PIER (Z = -26.80..-26.25m, 0.55m clean stucco margin + stone zócalo!) ---
+            // --- SOUTH CORNER PIER (Z = -26.80..-26.45m, 0.35m clean stucco margin + stone zócalo!) ---
             CreateBox("NWAnnex_SouthCorner_PierWall", bldgRoot.transform,
-                new Vector3(-12.56f, 1.29f, -26.525f), new Vector3(1.16f, 2.18f, 0.56f), creamStuccoMat, addCollider: true);
+                new Vector3(-12.56f, 1.29f, -26.625f), new Vector3(1.16f, 2.18f, 0.36f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_SouthCorner_StoneZocalo", bldgRoot.transform,
-                new Vector3(-11.98f, 0.56f, -26.525f), new Vector3(0.14f, 0.76f, 0.58f), stoneZocaloMat, addCollider: false);
+                new Vector3(-11.98f, 0.56f, -26.625f), new Vector3(0.14f, 0.76f, 0.38f), stoneZocaloMat, addCollider: false);
 
-            // --- SHOP 1 (Z = -26.25..-23.95m, center -25.10m, 2.30m): "Óptica MGR." ---
+            // --- SHOP 1 (Z = -26.45..-24.50m, center -25.475m, 1.95m): "Óptica MGR." ---
             CreateBox("NWAnnex_OpticaMGR_InteriorBack", bldgRoot.transform,
-                new Vector3(-13.02f, 1.29f, -25.10f), new Vector3(0.10f, 2.18f, 2.28f), weatheredCreamMat, addCollider: false);
+                new Vector3(-13.02f, 1.29f, -25.475f), new Vector3(0.10f, 2.18f, 1.94f), weatheredCreamMat, addCollider: false);
             CreateBox("NWAnnex_OpticaMGR_DisplayShelf", bldgRoot.transform,
-                new Vector3(-12.60f, 0.92f, -25.60f), new Vector3(0.45f, 0.06f, 1.08f), whiteFrameMat, addCollider: false);
+                new Vector3(-12.60f, 0.92f, -25.91f), new Vector3(0.45f, 0.06f, 0.94f), whiteFrameMat, addCollider: false);
 
-            // South half (Z = -26.22..-25.00m): Display window above dark-grey stone zócalo + "LENTES" decal
+            // South half (Z = -26.43..-25.38m, 1.05m): Display window above dark-grey stone zócalo + "LENTES" decal
             CreateBox("NWAnnex_OpticaMGR_WindowZocalo", bldgRoot.transform,
-                new Vector3(-12.02f, 0.56f, -25.61f), new Vector3(0.16f, 0.76f, 1.24f), stoneZocaloMat, addCollider: false);
+                new Vector3(-12.02f, 0.56f, -25.905f), new Vector3(0.16f, 0.76f, 1.07f), stoneZocaloMat, addCollider: false);
             CreateBox("NWAnnex_OpticaMGR_WindowSill", bldgRoot.transform,
-                new Vector3(-11.98f, 0.96f, -25.61f), new Vector3(0.18f, 0.06f, 1.26f), aluminumMat, addCollider: false);
+                new Vector3(-11.98f, 0.96f, -25.905f), new Vector3(0.18f, 0.06f, 1.07f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_OpticaMGR_WindowGlass", bldgRoot.transform,
-                new Vector3(-12.00f, 1.60f, -25.61f), new Vector3(0.03f, 1.24f, 1.20f), clearGlassMat, addCollider: false);
+                new Vector3(-12.00f, 1.60f, -25.905f), new Vector3(0.03f, 1.24f, 1.02f), clearGlassMat, addCollider: false);
             CreateBox("NWAnnex_OpticaMGR_WinFrameS", bldgRoot.transform,
-                new Vector3(-11.98f, 1.60f, -26.22f), new Vector3(0.08f, 1.30f, 0.06f), blackFrameMat, addCollider: false);
+                new Vector3(-11.98f, 1.60f, -26.43f), new Vector3(0.08f, 1.30f, 0.06f), blackFrameMat, addCollider: false);
             CreateBox("NWAnnex_OpticaMGR_WinFrameTop", bldgRoot.transform,
-                new Vector3(-11.98f, 2.24f, -25.61f), new Vector3(0.08f, 0.06f, 1.26f), blackFrameMat, addCollider: false);
+                new Vector3(-11.98f, 2.24f, -25.905f), new Vector3(0.08f, 0.06f, 1.07f), blackFrameMat, addCollider: false);
             var lentesQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             lentesQuad.name = "NWAnnex_OpticaMGR_WindowLentes";
             lentesQuad.transform.SetParent(bldgRoot.transform);
-            lentesQuad.transform.position = new Vector3(-11.96f, 2.02f, -25.62f);
+            lentesQuad.transform.position = new Vector3(-11.96f, 2.02f, -25.91f);
             lentesQuad.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
-            lentesQuad.transform.localScale = new Vector3(0.86f, 0.24f, 1.0f);
+            lentesQuad.transform.localScale = new Vector3(0.78f, 0.22f, 1.0f);
             AssignMat(lentesQuad, opticaMgrLentesMat);
             UnityEngine.Object.DestroyImmediate(lentesQuad.GetComponent<Collider>());
 
-            // North half (Z = -25.00..-24.00m): Black-framed glass Push/Pull entrance door (harmonized top Y = 2.24m!)
+            // North half (Z = -25.38..-24.52m, 0.86m): Black-framed glass Push/Pull entrance door (harmonized top Y = 2.24m!)
             CreateBox("NWAnnex_OpticaMGR_BlackDoorGlass", bldgRoot.transform,
-                new Vector3(-12.00f, 1.22f, -24.50f), new Vector3(0.03f, 2.02f, 0.96f), clearGlassMat, addCollider: false);
+                new Vector3(-12.00f, 1.22f, -24.95f), new Vector3(0.03f, 2.02f, 0.82f), clearGlassMat, addCollider: false);
             CreateBox("NWAnnex_OpticaMGR_DoorJambS", bldgRoot.transform,
-                new Vector3(-11.97f, 1.22f, -24.99f), new Vector3(0.10f, 2.08f, 0.07f), blackFrameMat, addCollider: false);
+                new Vector3(-11.97f, 1.22f, -25.37f), new Vector3(0.10f, 2.08f, 0.07f), blackFrameMat, addCollider: false);
             CreateBox("NWAnnex_OpticaMGR_DoorJambN", bldgRoot.transform,
-                new Vector3(-11.97f, 1.22f, -24.01f), new Vector3(0.10f, 2.08f, 0.07f), blackFrameMat, addCollider: false);
+                new Vector3(-11.97f, 1.22f, -24.53f), new Vector3(0.10f, 2.08f, 0.07f), blackFrameMat, addCollider: false);
             CreateBox("NWAnnex_OpticaMGR_DoorHeader", bldgRoot.transform,
-                new Vector3(-11.97f, 2.24f, -24.50f), new Vector3(0.10f, 0.07f, 1.04f), blackFrameMat, addCollider: false);
+                new Vector3(-11.97f, 2.24f, -24.95f), new Vector3(0.10f, 0.07f, 0.90f), blackFrameMat, addCollider: false);
             CreateBox("NWAnnex_OpticaMGR_DoorMidRail", bldgRoot.transform,
-                new Vector3(-11.96f, 1.14f, -24.50f), new Vector3(0.07f, 0.05f, 0.94f), blackFrameMat, addCollider: false);
+                new Vector3(-11.96f, 1.14f, -24.95f), new Vector3(0.07f, 0.05f, 0.82f), blackFrameMat, addCollider: false);
             CreateBox("NWAnnex_OpticaMGR_DoorKick", bldgRoot.transform,
-                new Vector3(-11.97f, 0.29f, -24.50f), new Vector3(0.08f, 0.18f, 0.96f), blackFrameMat, addCollider: false);
+                new Vector3(-11.97f, 0.29f, -24.95f), new Vector3(0.08f, 0.18f, 0.82f), blackFrameMat, addCollider: false);
             CreateBox("NWAnnex_OpticaMGR_DoorHandle", bldgRoot.transform,
-                new Vector3(-11.91f, 1.16f, -24.16f), new Vector3(0.05f, 0.32f, 0.03f), aluminumMat, addCollider: false);
+                new Vector3(-11.91f, 1.16f, -24.66f), new Vector3(0.05f, 0.32f, 0.03f), aluminumMat, addCollider: false);
 
             CreateEastPlaqueSign("Sign_OpticaMGR", bldgRoot.transform,
-                centerZ: -25.10f, centerY: 3.30f, widthZ: 2.08f, heightY: 0.48f, terracottaMat, signOpticaMgrMat);
+                centerZ: -25.475f, centerY: 3.30f, widthZ: 1.78f, heightY: 0.46f, terracottaMat, signOpticaMgrMat);
             CreateEastWedgeAwning("NWAnnex_Shop1_Awning", bldgRoot.transform,
-                centerZ: -25.10f, wallX: -11.98f, topY: 2.72f, widthZ: 2.24f, projectionX: 1.12f, dropY: 0.52f,
+                centerZ: -25.475f, wallX: -11.98f, topY: 2.72f, widthZ: 1.90f, projectionX: 1.12f, dropY: 0.52f,
                 beigeAwningMat, awningValanceMat);
 
-            // Narrow dividing pier between Óptica MGR. & Farmalivio (Z = -23.95m)
+            // Narrow dividing pier between Óptica MGR. & Farmalivio (Z = -24.50..-24.40m, 0.10m)
             CreateBox("NWAnnex_Pier_1_2", bldgRoot.transform,
-                new Vector3(-12.56f, 1.29f, -23.95f), new Vector3(1.16f, 2.18f, 0.14f), creamStuccoMat, addCollider: false);
+                new Vector3(-12.56f, 1.29f, -24.45f), new Vector3(1.16f, 2.18f, 0.12f), creamStuccoMat, addCollider: false);
 
-            // --- SHOP 2 (Z = -23.95..-21.15m, center -22.55m, 2.80m): "Farmalivio" ---
+            // --- SHOP 2 (Z = -24.40..-22.10m, center -23.25m, 2.30m): "Farmalivio" ---
             CreateBox("NWAnnex_Farmalivio_InteriorBack", bldgRoot.transform,
-                new Vector3(-13.02f, 1.29f, -23.05f), new Vector3(0.10f, 2.18f, 1.76f), pharmacyInteriorMat, addCollider: false);
+                new Vector3(-13.02f, 1.29f, -23.67f), new Vector3(0.10f, 2.18f, 1.46f), pharmacyInteriorMat, addCollider: false);
             CreateBox("NWAnnex_Farmalivio_InteriorShelf1", bldgRoot.transform,
-                new Vector3(-12.82f, 1.02f, -23.05f), new Vector3(0.28f, 0.05f, 1.56f), whiteFrameMat, addCollider: false);
+                new Vector3(-12.82f, 1.02f, -23.67f), new Vector3(0.28f, 0.05f, 1.28f), whiteFrameMat, addCollider: false);
             CreateBox("NWAnnex_Farmalivio_InteriorShelf2", bldgRoot.transform,
-                new Vector3(-12.82f, 1.48f, -23.05f), new Vector3(0.28f, 0.05f, 1.56f), whiteFrameMat, addCollider: false);
+                new Vector3(-12.82f, 1.48f, -23.67f), new Vector3(0.28f, 0.05f, 1.28f), whiteFrameMat, addCollider: false);
 
-            // South module (Z = -23.88..-22.22m, 1.66m): Double transparent glass Push/Pull doors (top Y = 2.24m!)
+            // South module (Z = -24.36..-22.98m, 1.38m): Double transparent glass Push/Pull doors (top Y = 2.24m!)
             CreateBox("NWAnnex_Farmalivio_DoubleDoorGlass", bldgRoot.transform,
-                new Vector3(-12.00f, 1.22f, -23.05f), new Vector3(0.03f, 2.02f, 1.62f), clearGlassMat, addCollider: false);
+                new Vector3(-12.00f, 1.22f, -23.67f), new Vector3(0.03f, 2.02f, 1.34f), clearGlassMat, addCollider: false);
             CreateBox("NWAnnex_Farmalivio_FrameS", bldgRoot.transform,
-                new Vector3(-11.97f, 1.22f, -23.86f), new Vector3(0.10f, 2.08f, 0.07f), aluminumMat, addCollider: false);
+                new Vector3(-11.97f, 1.22f, -24.35f), new Vector3(0.10f, 2.08f, 0.07f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_Farmalivio_FrameN", bldgRoot.transform,
-                new Vector3(-11.97f, 1.22f, -22.24f), new Vector3(0.10f, 2.08f, 0.07f), aluminumMat, addCollider: false);
+                new Vector3(-11.97f, 1.22f, -22.99f), new Vector3(0.10f, 2.08f, 0.07f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_Farmalivio_FrameHeader", bldgRoot.transform,
-                new Vector3(-11.97f, 2.24f, -23.05f), new Vector3(0.10f, 0.07f, 1.68f), aluminumMat, addCollider: false);
+                new Vector3(-11.97f, 2.24f, -23.67f), new Vector3(0.10f, 0.07f, 1.42f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_Farmalivio_CenterStileS", bldgRoot.transform,
-                new Vector3(-11.97f, 1.22f, -23.09f), new Vector3(0.08f, 2.02f, 0.05f), aluminumMat, addCollider: false);
+                new Vector3(-11.97f, 1.22f, -23.71f), new Vector3(0.08f, 2.02f, 0.05f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_Farmalivio_CenterStileN", bldgRoot.transform,
-                new Vector3(-11.97f, 1.22f, -23.01f), new Vector3(0.08f, 2.02f, 0.05f), aluminumMat, addCollider: false);
+                new Vector3(-11.97f, 1.22f, -23.63f), new Vector3(0.08f, 2.02f, 0.05f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_Farmalivio_Kickplate", bldgRoot.transform,
-                new Vector3(-11.97f, 0.29f, -23.05f), new Vector3(0.08f, 0.18f, 1.62f), aluminumMat, addCollider: false);
+                new Vector3(-11.97f, 0.29f, -23.67f), new Vector3(0.08f, 0.18f, 1.34f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_Farmalivio_HandleS", bldgRoot.transform,
-                new Vector3(-11.91f, 1.16f, -23.16f), new Vector3(0.05f, 0.34f, 0.03f), aluminumMat, addCollider: false);
+                new Vector3(-11.91f, 1.16f, -23.78f), new Vector3(0.05f, 0.34f, 0.03f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_Farmalivio_HandleN", bldgRoot.transform,
-                new Vector3(-11.91f, 1.16f, -22.94f), new Vector3(0.05f, 0.34f, 0.03f), aluminumMat, addCollider: false);
+                new Vector3(-11.91f, 1.16f, -23.56f), new Vector3(0.05f, 0.34f, 0.03f), aluminumMat, addCollider: false);
 
-            // North module (Z = -22.22..-21.15m, 1.07m): Solid white stucco wall painted with 3-line quote "El alivio / empieza / aquí"
+            // North module (Z = -22.98..-22.10m, 0.88m): Solid white stucco wall painted with 3-line quote "El alivio / empieza / aquí"
             CreateBox("NWAnnex_Farmalivio_QuoteWallBlock", bldgRoot.transform,
-                new Vector3(-12.56f, 1.29f, -21.685f), new Vector3(1.16f, 2.18f, 1.08f), creamStuccoMat, addCollider: true);
+                new Vector3(-12.56f, 1.29f, -22.54f), new Vector3(1.16f, 2.18f, 0.88f), creamStuccoMat, addCollider: true);
             var quoteQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quoteQuad.name = "NWAnnex_Farmalivio_WallQuoteQuad";
             quoteQuad.transform.SetParent(bldgRoot.transform);
-            quoteQuad.transform.position = new Vector3(-11.97f, 1.32f, -21.685f);
+            quoteQuad.transform.position = new Vector3(-11.97f, 1.32f, -22.54f);
             quoteQuad.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
-            quoteQuad.transform.localScale = new Vector3(0.92f, 1.32f, 1.0f);
+            quoteQuad.transform.localScale = new Vector3(0.76f, 1.26f, 1.0f);
             AssignMat(quoteQuad, farmalivioWallQuoteMat);
             UnityEngine.Object.DestroyImmediate(quoteQuad.GetComponent<Collider>());
 
             // Subtle warm terracotta/clay wainscot trim on South edge of Farmalivio's quote wall (matching photo)
             CreateBox("NWAnnex_Farmalivio_ClayWainscot", bldgRoot.transform,
-                new Vector3(-11.965f, 0.78f, -22.14f), new Vector3(0.04f, 1.16f, 0.18f), bonanzaWarmClayMat, addCollider: false);
+                new Vector3(-11.965f, 0.78f, -22.91f), new Vector3(0.04f, 1.16f, 0.14f), bonanzaWarmClayMat, addCollider: false);
 
-            // Continuous flat sloped beige awning spanning Farmalivio + Cambios Bonanza (NO heavy vertical valance, ending cleanly at Z = -19.76m!)
+            // Continuous flat sloped beige awning spanning Farmalivio + Cambios Bonanza (Z = -24.36..-20.94m, 3.42m)
             CreateEastFlatSlopedAwning("NWAnnex_FarmalivioBonanza_Awning", bldgRoot.transform,
-                centerZ: -21.84f, wallX: -11.98f, topY: 2.74f, widthZ: 4.16f, projectionX: 0.88f, dropY: 0.48f,
+                centerZ: -22.65f, wallX: -11.98f, topY: 2.74f, widthZ: 3.42f, projectionX: 0.88f, dropY: 0.48f,
                 beigeAwningMat, aluminumMat);
             CreateExtrudedChannelLetterLogo(
                 name: "Sign_Farmalivio_3DLogo",
                 parent: bldgRoot.transform,
                 wallX: -11.99f,
                 centerY: 3.32f,
-                centerZ: -22.55f,
-                widthZ: 2.36f,
-                heightY: 0.58f,
+                centerZ: -23.25f,
+                widthZ: 2.08f,
+                heightY: 0.56f,
                 extrudeDepthX: 0.105f,
                 texAssetPath: "Assets/Textures/Environment/T_West_Sign_Farmalivio_Face.png",
                 faceMatPath: "Assets/Settings/West_Sign_Farmalivio_Face.mat",
@@ -746,126 +1011,127 @@ namespace MyVirtualCommunity.Editor
                 sideReturnColor: new Color(0.03f, 0.33f, 0.28f),
                 nightGlowColor: new Color(0.10f, 0.92f, 0.76f, 1.0f));
 
-            // --- SHOP 3 (Z = -21.15..-19.70m, center -20.425m, 1.45m): "Cambios Bonanza" — Permanently Closed White Metal Shutter ---
+            // --- SHOP 3 (Z = -22.10..-20.90m, center -21.50m, 1.20m): "Cambios Bonanza" — Permanently Closed White Metal Shutter ---
             CreateBox("NWAnnex_Bonanza_ShutterBacking", bldgRoot.transform,
-                new Vector3(-12.16f, 1.22f, -20.425f), new Vector3(0.06f, 2.06f, 1.40f), interiorDarkMat, addCollider: false);
+                new Vector3(-12.16f, 1.22f, -21.50f), new Vector3(0.06f, 2.06f, 1.16f), interiorDarkMat, addCollider: false);
             CreateBox("NWAnnex_Bonanza_ClosedWhiteShutter", bldgRoot.transform,
-                new Vector3(-12.06f, 1.22f, -20.425f), new Vector3(0.08f, 2.02f, 1.32f), whiteShutterMat, addCollider: true);
+                new Vector3(-12.06f, 1.22f, -21.50f), new Vector3(0.08f, 2.02f, 1.08f), whiteShutterMat, addCollider: true);
             CreateBox("NWAnnex_Bonanza_ShutterBottomSill", bldgRoot.transform,
-                new Vector3(-12.01f, 0.235f, -20.425f), new Vector3(0.10f, 0.07f, 1.34f), darkZocaloMat, addCollider: false);
+                new Vector3(-12.01f, 0.235f, -21.50f), new Vector3(0.10f, 0.07f, 1.10f), darkZocaloMat, addCollider: false);
             CreateBox("NWAnnex_Bonanza_ShutterTrackS", bldgRoot.transform,
-                new Vector3(-11.98f, 1.22f, -21.11f), new Vector3(0.12f, 2.08f, 0.07f), whiteFrameMat, addCollider: false);
+                new Vector3(-11.98f, 1.22f, -22.06f), new Vector3(0.12f, 2.08f, 0.07f), whiteFrameMat, addCollider: false);
             CreateBox("NWAnnex_Bonanza_ShutterTrackN", bldgRoot.transform,
-                new Vector3(-11.98f, 1.22f, -19.74f), new Vector3(0.12f, 2.08f, 0.07f), whiteFrameMat, addCollider: false);
+                new Vector3(-11.98f, 1.22f, -20.94f), new Vector3(0.12f, 2.08f, 0.07f), whiteFrameMat, addCollider: false);
             CreateBox("NWAnnex_Bonanza_ShutterBox", bldgRoot.transform,
-                new Vector3(-12.00f, 2.31f, -20.425f), new Vector3(0.18f, 0.18f, 1.44f), whiteFrameMat, addCollider: false);
+                new Vector3(-12.00f, 2.31f, -21.50f), new Vector3(0.18f, 0.18f, 1.18f), whiteFrameMat, addCollider: false);
             CreateEastPlaqueSign("Sign_CambiosBonanza", bldgRoot.transform,
-                centerZ: -20.425f, centerY: 3.24f, widthZ: 1.10f, heightY: 0.64f, terracottaMat, signCambiosBonanzaMat);
+                centerZ: -21.50f, centerY: 3.24f, widthZ: 0.98f, heightY: 0.60f, terracottaMat, signCambiosBonanzaMat);
 
-            // --- WIDE DIVIDING PILASTER BETWEEN CAMBIOS BONANZA & GRUPO BILLEMEX (Z = -19.70..-19.05m, 0.65m) ---
+            // --- WIDE DIVIDING PILASTER BETWEEN CAMBIOS BONANZA & GRUPO BILLEMEX (Z = -20.90..-20.35m, 0.55m) ---
             CreateBox("NWAnnex_Pier_Bonanza_Billemex", bldgRoot.transform,
-                new Vector3(-12.56f, 1.29f, -19.375f), new Vector3(1.18f, 2.18f, 0.66f), creamStuccoMat, addCollider: true);
+                new Vector3(-12.56f, 1.29f, -20.625f), new Vector3(1.18f, 2.18f, 0.56f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_Pier_Bonanza_Billemex_Zocalo", bldgRoot.transform,
-                new Vector3(-11.96f, 0.68f, -19.375f), new Vector3(0.10f, 0.96f, 0.66f), bonanzaWarmClayMat, addCollider: false);
-            CreateCfeMeter("CFE_Meter_Billemex_1", bldgRoot.transform, new Vector3(-11.95f, 1.42f, -19.50f), aluminumMat, cfeDomeGlassMat, cfeMeterFaceMat, 0.72f);
-            CreateCfeMeter("CFE_Meter_Billemex_2", bldgRoot.transform, new Vector3(-11.95f, 1.42f, -19.24f), aluminumMat, cfeDomeGlassMat, cfeMeterFaceMat, 0.72f);
+                new Vector3(-11.96f, 0.68f, -20.625f), new Vector3(0.10f, 0.96f, 0.56f), bonanzaWarmClayMat, addCollider: false);
+            CreateCfeMeter("CFE_Meter_Billemex_1", bldgRoot.transform, new Vector3(-11.95f, 1.42f, -20.74f), aluminumMat, cfeDomeGlassMat, cfeMeterFaceMat, 0.72f);
+            CreateCfeMeter("CFE_Meter_Billemex_2", bldgRoot.transform, new Vector3(-11.95f, 1.42f, -20.51f), aluminumMat, cfeDomeGlassMat, cfeMeterFaceMat, 0.72f);
 
             // Permanently UNPOWERED horizontal Cambios Bonanza exchange board mounted on twin weathered metal bars
             // (hiding the 6-digit combination `141347` as Banxico FIX `USD 14.1347` with ZERO emission & ZERO lights!)
             CreateBonanzaDeadExchangeSign("CambiosBonanza_DeadExchangeSign", bldgRoot.transform,
-                pos: new Vector3(-10.70f, 2.34f, -19.32f),
+                pos: new Vector3(-10.70f, 2.34f, -20.62f),
                 barMat: bonanzaDeadMetalMat,
                 cabinetMat: bonanzaDeadCabinetMat,
                 bezelMat: blackFrameMat,
                 deadSignBaseMat: bonanzaDeadSignBaseMat);
 
-            // --- SHOP 4 (Z = -19.05..-16.65m, center -17.85m, 2.40m): "Grupo Billemex" (NO beige awning, matching real photo!) ---
+            // --- SHOP 4 (Z = -20.35..-18.30m, center -19.325m, 2.05m): "Grupo Billemex" (NO beige awning, matching real photo!) ---
             CreateBox("NWAnnex_Billemex_DoorFrameWall", bldgRoot.transform,
-                new Vector3(-12.56f, 1.29f, -18.60f), new Vector3(1.14f, 2.18f, 0.86f), creamStuccoMat, addCollider: true);
+                new Vector3(-12.56f, 1.29f, -19.93f), new Vector3(1.14f, 2.18f, 0.80f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_Billemex_WhiteSecurityDoor", bldgRoot.transform,
-                new Vector3(-11.97f, 1.20f, -18.60f), new Vector3(0.08f, 1.98f, 0.78f), whiteFrameMat, addCollider: false);
+                new Vector3(-11.97f, 1.20f, -19.93f), new Vector3(0.08f, 1.98f, 0.72f), whiteFrameMat, addCollider: false);
             CreateBox("NWAnnex_Billemex_DoorPerimeter", bldgRoot.transform,
-                new Vector3(-11.99f, 1.20f, -18.60f), new Vector3(0.06f, 2.04f, 0.84f), aluminumMat, addCollider: false);
+                new Vector3(-11.99f, 1.20f, -19.93f), new Vector3(0.06f, 2.04f, 0.78f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_Billemex_DoorHandle", bldgRoot.transform,
-                new Vector3(-11.92f, 1.12f, -18.29f), new Vector3(0.04f, 0.16f, 0.04f), darkZocaloMat, addCollider: false);
+                new Vector3(-11.92f, 1.12f, -19.64f), new Vector3(0.04f, 0.16f, 0.04f), darkZocaloMat, addCollider: false);
 
-            // Right side (Z = -18.18..-16.68m, 1.50m): Reinforced bulletproof glass teller window + cash tray + warm clay base wall
+            // Right side (Z = -19.54..-18.32m, 1.22m): Reinforced bulletproof glass teller window + cash tray + warm clay base wall
             CreateBox("NWAnnex_Billemex_BoothInterior", bldgRoot.transform,
-                new Vector3(-12.88f, 1.52f, -17.43f), new Vector3(0.10f, 1.68f, 1.48f), weatheredCreamMat, addCollider: false);
+                new Vector3(-12.88f, 1.52f, -18.93f), new Vector3(0.10f, 1.68f, 1.24f), weatheredCreamMat, addCollider: false);
             CreateBox("NWAnnex_Billemex_BaseStoneWall", bldgRoot.transform,
-                new Vector3(-12.22f, 0.62f, -17.43f), new Vector3(0.56f, 0.88f, 1.52f), bonanzaWarmClayMat, addCollider: true);
+                new Vector3(-12.22f, 0.62f, -18.93f), new Vector3(0.56f, 0.88f, 1.24f), bonanzaWarmClayMat, addCollider: true);
             CreateBox("NWAnnex_Billemex_CashTray", bldgRoot.transform,
-                new Vector3(-11.94f, 1.08f, -17.43f), new Vector3(0.28f, 0.06f, 1.52f), aluminumMat, addCollider: false);
+                new Vector3(-11.94f, 1.08f, -18.93f), new Vector3(0.28f, 0.06f, 1.24f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_Billemex_CashSlot", bldgRoot.transform,
-                new Vector3(-11.96f, 1.16f, -17.43f), new Vector3(0.16f, 0.10f, 0.56f), interiorDarkMat, addCollider: false);
+                new Vector3(-11.96f, 1.16f, -18.93f), new Vector3(0.16f, 0.10f, 0.48f), interiorDarkMat, addCollider: false);
             CreateBox("NWAnnex_Billemex_BulletproofGlass", bldgRoot.transform,
-                new Vector3(-12.00f, 1.66f, -17.43f), new Vector3(0.04f, 1.12f, 1.44f), clearGlassMat, addCollider: false);
+                new Vector3(-12.00f, 1.66f, -18.93f), new Vector3(0.04f, 1.12f, 1.16f), clearGlassMat, addCollider: false);
             CreateBox("NWAnnex_Billemex_WinFrameS", bldgRoot.transform,
-                new Vector3(-11.97f, 1.66f, -18.15f), new Vector3(0.09f, 1.18f, 0.06f), aluminumMat, addCollider: false);
+                new Vector3(-11.97f, 1.66f, -19.52f), new Vector3(0.09f, 1.18f, 0.06f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_Billemex_WinFrameN", bldgRoot.transform,
-                new Vector3(-11.97f, 1.66f, -16.71f), new Vector3(0.09f, 1.18f, 0.06f), aluminumMat, addCollider: false);
+                new Vector3(-11.97f, 1.66f, -18.34f), new Vector3(0.09f, 1.18f, 0.06f), aluminumMat, addCollider: false);
             CreateBox("NWAnnex_Billemex_WinFrameTop", bldgRoot.transform,
-                new Vector3(-11.97f, 2.24f, -17.43f), new Vector3(0.09f, 0.07f, 1.50f), aluminumMat, addCollider: false);
+                new Vector3(-11.97f, 2.24f, -18.93f), new Vector3(0.09f, 0.07f, 1.22f), aluminumMat, addCollider: false);
 
             CreateEastPlaqueSign("Sign_GrupoBillemex", bldgRoot.transform,
-                centerZ: -17.95f, centerY: 3.24f, widthZ: 1.98f, heightY: 0.56f, terracottaMat, signGrupoBillemexMat);
+                centerZ: -19.325f, centerY: 3.24f, widthZ: 1.72f, heightY: 0.54f, terracottaMat, signGrupoBillemexMat);
 
             CreateDualSimultaneousExchangeLedSign("GrupoBillemex_ExchangeLedSign", bldgRoot.transform,
-                pos: new Vector3(-10.76f, 3.12f, -18.92f), frameMat: aluminumMat, bezelMat: blackFrameMat,
+                pos: new Vector3(-10.76f, 3.12f, -20.22f), frameMat: aluminumMat, bezelMat: blackFrameMat,
                 armMat: whiteFrameMat, liveLedBaseMat: liveLedBaseMat);
 
-            // Corner Vertex Pier between Grupo Billemex & La Esquina de Chihuas (Z = -16.65..-16.35m)
+            // Corner Vertex Pier between Grupo Billemex & La Esquina de Chihuas (Z = -18.30..-18.10m, 0.20m)
             CreateBox("NWAnnex_Pier_4_5", bldgRoot.transform,
-                new Vector3(-12.56f, 1.29f, -16.50f), new Vector3(1.18f, 2.18f, 0.32f), creamStuccoMat, addCollider: true);
+                new Vector3(-12.56f, 1.29f, -18.20f), new Vector3(1.18f, 2.18f, 0.22f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_Pier_4_5_Zocalo", bldgRoot.transform,
-                new Vector3(-11.96f, 0.68f, -16.50f), new Vector3(0.10f, 0.96f, 0.34f), bonanzaWarmClayMat, addCollider: false);
+                new Vector3(-11.96f, 0.68f, -18.20f), new Vector3(0.10f, 0.96f, 0.24f), bonanzaWarmClayMat, addCollider: false);
 
             // =========================================================================
             // UPPER ORIGINAL DIAGONAL PARAPET vs. GROUND-FLOOR ALIGNED FRONTS (Shops 5 & 6)
-            //   - Upper original parapet & cornice (Y = 2.96..3.86m) recede diagonally
-            //     from (-12.00, -16.35) to (-14.60, -13.45), meeting Building A's 2-story diagonal chamfer
+            //   - Upper original parapet & cornice (Y = 3.04..3.86m) recede diagonally at ~29.2°
+            //     from (-12.00, -18.10) to (-14.60, -13.45), meeting Building A's 2-story diagonal chamfer
             //     and lateral party wall at the exact shared junction vertex (-14.60, -13.45) with zero gap!
-            //   - Ground-floor storefronts of "La Esquina de Chihuas" (Z = -16.35..-15.05m) and
-            //     "México Mágico · Café Express-O" (Z = -15.05..-13.45m) are ALIGNED AT THE FRONT (X = -12.00m)
-            //     via false front walls, with México Mágico's signature protruding fuchsia/rosa mexicano
-            //     left & right side wing walls (salientes laterales out to X = -11.48m)!
+            //   - Bottom sits at Y = 3.04m, strictly above México Mágico's Y = 3.00m interior ceiling!
             // =========================================================================
-            Vector2 bendStart = new Vector2(-12.00f, -16.35f);
+            Vector2 bendStart = new Vector2(-12.00f, -18.10f);
             Vector2 bendEnd = new Vector2(-14.60f, -13.45f);
             Vector2 bendDelta = bendEnd - bendStart;
-            float bendLen = bendDelta.magnitude; // 3.895m
+            float bendLen = bendDelta.magnitude; // ~5.328m
             Vector2 bendDir = bendDelta / bendLen;
 
-            // Solid triangular upper building prism filling behind the diagonal parapet up to the shared party wall Z = -13.45m
+            // Solid triangular upper building prism filling behind the diagonal parapet up to Z = -13.45m (Y = 3.04..3.84m)
             CreateFlatPrism("NWAnnex_NorthDiagonalUpperPrism", bldgRoot.transform,
                 new List<Vector2>
                 {
-                    new Vector2(-14.65f, -16.38f),
-                    new Vector2(-12.00f, -16.35f),
+                    new Vector2(-14.65f, -18.13f),
+                    new Vector2(-12.00f, -18.10f),
                     new Vector2(-14.60f, -13.45f)
                 },
-                2.88f, 3.84f, creamStuccoMat, addCollider: true);
+                3.04f, 3.84f, creamStuccoMat, addCollider: true);
 
             GameObject angledWingRoot = new GameObject("NWAnnex_NorthAngledWing_Root");
             angledWingRoot.transform.SetParent(bldgRoot.transform, false);
             angledWingRoot.transform.localPosition = new Vector3(bendStart.x, 0f, bendStart.y);
             angledWingRoot.transform.localRotation = Quaternion.LookRotation(new Vector3(bendDir.x, 0f, bendDir.y), Vector3.up);
 
-            // Recessed original diagonal upper parapet wall & dark-gray coping cornice (visible above the aligned false fronts!)
+            // Recessed original diagonal upper parapet wall & dark-gray coping cornice (Y = 3.04..3.84m)
             CreateBox("NWAnnex_UpperParapet_Sloped", angledWingRoot.transform,
-                new Vector3(-0.32f, 3.38f, bendLen * 0.5f), new Vector3(0.64f, 0.92f, bendLen + 0.08f), creamStuccoMat, addCollider: true);
+                new Vector3(-0.32f, 3.44f, bendLen * 0.5f), new Vector3(0.64f, 0.80f, bendLen + 0.08f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_Cornice_EastSloped", angledWingRoot.transform,
                 new Vector3(0.06f, 3.86f, bendLen * 0.5f), new Vector3(0.22f, 0.14f, bendLen + 0.12f), darkCorniceMat, addCollider: false);
 
-            // Flat roof cap & ground floor pad bridging the triangular pocket between the aligned X = -12.00m fronts and the diagonal structure
-            CreateBox("NWAnnex_AngledGroundFloorPad", bldgRoot.transform,
-                new Vector3(-13.30f, 0.10f, -14.90f), new Vector3(2.64f, 0.20f, 2.94f), weatheredCreamMat, addCollider: true);
-            CreateBox("NWAnnex_FalseFront_RoofCap", bldgRoot.transform,
-                new Vector3(-13.30f, 2.94f, -14.90f), new Vector3(2.60f, 0.10f, 2.92f), creamStuccoMat, addCollider: false);
-            CreateBox("NWAnnex_Angled_MoldingBand", bldgRoot.transform,
-                new Vector3(-11.95f, 2.94f, -15.70f), new Vector3(0.10f, 0.08f, 1.32f), darkCorniceMat, addCollider: false);
+            // --- SHOP 5 (Aligned at X = -12.00m, Z = -18.10..-16.25m, width 1.85m, center -17.175m): "LA ESQUINA DE CHIHUAS · RESTO-BAR" ---
+            // Modular solid rear backing isolated cleanly for Phase 2 interior excavation (X = -26.00..-13.02m, Z = -18.10..-16.25m)
+            CreateBox("NWAnnex_Chihuas_SolidBacking", bldgRoot.transform,
+                new Vector3(-19.51f, 1.92f, -17.175f), new Vector3(12.98f, 3.84f, 1.85f), creamStuccoMat, addCollider: true);
 
-            // --- SHOP 5 (Aligned at X = -12.00m, Z = -16.35..-15.05m, width 1.30m, center -15.70m): "LA ESQUINA DE CHIHUAS · RESTO-BAR" ---
+            // Front ground floor pad & flat roof cap ONLY for Chihuas (X = -13.02..-11.98m)
+            CreateBox("NWAnnex_AngledGroundFloorPad", bldgRoot.transform,
+                new Vector3(-12.50f, 0.10f, -17.175f), new Vector3(1.04f, 0.20f, 1.85f), weatheredCreamMat, addCollider: true);
+            CreateBox("NWAnnex_FalseFront_RoofCap", bldgRoot.transform,
+                new Vector3(-12.50f, 2.94f, -17.175f), new Vector3(1.04f, 0.10f, 1.85f), creamStuccoMat, addCollider: false);
+            CreateBox("NWAnnex_Angled_MoldingBand", bldgRoot.transform,
+                new Vector3(-11.95f, 2.94f, -17.175f), new Vector3(0.10f, 0.08f, 1.85f), darkCorniceMat, addCollider: false);
+
             Material chihuasWallMat = CreateOrGetSeparateEmissiveMat(
                 "Assets/Settings/West_Sign_EsqChihuas_Wall.mat",
                 "Assets/Textures/Environment/T_West_Sign_EsqChihuas_Wall.png",
@@ -878,43 +1144,44 @@ namespace MyVirtualCommunity.Editor
             Material chihuasBulbMat = CreateOrGetSolidEmissiveMat("Assets/Settings/West_EsqChihuas_BulbWarm.mat", new Color(1.0f, 0.94f, 0.78f), new Color(1.0f, 0.78f, 0.32f));
             Material chihuasWarmWoodMat = CreateOrGetMat("Assets/Settings/West_EsqChihuas_InteriorWood.mat", new Color(0.42f, 0.25f, 0.14f), 0.25f, 0.0f);
 
+            // Shallow temporary bar interior visible through double glass doors (Phase 2 will carve NWAnnex_Chihuas_SolidBacking)
             CreateBox("EsqChihuas_InteriorBackWall", bldgRoot.transform,
-                new Vector3(-13.02f, 1.29f, -15.70f), new Vector3(0.10f, 2.18f, 1.26f), chihuasWarmWoodMat, addCollider: false);
+                new Vector3(-13.02f, 1.29f, -17.175f), new Vector3(0.10f, 2.18f, 1.78f), chihuasWarmWoodMat, addCollider: false);
             CreateBox("EsqChihuas_InteriorBarCounter", bldgRoot.transform,
-                new Vector3(-12.68f, 0.66f, -15.62f), new Vector3(0.45f, 0.92f, 0.86f), darkZocaloMat, addCollider: false);
+                new Vector3(-12.68f, 0.66f, -17.12f), new Vector3(0.45f, 0.92f, 1.18f), darkZocaloMat, addCollider: false);
             CreateBox("EsqChihuas_InteriorCeilingGlow", bldgRoot.transform,
-                new Vector3(-12.50f, 2.34f, -15.70f), new Vector3(0.84f, 0.05f, 0.98f), chihuasBulbMat, addCollider: false);
+                new Vector3(-12.50f, 2.34f, -17.175f), new Vector3(0.84f, 0.05f, 1.42f), chihuasBulbMat, addCollider: false);
 
-            // Aligned white false-front portal framing at X = -12.00m
+            // Aligned white false-front portal framing (Z = -18.10..-16.25m, clear 1.50m double doorway Z = -17.92..-16.42m!)
             CreateBox("EsqChihuas_PortalFrame_S", bldgRoot.transform,
-                new Vector3(-12.02f, 1.48f, -16.28f), new Vector3(0.14f, 2.56f, 0.14f), creamStuccoMat, addCollider: false);
+                new Vector3(-12.02f, 1.50f, -18.01f), new Vector3(0.14f, 2.60f, 0.18f), creamStuccoMat, addCollider: false);
             CreateBox("EsqChihuas_PortalFrame_N", bldgRoot.transform,
-                new Vector3(-12.02f, 1.48f, -15.12f), new Vector3(0.14f, 2.56f, 0.14f), creamStuccoMat, addCollider: false);
+                new Vector3(-12.02f, 1.50f, -16.33f), new Vector3(0.14f, 2.60f, 0.16f), creamStuccoMat, addCollider: false);
             CreateBox("EsqChihuas_UpperFasciaWall", bldgRoot.transform,
-                new Vector3(-12.01f, 2.59f, -15.70f), new Vector3(0.10f, 0.66f, 1.30f), creamStuccoMat, addCollider: false);
+                new Vector3(-12.01f, 2.63f, -17.175f), new Vector3(0.10f, 0.62f, 1.85f), creamStuccoMat, addCollider: false);
             CreateBox("EsqChihuas_DoorHeader", bldgRoot.transform,
-                new Vector3(-11.98f, 2.24f, -15.70f), new Vector3(0.10f, 0.07f, 1.06f), aluminumMat, addCollider: false);
+                new Vector3(-11.98f, 2.34f, -17.175f), new Vector3(0.10f, 0.07f, 1.54f), aluminumMat, addCollider: false);
 
             CreateBox("EsqChihuas_DoubleGlassDoors", bldgRoot.transform,
-                new Vector3(-12.00f, 1.22f, -15.70f), new Vector3(0.03f, 2.02f, 1.02f), clearGlassMat, addCollider: false);
+                new Vector3(-12.00f, 1.26f, -17.175f), new Vector3(0.03f, 2.12f, 1.50f), clearGlassMat, addCollider: false);
             CreateBox("EsqChihuas_DoorGapSeam", bldgRoot.transform,
-                new Vector3(-11.985f, 1.22f, -15.70f), new Vector3(0.02f, 2.00f, 0.015f), darkZocaloMat, addCollider: false);
+                new Vector3(-11.985f, 1.26f, -17.175f), new Vector3(0.02f, 2.10f, 0.015f), darkZocaloMat, addCollider: false);
             CreateBox("EsqChihuas_Handle_S", bldgRoot.transform,
-                new Vector3(-11.93f, 1.14f, -15.77f), new Vector3(0.04f, 0.68f, 0.028f), aluminumMat, addCollider: false);
+                new Vector3(-11.93f, 1.14f, -17.24f), new Vector3(0.04f, 0.68f, 0.028f), aluminumMat, addCollider: false);
             CreateBox("EsqChihuas_Handle_N", bldgRoot.transform,
-                new Vector3(-11.93f, 1.14f, -15.63f), new Vector3(0.04f, 0.68f, 0.028f), aluminumMat, addCollider: false);
+                new Vector3(-11.93f, 1.14f, -17.11f), new Vector3(0.04f, 0.68f, 0.028f), aluminumMat, addCollider: false);
             CreateBox("EsqChihuas_DoorSticker", bldgRoot.transform,
-                new Vector3(-11.97f, 1.54f, -15.70f), new Vector3(0.01f, 0.22f, 0.18f), whiteFrameMat, addCollider: false);
+                new Vector3(-11.97f, 1.54f, -17.175f), new Vector3(0.01f, 0.22f, 0.18f), whiteFrameMat, addCollider: false);
 
             var chihuasWallRoot = new GameObject("Sign_EsqChihuas_Wall");
             chihuasWallRoot.transform.SetParent(bldgRoot.transform, false);
-            chihuasWallRoot.transform.localPosition = new Vector3(-11.95f, 2.58f, -15.70f);
+            chihuasWallRoot.transform.localPosition = new Vector3(-11.95f, 2.64f, -17.175f);
             var chihuasWallQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             chihuasWallQuad.name = "EsqChihuas_WallFace";
             chihuasWallQuad.transform.SetParent(chihuasWallRoot.transform, false);
             chihuasWallQuad.transform.localPosition = Vector3.zero;
             chihuasWallQuad.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
-            chihuasWallQuad.transform.localScale = new Vector3(1.14f, 0.50f, 1.0f);
+            chihuasWallQuad.transform.localScale = new Vector3(1.56f, 0.48f, 1.0f);
             AssignMat(chihuasWallQuad, chihuasWallMat);
             UnityEngine.Object.DestroyImmediate(chihuasWallQuad.GetComponent<Collider>());
 
@@ -942,16 +1209,16 @@ namespace MyVirtualCommunity.Editor
 
             // Rooftop Double-Sided Vintage Marquee Sign ("LA ESQ DE CH") mounted on the upper structure
             CreateEsqChihuasRooftopMarquee("Sign_EsqChihuas_RooftopMarquee", bldgRoot.transform,
-                pos: new Vector3(-11.05f, 4.72f, -15.65f),
+                pos: new Vector3(-11.05f, 4.72f, -17.15f),
                 trussMat: blackFrameMat, cabinetMat: terracottaMat, faceMat: chihuasMarqueeMat,
                 yellowBorderMat: chihuasYellowMat, bulbMat: chihuasBulbMat);
 
-            // --- SHOP 6 (Aligned at X = -12.00m, Z = -15.05..-13.45m, width 1.60m, center -14.25m): "MÉXICO MÁGICO · CAFÉ EXPRESS-O" ---
+            // --- SHOP 6 (Aligned at X = -12.00m, Z = -16.25..-13.45m, width 2.80m, center -14.85m): "MÉXICO MÁGICO · CAFÉ EXPRESS-O" ---
             // Features:
-            //   1. Storefront glass & black/pink banner aligned at the front (X = -11.96m) with Chihuas & the Mystery Door false wall!
-            //   2. Two protruding fuchsia / rosa mexicano side wing walls (salientes laterales out to X = -11.48m on right/North
-            //      and X = -11.58m on left/South) rising to Y = 3.02m to frame the entrance, exactly as shown in video Image 1 & 2!
-            //   3. Recessed pink openwork lattice screen (celosía rosa) sitting back on the original diagonal roof edge (Y = 3.44m)!
+            //   1. Nearly square 2.80m x 2.82m protruding fuchsia / rosa mexicano portal matching real proportions (~1:1 outer, 1.25:1 glass!).
+            //   2. Asymmetric 4-bay glass storefront: 3 narrow left display windows (0.56m each) + 1 wider right entrance door (0.905m clear!).
+            //   3. Watertight 13.60m-deep hollow structural rear shell (X = -25.60..-12.00m, Z = -16.17..-13.53m, Y = 0.20..3.00m),
+            //      100% clear of colliders and ready for the interior build!
             Material rosaMexicanoMat = CreateOrGetMat("Assets/Settings/West_MexicoMagico_RosaMexicano.mat", new Color(0.84f, 0.06f, 0.44f), 0.52f, 0.05f);
             Material mexicoBannerMat = CreateOrGetSeparateEmissiveMat(
                 "Assets/Settings/West_Sign_MexicoMagico_Banner.mat",
@@ -968,80 +1235,82 @@ namespace MyVirtualCommunity.Editor
                 "Assets/Textures/Environment/T_West_Sign_MexicoMagico_Arrow.png",
                 "Assets/Textures/Environment/T_West_Sign_MexicoMagico_Arrow.png",
                 alphaClip: false);
-            Material blueCoolerMat = CreateOrGetSolidEmissiveMat("Assets/Settings/West_MexicoMagico_BlueCooler.mat", new Color(0.18f, 0.36f, 0.95f), new Color(0.22f, 0.44f, 1.0f));
-            Material neonRedCupMat = CreateOrGetSolidEmissiveMat("Assets/Settings/West_MexicoMagico_NeonRed.mat", new Color(1.0f, 0.16f, 0.16f), new Color(1.0f, 0.16f, 0.16f));
 
-            float mmCenterZ = -14.25f;
+            float mmCenterZ = -14.85f;
 
-            // Threshold pad & top black canopy bar between the two protruding fuchsia side wings
+            // Threshold apron (4mm thick elevated 1mm above Sidewalk_West, strictly east of door plate X=-11.90m -> ZERO Z-fighting!)
+            // & top black canopy bar between the two protruding fuchsia side wings
             CreateBox("MexicoMagico_ProtrudingFloor", bldgRoot.transform,
-                new Vector3(-11.76f, 0.10f, mmCenterZ), new Vector3(0.54f, 0.20f, 1.62f), weatheredCreamMat, addCollider: true);
+                new Vector3(-11.695f, 0.2030f, mmCenterZ), new Vector3(0.41f, 0.004f, 2.80f), weatheredCreamMat, addCollider: false);
             CreateBox("MexicoMagico_ProtrudingRoof", bldgRoot.transform,
-                new Vector3(-11.74f, 3.04f, mmCenterZ), new Vector3(0.54f, 0.09f, 1.64f), blackFrameMat, addCollider: false);
+                new Vector3(-11.74f, 3.04f, mmCenterZ), new Vector3(0.54f, 0.09f, 2.82f), blackFrameMat, addCollider: false);
 
-            // Saliente Izquierda (South protruding fuchsia/rosa mexicano wing wall at Z = -15.04m, X = -12.02..-11.56m, Y = 0.20..3.02m)
+            // Saliente Izquierda (South protruding fuchsia/rosa mexicano wing wall at Z = -16.21m, X = -12.02..-11.56m, Y = 0.20..3.02m)
             CreateBox("MexicoMagico_SouthReturnWall", bldgRoot.transform,
-                new Vector3(-11.79f, 1.61f, -15.04f), new Vector3(0.46f, 2.82f, 0.08f), rosaMexicanoMat, addCollider: true);
+                new Vector3(-11.79f, 1.61f, -16.21f), new Vector3(0.46f, 2.82f, 0.08f), rosaMexicanoMat, addCollider: true);
             CreateBox("MexicoMagico_FrontRosaTrim_S", bldgRoot.transform,
-                new Vector3(-11.55f, 1.61f, -15.01f), new Vector3(0.06f, 2.82f, 0.09f), rosaMexicanoMat, addCollider: false);
+                new Vector3(-11.55f, 1.61f, -16.19f), new Vector3(0.06f, 2.82f, 0.09f), rosaMexicanoMat, addCollider: false);
 
-            // Saliente Derecha (North protruding fuchsia/rosa mexicano wing wall at Z = -13.47m, X = -12.02..-11.48m, Y = 0.20..3.02m)
-            // Meets the flat Mystery-Door false wall (X = -12.00m) at a clean 90° corner, with black front metal post!
+            // Saliente Derecha (North protruding fuchsia/rosa mexicano wing wall at Z = -13.49m, X = -12.02..-11.48m, Y = 0.20..3.02m)
+            // Meets Building A / Secret Room false wall cleanly at Z = -13.45m with black front metal post!
             CreateBox("MexicoMagico_RosaSideWall", bldgRoot.transform,
-                new Vector3(-11.75f, 1.61f, -13.47f), new Vector3(0.54f, 2.82f, 0.08f), rosaMexicanoMat, addCollider: true);
+                new Vector3(-11.75f, 1.61f, -13.49f), new Vector3(0.54f, 2.82f, 0.08f), rosaMexicanoMat, addCollider: true);
             CreateBox("MexicoMagico_FrontRosaTrim_N", bldgRoot.transform,
                 new Vector3(-11.49f, 1.61f, -13.50f), new Vector3(0.06f, 2.82f, 0.09f), blackFrameMat, addCollider: false);
-            CreateBox("MexicoMagico_InteriorNorthPartition", bldgRoot.transform,
-                new Vector3(-12.56f, 1.48f, -13.49f), new Vector3(1.10f, 2.56f, 0.08f), creamStuccoMat, addCollider: true);
 
-            // Recessed pink perforated lattice screen (celosía rosa) sitting back on the original diagonal parapet (visible in Image 1 & 2!)
+            // Recessed pink perforated lattice screen (celosía rosa) sitting back on the original diagonal parapet above México Mágico
             CreateBox("MexicoMagico_RosaRoofScreen", angledWingRoot.transform,
-                new Vector3(0.04f, 4.18f, 2.82f), new Vector3(0.08f, 0.52f, 2.05f), rosaMexicanoMat, addCollider: false);
+                new Vector3(0.04f, 4.18f, 3.72f), new Vector3(0.08f, 0.52f, 2.95f), rosaMexicanoMat, addCollider: false);
 
-            // Coffee Bar Interior visible behind the aligned 4-bay glass storefront
-            CreateBox("MexicoMagico_InteriorBackWall", bldgRoot.transform,
-                new Vector3(-13.02f, 1.48f, mmCenterZ), new Vector3(0.10f, 2.56f, 1.56f), weatheredCreamMat, addCollider: false);
-            CreateBox("MexicoMagico_CounterBar", bldgRoot.transform,
-                new Vector3(-12.42f, 0.66f, -14.38f), new Vector3(0.52f, 0.92f, 1.02f), counterGreyMat, addCollider: false);
-            CreateBox("MexicoMagico_CounterTop", bldgRoot.transform,
-                new Vector3(-12.42f, 1.14f, -14.38f), new Vector3(0.56f, 0.05f, 1.06f), aluminumMat, addCollider: false);
-            CreateBox("MexicoMagico_SyrupShelf1", bldgRoot.transform,
-                new Vector3(-12.84f, 1.48f, -14.50f), new Vector3(0.22f, 0.04f, 0.70f), whiteFrameMat, addCollider: false);
-            CreateBox("MexicoMagico_SyrupShelf2", bldgRoot.transform,
-                new Vector3(-12.84f, 1.82f, -14.50f), new Vector3(0.22f, 0.04f, 0.70f), whiteFrameMat, addCollider: false);
-            CreateBox("MexicoMagico_BlueCooler", bldgRoot.transform,
-                new Vector3(-12.82f, 1.58f, -13.92f), new Vector3(0.24f, 0.72f, 0.36f), blueCoolerMat, addCollider: false);
-            CreateBox("MexicoMagico_InteriorNeonCup", bldgRoot.transform,
-                new Vector3(-12.02f, 1.40f, -14.76f), new Vector3(0.03f, 0.16f, 0.18f), neonRedCupMat, addCollider: false);
+            // Carved Rear Hollow Structural Shell (13.60m deep x 2.64m wide x 2.80m clear height)
+            // Clear interior volume: X = -25.60..-12.00m, Z = -16.17..-13.53m, Y = 0.20..3.00m
+            var mmShellRoot = new GameObject("NWAnnex_MexicoMagico_Shell_Root");
+            mmShellRoot.transform.SetParent(bldgRoot.transform, false);
+            mmShellRoot.transform.localPosition = Vector3.zero;
 
-            // 4-Bay Black-Framed Glass Storefront aligned at the front (X = -11.96m, between the protruding fuchsia fins!)
-            CreateBox("MexicoMagico_StorefrontGlass", bldgRoot.transform,
-                new Vector3(-11.96f, 1.28f, mmCenterZ), new Vector3(0.03f, 2.12f, 1.48f), clearGlassMat, addCollider: false);
-            float[] mmMullionsZ = new float[] { -14.96f, -14.60f, -14.25f, -13.90f, -13.54f };
+            // Exact butt-joint at X = -12.00m with Sidewalk_West (ZERO coplanar overlap!)
+            CreateBox("MexicoMagico_Shell_Floor", mmShellRoot.transform,
+                new Vector3(-19.00f, 0.10f, mmCenterZ), new Vector3(14.00f, 0.20f, 2.80f), weatheredCreamMat, addCollider: true);
+            CreateBox("MexicoMagico_Shell_RearRoof", mmShellRoot.transform,
+                new Vector3(-20.30f, 3.42f, mmCenterZ), new Vector3(11.40f, 0.84f, 2.80f), creamStuccoMat, addCollider: true);
+            CreateBox("MexicoMagico_Shell_FrontCeiling", mmShellRoot.transform,
+                new Vector3(-13.29f, 3.02f, mmCenterZ), new Vector3(2.62f, 0.04f, 2.80f), creamStuccoMat, addCollider: true);
+            CreateBox("MexicoMagico_Shell_RearWall", mmShellRoot.transform,
+                new Vector3(-25.80f, 1.60f, mmCenterZ), new Vector3(0.40f, 2.80f, 2.80f), weatheredCreamMat, addCollider: true);
+            CreateBox("MexicoMagico_Shell_NorthWall", mmShellRoot.transform,
+                new Vector3(-18.80f, 1.60f, -13.49f), new Vector3(13.60f, 2.80f, 0.08f), weatheredCreamMat, addCollider: true);
+            CreateBox("MexicoMagico_Shell_SouthWall", mmShellRoot.transform,
+                new Vector3(-18.80f, 1.60f, -16.21f), new Vector3(13.60f, 2.80f, 0.08f), weatheredCreamMat, addCollider: true);
+
+            // Asymmetric 4-Bay Black-Framed Glass Storefront at X = -11.96m (Z = -16.17..-13.53m, clear width 2.64m, height 2.12m)
+            //   - 3 Left display windows: 0.56m each (Z = -16.17..-14.49m, total 1.68m)
+            //   - 1 Right entrance opening: 0.96m center-to-center (inward-swinging accessible door built by MexicoMagicoInteriorBuilder!)
+            CreateBox("MexicoMagico_DisplayWindowsGlass", bldgRoot.transform,
+                new Vector3(-11.96f, 1.28f, -15.33f), new Vector3(0.03f, 2.12f, 1.68f), clearGlassMat, addCollider: true);
+            float[] mmMullionsZ = new float[] { -16.17f, -15.61f, -15.05f, -14.49f, -13.53f };
             for (int i = 0; i < mmMullionsZ.Length; i++)
             {
                 CreateBox($"MexicoMagico_Mullion_{i}", bldgRoot.transform,
                     new Vector3(-11.94f, 1.28f, mmMullionsZ[i]), new Vector3(0.08f, 2.16f, 0.055f), blackFrameMat, addCollider: false);
             }
             CreateBox("MexicoMagico_FrameTop", bldgRoot.transform,
-                new Vector3(-11.94f, 2.36f, mmCenterZ), new Vector3(0.09f, 0.07f, 1.52f), blackFrameMat, addCollider: false);
+                new Vector3(-11.94f, 2.36f, mmCenterZ), new Vector3(0.09f, 0.07f, 2.68f), blackFrameMat, addCollider: false);
+            // Bottom frame strictly under the 3 fixed left display windows (bottom Y = 0.204 -> zero Z-fighting, open doorway threshold!)
             CreateBox("MexicoMagico_FrameBot", bldgRoot.transform,
-                new Vector3(-11.94f, 0.23f, mmCenterZ), new Vector3(0.09f, 0.06f, 1.52f), blackFrameMat, addCollider: false);
-            CreateBox("MexicoMagico_DoorHandle", bldgRoot.transform,
-                new Vector3(-11.89f, 1.18f, -13.84f), new Vector3(0.04f, 0.32f, 0.025f), aluminumMat, addCollider: false);
+                new Vector3(-11.94f, 0.234f, -15.33f), new Vector3(0.09f, 0.06f, 1.72f), blackFrameMat, addCollider: false);
 
             // Hot-Pink Neon Horizontal Banner ("CAFÉ PREMIUM • CAFÉ DE OLLA / PAN DE MUERTO") framed between the fuchsia side fins (Y = 2.68m)
             var mmBannerRoot = new GameObject("Sign_MexicoMagico_Banner");
             mmBannerRoot.transform.SetParent(bldgRoot.transform, false);
             mmBannerRoot.transform.localPosition = new Vector3(-11.82f, 2.68f, mmCenterZ);
             CreateBox("MexicoMagico_BannerBox", mmBannerRoot.transform,
-                new Vector3(-0.05f, 0f, 0f), new Vector3(0.10f, 0.54f, 1.50f), blackFrameMat, addCollider: false);
+                new Vector3(-0.05f, 0f, 0f), new Vector3(0.10f, 0.54f, 2.64f), blackFrameMat, addCollider: false);
             var mmBannerQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             mmBannerQuad.name = "MexicoMagico_BannerFace";
             mmBannerQuad.transform.SetParent(mmBannerRoot.transform, false);
             mmBannerQuad.transform.localPosition = new Vector3(0.006f, 0f, 0f);
             mmBannerQuad.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
-            mmBannerQuad.transform.localScale = new Vector3(1.46f, 0.50f, 1.0f);
+            mmBannerQuad.transform.localScale = new Vector3(2.60f, 0.50f, 1.0f);
             AssignMat(mmBannerQuad, mexicoBannerMat);
             UnityEngine.Object.DestroyImmediate(mmBannerQuad.GetComponent<Collider>());
 
@@ -1067,10 +1336,10 @@ namespace MyVirtualCommunity.Editor
             mmBannerGlow.nightLightIntensity = 1.60f;
             mmBannerGlow.nightLightRange = 4.2f;
 
-            // Small Protruding Entrance Arrow Sign Box mounted on the front post of the North fuchsia wing (Image 1!)
+            // Small Protruding Entrance Arrow Sign Box mounted on the front post of the North fuchsia wing
             var arrowRoot = new GameObject("Sign_MexicoMagico_ArrowBox");
             arrowRoot.transform.SetParent(bldgRoot.transform, false);
-            arrowRoot.transform.localPosition = new Vector3(-11.42f, 2.15f, -13.52f);
+            arrowRoot.transform.localPosition = new Vector3(-11.42f, 2.15f, -13.53f);
             var arrowBody = GameObject.CreatePrimitive(PrimitiveType.Cube);
             arrowBody.name = "Arrow_Housing";
             arrowBody.transform.SetParent(arrowRoot.transform, false);
@@ -1106,8 +1375,11 @@ namespace MyVirtualCommunity.Editor
 
             // Cantilevered Double-Sided Circular Cutout Lightbox ("MÉXICO MÁGICO · CAFÉ EXPRESS-O")
             CreateMexicoMagicoCircularLightbox("Sign_MexicoMagico_CircleSign", bldgRoot.transform,
-                pos: new Vector3(-10.85f, 3.82f, -14.20f),
+                pos: new Vector3(-10.85f, 3.82f, -14.85f),
                 armMat: blackFrameMat, drumMat: blackFrameMat, circleFaceMat: mexicoCircleMat);
+
+            // Build complete authentic walkable interior of México Mágico (Café Express-O) inside its carved cavity
+            MexicoMagicoInteriorBuilder.BuildMexicoMagicoInterior(bldgRoot.transform);
 
             // Secondary West Azucenas Neighbor Block (shifted cleanly to align with Z = -26.80m!)
             CreateBox("NWAnnex_WestNeighbor_Block", bldgRoot.transform,

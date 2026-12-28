@@ -30,6 +30,7 @@ import {
 import { ElRimanWorldStateSnapshot } from '../domain/el-riman-character.js';
 import { ElSenorWorldStateSnapshot } from '../domain/el-senor-de-los-suelos-character.js';
 import { ElYuriWorldStateSnapshot } from '../domain/el-yuri-character.js';
+import { ElGueroMustangWorldStateSnapshot } from '../domain/el-guero-mustang-character.js';
 
 /**
  * A coherent point-in-time snapshot of business operational data from the World Core.
@@ -292,4 +293,12 @@ export interface WorldCorePort {
     playerId?: string,
     cottonCandiesBoughtByPlayer?: number
   ): Promise<ElYuriWorldStateSnapshot>;
+
+  /**
+   * Evaluates deterministic 10:00 AM street-only route for "El Güero Mustang" (`el-guero-mustang`).
+   */
+  getElGueroMustangWorldState?(
+    evaluatedAt?: Date | string | number,
+    playerId?: string
+  ): Promise<ElGueroMustangWorldStateSnapshot>;
 }

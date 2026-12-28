@@ -156,9 +156,9 @@ namespace MyVirtualCommunity.Client.World
         public static readonly Vector3 SouthOriginPosition = new Vector3(-8.85f, 0.20f, -58.50f);
         public static readonly Vector3 WallStationPosition = new Vector3(-11.44f, 0.20f, -13.04f);
         public static readonly Vector3 WallStationForward = Vector3.right; // +X facing Avenida Benito Juárez
-        public static readonly Vector3 BonanzaDeadSignWorldPosition = new Vector3(-10.70f, 2.34f, -19.32f);
-        public const float MorningGlanceStartZ = -22.30f;
-        public const float MorningGlanceEndZ = -20.20f;
+        public static readonly Vector3 BonanzaDeadSignWorldPosition = new Vector3(-10.70f, 2.34f, -20.62f);
+        public const float MorningGlanceStartZ = -23.00f;
+        public const float MorningGlanceEndZ = -20.80f;
 
         public const float CrutchSpeedMps = 0.7277f;
         public const float TransitDurationSeconds = 65.0f;

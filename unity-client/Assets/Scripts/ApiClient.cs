@@ -221,6 +221,30 @@ namespace MyVirtualCommunity.Client.Api
         }
 
         /// <summary>
+        /// Calls GET /api/world/peripheral-npcs/el-guero-mustang/state for El Güero Mustang's 10:00 AM street-only route.
+        /// </summary>
+        public void GetElGueroMustangState(string playerId, Action<ElGueroMustangStateResponseDto> onSuccess, Action<string> onError)
+        {
+            string endpoint = string.IsNullOrEmpty(playerId)
+                ? "/api/world/peripheral-npcs/el-guero-mustang/state"
+                : $"/api/world/peripheral-npcs/el-guero-mustang/state?playerId={Uri.EscapeDataString(playerId)}";
+            StartCoroutine(SendGetRequest<ElGueroMustangStateResponseDto>(endpoint, onSuccess, onError));
+        }
+
+        /// <summary>
+        /// Calls POST /api/world/peripheral-npcs/el-guero-mustang/chat (ready for future activation when [E] is enabled).
+        /// </summary>
+        public void ChatWithElGueroMustang(ElGueroMustangChatRequestDto request, Action<ElGueroMustangChatResponseDto> onSuccess, Action<string> onError)
+        {
+            StartCoroutine(SendPostRequest<ElGueroMustangChatRequestDto, ElGueroMustangChatResponseDto>(
+                "/api/world/peripheral-npcs/el-guero-mustang/chat",
+                request,
+                onSuccess,
+                onError
+            ));
+        }
+
+        /// <summary>
         /// Calls GET /api/world/peripheral-npcs/el-senor-de-los-suelos/state for
         /// El Señor de Los Suelos' deterministic peripheral presence &amp; route
         /// (23:50 arrival, 300 s wait at El Nudo, 60 s door window).

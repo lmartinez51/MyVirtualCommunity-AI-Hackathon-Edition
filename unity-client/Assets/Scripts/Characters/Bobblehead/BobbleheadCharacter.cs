@@ -884,6 +884,111 @@ namespace MyVirtualCommunity.Character
                     AttachMeshRenderer(templeWisp.gameObject, wispMesh, sunHighlightMat, false);
                 }
             }
+            else if (effectiveHair == BobbleheadHairType.MessyTousledBlonde)
+            {
+                // Sculpted disheveled sandy-blonde hair built from a textured shaggy crown
+                // plus 26 tapered wavy hair lock ribbons (ZERO spheres/blobs!) matching media_1798410884884_e7d457fc.jpg
+                Material baseMat = GetMaterial("Hair", config.hairColor, 0.14f);
+                Material dirtyRootMat = GetMaterial(
+                    "HairDirtyRoot",
+                    Color.Lerp(config.hairColor, new Color(0.36f, 0.27f, 0.17f), 0.38f),
+                    0.12f);
+                Material sunTipMat = GetMaterial(
+                    "HairSunTip",
+                    Color.Lerp(config.hairColor, new Color(0.94f, 0.82f, 0.54f), 0.36f),
+                    0.18f);
+
+                // 1. Textured shaggy crown base with jagged hairline & strand ridges
+                var crown = CreatePart(headParent, "Hair_MessyCrown", new Vector3(0f, 0.025f, -0.012f));
+                var crownMesh = TrackMesh(BobbleheadGeometry.CreateMessyShaggyCrownMesh(
+                    earX * 1.045f, 0.368f, 0.338f, 16, 36));
+                AttachMeshRenderer(crown.gameObject, crownMesh, baseMat, false);
+
+                Material PickTone(int idx) => idx == 2 ? sunTipMat : (idx == 1 ? dirtyRootMat : baseMat);
+
+                void AddLock(string name, Vector3 pos, Vector3 rot, float len, float w, float th, float wave, float curl, int tone)
+                {
+                    var lockGo = CreatePart(headParent, name, pos, rot);
+                    var lockMesh = TrackMesh(BobbleheadGeometry.CreateFlowingHairLockRibbonMesh(
+                        length: len, width: w, thickness: th, waveAmp: wave, curlOut: curl, rings: 12, sides: 8));
+                    AttachMeshRenderer(lockGo.gameObject, lockMesh, PickTone(tone), false);
+                }
+
+                // 2. 6 messy forehead bangs with roots TUCKED DEEP inside the crown so ONLY feathered tips sweep across brow!
+                (float x, float y, float z, Vector3 rot, float len, float w, int tone)[] bangs =
+                {
+                    (-0.18f, 0.340f, 0.175f, new Vector3(-38f, -26f,  28f), 0.215f, 0.088f, 1),
+                    (-0.10f, 0.358f, 0.195f, new Vector3(-42f, -14f,  20f), 0.205f, 0.090f, 2),
+                    (-0.02f, 0.365f, 0.202f, new Vector3(-44f,   4f, -16f), 0.200f, 0.092f, 0),
+                    ( 0.06f, 0.360f, 0.198f, new Vector3(-41f,  16f, -24f), 0.210f, 0.090f, 2),
+                    ( 0.14f, 0.344f, 0.178f, new Vector3(-36f,  26f, -28f), 0.215f, 0.088f, 0),
+                    ( 0.21f, 0.314f, 0.148f, new Vector3(-28f,  38f, -26f), 0.220f, 0.086f, 1)
+                };
+                for (int i = 0; i < bangs.Length; i++)
+                {
+                    AddLock($"Hair_Bang_{i}", new Vector3(bangs[i].x, bangs[i].y, bangs[i].z),
+                        bangs[i].rot, bangs[i].len, bangs[i].w, 0.030f, 0.010f, 0.016f, bangs[i].tone);
+                }
+
+                // 3. 7 tousled crown locks tucked deeply into the top scalp sweeping backward/outward organically
+                (Vector3 pos, Vector3 rot, float len, float w, int tone)[] crownLocks =
+                {
+                    (new Vector3( 0.00f, 0.362f,  0.02f), new Vector3(106f,   6f,  10f), 0.23f, 0.092f, 2),
+                    (new Vector3(-0.08f, 0.355f,  0.04f), new Vector3( 98f, -24f,  18f), 0.22f, 0.088f, 0),
+                    (new Vector3( 0.09f, 0.352f,  0.03f), new Vector3( 96f,  26f, -18f), 0.23f, 0.088f, 2),
+                    (new Vector3(-0.04f, 0.360f, -0.04f), new Vector3(114f, -16f,  12f), 0.24f, 0.092f, 1),
+                    (new Vector3( 0.05f, 0.358f, -0.05f), new Vector3(112f,  18f, -12f), 0.23f, 0.090f, 0),
+                    (new Vector3(-0.14f, 0.326f, -0.04f), new Vector3( 96f, -52f,  28f), 0.22f, 0.086f, 2),
+                    (new Vector3( 0.14f, 0.324f, -0.04f), new Vector3( 94f,  54f, -26f), 0.22f, 0.086f, 1)
+                };
+                for (int i = 0; i < crownLocks.Length; i++)
+                {
+                    AddLock($"Hair_CrownLock_{i}", crownLocks[i].pos, crownLocks[i].rot,
+                        crownLocks[i].len, crownLocks[i].w, 0.032f, 0.012f, 0.020f, crownLocks[i].tone);
+                }
+
+                // 4. 6 shaggy side locks tucked into crown sides, fanning softly outward at tips (zero nubs!)
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    string side = s < 0 ? "L" : "R";
+                    AddLock($"Hair_SideLock_{side}_0",
+                        new Vector3(s * (earX * 0.86f), 0.275f,  0.07f),
+                        new Vector3( -6f, s * 16f, -s * 24f), 0.23f, 0.084f, 0.032f, 0.010f, 0.020f, s < 0 ? 0 : 2);
+                    AddLock($"Hair_SideLock_{side}_1",
+                        new Vector3(s * (earX * 0.88f), 0.245f, -0.04f),
+                        new Vector3(  2f, s * 78f, -s * 22f), 0.24f, 0.088f, 0.034f, 0.012f, 0.022f, 1);
+                    AddLock($"Hair_SideLock_{side}_2",
+                        new Vector3(s * (earX * 0.84f), 0.215f, -0.14f),
+                        new Vector3( 10f, s * 114f, -s * 18f), 0.25f, 0.088f, 0.034f, 0.012f, 0.024f, s < 0 ? 2 : 0);
+                }
+
+                // 5. 6 layered rear/nape locks tucked cleanly inside back of crown, tapering to collar edge
+                (float x, float y, float z, Vector3 rot, float len, int tone)[] rearLocks =
+                {
+                    (-0.19f, 0.22f, -0.20f, new Vector3( 22f, -142f,  14f), 0.26f, 1),
+                    (-0.11f, 0.24f, -0.23f, new Vector3( 24f, -162f,   8f), 0.27f, 0),
+                    (-0.04f, 0.25f, -0.24f, new Vector3( 25f, -174f,  -4f), 0.28f, 2),
+                    ( 0.04f, 0.25f, -0.24f, new Vector3( 25f,  174f,   6f), 0.28f, 0),
+                    ( 0.11f, 0.24f, -0.23f, new Vector3( 24f,  162f,  -8f), 0.27f, 1),
+                    ( 0.19f, 0.22f, -0.20f, new Vector3( 22f,  142f, -14f), 0.26f, 2)
+                };
+                for (int i = 0; i < rearLocks.Length; i++)
+                {
+                    AddLock($"Hair_RearLock_{i}", new Vector3(rearLocks[i].x, rearLocks[i].y, rearLocks[i].z),
+                        rearLocks[i].rot, rearLocks[i].len, 0.086f, 0.038f, 0.014f, 0.028f, rearLocks[i].tone);
+                }
+
+                // 6. Scruffy sideburns connecting shaggy sides smoothly into the face
+                for (int i = 0; i < 2; i++)
+                {
+                    float sign = i == 0 ? -1f : 1f;
+                    var sb = CreatePart(headParent, i == 0 ? "Sideburn_L" : "Sideburn_R",
+                        new Vector3(sign * (earX - 0.032f), 0.02f, 0.10f), new Vector3(6f, 0f, -sign * 8f));
+                    sb.localScale = new Vector3(0.040f, 0.115f, 0.048f);
+                    var sbMesh = TrackMesh(BobbleheadGeometry.CreateTaperedCylinder(0.042f, 0.022f, 0.115f, 8));
+                    AttachMeshRenderer(sb.gameObject, sbMesh, dirtyRootMat, false);
+                }
+            }
             // BobbleheadHairType.Bald generates 0 hair pieces, leaving the clean skull
 
             // =========================================================================

@@ -1611,7 +1611,7 @@ namespace MyVirtualCommunity.Client.World
 
             foreach (var point in points)
             {
-                if (point == null || point.IsSuppressedOutsideServiceHours() || ShouldHideNpcForCurrentElevation(point)) continue;
+                if (point == null || point.interactionTemporarilyDisabled || point.IsSuppressedOutsideServiceHours() || ShouldHideNpcForCurrentElevation(point)) continue;
                 float dist = Vector3.Distance(point.transform.position, playerPos);
                 float radius = point.category == InteractionCategory.PeripheralResident
                     ? point.interactionRadius
@@ -1913,7 +1913,7 @@ namespace MyVirtualCommunity.Client.World
 
         public void OpenInteractionModal(InteractionPoint point)
         {
-            if (point == null || point.IsSuppressedOutsideServiceHours()) return;
+            if (point == null || point.interactionTemporarilyDisabled || point.IsSuppressedOutsideServiceHours()) return;
             if (currentState == PrimaryUIState.PauseMenu ||
                 currentState == PrimaryUIState.ControlsGuide ||
                 currentState == PrimaryUIState.Journal) return;
@@ -2151,6 +2151,14 @@ namespace MyVirtualCommunity.Client.World
                     yuriCtrl.NotifyDialogueState(true);
                 }
             }
+            else if (string.Equals(point.characterId, ElGueroMustangRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                var mustangCtrl = point.GetComponent<ElGueroMustangPeripheralController>() ?? FindFirstObjectByType<ElGueroMustangPeripheralController>();
+                if (mustangCtrl != null)
+                {
+                    mustangCtrl.NotifyDialogueState(true);
+                }
+            }
             else if (string.Equals(point.characterId, ElRimanRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase) ||
                 point.category == InteractionCategory.PeripheralResident)
             {
@@ -2367,6 +2375,15 @@ namespace MyVirtualCommunity.Client.World
                 }
             }
 
+            if (string.Equals(closingCharId, ElGueroMustangRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                var mustangCtrl = FindFirstObjectByType<ElGueroMustangPeripheralController>();
+                if (mustangCtrl != null)
+                {
+                    mustangCtrl.NotifyDialogueState(false);
+                }
+            }
+
             if (string.Equals(closingCharId, ElRimanRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
             {
                 var rimanCtrl = FindFirstObjectByType<ElRimanPeripheralController>();
@@ -2471,6 +2488,13 @@ namespace MyVirtualCommunity.Client.World
                     : "What's the word, carnal?! ¿Van a querer o qué? Thirty pesos for a fluffy cotton candy, or just hang out and chat, no pressure!";
             }
 
+            if (string.Equals(point.characterId, ElGueroMustangRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                return isEs
+                    ? "*¡BRRROOOM-brrr-VRRRRM!* *¡piii-piii!*"
+                    : "*VRRROOOM-brrr-VRRRRM!* *beep-beep!*";
+            }
+
             switch (point.category)
             {
                 case InteractionCategory.BorderConcierge:
@@ -2521,6 +2545,13 @@ namespace MyVirtualCommunity.Client.World
                 return isEs
                     ? "[Yuri] Vendedor Ambulante · Algodones ($30 MXN)"
                     : "[Yuri] Street Vendor · Cotton Candy ($30 MXN)";
+            }
+
+            if (string.Equals(point.characterId, ElGueroMustangRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+            {
+                return isEs
+                    ? "[Mustang] Habitante IA Periférico · Mustang Imaginario (10:00 AM)"
+                    : "[Mustang] Peripheral AI Resident · Imaginary Mustang (10:00 AM)";
             }
 
             switch (point.category)
@@ -2626,6 +2657,10 @@ namespace MyVirtualCommunity.Client.World
                     else if (string.Equals(activeModalPoint.characterId, ElYuriRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
                     {
                         ExecuteElYuriChat(msg, charKey);
+                    }
+                    else if (string.Equals(activeModalPoint.characterId, ElGueroMustangRuntimeSpawner.CharacterId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        ExecuteElGueroMustangChat(msg, charKey);
                     }
                     else
                     {
@@ -2987,6 +3022,71 @@ namespace MyVirtualCommunity.Client.World
                     AppendElYuriOfflineFallbackReply(message, expectedCharKey);
                 }
             );
+        }
+
+        private void ExecuteElGueroMustangChat(string message, string expectedCharKey)
+        {
+            var mustangCtrl = FindFirstObjectByType<ElGueroMustangPeripheralController>();
+            var req = new ElGueroMustangChatRequestDto
+            {
+                playerId = AuthoritativePlayerId,
+                message = message,
+                language = currentLanguage,
+                presencePhase = mustangCtrl != null ? mustangCtrl.CurrentPresencePhase : ""
+            };
+
+            apiClient.ChatWithElGueroMustang(req,
+                response =>
+                {
+                    isRequestPending = false;
+                    if (response == null || !response.success || response.response == null)
+                    {
+                        AppendElGueroMustangOfflineFallbackReply(expectedCharKey);
+                        return;
+                    }
+
+                    if (!dialogueHistories.ContainsKey(expectedCharKey))
+                    {
+                        dialogueHistories[expectedCharKey] = new List<DialogueMessage>();
+                    }
+                    dialogueHistories[expectedCharKey].Add(new DialogueMessage
+                    {
+                        isUser = false,
+                        senderName = response.response.characterName ?? "El Güero Mustang",
+                        avatar = FormatSafeAvatar(response.response.avatar, "El Güero Mustang"),
+                        text = response.response.text,
+                        provenanceBadge = currentLanguage == "es" ? "[Mustang] Mustang V8 Imaginario" : "[Mustang] Imaginary V8 Mustang",
+                        timestamp = DateTime.Now.ToString("HH:mm")
+                    });
+                    dialogueScrollPosition.y = float.MaxValue;
+                },
+                _ =>
+                {
+                    isRequestPending = false;
+                    AppendElGueroMustangOfflineFallbackReply(expectedCharKey);
+                }
+            );
+        }
+
+        private void AppendElGueroMustangOfflineFallbackReply(string expectedCharKey)
+        {
+            if (!dialogueHistories.ContainsKey(expectedCharKey))
+            {
+                dialogueHistories[expectedCharKey] = new List<DialogueMessage>();
+            }
+            bool isEs = currentLanguage == "es";
+            dialogueHistories[expectedCharKey].Add(new DialogueMessage
+            {
+                isUser = false,
+                senderName = "El Güero Mustang",
+                avatar = "[Mustang]",
+                text = isEs
+                    ? "*¡BRRROOOM-brrr-VRRRRM!* *rrrmmm-CLACK-VRRROOOM!* *¡piii-piii!*"
+                    : "*VRRROOOM-brrr-VRRRRM!* *rrrmmm-CLACK-VRRROOOM!* *beep-beep!*",
+                provenanceBadge = isEs ? "[Mustang] Mustang V8 Imaginario" : "[Mustang] Imaginary V8 Mustang",
+                timestamp = DateTime.Now.ToString("HH:mm")
+            });
+            dialogueScrollPosition.y = float.MaxValue;
         }
 
         private void AppendElYuriOfflineFallbackReply(string userMessage, string expectedCharKey)

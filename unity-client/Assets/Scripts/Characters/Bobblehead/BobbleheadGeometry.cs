@@ -3743,5 +3743,112 @@ namespace MyVirtualCommunity.Character
             return mesh;
         }
 
+        /// <summary>
+        /// Disheveled shaggy hair crown with jagged bangs hairline, full rear nape coverage,
+        /// and pronounced directional hair-strand ridges (zero smooth helmet, zero blobs).
+        /// </summary>
+        public static Mesh CreateMessyShaggyCrownMesh(
+            float rx = 0.34f,
+            float ry = 0.36f,
+            float rz = 0.325f,
+            int latSegments = 16,
+            int lonSegments = 36)
+        {
+            Mesh mesh = new Mesh { name = "Bobblehead_MessyShaggyCrown_Mesh" };
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
+
+            int stride = lonSegments + 1;
+            for (int r = 0; r <= latSegments; r++)
+            {
+                float v = (float)r / latSegments; // 0 = jagged hairline, 1 = crown apex
+                for (int c = 0; c <= lonSegments; c++)
+                {
+                    float u = (float)c / lonSegments;
+                    float phi = u * 2f * Mathf.PI; // 0 = +Z front, pi = -Z back
+                    float cosP = Mathf.Cos(phi);
+                    float sinP = Mathf.Sin(phi);
+
+                    float absPhi = phi <= Mathf.PI ? phi : (2f * Mathf.PI - phi);
+                    float frontFade = Mathf.SmoothStep(1.55f, 0.25f, absPhi);
+                    // Lower jagged bangs hairline in front + full nape coverage in back
+                    float jaggedEdge =
+                        Mathf.Sin(phi * 9f + 0.4f) * 0.055f +
+                        Mathf.Cos(phi * 15f - 0.8f) * 0.032f;
+                    float minLat = Mathf.Lerp(-0.45f, 0.46f, frontFade) + jaggedEdge * (0.45f + 0.55f * frontFade);
+                    minLat = Mathf.Clamp(minLat, -0.48f, 0.72f);
+
+                    float maxLat = Mathf.PI * 0.495f;
+                    float lat = Mathf.Lerp(minLat, maxLat, v);
+                    float cosL = Mathf.Cos(lat);
+                    float sinL = Mathf.Sin(lat);
+
+                    // Pronounced directional hair-strand ridges & tousled crown volume
+                    float ridgeFade = Mathf.Sin(Mathf.Clamp01(v) * Mathf.PI * 0.92f);
+                    float strandRidges =
+                        (Mathf.Cos(phi * 20f) * 0.014f + Mathf.Sin(phi * 37f + v * 6f) * 0.008f) * ridgeFade;
+                    float messyLift =
+                        (Mathf.Sin(phi * 5f + 1.1f) * 0.016f + Mathf.Cos(phi * 7f - 0.6f) * 0.012f) *
+                        Mathf.Sin(v * Mathf.PI);
+                    float crownHeightBump = (1f - Mathf.Abs(cosP) * 0.2f) * Mathf.Sin(v * Mathf.PI) * 0.022f;
+                    float flare = (1f - v) * 0.024f; // slight shaggy flare at ends
+
+                    float radialRx = rx + flare + strandRidges + messyLift * 0.5f;
+                    float radialRz = rz + flare + strandRidges + messyLift * 0.5f;
+
+                    float x = sinP * cosL * radialRx;
+                    float z = cosP * cosL * radialRz - (1f - v) * 0.010f;
+                    float y = sinL * ry + crownHeightBump + messyLift * 0.65f + strandRidges * 0.35f;
+
+                    // Extra back volume so rear silhouette looks naturally tousled & layered
+                    if (cosP < 0f)
+                    {
+                        z += cosP * (1f - v) * 0.024f;
+                    }
+
+                    vertices.Add(new Vector3(x, y, z));
+                    uvs.Add(new Vector2(u, v));
+                }
+            }
+
+            for (int r = 0; r < latSegments; r++)
+            {
+                for (int c = 0; c < lonSegments; c++)
+                {
+                    int a = r * stride + c;
+                    int b = a + 1;
+                    int d = (r + 1) * stride + c;
+                    int e = d + 1;
+
+                    triangles.Add(a);
+                    triangles.Add(b);
+                    triangles.Add(e);
+
+                    triangles.Add(a);
+                    triangles.Add(e);
+                    triangles.Add(d);
+                }
+            }
+
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+
+            Vector3[] norms = mesh.normals;
+            for (int r = 0; r <= latSegments; r++)
+            {
+                int i0 = r * stride;
+                int i1 = r * stride + lonSegments;
+                Vector3 avg = (norms[i0] + norms[i1]).normalized;
+                norms[i0] = avg;
+                norms[i1] = avg;
+            }
+            mesh.normals = norms;
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
     }
 }

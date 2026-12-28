@@ -43,6 +43,11 @@ import {
   TalkToElYuriUseCase,
 } from '../application/talk-to-el-yuri.js';
 import {
+  ElGueroMustangInteractionDisabledError,
+  InvalidElGueroMustangMessageError,
+  TalkToElGueroMustangUseCase,
+} from '../application/talk-to-el-guero-mustang.js';
+import {
   DuplicateRemanenciaHotelTurnError,
   RemanenciaHotelProviderUnavailableError,
   TalkToRemanenciaHotelUseCase,
@@ -77,6 +82,7 @@ import {
   evaluateElSenorWorldState,
 } from '../domain/el-senor-de-los-suelos-character.js';
 import { evaluateElYuriWorldState } from '../domain/el-yuri-character.js';
+import { evaluateElGueroMustangWorldState } from '../domain/el-guero-mustang-character.js';
 import { evaluateBonanzaSecretCode } from '../domain/bonanza-secret-code.js';
 import {
   AskBorderConciergeUseCase,
@@ -139,6 +145,7 @@ export interface AssistantServerOptions {
   readonly elRimanUseCase?: TalkToElRimanUseCase;
   readonly elSenorUseCase?: TalkToElSenorUseCase;
   readonly elYuriUseCase?: TalkToElYuriUseCase;
+  readonly elGueroMustangUseCase?: TalkToElGueroMustangUseCase;
   readonly remanenciaHotelUseCase?: TalkToRemanenciaHotelUseCase;
   readonly remanenciaLaptopUseCase?: TalkToRemanenciaLaptopUseCase;
   readonly sourceEvidenceEvaluator?: SourceEvidenceEvaluatorPort;
@@ -238,6 +245,8 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
   // no MetaModelPort is passed (or exists) for him.
   const elSenorUseCase = options.elSenorUseCase ?? new TalkToElSenorUseCase();
   const elYuriUseCase = options.elYuriUseCase ?? new TalkToElYuriUseCase({ metaModel });
+  const elGueroMustangUseCase =
+    options.elGueroMustangUseCase ?? new TalkToElGueroMustangUseCase({ metaModel });
 
   const remanenciaHotelUseCase =
     options.remanenciaHotelUseCase ??
@@ -1896,6 +1905,92 @@ export function createAssistantServer(options: AssistantServerOptions = {}) {
             error: {
               code: 'server-error',
               message: 'Internal server error processing El Yuri conversation.',
+            },
+          });
+          return;
+        }
+      }
+
+      // 8b-5. GET /api/world/peripheral-npcs/el-guero-mustang(/state) (10:00 AM Street-Only Imaginary Mustang Driver)
+      if (
+        method === 'GET' &&
+        (pathname === '/api/world/peripheral-npcs/el-guero-mustang' ||
+          pathname === '/api/world/peripheral-npcs/el-guero-mustang/state' ||
+          pathname === '/api/peripheral-npcs/el-guero-mustang/state')
+      ) {
+        const atParam = parsedUrl.searchParams.get('at');
+        if (atParam !== null && Number.isNaN(Date.parse(atParam))) {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-evaluation-time', message: `Invalid "at" timestamp: "${atParam}"` },
+          });
+          return;
+        }
+        const playerIdParam = parsedUrl.searchParams.get('playerId') ?? DEFAULT_PLAYER_ID;
+        const state =
+          typeof worldCore.getElGueroMustangWorldState === 'function'
+            ? await worldCore.getElGueroMustangWorldState(atParam ?? undefined, playerIdParam)
+            : evaluateElGueroMustangWorldState(
+                atParam ?? (await worldCore.getCurrentWorldTime()),
+                { activePlayerId: playerIdParam }
+              );
+        sendJson(res, 200, {
+          success: true,
+          profile: elGueroMustangUseCase.getProfile(),
+          state,
+        });
+        return;
+      }
+
+      // 8d-4. POST /api/world/peripheral-npcs/el-guero-mustang/chat (Latent Non-Verbal Mustang Sounds Endpoint)
+      if (
+        method === 'POST' &&
+        (pathname === '/api/world/peripheral-npcs/el-guero-mustang/chat' ||
+          pathname === '/api/peripheral-npcs/el-guero-mustang/chat')
+      ) {
+        let rawBody: any;
+        try {
+          rawBody = await readBody(req);
+        } catch {
+          sendJson(res, 400, {
+            success: false,
+            error: { code: 'invalid-body', message: 'Request body must be valid JSON' },
+          });
+          return;
+        }
+        const { playerId, message, language, presencePhase } = rawBody ?? {};
+        try {
+          const chatResult = await elGueroMustangUseCase.execute({
+            playerId,
+            message,
+            language,
+            presencePhase,
+          });
+          sendJson(res, 200, {
+            success: true,
+            response: chatResult,
+          });
+          return;
+        } catch (err) {
+          if (err instanceof ElGueroMustangInteractionDisabledError) {
+            sendJson(res, 403, {
+              success: false,
+              error: { code: 'interaction-disabled', message: err.message },
+            });
+            return;
+          }
+          if (err instanceof InvalidElGueroMustangMessageError) {
+            sendJson(res, 400, {
+              success: false,
+              error: { code: 'invalid-message', message: err.message },
+            });
+            return;
+          }
+          sendJson(res, 500, {
+            success: false,
+            error: {
+              code: 'server-error',
+              message: 'Internal server error processing El Güero Mustang conversation.',
             },
           });
           return;

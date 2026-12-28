@@ -78,6 +78,14 @@ import {
   evaluateElYuriWorldState,
 } from '../domain/el-yuri-character.js';
 import {
+  EL_GUERO_MUSTANG_NPC_ID,
+  ElGueroMustangWorldStateSnapshot,
+  buildElGueroMustangActivitySnapshot,
+  buildElGueroMustangInteractionContext,
+  buildElGueroMustangMovementSnapshot,
+  evaluateElGueroMustangWorldState,
+} from '../domain/el-guero-mustang-character.js';
+import {
   EL_SENOR_NPC_ID,
   EL_SENOR_TEST_MODE,
   ElSenorWorldStateSnapshot,
@@ -592,6 +600,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       const state = await this.getElYuriWorldState(evaluatedAt);
       return buildElYuriActivitySnapshot(state);
     }
+    if (npcId === EL_GUERO_MUSTANG_NPC_ID) {
+      const state = await this.getElGueroMustangWorldState(evaluatedAt);
+      return buildElGueroMustangActivitySnapshot(state);
+    }
     const profile = NPC_SCHEDULE_ROSTER[npcId];
     if (!profile) return null;
     const effectiveTime =
@@ -751,6 +763,23 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     });
   }
 
+  public async getElGueroMustangWorldState(
+    evaluatedAt?: Date | string | number,
+    playerId: string = DEFAULT_PLAYER_ID
+  ): Promise<ElGueroMustangWorldStateSnapshot> {
+    const effectiveTime =
+      evaluatedAt !== undefined
+        ? typeof evaluatedAt === 'string'
+          ? evaluatedAt
+          : new Date(evaluatedAt).toISOString()
+        : await this.getCurrentWorldTime();
+    const cleanPlayerId =
+      typeof playerId === 'string' && playerId.trim() !== '' ? playerId.trim() : DEFAULT_PLAYER_ID;
+    return evaluateElGueroMustangWorldState(effectiveTime, {
+      activePlayerId: cleanPlayerId,
+    });
+  }
+
   public async suspendNpcMovementForInteraction(
     playerId: string,
     npcId: string,
@@ -807,6 +836,12 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       // El Señor never pauses for conversation: his schedule is absolute.
       const state = await this.getElSenorWorldState(effectiveTime, cleanPlayerId);
       return buildElSenorMovementSnapshot(state);
+    }
+
+    if (cleanNpcId === EL_GUERO_MUSTANG_NPC_ID) {
+      // El Güero Mustang never pauses for conversation.
+      const state = await this.getElGueroMustangWorldState(effectiveTime, cleanPlayerId);
+      return buildElGueroMustangMovementSnapshot(state);
     }
 
     if (cleanNpcId === EL_YURI_NPC_ID) {
@@ -943,6 +978,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       const state = await this.getElYuriWorldState(effectiveTime, cleanPlayerId);
       return buildElYuriMovementSnapshot(state);
     }
+    if (targetNpcId === EL_GUERO_MUSTANG_NPC_ID) {
+      const state = await this.getElGueroMustangWorldState(effectiveTime, cleanPlayerId);
+      return buildElGueroMustangMovementSnapshot(state);
+    }
 
     if (targetNpcId && NPC_MOVEMENT_PROFILES[targetNpcId]) {
       return evaluateNpcMovement(
@@ -970,6 +1009,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     if (npcId === EL_YURI_NPC_ID) {
       const state = await this.getElYuriWorldState(evaluatedAt, playerId);
       return buildElYuriMovementSnapshot(state);
+    }
+    if (npcId === EL_GUERO_MUSTANG_NPC_ID) {
+      const state = await this.getElGueroMustangWorldState(evaluatedAt, playerId);
+      return buildElGueroMustangMovementSnapshot(state);
     }
     const profile = NPC_MOVEMENT_PROFILES[npcId];
     if (!profile) return null;
@@ -1016,6 +1059,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     if (npcId === EL_YURI_NPC_ID) {
       const state = await this.getElYuriWorldState(evaluatedAt, playerId);
       return buildElYuriInteractionContext(state);
+    }
+    if (npcId === EL_GUERO_MUSTANG_NPC_ID) {
+      const state = await this.getElGueroMustangWorldState(evaluatedAt, playerId);
+      return buildElGueroMustangInteractionContext(state);
     }
     const effectiveTime =
       evaluatedAt !== undefined

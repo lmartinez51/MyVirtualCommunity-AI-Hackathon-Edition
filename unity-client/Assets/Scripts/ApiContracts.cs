@@ -447,6 +447,71 @@ namespace MyVirtualCommunity.Client.Api
 
     #endregion
 
+    #region Peripheral Corridor Character DTOs ("El Güero Mustang")
+
+    [Serializable]
+    public class ElGueroMustangWorldStateDto
+    {
+        public string npcId;
+        public string canonicalName;
+        public string presencePhase;
+        public bool isPresentInCorridor;
+        public bool canInteract;
+        public bool interactionTemporarilyDisabled;
+        public string engineSoundState;
+        public float steeringAngleDegrees;
+        public float peripheralFadeFactor;
+        public Vector3Dto position;
+        public HeadingDto forwardHeading;
+        public Vector3Dto activeSegmentEndPosition;
+        public string movementState;
+        public float currentSpeedMps;
+        public float maxCatchUpSpeedMps;
+        public string currentWaypointId;
+        public string destinationWaypointId;
+        public string activeRouteId;
+        public string evaluatedAt;
+        public string localCivilTime;
+        public string timeZone;
+    }
+
+    [Serializable]
+    public class ElGueroMustangStateResponseDto
+    {
+        public bool success;
+        public ElGueroMustangWorldStateDto state;
+        public ApiErrorDto error;
+    }
+
+    [Serializable]
+    public class ElGueroMustangChatRequestDto
+    {
+        public string playerId;
+        public string message;
+        public string language;
+        public string presencePhase;
+    }
+
+    [Serializable]
+    public class ElGueroMustangChatResponseDataDto
+    {
+        public string npcId;
+        public string characterName;
+        public string avatar;
+        public string text;
+        public string language;
+    }
+
+    [Serializable]
+    public class ElGueroMustangChatResponseDto
+    {
+        public bool success;
+        public ElGueroMustangChatResponseDataDto response;
+        public ApiErrorDto error;
+    }
+
+    #endregion
+
     #region Peripheral Corridor Character DTOs ("El Señor de Los Suelos")
 
     /// <summary>

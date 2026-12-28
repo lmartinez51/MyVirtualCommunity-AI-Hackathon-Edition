@@ -84,6 +84,9 @@ namespace MyVirtualCommunity.Client.World
         [Tooltip("Whether the NPC can currently be engaged in dialogue.")]
         public bool canInteract = true;
 
+        [Tooltip("When true, the NPC remains visible with nameplate during active schedule, but [E] interaction is temporarily disabled.")]
+        public bool interactionTemporarilyDisabled = false;
+
         [Tooltip("Special notice or demeanor prompt when busy or off duty.")]
         public string interactionNoticeEn = "";
         public string interactionNoticeEs = "";
@@ -330,6 +333,15 @@ namespace MyVirtualCommunity.Client.World
             if (string.Equals(characterId, "el-riman", StringComparison.OrdinalIgnoreCase) ||
                 category == InteractionCategory.PeripheralResident)
             {
+                if (interactionTemporarilyDisabled)
+                {
+                    return isHiddenUntilAuthoritativeSync ||
+                           string.Equals(activityState, "off_duty", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(activityState, "unavailable", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(interactionAvailability, "off_duty", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(interactionAvailability, "unavailable", StringComparison.OrdinalIgnoreCase);
+                }
+
                 return !canInteract ||
                        string.Equals(activityState, "off_duty", StringComparison.OrdinalIgnoreCase) ||
                        string.Equals(activityState, "unavailable", StringComparison.OrdinalIgnoreCase) ||
