@@ -12,6 +12,7 @@ namespace MyVirtualCommunity.Client.World
     {
         [Header("Emissive Faces & Night Glow Lights")]
         public Renderer[] emissiveRenderers;
+        public Renderer[] haloFadeRenderers;
         public Material baseEmissiveMaterial;
         public Light[] nightGlowLights;
 
@@ -22,11 +23,17 @@ namespace MyVirtualCommunity.Client.World
         public Color nightLightColor = new Color(0.10f, 0.90f, 0.75f, 1.0f);
         public float nightLightIntensity = 1.65f;
         public float nightLightRange = 4.2f;
+        public Color haloBaseColor = new Color(1.0f, 0.78f, 0.24f, 1.0f);
+        [Range(0f, 2f)] public float dayHaloIntensity = 0.85f;
+        [Range(0f, 3f)] public float nightHaloIntensity = 1.35f;
 
         private Material runtimeMaterial;
+        private MaterialPropertyBlock haloPropBlock;
         private TimeOfDayEnvironmentController timeOfDayController;
         private bool? nightOverrideForPreview = null;
+        private float businessOpenMultiplier = 1.0f;
         private bool lastAppliedNight = false;
+        private float lastAppliedMultiplier = -1f;
         private bool initialized = false;
 
         private void Awake()
@@ -54,7 +61,7 @@ namespace MyVirtualCommunity.Client.World
         {
             if (!Application.isPlaying) return;
             bool isNight = IsNightModeActive();
-            if (!initialized || isNight != lastAppliedNight)
+            if (!initialized || isNight != lastAppliedNight || !Mathf.Approximately(businessOpenMultiplier, lastAppliedMultiplier))
             {
                 ApplyIllumination(isNight);
             }
@@ -63,6 +70,13 @@ namespace MyVirtualCommunity.Client.World
         public void SetNightPreviewOverride(bool? forceNight)
         {
             nightOverrideForPreview = forceNight;
+            EnsureResources();
+            ApplyIllumination(IsNightModeActive());
+        }
+
+        public void SetBusinessOpenMultiplier(float multiplier)
+        {
+            businessOpenMultiplier = Mathf.Clamp01(multiplier);
             EnsureResources();
             ApplyIllumination(IsNightModeActive());
         }
@@ -112,8 +126,9 @@ namespace MyVirtualCommunity.Client.World
         {
             initialized = true;
             lastAppliedNight = isNight;
+            lastAppliedMultiplier = businessOpenMultiplier;
 
-            float intensity = isNight ? nightEmissionIntensity : dayEmissionIntensity;
+            float intensity = (isNight ? nightEmissionIntensity : dayEmissionIntensity) * businessOpenMultiplier;
             if (runtimeMaterial != null)
             {
                 runtimeMaterial.EnableKeyword("_EMISSION");
@@ -124,14 +139,36 @@ namespace MyVirtualCommunity.Client.World
                     1.0f));
             }
 
+            if (haloFadeRenderers != null && haloFadeRenderers.Length > 0)
+            {
+                float haloInt = (isNight ? nightHaloIntensity : dayHaloIntensity) * businessOpenMultiplier;
+                Color hc = new Color(
+                    haloBaseColor.r * haloInt,
+                    haloBaseColor.g * haloInt,
+                    haloBaseColor.b * haloInt,
+                    haloBaseColor.a * businessOpenMultiplier);
+                if (haloPropBlock == null) haloPropBlock = new MaterialPropertyBlock();
+                for (int i = 0; i < haloFadeRenderers.Length; i++)
+                {
+                    Renderer hr = haloFadeRenderers[i];
+                    if (hr == null) continue;
+                    haloPropBlock.Clear();
+                    haloPropBlock.SetColor("_BaseColor", hc);
+                    haloPropBlock.SetColor("_Color", hc);
+                    hr.SetPropertyBlock(haloPropBlock);
+                }
+            }
+
             if (nightGlowLights != null)
             {
+                float effLightIntensity = nightLightIntensity * businessOpenMultiplier;
+                bool enableLight = isNight && effLightIntensity > 0.01f;
                 for (int i = 0; i < nightGlowLights.Length; i++)
                 {
                     if (nightGlowLights[i] == null) continue;
-                    nightGlowLights[i].enabled = isNight && nightLightIntensity > 0.01f;
+                    nightGlowLights[i].enabled = enableLight;
                     nightGlowLights[i].color = nightLightColor;
-                    nightGlowLights[i].intensity = isNight ? nightLightIntensity : 0.0f;
+                    nightGlowLights[i].intensity = isNight ? effLightIntensity : 0.0f;
                     nightGlowLights[i].range = nightLightRange;
                 }
             }

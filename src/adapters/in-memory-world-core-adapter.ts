@@ -365,6 +365,21 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       lastEntryCutoffMinutes: 0,
     });
 
+    const laEsquinaDeChihuas = validateBusinessSchedule({
+      businessId: 'restaurant:la-esquina-de-chihuas',
+      name: 'La Esquina de Chihuas',
+      timeZone: 'America/Ciudad_Juarez',
+      operatingDays: [0, 1, 2, 3, 4, 5, 6], // Sunday through Saturday
+      hours: {
+        openHour: 13,
+        openMinute: 0,
+        closeHour: 2,
+        closeMinute: 0,
+      },
+      crossesMidnight: true,
+      lastEntryCutoffMinutes: 0,
+    });
+
     this.schedules.set(wingSpot.businessId, wingSpot);
     this.schedules.set(tiaLupe.businessId, tiaLupe);
     this.schedules.set(farmaciasBenavides.businessId, farmaciasBenavides);
@@ -373,6 +388,7 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     this.schedules.set(dentalMexico.businessId, dentalMexico);
     this.schedules.set(casaCambioJuarezSur.businessId, casaCambioJuarezSur);
     this.schedules.set(mexicoMagico.businessId, mexicoMagico);
+    this.schedules.set(laEsquinaDeChihuas.businessId, laEsquinaDeChihuas);
     this.simulatedWorldTime = null;
     this.simulatedClockStartMs = null;
     this.simulatedClockAnchorRealMs = null;

@@ -124,4 +124,81 @@ describe('Deterministic Operational Status Evaluation', () => {
     assert.equal(status.admissionPermitted, false);
     assert.match(status.summaryMessage, /scheduled closure\/holiday/);
   });
+
+  describe('Overnight Schedule (La Esquina de Chihuas 13:00-02:00)', () => {
+    const chihuasSchedule = validateBusinessSchedule({
+      businessId: 'restaurant:la-esquina-de-chihuas',
+      name: 'La Esquina de Chihuas',
+      timeZone: 'America/Ciudad_Juarez',
+      operatingDays: [0, 1, 2, 3, 4, 5, 6],
+      hours: { openHour: 13, openMinute: 0, closeHour: 2, closeMinute: 0 },
+      crossesMidnight: true,
+      lastEntryCutoffMinutes: 0,
+    });
+
+    // 2026-10-26 is Monday, Ciudad Juárez is UTC-06:00 MDT
+    it('evaluates 12:59 local as CLOSED', () => {
+      const s = evaluateBusinessOperationalStatus(chihuasSchedule, '2026-10-26T18:59:00.000Z');
+      assert.equal(s.isOpen, false);
+      assert.equal(s.availabilityState, 'OUTSIDE_BUSINESS_HOURS');
+    });
+
+    it('evaluates 13:00 local as OPEN', () => {
+      const s = evaluateBusinessOperationalStatus(chihuasSchedule, '2026-10-26T19:00:00.000Z');
+      assert.equal(s.isOpen, true);
+      assert.equal(s.status, 'OPEN');
+      assert.equal(s.admissionPermitted, true);
+    });
+
+    it('evaluates 23:30 local as OPEN', () => {
+      const s = evaluateBusinessOperationalStatus(chihuasSchedule, '2026-10-27T05:30:00.000Z');
+      assert.equal(s.isOpen, true);
+      assert.equal(s.status, 'OPEN');
+    });
+
+    it('evaluates 00:30 local next day as OPEN', () => {
+      const s = evaluateBusinessOperationalStatus(chihuasSchedule, '2026-10-27T06:30:00.000Z');
+      assert.equal(s.isOpen, true);
+      assert.equal(s.status, 'OPEN');
+    });
+
+    it('evaluates 01:59 local next day as OPEN', () => {
+      const s = evaluateBusinessOperationalStatus(chihuasSchedule, '2026-10-27T07:59:00.000Z');
+      assert.equal(s.isOpen, true);
+      assert.equal(s.status, 'OPEN');
+    });
+
+    it('evaluates 02:00 local next day as CLOSED', () => {
+      const s = evaluateBusinessOperationalStatus(chihuasSchedule, '2026-10-27T08:00:00.000Z');
+      assert.equal(s.isOpen, false);
+      assert.equal(s.availabilityState, 'OUTSIDE_BUSINESS_HOURS');
+    });
+
+    it('handles overnight shift when previous day is closed or special closure', () => {
+      const weekendOff = validateBusinessSchedule({
+        businessId: 'restaurant:test-bar',
+        name: 'Test Bar',
+        timeZone: 'America/Ciudad_Juarez',
+        operatingDays: [5, 6], // Fri-Sat only
+        hours: { openHour: 13, openMinute: 0, closeHour: 2, closeMinute: 0 },
+        crossesMidnight: true,
+        lastEntryCutoffMinutes: 15,
+      });
+      // Sunday 01:30 local (Saturday shift still OPEN!) = 2026-10-25T07:30:00Z
+      const sunEarly = evaluateBusinessOperationalStatus(weekendOff, '2026-10-25T07:30:00.000Z');
+      assert.equal(sunEarly.isOpen, true);
+      assert.equal(sunEarly.status, 'OPEN');
+
+      // Sunday 01:50 local (Saturday shift CLOSING_SOON, cutoff 01:45)
+      const sunClosing = evaluateBusinessOperationalStatus(weekendOff, '2026-10-25T07:50:00.000Z');
+      assert.equal(sunClosing.isOpen, true);
+      assert.equal(sunClosing.status, 'CLOSING_SOON');
+      assert.equal(sunClosing.admissionPermitted, false);
+
+      // Sunday 02:00 local (CLOSED_TODAY)
+      const sunClosed = evaluateBusinessOperationalStatus(weekendOff, '2026-10-25T08:00:00.000Z');
+      assert.equal(sunClosed.isOpen, false);
+      assert.equal(sunClosed.availabilityState, 'CLOSED_TODAY');
+    });
+  });
 });

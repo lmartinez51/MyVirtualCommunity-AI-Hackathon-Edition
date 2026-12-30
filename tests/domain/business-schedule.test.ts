@@ -154,4 +154,42 @@ describe('BusinessSchedule Validation and Contract', () => {
       InvalidScheduleError
     );
   });
+
+  it('validates overnight schedule when crossesMidnight is true', () => {
+    const chihuas = validateBusinessSchedule({
+      businessId: 'restaurant:la-esquina-de-chihuas',
+      name: 'La Esquina de Chihuas',
+      timeZone: 'America/Ciudad_Juarez',
+      operatingDays: [0, 1, 2, 3, 4, 5, 6],
+      hours: { openHour: 13, openMinute: 0, closeHour: 2, closeMinute: 0 },
+      crossesMidnight: true,
+      lastEntryCutoffMinutes: 0,
+    });
+    assert.equal(chihuas.crossesMidnight, true);
+    assert.equal(chihuas.hours.openHour, 13);
+    assert.equal(chihuas.hours.closeHour, 2);
+
+    // Non-boolean crossesMidnight rejected
+    assert.throws(
+      () => validateBusinessSchedule({ ...validPayload, crossesMidnight: 'yes' }),
+      InvalidScheduleError
+    );
+
+    // Same-day hours with crossesMidnight: true rejected
+    assert.throws(
+      () => validateBusinessSchedule({ ...validPayload, crossesMidnight: true }),
+      InvalidScheduleError
+    );
+
+    // closeHour 24 with crossesMidnight: true rejected
+    assert.throws(
+      () =>
+        validateBusinessSchedule({
+          ...validPayload,
+          crossesMidnight: true,
+          hours: { openHour: 13, openMinute: 0, closeHour: 24, closeMinute: 0 },
+        }),
+      InvalidScheduleError
+    );
+  });
 });

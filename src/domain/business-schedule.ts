@@ -15,6 +15,7 @@ export interface BusinessSchedule {
   readonly operatingDays: readonly number[]; // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
   readonly hours: BusinessOperatingHours;
   readonly hoursByDay?: Readonly<Record<number, BusinessOperatingHours>>; // Optional per-day hours override (0=Sun..6=Sat)
+  readonly crossesMidnight?: boolean; // Optional flag allowing close time < open time (e.g. 13:00-02:00)
   readonly is24Hours?: boolean; // Optional 24/7 continuous operation flag
   readonly lastEntryCutoffMinutes: number; // e.g. 15 minutes before close
   readonly closureOverrides?: readonly string[]; // ISO date strings "YYYY-MM-DD"
@@ -85,6 +86,16 @@ export function validateBusinessSchedule(raw: unknown): BusinessSchedule {
   }
   const operatingDays = Object.freeze([...new Set(candidate.operatingDays)].sort());
 
+  // 4b. Optional crossesMidnight flag (must be parsed before validating hours)
+  let crossesMidnight: boolean | undefined = undefined;
+  if (candidate.crossesMidnight !== undefined) {
+    if (typeof candidate.crossesMidnight !== 'boolean') {
+      throw new InvalidScheduleError('crossesMidnight must be a boolean when provided');
+    }
+    crossesMidnight = candidate.crossesMidnight;
+  }
+  const allowsOvernight = crossesMidnight === true;
+
   // 5. Operating Hours
   if (!candidate.hours || typeof candidate.hours !== 'object') {
     throw new InvalidScheduleError('Schedule requires an "hours" object');
@@ -144,13 +155,27 @@ export function validateBusinessSchedule(raw: unknown): BusinessSchedule {
   const openMinutesOfDay = openHour * 60 + openMinute;
   const closeMinutesOfDay = closeHour * 60 + closeMinute;
 
-  if (closeMinutesOfDay <= openMinutesOfDay) {
-    throw new InvalidScheduleError(
-      `Closing time (${closeHour}:${closeMinute.toString().padStart(2, '0')}) must be strictly after opening time (${openHour}:${openMinute.toString().padStart(2, '0')}) for same-day schedule`
-    );
+  let operatingDurationMinutes: number;
+  if (allowsOvernight) {
+    if (closeHour === 24) {
+      throw new InvalidScheduleError(
+        'closeHour cannot be 24 when crossesMidnight is true (use 0-23)'
+      );
+    }
+    if (closeMinutesOfDay >= openMinutesOfDay) {
+      throw new InvalidScheduleError(
+        `Closing time (${closeHour}:${closeMinute.toString().padStart(2, '0')}) must be strictly before opening time (${openHour}:${openMinute.toString().padStart(2, '0')}) when crossesMidnight is true`
+      );
+    }
+    operatingDurationMinutes = (1440 - openMinutesOfDay) + closeMinutesOfDay;
+  } else {
+    if (closeMinutesOfDay <= openMinutesOfDay) {
+      throw new InvalidScheduleError(
+        `Closing time (${closeHour}:${closeMinute.toString().padStart(2, '0')}) must be strictly after opening time (${openHour}:${openMinute.toString().padStart(2, '0')}) for same-day schedule`
+      );
+    }
+    operatingDurationMinutes = closeMinutesOfDay - openMinutesOfDay;
   }
-
-  const operatingDurationMinutes = closeMinutesOfDay - openMinutesOfDay;
 
   // 6. Last Entry Cutoff
   const cutoff = candidate.lastEntryCutoffMinutes;
@@ -199,12 +224,32 @@ export function validateBusinessSchedule(raw: unknown): BusinessSchedule {
       }
       const dOpenTotal = dOpenH * 60 + dOpenM;
       const dCloseTotal = dCloseH * 60 + dCloseM;
-      if (dCloseTotal <= dOpenTotal) {
-        throw new InvalidScheduleError(
-          `Closing time must be strictly after opening time in hoursByDay for day ${dayNum}`
-        );
+      let dDuration: number;
+      if (allowsOvernight) {
+        if (dCloseH === 24 && dCloseTotal > dOpenTotal) {
+          dDuration = dCloseTotal - dOpenTotal;
+        } else if (dCloseH === 24) {
+          throw new InvalidScheduleError(
+            `closeHour cannot be 24 in hoursByDay for day ${dayNum} when crossesMidnight is true`
+          );
+        } else if (dCloseTotal < dOpenTotal) {
+          dDuration = (1440 - dOpenTotal) + dCloseTotal;
+        } else if (dCloseTotal > dOpenTotal) {
+          dDuration = dCloseTotal - dOpenTotal;
+        } else {
+          throw new InvalidScheduleError(
+            `Closing time cannot equal opening time in hoursByDay for day ${dayNum}`
+          );
+        }
+      } else {
+        if (dCloseTotal <= dOpenTotal) {
+          throw new InvalidScheduleError(
+            `Closing time must be strictly after opening time in hoursByDay for day ${dayNum}`
+          );
+        }
+        dDuration = dCloseTotal - dOpenTotal;
       }
-      if (cutoff >= dCloseTotal - dOpenTotal) {
+      if (cutoff >= dDuration) {
         throw new InvalidScheduleError(
           `lastEntryCutoffMinutes (${cutoff}) must be strictly less than operating duration for day ${dayNum}`
         );
@@ -259,6 +304,7 @@ export function validateBusinessSchedule(raw: unknown): BusinessSchedule {
       closeMinute,
     }),
     ...(hoursByDay ? { hoursByDay } : {}),
+    ...(crossesMidnight ? { crossesMidnight } : {}),
     ...(is24Hours ? { is24Hours } : {}),
     lastEntryCutoffMinutes: cutoff,
     ...(closureOverrides ? { closureOverrides } : {}),

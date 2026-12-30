@@ -33,6 +33,7 @@ namespace MyVirtualCommunity.Client.World
             public Color openEmissionColor;
             public float closedBaseColorMultiplier;
             public float closedEmissionMultiplier;
+            public bool fadeAlpha;
         }
 
         [System.Serializable]
@@ -69,6 +70,9 @@ namespace MyVirtualCommunity.Client.World
         [Range(0.15f, 0.7f)] public float closedFixtureBaseColorMultiplier = 0.30f;
         public Color closedInteriorSurfaceTint = new Color(0.42f, 0.44f, 0.50f, 1.0f);
         public float lightingFadeSpeed = 0.85f;
+        [Header("Exterior Illuminated Signs Dimming")]
+        public IlluminatedSignGlowController[] managedIlluminatedSigns;
+        [Range(0.0f, 0.5f)] public float closedSignGlowMultiplier = 0.08f;
         [SerializeField] private List<ManagedInteriorLight> managedLights = new List<ManagedInteriorLight>();
         [SerializeField] private List<ManagedInteriorEmissive> managedEmissives = new List<ManagedInteriorEmissive>();
         [SerializeField] private List<ManagedInteriorSurface> managedSurfaces = new List<ManagedInteriorSurface>();
@@ -106,7 +110,7 @@ namespace MyVirtualCommunity.Client.World
             }
         }
 
-        public void BindInteriorLightingFromRoot(Transform root, Renderer extraFloorRenderer = null)
+        public void BindInteriorLightingFromRoot(Transform root, Renderer extraFloorRenderer = null, Renderer extraFloorRenderer2 = null)
         {
             if (root == null) return;
             controlInteriorLighting = true;
@@ -142,22 +146,50 @@ namespace MyVirtualCommunity.Client.World
 
                 string matName = mat.name ?? string.Empty;
 
-                // Emissive interior light fixtures & POS screen (sensor red LED explicitly excluded).
-                if (mat.HasProperty("_EmissionColor") &&
-                    !matName.StartsWith("MM_SensorRedLed", System.StringComparison.OrdinalIgnoreCase))
+                // Emissive interior light fixtures, screens & backlit halos (sensor red LED & emergency signs explicitly excluded).
+                bool isChihuasHalo =
+                    matName.StartsWith("CH_BarEndLogoHalo", System.StringComparison.OrdinalIgnoreCase) ||
+                    matName.StartsWith("CH_WestRestoBarHalo", System.StringComparison.OrdinalIgnoreCase) ||
+                    matName.StartsWith("CH_VasOVienesHalo", System.StringComparison.OrdinalIgnoreCase);
+
+                if ((mat.HasProperty("_EmissionColor") || isChihuasHalo) &&
+                    !matName.StartsWith("MM_SensorRedLed", System.StringComparison.OrdinalIgnoreCase) &&
+                    matName.IndexOf("CH_Exit", System.StringComparison.OrdinalIgnoreCase) < 0 &&
+                    matName.IndexOf("CH_RutaEvac", System.StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     float closedBaseMult = -1f;
                     float closedEmMult = -1f;
+                    bool fadeAlpha = false;
                     if (matName.StartsWith("MM_WarmBulb", System.StringComparison.OrdinalIgnoreCase) ||
-                        matName.StartsWith("MM_CoolFluorescent", System.StringComparison.OrdinalIgnoreCase))
+                        matName.StartsWith("MM_CoolFluorescent", System.StringComparison.OrdinalIgnoreCase) ||
+                        matName.StartsWith("CH_WarmBulb", System.StringComparison.OrdinalIgnoreCase) ||
+                        matName.StartsWith("CH_CoolKitchenFluo", System.StringComparison.OrdinalIgnoreCase) ||
+                        matName.StartsWith("CH_MagentaLed", System.StringComparison.OrdinalIgnoreCase) ||
+                        matName.StartsWith("CH_BarRiserGlow", System.StringComparison.OrdinalIgnoreCase))
                     {
                         closedBaseMult = closedFixtureBaseColorMultiplier;
                         closedEmMult = closedFixtureEmissionMultiplier;
                     }
-                    else if (matName.StartsWith("MM_LaptopScreen", System.StringComparison.OrdinalIgnoreCase))
+                    else if (matName.StartsWith("MM_LaptopScreen", System.StringComparison.OrdinalIgnoreCase) ||
+                             matName.StartsWith("CH_TvSports_HD", System.StringComparison.OrdinalIgnoreCase) ||
+                             matName.StartsWith("CH_TvMusic_HD", System.StringComparison.OrdinalIgnoreCase) ||
+                             matName.StartsWith("CH_TvPromo_HD", System.StringComparison.OrdinalIgnoreCase) ||
+                             matName.StartsWith("CH_PosScreen", System.StringComparison.OrdinalIgnoreCase) ||
+                             matName.StartsWith("CH_ThermostatLcd", System.StringComparison.OrdinalIgnoreCase))
                     {
                         closedBaseMult = 0.22f;
                         closedEmMult = 0.05f;
+                    }
+                    else if (matName.StartsWith("CH_BanosSign", System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        closedBaseMult = 0.28f;
+                        closedEmMult = 0.06f;
+                    }
+                    else if (isChihuasHalo)
+                    {
+                        closedBaseMult = 0.08f;
+                        closedEmMult = 0.04f;
+                        fadeAlpha = true;
                     }
 
                     if (closedBaseMult >= 0f)
@@ -165,7 +197,7 @@ namespace MyVirtualCommunity.Client.World
                         Color openBase = mat.HasProperty("_BaseColor")
                             ? mat.GetColor("_BaseColor")
                             : (mat.HasProperty("_Color") ? mat.GetColor("_Color") : Color.white);
-                        Color openEm = mat.GetColor("_EmissionColor");
+                        Color openEm = mat.HasProperty("_EmissionColor") ? mat.GetColor("_EmissionColor") : Color.black;
 
                         managedEmissives.Add(new ManagedInteriorEmissive
                         {
@@ -173,7 +205,8 @@ namespace MyVirtualCommunity.Client.World
                             openBaseColor = openBase,
                             openEmissionColor = openEm,
                             closedBaseColorMultiplier = closedBaseMult,
-                            closedEmissionMultiplier = closedEmMult
+                            closedEmissionMultiplier = closedEmMult,
+                            fadeAlpha = fadeAlpha
                         });
                         continue;
                     }
@@ -206,6 +239,19 @@ namespace MyVirtualCommunity.Client.World
                 });
             }
 
+            if (extraFloorRenderer2 != null && extraFloorRenderer2.sharedMaterial != null)
+            {
+                Material fm2 = extraFloorRenderer2.sharedMaterial;
+                Color fOpenBase2 = fm2.HasProperty("_BaseColor")
+                    ? fm2.GetColor("_BaseColor")
+                    : (fm2.HasProperty("_Color") ? fm2.GetColor("_Color") : Color.white);
+                managedSurfaces.Add(new ManagedInteriorSurface
+                {
+                    renderer = extraFloorRenderer2,
+                    openBaseColor = fOpenBase2
+                });
+            }
+
             currentLightingOpenFactor = 1.0f;
         }
 
@@ -230,10 +276,25 @@ namespace MyVirtualCommunity.Client.World
             if (mat.renderQueue >= 2900) return true;
             if (matName.IndexOf("Glass", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
             if (matName.IndexOf("Decal", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (matName.IndexOf("Cutout", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (matName.IndexOf("Halo", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (matName.IndexOf("QR", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (matName.IndexOf("CH_Exit", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (matName.IndexOf("CH_RutaEvac", System.StringComparison.OrdinalIgnoreCase) >= 0) return true;
             if (matName.StartsWith("MM_SensorRedLed", System.StringComparison.OrdinalIgnoreCase)) return true;
             if (matName.StartsWith("MM_WarmBulb", System.StringComparison.OrdinalIgnoreCase)) return true;
             if (matName.StartsWith("MM_CoolFluorescent", System.StringComparison.OrdinalIgnoreCase)) return true;
             if (matName.StartsWith("MM_LaptopScreen", System.StringComparison.OrdinalIgnoreCase)) return true;
+            if (matName.StartsWith("CH_WarmBulb", System.StringComparison.OrdinalIgnoreCase)) return true;
+            if (matName.StartsWith("CH_CoolKitchenFluo", System.StringComparison.OrdinalIgnoreCase)) return true;
+            if (matName.StartsWith("CH_MagentaLed", System.StringComparison.OrdinalIgnoreCase)) return true;
+            if (matName.StartsWith("CH_BarRiserGlow", System.StringComparison.OrdinalIgnoreCase)) return true;
+            if (matName.StartsWith("CH_TvSports_HD", System.StringComparison.OrdinalIgnoreCase)) return true;
+            if (matName.StartsWith("CH_TvMusic_HD", System.StringComparison.OrdinalIgnoreCase)) return true;
+            if (matName.StartsWith("CH_TvPromo_HD", System.StringComparison.OrdinalIgnoreCase)) return true;
+            if (matName.StartsWith("CH_PosScreen", System.StringComparison.OrdinalIgnoreCase)) return true;
+            if (matName.StartsWith("CH_ThermostatLcd", System.StringComparison.OrdinalIgnoreCase)) return true;
+            if (matName.StartsWith("CH_BanosSign", System.StringComparison.OrdinalIgnoreCase)) return true;
             return false;
         }
 
@@ -277,7 +338,7 @@ namespace MyVirtualCommunity.Client.World
                             entry.openBaseColor.r * baseMult,
                             entry.openBaseColor.g * baseMult,
                             entry.openBaseColor.b * baseMult,
-                            entry.openBaseColor.a);
+                            entry.fadeAlpha ? entry.openBaseColor.a * baseMult : entry.openBaseColor.a);
                         Color dimEm = entry.openEmissionColor * emMult;
                         emissivePropBlock.SetColor("_BaseColor", dimBase);
                         emissivePropBlock.SetColor("_Color", dimBase);
@@ -316,6 +377,18 @@ namespace MyVirtualCommunity.Client.World
                     }
                 }
             }
+
+            if (managedIlluminatedSigns != null)
+            {
+                float signMult = Mathf.Lerp(closedSignGlowMultiplier, 1.0f, openFactor);
+                for (int i = 0; i < managedIlluminatedSigns.Length; i++)
+                {
+                    if (managedIlluminatedSigns[i] != null)
+                    {
+                        managedIlluminatedSigns[i].SetBusinessOpenMultiplier(signMult);
+                    }
+                }
+            }
         }
 
         private void OnEnable()
@@ -340,9 +413,14 @@ namespace MyVirtualCommunity.Client.World
         {
             if (doorLeafCollider != null) return;
             Transform glass = transform.Find("MM_DoorLeaf_Glass");
+            if (glass == null) glass = transform.Find("EsqChihuas_DoorLeaf_N_Glass");
             if (glass != null)
             {
                 doorLeafCollider = glass.GetComponent<Collider>();
+            }
+            if (doorLeafCollider == null)
+            {
+                doorLeafCollider = GetComponentInChildren<Collider>();
             }
         }
 

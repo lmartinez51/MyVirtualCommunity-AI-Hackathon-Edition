@@ -93,14 +93,17 @@ namespace MyVirtualCommunity.Client.World
         public bool IsOnWoodenStepNow => IsOnWoodenStep(transform.localPosition);
 
         /// <summary>
-        /// Strict interior bounds check for México Mágico (0.10m inward margin behind the storefront glass plane X = -11.96m).
+        /// Strict interior bounds check for México Mágico's real L-shaped layout
+        /// (0.10m inward margin behind the storefront glass plane X = -11.96m):
+        ///   - Front barista workspace (X = -15.45..-12.06): full width Z = -16.20..-13.50
+        ///   - Rear gallery, stairs &amp; kitchen (X = -25.60..-15.45): real 3-tile width Z = -15.40..-13.50
         /// </summary>
         public static bool IsPointInsideMexicoMagicoInterior(Vector3 worldPos)
         {
-            return worldPos.x <= -12.06f &&
-                   worldPos.x >= -25.60f &&
-                   worldPos.z >= -16.20f &&
-                   worldPos.z <= -13.50f;
+            if (worldPos.x > -12.06f || worldPos.x < -25.60f || worldPos.z > -13.50f)
+                return false;
+            float minZ = worldPos.x >= -15.45f ? -16.20f : -15.40f;
+            return worldPos.z >= minZ;
         }
 
         private void Awake()
@@ -316,10 +319,8 @@ namespace MyVirtualCommunity.Client.World
                 }
                 // Fire once per visit after taking ~2 steps inside México Mágico
                 else if (!hasGreetedThisVisit &&
-                         p.x <= welcomeTriggerMaxX &&
-                         p.x >= -25.60f &&
-                         p.z >= -16.20f &&
-                         p.z <= -13.50f)
+                         playerInsideCafe &&
+                         p.x <= welcomeTriggerMaxX)
                 {
                     hasGreetedThisVisit = true;
                     welcomeBubbleTimer = welcomeDurationSeconds;
@@ -469,6 +470,10 @@ namespace MyVirtualCommunity.Client.World
             if (!IsWelcomeBubbleVisible) return;
 
             if (cachedPlayer == null) cachedPlayer = FindAnyObjectByType<FirstPersonPlayer>();
+            if (cachedPlayer != null && !IsPointInsideMexicoMagicoInterior(cachedPlayer.transform.position))
+            {
+                return;
+            }
             if (cachedPlayer != null &&
                 (cachedPlayer.CurrentUIState != PrimaryUIState.Exploration || cachedPlayer.IsUndergroundOrTunnelHud()))
             {

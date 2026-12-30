@@ -51,10 +51,13 @@ namespace MyVirtualCommunity.Editor
         public const string InteriorRootName = "MexicoMagico_Interior_Root";
 
         public const float StorefrontX = -11.96f;
+        public const float FrontStepX = -15.45f;
         public const float RearInnerWallX = -25.60f;
         public const float SouthInnerZ = -16.17f;
+        public const float RearSouthInnerZ = -15.38f;
         public const float NorthInnerZ = -13.53f;
         public const float CenterZ = -14.85f;
+        public const float RearCenterZ = -14.455f;
         public const float FloorTopY = 0.20f;
         public const float CeilingBottomY = 3.00f;
 
@@ -147,8 +150,9 @@ namespace MyVirtualCommunity.Editor
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             ConfigureTextureImporters();
 
-            // Materials
-            Material floorTileMat = CreateOrGetTexMat($"{MatDir}/MM_CeramicTileFloor.mat", $"{TexDir}/T_MM_CeramicTileFloor.png", 0.30f, new Vector2(31.0f, 6.2f));
+            // Materials (ceramic floor tiles split cleanly at X = -15.45 for the L-shaped café)
+            Material floorTileMat = CreateOrGetTexMat($"{MatDir}/MM_CeramicTileFloor.mat", $"{TexDir}/T_MM_CeramicTileFloor.png", 0.30f, new Vector2(7.8f, 6.2f));
+            Material floorTileRearMat = CreateOrGetTexMat($"{MatDir}/MM_CeramicTileFloorRear.mat", $"{TexDir}/T_MM_CeramicTileFloor.png", 0.30f, new Vector2(23.2f, 4.4f));
             Material plywoodMat = CreateOrGetTexMat($"{MatDir}/MM_PlywoodCeiling.mat", $"{TexDir}/T_MM_PlywoodCeiling.png", 0.42f, new Vector2(6.5f, 1.4f));
             Material brickTurqMat = CreateOrGetTexMat($"{MatDir}/MM_BrickTurquoise.mat", $"{TexDir}/T_MM_BrickTurquoise.png", 0.14f, new Vector2(8.5f, 1.1f));
             Material brickPinkMat = CreateOrGetTexMat($"{MatDir}/MM_BrickRosaMexicano.mat", $"{TexDir}/T_MM_BrickRosaMexicano.png", 0.14f, new Vector2(8.5f, 1.1f));
@@ -224,11 +228,16 @@ namespace MyVirtualCommunity.Editor
                 CreateOrGetColorMat($"{MatDir}/MM_Syrup_Mint.mat", new UColor(0.20f, 0.70f, 0.48f), 0.65f, 0f),
             };
 
-            // Apply ceramic tile floor material directly to MexicoMagico_Shell_Floor (ZERO duplicate slab, ZERO Z-fighting!)
+            // Apply ceramic tile floor materials directly to both L-shape shell slabs (ZERO duplicate slab, ZERO Z-fighting!)
             GameObject shellFloor = GameObject.Find("MexicoMagico_Shell_Floor");
             if (shellFloor != null && shellFloor.TryGetComponent<Renderer>(out var floorRend))
             {
                 floorRend.sharedMaterial = floorTileMat;
+            }
+            GameObject shellFloorRear = GameObject.Find("MexicoMagico_Shell_Floor_Rear");
+            if (shellFloorRear != null && shellFloorRear.TryGetComponent<Renderer>(out var floorRearRend))
+            {
+                floorRearRend.sharedMaterial = floorTileRearMat;
             }
             // Also match threshold apron strictly elevated above Sidewalk_West (Y=0.201..0.206) to a subtle warm tile
             GameObject thresholdFloor = GameObject.Find("MexicoMagico_ProtrudingFloor");
@@ -259,9 +268,9 @@ namespace MyVirtualCommunity.Editor
                 calaveritaMesh, skullMats, stainlessMat, vitrineGlassMat, darkSmokyGlassMat,
                 napkinWhiteMat, sugarGranuleMat, spiceAmberMat, menuCoverMat, menuPagesMat);
 
-            Material stepTileMat = CreateOrGetTexMat($"{MatDir}/MM_StepTile.mat", $"{TexDir}/T_MM_CeramicTileFloor.png", 0.30f, new Vector2(0.65f, 5.8f));
-            Material platZ3TileMat = CreateOrGetTexMat($"{MatDir}/MM_PlatformZ3Tile.mat", $"{TexDir}/T_MM_CeramicTileFloor.png", 0.30f, new Vector2(4.6f, 5.8f));
-            Material platZ4TileMat = CreateOrGetTexMat($"{MatDir}/MM_PlatformZ4Tile.mat", $"{TexDir}/T_MM_CeramicTileFloor.png", 0.30f, new Vector2(2.1f, 5.8f));
+            Material stepTileMat = CreateOrGetTexMat($"{MatDir}/MM_StepTile.mat", $"{TexDir}/T_MM_CeramicTileFloor.png", 0.30f, new Vector2(0.65f, 4.1f));
+            Material platZ3TileMat = CreateOrGetTexMat($"{MatDir}/MM_PlatformZ3Tile.mat", $"{TexDir}/T_MM_CeramicTileFloor.png", 0.30f, new Vector2(4.6f, 4.1f));
+            Material platZ4TileMat = CreateOrGetTexMat($"{MatDir}/MM_PlatformZ4Tile.mat", $"{TexDir}/T_MM_CeramicTileFloor.png", 0.30f, new Vector2(2.1f, 4.1f));
 
             // 5. Zone 3: 3-Step Tiled Staircase & Raised Mid-Rear Prep (X = -21.20..-24.10m)
             BuildZone3StairsAndPrep(root.transform, stepTileMat, platZ3TileMat, aluminumMat, stainlessMat, blackMetalMat, warmWoodBarMat, breadGoldMat, crateBlueMat, whitePlasticMat, cardboardMat);
@@ -272,12 +281,13 @@ namespace MyVirtualCommunity.Editor
             // 7. Interior Lighting Budget (5 warm + 1 cool rear, zero shadows for smooth FPS)
             BuildInteriorLighting(root.transform);
 
-            // Bind interior lights, emissive fixtures (excluding red sensor LED) & opaque interior surfaces (+ shell floor)
+            // Bind interior lights, emissive fixtures (excluding red sensor LED) & opaque interior surfaces (+ both shell floors)
             Transform doorPivotT = root.transform.Find("StorefrontDoor/MexicoMagico_DoorLeaf_Pivot");
             if (doorPivotT != null && doorPivotT.TryGetComponent<StorefrontDoorScheduleController>(out var doorCtrl))
             {
                 Renderer shellFloorRend = shellFloor != null ? shellFloor.GetComponent<Renderer>() : null;
-                doorCtrl.BindInteriorLightingFromRoot(root.transform, shellFloorRend);
+                Renderer shellFloorRearRend = shellFloorRear != null ? shellFloorRear.GetComponent<Renderer>() : null;
+                doorCtrl.BindInteriorLightingFromRoot(root.transform, shellFloorRend, shellFloorRearRend);
                 EditorUtility.SetDirty(doorCtrl);
             }
 
@@ -394,17 +404,36 @@ namespace MyVirtualCommunity.Editor
 
             float lenX = Mathf.Abs(RearInnerWallX - (-12.02f)); // 13.58m
             float midX = 0.5f * (-12.02f + RearInnerWallX);      // -18.81m
-            float innerW = NorthInnerZ - SouthInnerZ;            // 2.64m
+            float frontLenX = Mathf.Abs(FrontStepX - (-12.02f)); // 3.43m (X = -15.45..-12.02)
+            float frontMidX = 0.5f * (-12.02f + FrontStepX);     // -13.735m
+            float rearLenX = Mathf.Abs(RearInnerWallX - FrontStepX); // 10.15m (X = -25.60..-15.45)
+            float rearMidX = 0.5f * (FrontStepX + RearInnerWallX);   // -20.525m
+            float frontW = NorthInnerZ - SouthInnerZ;            // 2.64m
+            float rearW = NorthInnerZ - RearSouthInnerZ;         // 1.85m
 
-            // Seamless varnished golden pine plywood ceiling liner (8mm below 3.00m structural roof shell)
+            // Seamless varnished golden pine plywood ceiling liner split cleanly for L-shaped café (8mm below 3.00m roof)
             CreateBox("MM_Ceiling_PlywoodLiner", g,
-                new Vector3(midX, 2.990f, CenterZ), new Vector3(lenX, 0.012f, innerW - 0.01f), plywoodMat);
+                new Vector3(frontMidX, 2.990f, CenterZ), new Vector3(frontLenX, 0.012f, frontW - 0.01f), plywoodMat);
+            CreateBox("MM_Ceiling_PlywoodLiner_Rear", g,
+                new Vector3(rearMidX, 2.990f, RearCenterZ), new Vector3(rearLenX, 0.012f, rearW - 0.01f), plywoodMat);
 
-            // SOUTH WALL (Left looking West, Z = -16.158m): glossy black wainscot + vibrant TURQUOISE brick
+            // SOUTH WALL FRONT (Zone 1 barista pocket, X = -15.45..-12.02, Z = -16.156m)
             CreateBox("MM_SouthWall_Wainscot", g,
-                new Vector3(midX, 0.75f, SouthInnerZ + 0.014f), new Vector3(lenX, 1.10f, 0.016f), blackWainscotMat);
+                new Vector3(frontMidX, 0.75f, SouthInnerZ + 0.014f), new Vector3(frontLenX, 1.10f, 0.016f), blackWainscotMat);
             CreateBox("MM_SouthWall_TurquoiseBrick", g,
-                new Vector3(midX, 2.14f, SouthInnerZ + 0.014f), new Vector3(lenX, 1.68f, 0.016f), brickTurqMat);
+                new Vector3(frontMidX, 2.14f, SouthInnerZ + 0.014f), new Vector3(frontLenX, 1.68f, 0.016f), brickTurqMat);
+
+            // SOUTH WALL REAR (Zones 2-4 narrow real 1.85m hallway, X = -25.60..-15.45, Z = -15.366m)
+            CreateBox("MM_SouthWall_Wainscot_Rear", g,
+                new Vector3(rearMidX, 0.75f, RearSouthInnerZ + 0.014f), new Vector3(rearLenX, 1.10f, 0.016f), blackWainscotMat);
+            CreateBox("MM_SouthWall_TurquoiseBrick_Rear", g,
+                new Vector3(rearMidX, 2.14f, RearSouthInnerZ + 0.014f), new Vector3(rearLenX, 1.68f, 0.016f), brickTurqMat);
+
+            // Step-in West return wall lining strictly East of MexicoMagico_Shell_StepWall (-15.37, facing East +X inside café, Z = -16.16..-15.37)
+            CreateBox("MM_SouthWall_StepWainscot", g,
+                new Vector3(FrontStepX + 0.088f, 0.75f, -15.765f), new Vector3(0.016f, 1.10f, 0.79f), blackWainscotMat);
+            CreateBox("MM_SouthWall_StepBrick", g,
+                new Vector3(FrontStepX + 0.088f, 2.14f, -15.765f), new Vector3(0.016f, 1.68f, 0.79f), brickTurqMat);
 
             // NORTH WALL (Right looking West, Z = -13.544m): glossy black wainscot + vibrant ROSA MEXICANO brick
             CreateBox("MM_NorthWall_Wainscot", g,
@@ -415,16 +444,16 @@ namespace MyVirtualCommunity.Editor
             CreateBox("MM_NorthWall_PinkBrick", g,
                 new Vector3(midX, 2.115f, NorthInnerZ - 0.014f), new Vector3(lenX, 1.73f, 0.016f), brickPinkMat);
 
-            // Rear West cream wall liner (X = -25.585m)
+            // Rear West cream wall liner (X = -25.585m, narrowed to real 1.85m hallway!)
             CreateBox("MM_RearWall_Cream", g,
-                new Vector3(RearInnerWallX + 0.014f, 1.60f, CenterZ), new Vector3(0.016f, 2.78f, innerW - 0.01f), creamWallMat);
+                new Vector3(RearInnerWallX + 0.014f, 1.60f, RearCenterZ), new Vector3(0.016f, 2.78f, rearW - 0.01f), creamWallMat);
 
-            // White electrical outlets along the wood bar backsplash (South wall)
+            // White electrical outlets along the wood bar backsplash (Rear South wall)
             float[] outletXs = new float[] { -16.20f, -18.00f, -19.80f };
             for (int i = 0; i < outletXs.Length; i++)
             {
                 CreateBox($"MM_Outlet_{i}", g,
-                    new Vector3(outletXs[i], 1.24f, SouthInnerZ + 0.028f), new Vector3(0.11f, 0.075f, 0.018f), whitePlasticMat);
+                    new Vector3(outletXs[i], 1.24f, RearSouthInnerZ + 0.028f), new Vector3(0.11f, 0.075f, 0.018f), whitePlasticMat);
             }
 
             // Ceiling fixtures matching Mar 2026 Photo 3: AC return grille, round smoke detector, white dome camera right above vitrine
@@ -467,9 +496,9 @@ namespace MyVirtualCommunity.Editor
 
             // Cool-white fluorescent bar in rear storage alcove (Zone 4)
             CreateBox("MM_Zone4_FluorescentFixture", g,
-                new Vector3(-25.00f, 2.965f, CenterZ), new Vector3(0.14f, 0.032f, 1.30f), whitePlasticMat);
+                new Vector3(-25.00f, 2.965f, RearCenterZ), new Vector3(0.14f, 0.032f, 1.15f), whitePlasticMat);
             CreateBox("MM_Zone4_FluorescentTube", g,
-                new Vector3(-25.00f, 2.942f, CenterZ), new Vector3(0.06f, 0.018f, 1.20f), coolFluoMat);
+                new Vector3(-25.00f, 2.942f, RearCenterZ), new Vector3(0.06f, 0.018f, 1.05f), coolFluoMat);
 
             // Corner red-LED sensor/speaker above chalkboard mural (visible in Photo 2!)
             CreateBox("MM_ChalkboardCorner_Sensor", g,
@@ -762,22 +791,22 @@ namespace MyVirtualCommunity.Editor
         {
             Transform g = CreateGroup("Zone2_SeatingGallery", root);
 
-            // Unified invisible collider covering bar + tucked stools cleanly (leaves Z = -15.20..-13.55 completely open!)
+            // Unified invisible collider covering bar + tucked stools cleanly (leaves Z = -14.52..-13.53 = 0.99m clear!)
             GameObject unifiedCol = new GameObject("MM_Zone2_BarAndStools_Collider");
             unifiedCol.transform.SetParent(g, false);
-            unifiedCol.transform.localPosition = new Vector3(-18.25f, FloorTopY + 0.56f, -15.675f);
+            unifiedCol.transform.localPosition = new Vector3(-18.25f, FloorTopY + 0.56f, -14.95f);
             var bc = unifiedCol.AddComponent<BoxCollider>();
-            bc.size = new Vector3(5.36f, 1.12f, 0.95f); // X = -20.93..-15.57, Z = -16.15..-15.20
+            bc.size = new Vector3(5.36f, 1.12f, 0.86f); // X = -20.93..-15.57, Z = -15.38..-14.52
 
-            // Natural varnished wood bar counter (5.30m long, slab + solid vertical East leg panel matching Photo 3!)
+            // Natural varnished wood bar counter (5.30m long x 0.46m deep inside real 1.85m hallway!)
             CreateBox("MM_WoodBar_Slab", g,
-                new Vector3(-18.25f, FloorTopY + 0.88f, -15.90f), new Vector3(5.30f, 0.08f, 0.50f), warmWoodBarMat);
+                new Vector3(-18.25f, FloorTopY + 0.88f, -15.15f), new Vector3(5.30f, 0.08f, 0.46f), warmWoodBarMat);
             CreateBox("MM_WoodBar_EastLeg", g,
-                new Vector3(-15.64f, FloorTopY + 0.44f, -15.90f), new Vector3(0.08f, 0.88f, 0.48f), warmWoodBarMat);
+                new Vector3(-15.64f, FloorTopY + 0.44f, -15.15f), new Vector3(0.08f, 0.88f, 0.44f), warmWoodBarMat);
             CreateBox("MM_WoodBar_WestLeg", g,
-                new Vector3(-20.86f, FloorTopY + 0.44f, -15.90f), new Vector3(0.08f, 0.88f, 0.48f), warmWoodBarMat);
+                new Vector3(-20.86f, FloorTopY + 0.44f, -15.15f), new Vector3(0.08f, 0.88f, 0.44f), warmWoodBarMat);
             CreateBox("MM_WoodBar_MidSupport", g,
-                new Vector3(-18.25f, FloorTopY + 0.44f, -16.08f), new Vector3(5.20f, 0.88f, 0.04f), blackMetalMat);
+                new Vector3(-18.25f, FloorTopY + 0.44f, -15.33f), new Vector3(5.20f, 0.88f, 0.04f), blackMetalMat);
 
             // Countertop condiments (classic glass sugar pourers, matte-black napkin dispensers, spiral MENÚ notebooks, decorative calaveritas)
             float barTopY = FloorTopY + 0.92f;
@@ -786,24 +815,24 @@ namespace MyVirtualCommunity.Editor
             for (int p = 0; p < propXs.Length; p++)
             {
                 CreateSugarDispenser(g, $"MM_SugarDispenser_{p}",
-                    new Vector3(propXs[p], barTopY, -15.95f), vitrineGlassMat, sugarGranuleMat, stainlessMat);
+                    new Vector3(propXs[p], barTopY, -15.20f), vitrineGlassMat, sugarGranuleMat, stainlessMat);
                 CreateNapkinDispenser(g, $"MM_NapkinDispenser_{p}",
-                    new Vector3(propXs[p] + 0.24f, barTopY, -15.92f), blackMetalMat, darkSmokyGlassMat, napkinWhiteMat);
+                    new Vector3(propXs[p] + 0.24f, barTopY, -15.17f), blackMetalMat, darkSmokyGlassMat, napkinWhiteMat);
                 CreateSpiralMenuNotebook(g, $"MM_SpiralMenu_{p}",
-                    new Vector3(propXs[p] - 0.22f, barTopY, -15.86f), menuYaws[p], blackMetalMat, menuPagesMat, menuCoverMat);
+                    new Vector3(propXs[p] - 0.22f, barTopY, -15.11f), menuYaws[p], blackMetalMat, menuPagesMat, menuCoverMat);
             }
             // Mini salt & pepper shaker pair clearly spaced to the East of the first napkin dispenser (matching the real photo foreground)
-            CreateMiniShaker(g, "MM_SaltShaker_0", new Vector3(-15.90f, barTopY, -15.94f), vitrineGlassMat, sugarGranuleMat, stainlessMat);
-            CreateMiniShaker(g, "MM_PepperShaker_0", new Vector3(-15.84f, barTopY, -15.94f), vitrineGlassMat, spiceAmberMat, stainlessMat);
+            CreateMiniShaker(g, "MM_SaltShaker_0", new Vector3(-15.90f, barTopY, -15.19f), vitrineGlassMat, sugarGranuleMat, stainlessMat);
+            CreateMiniShaker(g, "MM_PepperShaker_0", new Vector3(-15.84f, barTopY, -15.19f), vitrineGlassMat, spiceAmberMat, stainlessMat);
 
-            CreateDecorativeSkull(g, "MM_Bar_SkullMug_0", new Vector3(-17.10f, barTopY, -15.95f), calaveritaMesh, skullMats[0], 0.90f);
-            CreateDecorativeSkull(g, "MM_Bar_SkullMug_1", new Vector3(-20.15f, barTopY, -15.95f), calaveritaMesh, skullMats[1], 0.90f);
+            CreateDecorativeSkull(g, "MM_Bar_SkullMug_0", new Vector3(-17.10f, barTopY, -15.20f), calaveritaMesh, skullMats[0], 0.90f);
+            CreateDecorativeSkull(g, "MM_Bar_SkullMug_1", new Vector3(-20.15f, barTopY, -15.20f), calaveritaMesh, skullMats[1], 0.90f);
 
             // 6 Black Industrial Tolix-Style Metal Barstools tucked cleanly in front of the bar
             float[] stoolXs = new float[] { -16.10f, -16.95f, -17.80f, -18.65f, -19.50f, -20.35f };
             for (int i = 0; i < stoolXs.Length; i++)
             {
-                CreateBarstool(g, $"MM_Barstool_{i}", new Vector3(stoolXs[i], FloorTopY, -15.45f), blackMetalMat);
+                CreateBarstool(g, $"MM_Barstool_{i}", new Vector3(stoolXs[i], FloorTopY, -14.74f), blackMetalMat);
             }
 
             // 16 Staggered Alternating Hot-Pink & Black Floating Wall Shelves on Turquoise Brick Wall
@@ -822,29 +851,29 @@ namespace MyVirtualCommunity.Editor
             {
                 Material shMat = (i % 2 == 0) ? pinkShelfMat : blackMetalMat;
                 CreateBox($"MM_GalleryShelf_{i}", g,
-                    new Vector3(shelfXs[i], shelfHeights[i], SouthInnerZ + 0.13f),
+                    new Vector3(shelfXs[i], shelfHeights[i], RearSouthInnerZ + 0.13f),
                     new Vector3(0.36f, 0.032f, 0.24f), shMat);
 
                 bool isPlant = (i % 3 == 2); // 5-6 plants, 10-11 sugar skulls!
                 if (isPlant)
                 {
                     CreateSmallPottedPlant(g, $"MM_GalleryPlant_{i}",
-                        new Vector3(shelfXs[i], shelfHeights[i] + 0.016f, SouthInnerZ + 0.13f),
+                        new Vector3(shelfXs[i], shelfHeights[i] + 0.016f, RearSouthInnerZ + 0.13f),
                         i % 2 == 0 ? whitePlasticMat : blackMetalMat,
                         i % 4 == 0 ? leafBrightMat : plantGreenMat);
                 }
                 else
                 {
                     CreateDecorativeSkull(g, $"MM_GallerySkull_{i}",
-                        new Vector3(shelfXs[i], shelfHeights[i] + 0.016f, SouthInnerZ + 0.13f),
+                        new Vector3(shelfXs[i], shelfHeights[i] + 0.016f, RearSouthInnerZ + 0.13f),
                         calaveritaMesh, skullMats[i % skullMats.Length], 1.0f);
                 }
             }
 
             // 3 Black Wire-Cage Edison Pendant Lamps hanging cleanly above the seating bar (clear of floating shelves)
-            CreateCagePendantLamp(g, "MM_Pendant_Z2_0", new Vector3(-16.65f, 2.28f, -15.18f), blackMetalMat, warmBulbMat);
-            CreateCagePendantLamp(g, "MM_Pendant_Z2_1", new Vector3(-18.40f, 2.28f, -15.18f), blackMetalMat, warmBulbMat);
-            CreateCagePendantLamp(g, "MM_Pendant_Z2_2", new Vector3(-20.15f, 2.28f, -15.18f), blackMetalMat, warmBulbMat);
+            CreateCagePendantLamp(g, "MM_Pendant_Z2_0", new Vector3(-16.65f, 2.28f, -14.68f), blackMetalMat, warmBulbMat);
+            CreateCagePendantLamp(g, "MM_Pendant_Z2_1", new Vector3(-18.40f, 2.28f, -14.68f), blackMetalMat, warmBulbMat);
+            CreateCagePendantLamp(g, "MM_Pendant_Z2_2", new Vector3(-20.15f, 2.28f, -14.68f), blackMetalMat, warmBulbMat);
 
             // Giant Framed Chalkboard Mural on North Rosa Mexicano Wall (5.20m x 1.38m, exact 3.76:1 aspect ratio!)
             float cbMidX = -18.25f;
@@ -879,7 +908,7 @@ namespace MyVirtualCommunity.Editor
             Material crateBlueMat, Material whitePlasticMat, Material cardboardMat)
         {
             Transform g = CreateGroup("Zone3_StairsAndPrep", root);
-            float innerW = NorthInnerZ - SouthInnerZ; // 2.64m
+            float innerW = NorthInnerZ - RearSouthInnerZ; // 1.85m
 
             // 3 ceramic-tiled steps (0.28m tread × 0.15m rise -> Y = 0.35, 0.50, 0.65)
             for (int st = 0; st < 3; st++)
@@ -888,33 +917,33 @@ namespace MyVirtualCommunity.Editor
                 float h = topY - FloorTopY;
                 float xCenter = -21.34f - st * 0.28f;
                 CreateBox($"MM_Zone3_Step_{st}", g,
-                    new Vector3(xCenter, FloorTopY + h * 0.5f, CenterZ),
+                    new Vector3(xCenter, FloorTopY + h * 0.5f, RearCenterZ),
                     new Vector3(0.28f, h, innerW - 0.01f), stepTileMat, keepCollider: true);
                 CreateBox($"MM_Zone3_StepNosing_{st}", g,
-                    new Vector3(xCenter + 0.135f, topY + 0.004f, CenterZ),
+                    new Vector3(xCenter + 0.135f, topY + 0.004f, RearCenterZ),
                     new Vector3(0.024f, 0.008f, innerW - 0.01f), aluminumMat);
             }
 
             // Raised mid-rear platform (X = -22.04..-24.10, top Y = 0.65m)
             float platTopY = 0.65f;
             CreateBox("MM_Zone3_RaisedPlatform", g,
-                new Vector3(-23.07f, FloorTopY + (platTopY - FloorTopY) * 0.5f, CenterZ),
+                new Vector3(-23.07f, FloorTopY + (platTopY - FloorTopY) * 0.5f, RearCenterZ),
                 new Vector3(2.06f, platTopY - FloorTopY, innerW - 0.01f), platformTileMat, keepCollider: true);
 
-            // Stainless rolling bakery/prep rack with bagged Pan de Muerto (South/left side, Z = -16.10..-15.16 -> 1.63m clear North walkway!)
+            // Stainless rolling bakery/prep rack with bagged Pan de Muerto (South/left side -> >1.20m clear North walkway!)
             float rX = -22.52f;
-            float rZ = -15.64f;
-            CreateBox("MM_RollingRack_Col", g, new Vector3(rX, platTopY + 0.52f, rZ), new Vector3(0.62f, 1.04f, 0.72f), stainlessMat, keepCollider: true);
+            float rZ = -15.07f;
+            CreateBox("MM_RollingRack_Col", g, new Vector3(rX, platTopY + 0.52f, rZ), new Vector3(0.62f, 1.04f, 0.58f), stainlessMat, keepCollider: true);
             UnityEngine.Object.DestroyImmediate(g.Find("MM_RollingRack_Col").GetComponent<MeshRenderer>());
             float[] rxp = new float[] { rX - 0.28f, rX + 0.28f };
-            float[] rzp = new float[] { rZ - 0.32f, rZ + 0.32f };
+            float[] rzp = new float[] { rZ - 0.25f, rZ + 0.25f };
             foreach (float x in rxp)
                 foreach (float z in rzp)
                     CreateBox($"MM_RackPost_{x:F2}_{z:F2}", g, new Vector3(x, platTopY + 0.52f, z), new Vector3(0.03f, 1.04f, 0.03f), stainlessMat);
             for (int sh = 0; sh < 3; sh++)
             {
                 float sy = platTopY + 0.24f + sh * 0.36f;
-                CreateBox($"MM_RackShelf_{sh}", g, new Vector3(rX, sy, rZ), new Vector3(0.60f, 0.025f, 0.68f), stainlessMat);
+                CreateBox($"MM_RackShelf_{sh}", g, new Vector3(rX, sy, rZ), new Vector3(0.60f, 0.025f, 0.54f), stainlessMat);
                 if (sh == 1)
                 {
                     for (int b = 0; b < 3; b++)
@@ -922,20 +951,20 @@ namespace MyVirtualCommunity.Editor
                         var pan = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                         pan.name = $"MM_PanDeMuerto_{b}";
                         pan.transform.SetParent(g, false);
-                        pan.transform.localPosition = new Vector3(rX - 0.14f + b * 0.15f, sy + 0.075f, rZ - 0.12f);
+                        pan.transform.localPosition = new Vector3(rX - 0.14f + b * 0.15f, sy + 0.075f, rZ - 0.10f);
                         pan.transform.localScale = new Vector3(0.14f, 0.09f, 0.14f);
                         SetMat(pan, breadGoldMat);
                         UnityEngine.Object.DestroyImmediate(pan.GetComponent<Collider>());
                     }
-                    CreateBox("MM_Rack_Crate", g, new Vector3(rX, sy + 0.12f, rZ + 0.16f), new Vector3(0.40f, 0.20f, 0.26f), crateBlueMat);
+                    CreateBox("MM_Rack_Crate", g, new Vector3(rX, sy + 0.12f, rZ + 0.13f), new Vector3(0.40f, 0.20f, 0.22f), crateBlueMat);
                 }
                 else if (sh == 0)
                 {
-                    CreateBox("MM_Rack_Tub", g, new Vector3(rX, sy + 0.11f, rZ), new Vector3(0.44f, 0.18f, 0.44f), whitePlasticMat);
+                    CreateBox("MM_Rack_Tub", g, new Vector3(rX, sy + 0.11f, rZ), new Vector3(0.44f, 0.18f, 0.38f), whitePlasticMat);
                 }
                 else
                 {
-                    CreateBox("MM_Rack_TopMixer", g, new Vector3(rX, sy + 0.16f, rZ - 0.08f), new Vector3(0.32f, 0.30f, 0.32f), stainlessMat);
+                    CreateBox("MM_Rack_TopMixer", g, new Vector3(rX, sy + 0.16f, rZ - 0.06f), new Vector3(0.32f, 0.30f, 0.28f), stainlessMat);
                 }
             }
 
@@ -943,21 +972,21 @@ namespace MyVirtualCommunity.Editor
             var bin = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             bin.name = "MM_Zone3_TrashBin";
             bin.transform.SetParent(g, false);
-            bin.transform.localPosition = new Vector3(-23.06f, platTopY + 0.26f, -15.32f);
-            bin.transform.localScale = new Vector3(0.30f, 0.26f, 0.30f);
+            bin.transform.localPosition = new Vector3(-23.02f, platTopY + 0.26f, -14.88f);
+            bin.transform.localScale = new Vector3(0.28f, 0.26f, 0.28f);
             SetMat(bin, blackMetalMat);
 
-            // Chrome beverage/crepe prep counter further west (X = -23.15..-24.04, Z = -16.12..-15.48)
+            // Chrome beverage/crepe prep counter further west (X = -23.15..-24.04, Z = -15.36..-14.82)
             CreateBox("MM_Zone3_PrepCounter", g,
-                new Vector3(-23.60f, platTopY + 0.44f, -15.80f), new Vector3(0.88f, 0.88f, 0.62f), stainlessMat, keepCollider: true);
+                new Vector3(-23.60f, platTopY + 0.44f, -15.09f), new Vector3(0.88f, 0.88f, 0.54f), stainlessMat, keepCollider: true);
             CreateBox("MM_Zone3_PrepShelf1", g,
-                new Vector3(-23.60f, platTopY + 1.48f, -15.98f), new Vector3(0.88f, 0.03f, 0.28f), warmWoodMat);
+                new Vector3(-23.60f, platTopY + 1.48f, -15.22f), new Vector3(0.88f, 0.03f, 0.24f), warmWoodMat);
             CreateBox("MM_Zone3_PrepShelf2", g,
-                new Vector3(-23.60f, platTopY + 1.88f, -15.98f), new Vector3(0.88f, 0.03f, 0.28f), warmWoodMat);
+                new Vector3(-23.60f, platTopY + 1.88f, -15.22f), new Vector3(0.88f, 0.03f, 0.24f), warmWoodMat);
             for (int j = 0; j < 4; j++)
             {
                 CreateBox($"MM_Zone3_SupplyBox_{j}", g,
-                    new Vector3(-23.90f + j * 0.20f, platTopY + 1.60f, -15.98f), new Vector3(0.14f, 0.20f, 0.16f),
+                    new Vector3(-23.90f + j * 0.20f, platTopY + 1.60f, -15.22f), new Vector3(0.14f, 0.20f, 0.14f),
                     j % 2 == 0 ? cardboardMat : whitePlasticMat);
             }
         }
@@ -973,7 +1002,7 @@ namespace MyVirtualCommunity.Editor
             Material cardboardMat, Material crateBlueMat, Material whitePlasticMat, Material coolFluoMat)
         {
             Transform g = CreateGroup("Zone4_RearStorageAlcove", root);
-            float innerW = NorthInnerZ - SouthInnerZ; // 2.64m
+            float innerW = NorthInnerZ - RearSouthInnerZ; // 1.85m
 
             // 2 tiled steps (X = -24.10..-24.62 -> Y = 0.80, 0.95)
             for (int st = 0; st < 2; st++)
@@ -982,65 +1011,65 @@ namespace MyVirtualCommunity.Editor
                 float h = topY - FloorTopY;
                 float xCenter = -24.23f - st * 0.26f;
                 CreateBox($"MM_Zone4_Step_{st}", g,
-                    new Vector3(xCenter, FloorTopY + h * 0.5f, CenterZ),
+                    new Vector3(xCenter, FloorTopY + h * 0.5f, RearCenterZ),
                     new Vector3(0.26f, h, innerW - 0.01f), stepTileMat, keepCollider: true);
                 CreateBox($"MM_Zone4_StepNosing_{st}", g,
-                    new Vector3(xCenter + 0.125f, topY + 0.004f, CenterZ),
+                    new Vector3(xCenter + 0.125f, topY + 0.004f, RearCenterZ),
                     new Vector3(0.024f, 0.008f, innerW - 0.01f), aluminumMat);
             }
 
             // Raised alcove floor (X = -24.62..-25.60, top Y = 0.95m)
             float alcoveY = 0.95f;
             CreateBox("MM_Zone4_AlcoveFloor", g,
-                new Vector3(-25.11f, FloorTopY + (alcoveY - FloorTopY) * 0.5f, CenterZ),
+                new Vector3(-25.11f, FloorTopY + (alcoveY - FloorTopY) * 0.5f, RearCenterZ),
                 new Vector3(0.98f, alcoveY - FloorTopY, innerW - 0.01f), alcoveTileMat, keepCollider: true);
 
-            // --- REAR PARTITION WALL AT X = -24.64m (matches Aug 2018 & Oct 2026 photos!) ---
+            // --- REAR PARTITION WALL AT X = -24.64m (matches Aug 2018 & Oct 2026 inside real 1.85m width!) ---
             float partX = -24.64f;
-            // Left/South solid wall (Z = -16.17..-14.56m, width 1.61m, Y = 0.95..3.00m)
+            // Left/South solid wall (Z = -15.38..-14.48m, width 0.90m, Y = 0.95..3.00m)
             CreateBox("MM_RearPartition_SouthWall", g,
-                new Vector3(partX, 1.975f, -15.365f), new Vector3(0.09f, 2.05f, 1.61f), creamWallMat, keepCollider: true);
+                new Vector3(partX, 1.975f, -14.93f), new Vector3(0.09f, 2.05f, 0.90f), creamWallMat, keepCollider: true);
 
-            // 3 warm wooden kitchen shelves on East face of partition wall (matching Oct 2026!)
+            // 3 warm wooden kitchen shelves on East face of partition wall
             for (int ks = 0; ks < 3; ks++)
             {
                 float ksy = alcoveY + 0.72f + ks * 0.36f;
                 CreateBox($"MM_RearPartition_Shelf_{ks}", g,
-                    new Vector3(partX + 0.14f, ksy, -15.32f), new Vector3(0.22f, 0.03f, 1.18f), warmWoodMat);
-                for (int j = 0; j < 4; j++)
+                    new Vector3(partX + 0.14f, ksy, -14.93f), new Vector3(0.22f, 0.03f, 0.78f), warmWoodMat);
+                for (int j = 0; j < 3; j++)
                 {
                     CreateBox($"MM_RearKitchenJar_{ks}_{j}", g,
-                        new Vector3(partX + 0.14f, ksy + 0.10f, -15.72f + j * 0.27f),
+                        new Vector3(partX + 0.14f, ksy + 0.10f, -15.18f + j * 0.25f),
                         new Vector3(0.11f, 0.17f, 0.11f),
                         (ks + j) % 3 == 0 ? whitePlasticMat : ((ks + j) % 3 == 1 ? cardboardMat : crateBlueMat));
                 }
             }
 
-            // Right/North framed doorway (Z = -14.56..-13.56m, width 1.00m, Y = 0.95..2.92m)
+            // Right/North framed doorway (Z = -14.48..-13.56m, width 0.92m, Y = 0.95..2.92m)
             CreateBox("MM_BackKitchenDoor_Header", g,
-                new Vector3(partX, 2.96f, -14.06f), new Vector3(0.09f, 0.08f, 1.00f), creamWallMat, keepCollider: true);
+                new Vector3(partX, 2.96f, -14.02f), new Vector3(0.09f, 0.08f, 0.92f), creamWallMat, keepCollider: true);
             CreateBox("MM_BackKitchenDoor_Frame_S", g,
-                new Vector3(partX, 1.935f, -14.54f), new Vector3(0.10f, 1.97f, 0.05f), blackMetalMat);
+                new Vector3(partX, 1.935f, -14.46f), new Vector3(0.10f, 1.97f, 0.05f), blackMetalMat);
             CreateBox("MM_BackKitchenDoor_Frame_N", g,
                 new Vector3(partX, 1.935f, -13.58f), new Vector3(0.10f, 1.97f, 0.05f), blackMetalMat);
             CreateBox("MM_BackKitchenDoor_Frame_Top", g,
-                new Vector3(partX, 2.90f, -14.06f), new Vector3(0.10f, 0.05f, 1.00f), blackMetalMat);
+                new Vector3(partX, 2.90f, -14.02f), new Vector3(0.10f, 0.05f, 0.92f), blackMetalMat);
 
             // Closed Translucent Frosted-Glass Back Kitchen/Storage Door Leaf
             Transform dLeaf = CreateGroup("MM_BackKitchenDoor_Leaf", g);
-            dLeaf.localPosition = new Vector3(partX, alcoveY, -14.06f);
-            CreateBox("MM_BackKitchenDoor_StileS", dLeaf, new Vector3(0f, 0.96f, -0.42f), new Vector3(0.045f, 1.92f, 0.06f), blackMetalMat);
-            CreateBox("MM_BackKitchenDoor_StileN", dLeaf, new Vector3(0f, 0.96f, 0.42f), new Vector3(0.045f, 1.92f, 0.06f), blackMetalMat);
-            CreateBox("MM_BackKitchenDoor_TopRail", dLeaf, new Vector3(0f, 1.88f, 0f), new Vector3(0.045f, 0.08f, 0.90f), blackMetalMat);
-            CreateBox("MM_BackKitchenDoor_BotRail", dLeaf, new Vector3(0f, 0.08f, 0f), new Vector3(0.045f, 0.14f, 0.90f), blackMetalMat);
-            CreateBox("MM_BackKitchenDoor_FrostedGlass", dLeaf, new Vector3(0f, 0.98f, 0f), new Vector3(0.022f, 1.72f, 0.78f), frostedGlassMat, keepCollider: true);
-            CreateBox("MM_BackKitchenDoor_Handle", dLeaf, new Vector3(0.05f, 0.92f, -0.34f), new Vector3(0.04f, 0.03f, 0.12f), aluminumMat);
+            dLeaf.localPosition = new Vector3(partX, alcoveY, -14.02f);
+            CreateBox("MM_BackKitchenDoor_StileS", dLeaf, new Vector3(0f, 0.96f, -0.38f), new Vector3(0.045f, 1.92f, 0.06f), blackMetalMat);
+            CreateBox("MM_BackKitchenDoor_StileN", dLeaf, new Vector3(0f, 0.96f, 0.38f), new Vector3(0.045f, 1.92f, 0.06f), blackMetalMat);
+            CreateBox("MM_BackKitchenDoor_TopRail", dLeaf, new Vector3(0f, 1.88f, 0f), new Vector3(0.045f, 0.08f, 0.82f), blackMetalMat);
+            CreateBox("MM_BackKitchenDoor_BotRail", dLeaf, new Vector3(0f, 0.08f, 0f), new Vector3(0.045f, 0.14f, 0.82f), blackMetalMat);
+            CreateBox("MM_BackKitchenDoor_FrostedGlass", dLeaf, new Vector3(0f, 0.98f, 0f), new Vector3(0.022f, 1.72f, 0.70f), frostedGlassMat, keepCollider: true);
+            CreateBox("MM_BackKitchenDoor_Handle", dLeaf, new Vector3(0.05f, 0.92f, -0.31f), new Vector3(0.04f, 0.03f, 0.12f), aluminumMat);
 
-            // Steel wire storage rack behind frosted glass against rear West wall (X = -25.38)
+            // Steel wire storage rack behind frosted glass against rear West wall (X = -25.38, fits Z = -15.30..-13.60)
             float rkX = -25.38f;
-            CreateBox("MM_StorageRack_Col", g, new Vector3(rkX, alcoveY + 0.85f, CenterZ), new Vector3(0.38f, 1.70f, 2.24f), stainlessMat, keepCollider: true);
+            CreateBox("MM_StorageRack_Col", g, new Vector3(rkX, alcoveY + 0.85f, RearCenterZ), new Vector3(0.38f, 1.70f, 1.70f), stainlessMat, keepCollider: true);
             UnityEngine.Object.DestroyImmediate(g.Find("MM_StorageRack_Col").GetComponent<MeshRenderer>());
-            float[] postsZ = new float[] { CenterZ - 1.08f, CenterZ - 0.36f, CenterZ + 0.36f, CenterZ + 1.08f };
+            float[] postsZ = new float[] { RearCenterZ - 0.81f, RearCenterZ - 0.27f, RearCenterZ + 0.27f, RearCenterZ + 0.81f };
             foreach (float pz in postsZ)
             {
                 CreateBox($"MM_StorePost_F_{pz:F2}", g, new Vector3(rkX + 0.17f, alcoveY + 0.85f, pz), new Vector3(0.025f, 1.70f, 0.025f), stainlessMat);
@@ -1049,10 +1078,10 @@ namespace MyVirtualCommunity.Editor
             for (int sh = 0; sh < 4; sh++)
             {
                 float sy = alcoveY + 0.18f + sh * 0.44f;
-                CreateBox($"MM_StoreShelf_{sh}", g, new Vector3(rkX, sy, CenterZ), new Vector3(0.36f, 0.022f, 2.20f), stainlessMat);
-                for (int b = 0; b < 4; b++)
+                CreateBox($"MM_StoreShelf_{sh}", g, new Vector3(rkX, sy, RearCenterZ), new Vector3(0.36f, 0.022f, 1.66f), stainlessMat);
+                for (int b = 0; b < 3; b++)
                 {
-                    float bz = CenterZ - 0.78f + b * 0.52f;
+                    float bz = RearCenterZ - 0.52f + b * 0.52f;
                     Material bMat = (sh + b) % 3 == 0 ? cardboardMat : ((sh + b) % 3 == 1 ? crateBlueMat : whitePlasticMat);
                     CreateBox($"MM_StoreBox_{sh}_{b}", g, new Vector3(rkX, sy + 0.15f, bz), new Vector3(0.28f, 0.26f, 0.34f), bMat);
                 }
@@ -1070,10 +1099,10 @@ namespace MyVirtualCommunity.Editor
             (float x, float y, float z, UColor color, float intensity, float range)[] lights =
             {
                 (-13.60f, 2.66f, -14.85f, new UColor(1.0f, 0.90f, 0.74f), 1.05f, 5.8f),
-                (-16.60f, 2.62f, -14.95f, new UColor(1.0f, 0.88f, 0.70f), 0.95f, 5.8f),
-                (-18.80f, 2.62f, -14.85f, new UColor(1.0f, 0.88f, 0.70f), 0.95f, 5.8f),
-                (-20.90f, 2.62f, -14.85f, new UColor(1.0f, 0.88f, 0.70f), 0.90f, 5.8f),
-                (-23.00f, 2.65f, -14.85f, new UColor(1.0f, 0.91f, 0.76f), 0.95f, 5.5f),
+                (-16.60f, 2.62f, -14.45f, new UColor(1.0f, 0.88f, 0.70f), 0.95f, 5.8f),
+                (-18.80f, 2.62f, -14.45f, new UColor(1.0f, 0.88f, 0.70f), 0.95f, 5.8f),
+                (-20.90f, 2.62f, -14.45f, new UColor(1.0f, 0.88f, 0.70f), 0.90f, 5.8f),
+                (-23.00f, 2.65f, -14.45f, new UColor(1.0f, 0.91f, 0.76f), 0.95f, 5.5f),
                 (-24.95f, 2.55f, -14.15f, new UColor(0.70f, 0.94f, 1.00f), 1.65f, 5.0f),
             };
             for (int i = 0; i < lights.Length; i++)
@@ -2057,12 +2086,12 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(-11.96f, 0.20f, -14.04f), // Doorway center beside swung door leaf
                 new Vector3(-12.60f, 0.20f, -14.04f), // Inside door beside vitrine
                 new Vector3(-13.60f, 0.20f, -14.04f), // Customer aisle beside mirror-stainless POS counter
-                new Vector3(-15.00f, 0.20f, -14.15f), // Past espresso bench
-                new Vector3(-17.00f, 0.20f, -14.30f), // Mid seating gallery beside barstools
-                new Vector3(-19.50f, 0.20f, -14.30f), // West seating gallery beside chalkboard
-                new Vector3(-20.85f, 0.20f, -14.30f), // Foot of 3-step staircase
-                new Vector3(-22.50f, 0.65f, -14.30f), // Top of Zone 3 raised platform
-                new Vector3(-23.60f, 0.65f, -14.30f), // Past rolling rack & prep counter
+                new Vector3(-15.00f, 0.20f, -14.05f), // Past espresso bench entering narrowed 1.85m hallway
+                new Vector3(-17.00f, 0.20f, -14.05f), // Mid seating gallery beside barstools
+                new Vector3(-19.50f, 0.20f, -14.05f), // West seating gallery beside chalkboard
+                new Vector3(-20.85f, 0.20f, -14.05f), // Foot of 3-step staircase
+                new Vector3(-22.50f, 0.65f, -14.05f), // Top of Zone 3 raised platform
+                new Vector3(-23.60f, 0.65f, -14.05f), // Past rolling rack & prep counter
             };
             bool walkOk = true;
             foreach (Vector3 pt in samples)
@@ -2265,10 +2294,10 @@ namespace MyVirtualCommunity.Editor
                 cam.transform.LookAt(new Vector3(-12.50f, 1.25f, -14.88f));
                 RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "02_interior_looking_east_barista_door.png"));
 
-                // Shot 3: Interior wide shot looking West down seating gallery toward stairs & glowing frosted-glass kitchen door (matches Photo 2!)
+                // Shot 3: Interior wide shot looking West down narrowed 1.85m seating gallery toward stairs & frosted-glass kitchen door
                 cam.fieldOfView = 66f;
-                cam.transform.position = new Vector3(-15.20f, 1.62f, -14.70f);
-                cam.transform.LookAt(new Vector3(-24.60f, 1.60f, -14.40f));
+                cam.transform.position = new Vector3(-15.20f, 1.62f, -14.20f);
+                cam.transform.LookAt(new Vector3(-24.60f, 1.60f, -14.20f));
                 RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "03_interior_corridor_wide_west.png"));
 
                 // Shot 4: Barista AI NPC POV from MexicoMagico_BaristaStation looking North over POS laptop screen toward customer aisle
@@ -2279,13 +2308,13 @@ namespace MyVirtualCommunity.Editor
 
                 // Shot 5: Zone 3 stairs, folding flap, 2nd steps, rear partition shelves & frosted-glass back kitchen/storage door
                 cam.fieldOfView = 58f;
-                cam.transform.position = new Vector3(-19.80f, 1.56f, -14.45f);
-                cam.transform.LookAt(new Vector3(-24.80f, 1.58f, -14.55f));
+                cam.transform.position = new Vector3(-19.80f, 1.56f, -14.12f);
+                cam.transform.LookAt(new Vector3(-24.80f, 1.58f, -14.28f));
                 RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "05_interior_rear_steps_and_kitchen_door.png"));
 
-                // Shot 6: Close-up of chalkboard mural & turquoise skull shelves from across the corridor
+                // Shot 6: Close-up of chalkboard mural & turquoise skull shelves from across the narrowed corridor
                 cam.fieldOfView = 60f;
-                cam.transform.position = new Vector3(-17.80f, 1.68f, -15.55f);
+                cam.transform.position = new Vector3(-17.80f, 1.68f, -14.88f);
                 cam.transform.LookAt(new Vector3(-18.25f, 2.02f, -13.56f));
                 RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "06_interior_chalkboard_and_skulls_closeup.png"));
 
@@ -2309,8 +2338,8 @@ namespace MyVirtualCommunity.Editor
 
                 // Shot 13: Interior closed dimmed state (same angle as Shot 3 for direct open-vs-closed comparison)
                 cam.fieldOfView = 66f;
-                cam.transform.position = new Vector3(-15.20f, 1.62f, -14.70f);
-                cam.transform.LookAt(new Vector3(-24.60f, 1.60f, -14.40f));
+                cam.transform.position = new Vector3(-15.20f, 1.62f, -14.20f);
+                cam.transform.LookAt(new Vector3(-24.60f, 1.60f, -14.20f));
                 RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "13_interior_closed_dimmed.png"));
 
                 // Shots 14 & 15: Nighttime comparison using exact src/domain/time-of-day.ts Night parameters
@@ -2364,8 +2393,8 @@ namespace MyVirtualCommunity.Editor
 
                 // Shot 9: Close-up of fixed Tolix barstools, painted calaveritas, napkin/sugar dispensers, mini shakers & spiral MENÚ
                 cam.fieldOfView = 54f;
-                cam.transform.position = new Vector3(-15.35f, 1.56f, -14.52f);
-                cam.transform.LookAt(new Vector3(-16.85f, 1.16f, -15.92f));
+                cam.transform.position = new Vector3(-15.55f, 1.56f, -14.05f);
+                cam.transform.LookAt(new Vector3(-16.95f, 1.16f, -15.17f));
                 RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "09_bar_props_stools_and_skulls_closeup.png"));
 
                 // Shot 10: Close-up of AI NPC Cecy elevated on wooden step behind the POS counter

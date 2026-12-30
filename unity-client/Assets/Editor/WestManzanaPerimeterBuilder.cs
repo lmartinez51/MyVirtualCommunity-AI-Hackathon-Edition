@@ -43,13 +43,13 @@ namespace MyVirtualCommunity.Editor
         private const float CurbWidth = 0.20f;
 
         // Shared East/South/North anchors from existing scene builders
-        public const float AzucenasNorthCurbZ = -29.11f;
-        public const float AzucenasSouthCurbZ = -36.71f;
+        public const float AzucenasNorthCurbZ = -31.51f;
+        public const float AzucenasSouthCurbZ = -39.11f;
         public const float AzucenasSidewalkCutX = -38.00f;   // Exact west end of WestAzucenasCornerBuilder sidewalks
         public const float AzucenasRoadCutX = -42.00f;       // Exact west end of Roadway_Calle_Azucenas_West
         public const float GardeniasSouthCurbZ = 24.30f;     // Exact south curb of Calle Gardenias West
         public const float GardeniasDentalCutX = -34.00f;    // Exact west end of Sidewalk_DentalJarquin_Organic
-        public const float LotSouthLineZ = -26.80f;          // Exact south wall of NWCorner_AnnexBuilding
+        public const float LotSouthLineZ = -29.20f;          // Exact south wall of NWCorner_AnnexBuilding
         public const float LotNorthLineZ = 21.72f;           // Exact north wall of Dental_MainBody / Sidewalk_DentalJarquin
 
         // Option A (1:1 40m E-W Manzana Oeste + Calle Ignacio Mariscal + Plaza Peatonal)
@@ -190,7 +190,10 @@ namespace MyVirtualCommunity.Editor
             // STEP 6: Corner Street Nomenclature Signposts (Mariscal x Azucenas & Mariscal x Gardenias)
             BuildCornerSignposts(root.transform, signPostMat, streetSignGreenMat);
 
-            Debug.Log("[WestManzanaPerimeterBuilder] Built West Manzana perimeter, urban lot, Calle Ignacio Mariscal & Plaza Peatonal edge cleanly.");
+            // STEP 7: Complete Exterior Buildings of Manzana Oeste (Phase A -> X = -52.00m)
+            WestManzanaBuildingsBuilder.BuildInOpenScene();
+
+            Debug.Log("[WestManzanaPerimeterBuilder] Built West Manzana perimeter, exterior buildings, Calle Ignacio Mariscal & Plaza Peatonal edge cleanly.");
         }
 
         // =========================================================================
@@ -304,8 +307,8 @@ namespace MyVirtualCommunity.Editor
             float mariscalMidX = 0.5f * (MariscalEastCurbX + MariscalWestCurbX); // -59.25m
             float azucenasMidZ = 0.5f * (AzucenasNorthCurbZ + AzucenasSouthCurbZ); // -32.91m
 
-            // Dashed centerline along Calle Ignacio Mariscal (between crosswalks: Z = -23.0 .. +18.0m)
-            for (float z = -22.5f; z <= 17.5f; z += 5.0f)
+            // Dashed centerline along Calle Ignacio Mariscal (between crosswalks: Z = -25.4 .. +18.0m)
+            for (float z = -24.9f; z <= 17.5f; z += 5.0f)
             {
                 float zEnd = Mathf.Min(z + 2.4f, 18.2f);
                 AddQuadXZ(verts, tris, uvs,
@@ -316,10 +319,10 @@ namespace MyVirtualCommunity.Editor
                     MarkingsY);
             }
 
-            // Dashed centerline along Mariscal South Stub (Z = -52.0 .. -40.5m)
-            for (float z = -52.0f; z <= -41.5f; z += 5.0f)
+            // Dashed centerline along Mariscal South Stub (Z = -52.0 .. -42.9m)
+            for (float z = -52.0f; z <= -43.9f; z += 5.0f)
             {
-                float zEnd = Mathf.Min(z + 2.4f, -40.5f);
+                float zEnd = Mathf.Min(z + 2.4f, -42.9f);
                 AddQuadXZ(verts, tris, uvs,
                     new Vector2(mariscalMidX - 0.07f, z),
                     new Vector2(mariscalMidX + 0.07f, z),
@@ -370,14 +373,14 @@ namespace MyVirtualCommunity.Editor
                 new Vector2(mariscalMidX + 0.20f, 20.05f),
                 MarkingsY);
 
-            // Continental Zebra Crosswalk: South mouth of Ignacio Mariscal at Calle Azucenas (Z = -27.4..-25.3m)
+            // Continental Zebra Crosswalk: South mouth of Ignacio Mariscal at Calle Azucenas (Z = -29.9..-27.8m)
             for (float x = MariscalWestCurbX + 0.85f; x <= MariscalEastCurbX - 0.85f; x += 0.95f)
             {
                 AddQuadXZ(verts, tris, uvs,
-                    new Vector2(x - 0.22f, -27.50f),
-                    new Vector2(x + 0.22f, -27.50f),
-                    new Vector2(x + 0.22f, -25.40f),
-                    new Vector2(x - 0.22f, -25.40f),
+                    new Vector2(x - 0.22f, -29.90f),
+                    new Vector2(x + 0.22f, -29.90f),
+                    new Vector2(x + 0.22f, -27.80f),
+                    new Vector2(x - 0.22f, -27.80f),
                     MarkingsY);
             }
 
@@ -456,33 +459,12 @@ namespace MyVirtualCommunity.Editor
             CreateFlatPrism("WestManzana_PerimeterSidewalk_U", mzRoot.transform, sidewalkPoly,
                 SidewalkBotY, SidewalkTopY, concreteMat, addCollider: true);
 
-            // 3. Delimited Interior Urban Lot Pad (Clean concave polygon strictly west of ALL existing buildings!)
-            //    Zero overlap with NWCorner_Annex (-26m), Building A/B & Secret Wedge/Optica (-24m), or Dental Jarquin (-32m).
-            var urbanLotPoly = new List<Vector2>
-            {
-                new Vector2(LotWestLineX, LotSouthLineZ),      // (-52.00, -26.80) SW lot corner
-                new Vector2(-26.00f, LotSouthLineZ),           // (-26.00, -26.80) Annex rear SW
-                new Vector2(-26.00f, -13.45f),                 // (-26.00, -13.45) Annex / Bldg A party wall
-                new Vector2(-24.00f, -13.45f),                 // (-24.00, -13.45) Bldg A rear SE
-                new Vector2(-24.00f, 15.00f),                  // (-24.00, +15.00) Bldg B rear NE
-                new Vector2(-32.00f, 15.00f),                  // (-32.00, +15.00) Dental Jarquin rear SE
-                new Vector2(-32.00f, LotNorthLineZ),           // (-32.00, +21.72) Dental Jarquin rear NW
-                new Vector2(LotWestLineX, LotNorthLineZ)       // (-52.00, +21.72) NW lot corner
-            };
-            CreateFlatPrism("WestManzana_UrbanLot_Pad", mzRoot.transform, urbanLotPoly,
-                SidewalkBotY, UrbanLotTopY, urbanLotMat, addCollider: true);
-
-            // Crisp architectural demarcation lip along the 3 exposed lot edges (South, West, North)
-            BuildDemarcationStrip("WestManzana_LotBorder_South", mzRoot.transform,
-                new Vector2(LotWestLineX, LotSouthLineZ), new Vector2(-26.00f, LotSouthLineZ), 0.16f, UrbanLotTopY + 0.004f, lotBorderLineMat);
-            BuildDemarcationStrip("WestManzana_LotBorder_West", mzRoot.transform,
-                new Vector2(LotWestLineX, LotSouthLineZ), new Vector2(LotWestLineX, LotNorthLineZ), 0.16f, UrbanLotTopY + 0.004f, lotBorderLineMat);
-            BuildDemarcationStrip("WestManzana_LotBorder_North", mzRoot.transform,
-                new Vector2(LotWestLineX, LotNorthLineZ), new Vector2(-32.00f, LotNorthLineZ), 0.16f, UrbanLotTopY + 0.004f, lotBorderLineMat);
+            // 3. Interior urban lot pad & exposed lot borders intentionally removed in Phase A
+            //    now that WestManzanaBuildingsBuilder fills the entire Manzana Oeste footprint to X = -52.00m.
 
             // 4. Tactile pedestrian warning pads & protective steel corner bollards at SW & NW corners
             CreateBox("TactilePad_Manzana_SW_Mariscal", mzRoot.transform,
-                new Vector3(MariscalEastCurbX + 0.65f, SidewalkTopY + 0.004f, -26.45f),
+                new Vector3(MariscalEastCurbX + 0.65f, SidewalkTopY + 0.004f, -28.85f),
                 new Vector3(0.75f, 0.008f, 1.80f), tactileMat, addCollider: false);
             CreateBox("TactilePad_Manzana_SW_Azucenas", mzRoot.transform,
                 new Vector3(-52.15f, SidewalkTopY + 0.004f, AzucenasNorthCurbZ + 0.65f),
@@ -492,9 +474,9 @@ namespace MyVirtualCommunity.Editor
                 new Vector3(0.75f, 0.008f, 1.80f), tactileMat, addCollider: false);
 
             // Corner bollards matching WestAzucenasCornerBuilder style
-            CreateBollard("Bollard_Manzana_SW_1", mzRoot.transform, new Vector3(-53.55f, SidewalkTopY, -28.15f), bollardBlackMat, bollardSilverMat);
-            CreateBollard("Bollard_Manzana_SW_2", mzRoot.transform, new Vector3(-54.05f, SidewalkTopY, -27.20f), bollardBlackMat, bollardSilverMat);
-            CreateBollard("Bollard_Manzana_SW_3", mzRoot.transform, new Vector3(-52.60f, SidewalkTopY, -28.65f), bollardBlackMat, bollardSilverMat);
+            CreateBollard("Bollard_Manzana_SW_1", mzRoot.transform, new Vector3(-53.55f, SidewalkTopY, -30.55f), bollardBlackMat, bollardSilverMat);
+            CreateBollard("Bollard_Manzana_SW_2", mzRoot.transform, new Vector3(-54.05f, SidewalkTopY, -29.60f), bollardBlackMat, bollardSilverMat);
+            CreateBollard("Bollard_Manzana_SW_3", mzRoot.transform, new Vector3(-52.60f, SidewalkTopY, -31.05f), bollardBlackMat, bollardSilverMat);
 
             CreateBollard("Bollard_Manzana_NW_1", mzRoot.transform, new Vector3(-53.40f, SidewalkTopY, 23.20f), bollardBlackMat, bollardSilverMat);
             CreateBollard("Bollard_Manzana_NW_2", mzRoot.transform, new Vector3(-54.00f, SidewalkTopY, 22.10f), bollardBlackMat, bollardSilverMat);
@@ -695,10 +677,10 @@ namespace MyVirtualCommunity.Editor
                 GameObject.Find("Roadway_Calle_IgnacioMariscal_Main") != null &&
                 GameObject.Find("Roadway_Calle_IgnacioMariscal_SouthStub") != null &&
                 GameObject.Find("Roadway_Calle_Azucenas_FarWest") != null);
-            Check("West Manzana continuous U-sidewalk, curbs & delimited urban lot exist",
+            Check("West Manzana continuous U-sidewalk, curbs & Phase A exterior buildings exist",
                 GameObject.Find("WestManzana_PerimeterSidewalk_U") != null &&
                 GameObject.Find("WestManzana_Curb_Continuous_SW_W_NW") != null &&
-                GameObject.Find("WestManzana_UrbanLot_Pad") != null);
+                GameObject.Find(WestManzanaBuildingsBuilder.RootName) != null);
             Check("Plaza Peatonal west edge & curved curb exist",
                 GameObject.Find("PlazaPeatonal_Curb_Continuous") != null &&
                 GameObject.Find("PlazaPeatonal_ConcreteBase") != null &&
@@ -724,12 +706,12 @@ namespace MyVirtualCommunity.Editor
                 HitAt(-59.25f, 0.0f, -0.02f, 0.03f, out y, out nm));
             Check($"Mariscal x Gardenias T-junction (-59.25, +24.30) is OPEN asphalt (no blocking curb!)",
                 HitAt(-59.25f, 24.30f, -0.02f, 0.03f, out y, out nm));
-            Check($"Mariscal x Azucenas 4-way junction (-59.25, -32.91) is asphalt Y~0.00m",
-                HitAt(-59.25f, -32.91f, -0.02f, 0.03f, out y, out nm));
+            Check($"Mariscal x Azucenas 4-way junction (-59.25, -35.31) is asphalt Y~0.00m",
+                HitAt(-59.25f, -35.31f, -0.02f, 0.03f, out y, out nm));
             Check($"West Manzana Mariscal sidewalk (-53.25, 0) is walkable Y~0.20m",
                 HitAt(-53.25f, 0.0f, 0.18f, 0.22f, out y, out nm));
-            Check($"West Manzana Azucenas sidewalk (-45.0, -28.0) is walkable Y~0.20m",
-                HitAt(-45.0f, -28.0f, 0.18f, 0.22f, out y, out nm));
+            Check($"West Manzana Azucenas sidewalk (-45.0, -30.4) is walkable Y~0.20m",
+                HitAt(-45.0f, -30.4f, 0.18f, 0.22f, out y, out nm));
             Check($"West Manzana Gardenias sidewalk (-42.0, +23.0) is walkable Y~0.20m",
                 HitAt(-42.0f, 23.0f, 0.18f, 0.22f, out y, out nm));
             Check($"West Manzana Urban Lot center (-40.0, 0.0) is solid Y~0.212m",

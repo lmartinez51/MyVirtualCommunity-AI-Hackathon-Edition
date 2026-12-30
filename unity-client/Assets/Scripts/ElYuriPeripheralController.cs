@@ -203,16 +203,16 @@ namespace MyVirtualCommunity.Client.World
             new Vector3(-5.60f, 0.20f, 21.60f),
             new Vector3(-5.80f, 0.20f, 2.00f),
             new Vector3(-5.80f, 0.20f, -15.60f),
-            new Vector3(-7.70f, 0.20f, -26.11f),
-            new Vector3(-7.70f, 0.20f, -38.26f),
-            new Vector3(-5.55f, 0.20f, -38.30f),
-            new Vector3(-4.20f, 0.20f, -38.80f)
+            new Vector3(-7.70f, 0.20f, -28.51f),
+            new Vector3(-7.70f, 0.20f, -40.66f),
+            new Vector3(-5.55f, 0.20f, -40.70f),
+            new Vector3(-4.20f, 0.20f, -41.20f)
         };
 
         private static readonly Vector3[] SouthExitWaypoints =
         {
-            new Vector3(-4.20f, 0.20f, -38.80f),
-            new Vector3(-4.05f, 0.20f, -41.00f),
+            new Vector3(-4.20f, 0.20f, -41.20f),
+            new Vector3(-4.05f, 0.20f, -43.40f),
             new Vector3(-4.20f, 0.20f, -58.50f)
         };
 

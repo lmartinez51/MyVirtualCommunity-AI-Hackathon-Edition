@@ -97,15 +97,15 @@ namespace MyVirtualCommunity.Editor
             GameObject nwBollard = FindInScene("Bollard_NW_Ramp_West");
             if (nwBollard != null)
             {
-                nwBollard.transform.position = new Vector3(-9.50f, SidewalkTopY, -28.55f);
-                Debug.Log("[CornersStandardizer] Moved Bollard_NW_Ramp_West to (-9.50, 0.20, -28.55).");
+                nwBollard.transform.position = new Vector3(-9.50f, SidewalkTopY, -30.95f);
+                Debug.Log("[CornersStandardizer] Moved Bollard_NW_Ramp_West to (-9.50, 0.20, -30.95).");
                 count++;
             }
             GameObject swBollard = FindInScene("Bollard_SW_Corner_Apex");
             if (swBollard != null)
             {
-                swBollard.transform.position = new Vector3(-5.65f, SidewalkTopY, -37.55f);
-                Debug.Log("[CornersStandardizer] Moved Bollard_SW_Corner_Apex to (-5.65, 0.20, -37.55).");
+                swBollard.transform.position = new Vector3(-5.65f, SidewalkTopY, -39.95f);
+                Debug.Log("[CornersStandardizer] Moved Bollard_SW_Corner_Apex to (-5.65, 0.20, -39.95).");
                 count++;
             }
 
@@ -113,11 +113,11 @@ namespace MyVirtualCommunity.Editor
             //    outward-facing FlushLip, and 5 tactile relief ribs
             count += RebuildWestAzucenasRecessedRamp("Azucenas_West_SW_Ramp", westRoot,
                 xWingW: -9.10f, xRampW: -8.80f, xRampE: -6.60f, xWingE: -6.30f,
-                apronEdgeZ: -36.71f, slopeDirZ: -1f, adaBlueMat, yellowMat);
+                apronEdgeZ: -39.11f, slopeDirZ: -1f, adaBlueMat, yellowMat);
 
             count += RebuildWestAzucenasRecessedRamp("Azucenas_West_NW_Ramp", westRoot,
                 xWingW: -9.10f, xRampW: -8.80f, xRampE: -6.60f, xWingE: -6.30f,
-                apronEdgeZ: -29.11f, slopeDirZ: +1f, adaBlueMat, yellowMat);
+                apronEdgeZ: -31.51f, slopeDirZ: +1f, adaBlueMat, yellowMat);
 
             // 4. Paint curved corner curbs Yellow
             count += PaintObject("Azucenas_West_SW_Curb_Arc", yellowMat, disableShadows: false);
@@ -178,9 +178,9 @@ namespace MyVirtualCommunity.Editor
             }
 
             const float paintedY = 0.004f;
-            const float azNorth = -29.11f;
-            const float azSouth = -36.71f;
-            const float midZ = 0.5f * (azNorth + azSouth); // -32.91f
+            const float azNorth = -31.51f;
+            const float azSouth = -39.11f;
+            const float midZ = 0.5f * (azNorth + azSouth); // -35.31f
             const float westExtentX = -42.00f;
 
             var verts = new List<Vector3>();
@@ -275,10 +275,10 @@ namespace MyVirtualCommunity.Editor
             }
 
             // L-shaped perimeter border framing Sidewalk_West_SW_FlagstoneApron
-            AddBorderBar("Border_East", -5.60f - halfW, -5.60f + halfW, -59.50f, -38.41f + halfW);
-            AddBorderBar("Border_NotchHoriz", -9.20f - halfW, -5.60f + halfW, -38.41f - halfW, -38.41f + halfW);
-            AddBorderBar("Border_NotchStep", -9.20f - halfW, -9.20f + halfW, -38.41f - halfW, -37.01f + halfW);
-            AddBorderBar("Border_North", -38.00f, -9.20f + halfW, -37.01f - halfW, -37.01f + halfW);
+            AddBorderBar("Border_East", -5.60f - halfW, -5.60f + halfW, -59.50f, -40.81f + halfW);
+            AddBorderBar("Border_NotchHoriz", -9.20f - halfW, -5.60f + halfW, -40.81f - halfW, -40.81f + halfW);
+            AddBorderBar("Border_NotchStep", -9.20f - halfW, -9.20f + halfW, -40.81f - halfW, -39.41f + halfW);
+            AddBorderBar("Border_North", -38.00f, -9.20f + halfW, -39.41f - halfW, -39.41f + halfW);
 
             Debug.Log("[CornersStandardizer] Built Sidewalk_West_SW_LotBorder for SW lot visual separation.");
             return 1;

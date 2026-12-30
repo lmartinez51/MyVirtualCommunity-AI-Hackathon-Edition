@@ -4487,6 +4487,49 @@ namespace MyVirtualCommunity.Client.World
             return false;
         }
 
+        private bool IsNpcVisibleThroughOpaqueWalls(Vector3 camPos, InteractionPoint pt)
+        {
+            if (pt == null) return false;
+            Vector3[] samplePoints =
+            {
+                pt.transform.position + Vector3.up * 1.65f,
+                pt.transform.position + Vector3.up * 1.25f,
+            };
+
+            for (int s = 0; s < samplePoints.Length; s++)
+            {
+                Vector3 samplePoint = samplePoints[s];
+                Vector3 toTarget = samplePoint - camPos;
+                float dist = toTarget.magnitude;
+                if (dist <= 0.45f) return true;
+
+                RaycastHit[] hits = Physics.RaycastAll(camPos, toTarget / dist, dist, ~0, QueryTriggerInteraction.Ignore);
+                bool blocked = false;
+                for (int i = 0; i < hits.Length; i++)
+                {
+                    Collider col = hits[i].collider;
+                    if (col == null) continue;
+                    if (col.transform.IsChildOf(transform) || col.transform.IsChildOf(pt.transform)) continue;
+                    if (Vector3.Distance(hits[i].point, samplePoint) <= 0.35f) continue;
+
+                    Renderer r = col.GetComponent<Renderer>();
+                    if (r == null || !r.enabled) continue;
+                    Material mat = r.sharedMaterial;
+                    if (mat != null && (mat.renderQueue >= 3000 || (mat.HasProperty("_Surface") && mat.GetFloat("_Surface") >= 0.5f)))
+                        continue;
+                    if (col.gameObject.name.IndexOf("Glass", System.StringComparison.OrdinalIgnoreCase) >= 0)
+                        continue;
+
+                    blocked = true;
+                    break;
+                }
+
+                if (!blocked) return true;
+            }
+
+            return false;
+        }
+
         private void DrawWorldSpaceNPCNameplates()
         {
             if (currentState != PrimaryUIState.Exploration || playerCamera == null) return;
@@ -4509,6 +4552,7 @@ namespace MyVirtualCommunity.Client.World
 
                 Vector3 screenPos = cam.WorldToScreenPoint(targetPos);
                 if (screenPos.z < 0.5f) continue; // Behind camera
+                if (!IsNpcVisibleThroughOpaqueWalls(camPos, pt)) continue;
 
                 float screenY = Screen.height - screenPos.y;
                 float screenX = screenPos.x;

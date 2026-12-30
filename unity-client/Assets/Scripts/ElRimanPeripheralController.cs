@@ -171,8 +171,8 @@ namespace MyVirtualCommunity.Client.World
         {
             new Vector3(-8.85f, 0.20f, -58.50f),
             new Vector3(-8.85f, 0.20f, -46.00f),
-            new Vector3(-7.70f, 0.20f, -38.26f),
-            new Vector3(-7.70f, 0.20f, -26.11f),
+            new Vector3(-7.70f, 0.20f, -40.66f),
+            new Vector3(-7.70f, 0.20f, -28.51f),
             new Vector3(-8.50f, 0.20f, -14.80f),
             new Vector3(-11.44f, 0.20f, -13.04f)
         };
