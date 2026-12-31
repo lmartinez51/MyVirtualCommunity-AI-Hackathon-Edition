@@ -261,7 +261,9 @@ namespace MyVirtualCommunity.Client.World
             while (cur != null && cur != root)
             {
                 if (string.Equals(cur.name, "StorefrontDoor", System.StringComparison.Ordinal) ||
-                    string.Equals(cur.name, "BaristaNpc", System.StringComparison.Ordinal))
+                    string.Equals(cur.name, "BaristaNpc", System.StringComparison.Ordinal) ||
+                    string.Equals(cur.name, "Chihuas_EstebanDoorman", System.StringComparison.Ordinal) ||
+                    string.Equals(cur.name, "CH_Esteban_Stool", System.StringComparison.Ordinal))
                 {
                     return true;
                 }

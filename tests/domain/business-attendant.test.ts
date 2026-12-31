@@ -43,10 +43,11 @@ describe('Storefront Business Attendants Domain Models and Constraints', () => {
 
   it('1. Roster contains exactly the three configured business attendants', () => {
     const keys = Object.keys(BUSINESS_ATTENDANT_ROSTER) as BusinessAttendantId[];
-    assert.strictEqual(keys.length, 3);
+    assert.strictEqual(keys.length, 4);
     assert.ok(keys.includes('carlos-farmacia-attendant'));
     assert.ok(keys.includes('valeria-optica-attendant'));
     assert.ok(keys.includes('cecy-mexico-magico-attendant'));
+    assert.ok(keys.includes('esteban-chihuas-doorman'));
   });
 
   it('2. Each attendant references the correct existing business ID', () => {

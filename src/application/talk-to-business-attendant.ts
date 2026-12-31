@@ -4,6 +4,7 @@ import {
   BusinessAttendantId,
   BusinessAttendantProfile,
   classifyAttendantInquiry,
+  classifyEstebanInquiry,
   formatOperatingHoursDescription,
   getDeterministicAttendantResponse,
 } from '../domain/business-attendant.js';
@@ -193,7 +194,10 @@ export class TalkToBusinessAttendantUseCase {
     }
 
     // 5. Classify customer inquiry topic
-    const topic = classifyAttendantInquiry(cleanMessage);
+    const topic =
+      profile.id === 'esteban-chihuas-doorman'
+        ? classifyEstebanInquiry(cleanMessage)
+        : classifyAttendantInquiry(cleanMessage);
 
     // 6. Build authoritative facts payload
     const isEs = lang === 'es';
@@ -232,9 +236,13 @@ export class TalkToBusinessAttendantUseCase {
     let responseText: string;
     let provider: 'meta-muse-spark-1.3' | 'deterministic-fallback' | 'mock-meta' = 'deterministic-fallback';
 
-    // If query is directly a boundary violation (medical, inventory, pricing, appointment),
-    // we use the deterministic response path to guarantee zero fabrication.
-    if (['inventory', 'medical', 'pricing', 'appointment'].includes(topic)) {
+    // If query is directly a boundary violation (medical, inventory, pricing, appointment, or Esteban off_topic/unavailable_item),
+    // we use the deterministic response path to guarantee zero fabrication and strict scope.
+    if (
+      ['inventory', 'medical', 'pricing', 'appointment', 'off_topic', 'unavailable_item'].includes(
+        topic
+      )
+    ) {
       responseText = getDeterministicAttendantResponse(
         profile,
         status,

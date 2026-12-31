@@ -25,8 +25,8 @@ describe('TalkToBusinessAttendantUseCase (Application Unit Tests)', () => {
     const { useCase } = createFixture();
     const roster = useCase.getRoster();
 
-    assert.strictEqual(roster.total, 3);
-    assert.strictEqual(roster.attendants.length, 3);
+    assert.strictEqual(roster.total, 4);
+    assert.strictEqual(roster.attendants.length, 4);
 
     const ids = roster.attendants.map((a) => a.id);
     assert.ok(ids.includes('carlos-farmacia-attendant'));

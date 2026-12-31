@@ -81,6 +81,7 @@ namespace MyVirtualCommunity.Editor
         private const string ChihuasExtSignCutoutTexPath = TexDir + "/T_CH_ExtSign_Cutout.png";
         private const string ChihuasExtSignHaloTexPath = TexDir + "/T_CH_ExtSign_Halo.png";
         private const string ChihuasQrPlaqueTexPath = TexDir + "/T_CH_QrPlaque_GoogleMaps.png";
+        private const string EstebanChestLogoTexPath = TexDir + "/T_CH_Esteban_ChestLogo.png";
         private const string ChihuasMapsUrl = "https://maps.app.goo.gl/BgQDCkhitQbiyyA38";
         private const string CanopyMeshAssetPath = MatDir + "/CH_Bar1_CurvedCanopy.asset";
         private const string Bar2CanopyMeshAssetPath = MatDir + "/CH_Bar2_CurvedCanopy.asset";
@@ -193,6 +194,7 @@ namespace MyVirtualCommunity.Editor
             ConfigureAlphaTextureImporter(ChihuasDoorLogoTexPath);
             ConfigureAlphaTextureImporter(ChihuasExtSignCutoutTexPath);
             ConfigureAlphaTextureImporter(ChihuasExtSignHaloTexPath);
+            ConfigureAlphaTextureImporter(EstebanChestLogoTexPath);
             ConfigurePointOpaqueTextureImporter(ChihuasQrPlaqueTexPath);
             ConfigureOpaqueTextureImporter(StaffSignTexPath);
             ConfigureOpaqueTextureImporter(LobbyHeroTexPath);
@@ -638,6 +640,9 @@ namespace MyVirtualCommunity.Editor
 
             // Fase 3: Upgrade exterior glass doors (S closed, N scheduled 1PM-2AM), gold door logo, backlit cutout sign, QR plaque & dimming
             UpgradeChihuasStorefrontEntrance(bldgRoot, root.transform, clearGlassMat, aluminumMat, darkWoodMatteMat);
+
+            // Esteban Hernández (Doorman NPC seated on chrome backless barstool in front of closed South door)
+            BuildEstebanDoormanNpc(bldgRoot, aluminumMat, smoothBlackLeatherMat);
 
             Debug.Log("[ChihuasShellBuilder] Built 10.10m real-scale SW shell + yellow bar-end logo + smooth curved canopy, AC bulkhead, hidden cove & ceiling lobes + Fase 3 entrance.");
         }
@@ -4654,6 +4659,31 @@ namespace MyVirtualCommunity.Editor
                     bmp.Save(ChihuasQrPlaqueTexPath, ImageFormat.Png);
                 }
             }
+
+            // 4. Esteban Hernández polo chest emblem: T_CH_Esteban_ChestLogo.png (256x256 transparent gold CH crest)
+            {
+                const int W = 256;
+                const int H = 256;
+                using (var bmp = new Bitmap(W, H, PixelFormat.Format32bppArgb))
+                using (var g = System.Drawing.Graphics.FromImage(bmp))
+                {
+                    g.Clear(GColor.FromArgb(0, 0, 0, 0));
+                    g.SmoothingMode = SmoothingMode.AntiAlias;
+                    g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                    var gold = GColor.FromArgb(255, 228, 198, 142);
+                    using (var goldBrush = new SolidBrush(gold))
+                    using (var goldPen = new Pen(gold, 6f))
+                    using (var fCh = new GFont("Impact", 120f, GFontStyle.Bold, GraphicsUnit.Pixel))
+                    {
+                        var sfC = new StringFormat(StringFormatFlags.NoWrap | StringFormatFlags.NoClip)
+                        { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+                        DrawDiamondBar(g, goldBrush, null, 24f, 36f, W - 48f, 8f, 14f);
+                        g.DrawString("CH", fCh, goldBrush, new RectangleF(16f, 56f, W - 32f, 144f), sfC);
+                        DrawDiamondBar(g, goldBrush, null, 24f, 208f, W - 48f, 8f, 14f);
+                    }
+                    bmp.Save(EstebanChestLogoTexPath, ImageFormat.Png);
+                }
+            }
         }
 
         private static void UpgradeChihuasStorefrontEntrance(
@@ -4706,15 +4736,11 @@ namespace MyVirtualCommunity.Editor
                     }
                 }
 
-                // Remove old logo quads if re-running idempotently
+                // Remove old logo quads if present (entrance glass door kept completely clean per user request!)
                 var oldLogoOut = dN.Find("EsqChihuas_DoorLogo_Out");
                 if (oldLogoOut != null) UnityEngine.Object.DestroyImmediate(oldLogoOut.gameObject);
                 var oldLogoIn = dN.Find("EsqChihuas_DoorLogo_In");
                 if (oldLogoIn != null) UnityEngine.Object.DestroyImmediate(oldLogoIn.gameObject);
-
-                // Proportional "LA ESQ DE CH · EST. 2017" cream-gold vinyl decals on BOTH faces of the North door (attached to pivot so scale isn't squished!)
-                CreateQuad("EsqChihuas_DoorLogo_Out", dN, new Vector3(0.020f, 1.28f, -0.37f), Quaternion.Euler(0f, -90f, 0f), new Vector2(0.40f, 0.625f), doorLogoMat);
-                CreateQuad("EsqChihuas_DoorLogo_In", dN, new Vector3(-0.020f, 1.28f, -0.37f), Quaternion.Euler(0f, 90f, 0f), new Vector2(0.40f, 0.625f), doorLogoMat);
 
                 doorCtrl = dN.GetComponent<StorefrontDoorScheduleController>();
                 if (doorCtrl == null) doorCtrl = dN.gameObject.AddComponent<StorefrontDoorScheduleController>();
@@ -4786,6 +4812,150 @@ namespace MyVirtualCommunity.Editor
                 doorCtrl.BindInteriorLightingFromRoot(chihuasShellRoot);
                 doorCtrl.SetClosedImmediate(false);
             }
+        }
+
+        private static void BuildEstebanDoormanNpc(
+            Transform bldgRoot,
+            Material chromeMat,
+            Material blackLeatherMat)
+        {
+            Transform oldNpc = bldgRoot.Find("Chihuas_EstebanDoorman");
+            if (oldNpc != null) UnityEngine.Object.DestroyImmediate(oldNpc.gameObject);
+            Transform oldStool = bldgRoot.Find("CH_Esteban_Stool");
+            if (oldStool != null) UnityEngine.Object.DestroyImmediate(oldStool.gameObject);
+
+            // 1. Chrome backless round barstool matching Apr 2022 photo (seated Y = 0.20 sidewalk top)
+            var stoolGo = new GameObject("CH_Esteban_Stool");
+            stoolGo.transform.SetParent(bldgRoot, false);
+            stoolGo.transform.localPosition = new Vector3(-11.58f, FloorTopY, -18.44f);
+            stoolGo.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+
+            // Round black padded vinyl cushion (top at 0.60m above floor matching tall barstool sit!)
+            var seat = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            seat.name = "Stool_Cushion";
+            seat.transform.SetParent(stoolGo.transform, false);
+            seat.transform.localPosition = new Vector3(0f, 0.56f, 0f);
+            seat.transform.localScale = new Vector3(0.35f, 0.040f, 0.35f);
+            seat.GetComponent<Renderer>().sharedMaterial = blackLeatherMat;
+            UnityEngine.Object.DestroyImmediate(seat.GetComponent<Collider>());
+
+            // Chrome underside rim pan
+            var pan = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pan.name = "Stool_RimPan";
+            pan.transform.SetParent(stoolGo.transform, false);
+            pan.transform.localPosition = new Vector3(0f, 0.515f, 0f);
+            pan.transform.localScale = new Vector3(0.33f, 0.012f, 0.33f);
+            pan.GetComponent<Renderer>().sharedMaterial = chromeMat;
+            UnityEngine.Object.DestroyImmediate(pan.GetComponent<Collider>());
+
+            // 4 slightly splayed slim chrome legs
+            for (int i = 0; i < 4; i++)
+            {
+                float ang = (45f + i * 90f) * Mathf.Deg2Rad;
+                Vector3 topP = new Vector3(Mathf.Cos(ang) * 0.12f, 0.51f, Mathf.Sin(ang) * 0.12f);
+                Vector3 botP = new Vector3(Mathf.Cos(ang) * 0.21f, 0.00f, Mathf.Sin(ang) * 0.21f);
+                Vector3 midP = 0.5f * (topP + botP);
+                Vector3 legDir = topP - botP;
+                var leg = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                leg.name = $"Stool_Leg_{i}";
+                leg.transform.SetParent(stoolGo.transform, false);
+                leg.transform.localPosition = midP;
+                leg.transform.localRotation = Quaternion.FromToRotation(Vector3.up, legDir.normalized);
+                leg.transform.localScale = new Vector3(0.022f, legDir.magnitude * 0.5f, 0.022f);
+                leg.GetComponent<Renderer>().sharedMaterial = chromeMat;
+                UnityEngine.Object.DestroyImmediate(leg.GetComponent<Collider>());
+            }
+
+            // Chrome circular footrest ring at Y = 0.19m (16 segments)
+            const int ringSegs = 16;
+            const float ringR = 0.185f;
+            const float ringY = 0.19f;
+            for (int s = 0; s < ringSegs; s++)
+            {
+                float a0 = (s / (float)ringSegs) * Mathf.PI * 2f;
+                float a1 = ((s + 1) / (float)ringSegs) * Mathf.PI * 2f;
+                Vector3 p0 = new Vector3(Mathf.Cos(a0) * ringR, ringY, Mathf.Sin(a0) * ringR);
+                Vector3 p1 = new Vector3(Mathf.Cos(a1) * ringR, ringY, Mathf.Sin(a1) * ringR);
+                Vector3 segDir = p1 - p0;
+                var seg = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                seg.name = $"Stool_Ring_{s}";
+                seg.transform.SetParent(stoolGo.transform, false);
+                seg.transform.localPosition = 0.5f * (p0 + p1);
+                seg.transform.localRotation = Quaternion.FromToRotation(Vector3.up, segDir.normalized);
+                seg.transform.localScale = new Vector3(0.018f, segDir.magnitude * 0.54f, 0.018f);
+                seg.GetComponent<Renderer>().sharedMaterial = chromeMat;
+                UnityEngine.Object.DestroyImmediate(seg.GetComponent<Collider>());
+            }
+
+            // 2. Esteban Hernández male Bobblehead NPC (all-black polo & pants, gold CH crest on left chest, no mask!)
+            var estebanGo = new GameObject("Chihuas_EstebanDoorman");
+            estebanGo.transform.SetParent(bldgRoot, false);
+            estebanGo.transform.localPosition = new Vector3(-11.58f, FloorTopY, -18.44f);
+            estebanGo.transform.localRotation = Quaternion.Euler(0f, 90f, 0f); // Facing East (+X) onto Av. Benito Juárez
+
+            var bobble = estebanGo.AddComponent<MyVirtualCommunity.Character.BobbleheadCharacter>();
+            bobble.Initialize(MyVirtualCommunity.Character.BobbleheadConfig.CreateEstebanChihuasConfig());
+
+            var anim = estebanGo.AddComponent<MyVirtualCommunity.Character.BobbleheadAnimator>();
+            anim.SetAttendantMode(true);
+            anim.CacheInitialPoses(forceRecache: true);
+            anim.ForcePoseDirect();
+
+            // Attach golden CH crest to his LEFT chest (-X on Torso when facing +Z)
+            Material chestLogoMat = CreateOrGetAlphaClipMat($"{MatDir}/CH_Esteban_ChestLogo.mat", EstebanChestLogoTexPath, 0.35f, 0.45f);
+            if (bobble.Torso != null)
+            {
+                CreateQuad("Esteban_ChestLogo", bobble.Torso,
+                    new Vector3(-0.088f, 0.062f, 0.200f),
+                    Quaternion.Euler(-4f, 196f, 0f),
+                    new Vector2(0.070f, 0.070f),
+                    chestLogoMat);
+            }
+
+            var cap = estebanGo.AddComponent<CapsuleCollider>();
+            cap.center = new Vector3(0f, 0.84f, 0f);
+            cap.radius = 0.24f;
+            cap.height = 1.68f;
+
+            var point = estebanGo.AddComponent<InteractionPoint>();
+            point.category = InteractionCategory.StorefrontAttendant;
+            point.characterId = EstebanChihuasDoormanController.CharacterId;
+            point.characterName = "Esteban Hernández";
+            point.characterRole = "Encargado de Entrada · La Esquina de Chihuas";
+            point.avatar = "[Esteban]";
+            point.actorArchetype = "business_attendant";
+            point.hasEmploymentSchedule = true;
+            point.canEnterOffDuty = true;
+            point.isWitness = false;
+            point.canInteract = true;
+            point.interactionRadius = 2.4f; // Reduced personal-space radius (vs. 5.0m for Óptica Fashion)
+            point.landmarkId = "restaurant:la-esquina-de-chihuas";
+            point.title = "Esteban Hernández — La Esquina de Chihuas";
+            point.subtitle = "Encargado de entrada · Diario 13:00–02:00 (retiro 01:55)";
+            point.address = "Av. Benito Juárez, Centro, 32000 Juárez, Chih.";
+            point.description = "Encargado de entrada de La Esquina de Chihuas. Atiende de forma seria y amable exclusivamente dudas sobre horarios y servicios del establecimiento.";
+            point.suggestedPromptsEn = new[]
+            {
+                "What are the operating hours for La Esquina de Chihuas?",
+                "Is La Esquina de Chihuas open right now?",
+                "What food, drinks, and services does La Esquina de Chihuas offer?",
+                "Where is La Esquina de Chihuas located?"
+            };
+            point.suggestedPromptsEs = new[]
+            {
+                "¿Cuál es el horario de La Esquina de Chihuas?",
+                "¿Está abierto La Esquina de Chihuas en este momento?",
+                "¿Qué servicios, comida y bebidas ofrecen en La Esquina de Chihuas?",
+                "¿Dónde se ubica La Esquina de Chihuas?"
+            };
+
+            Transform dN = bldgRoot.Find("EsqChihuas_DoorLeaf_N_Pivot");
+            var northDoorCtrl = dN != null ? dN.GetComponent<StorefrontDoorScheduleController>() : null;
+
+            var ctrl = estebanGo.AddComponent<EstebanChihuasDoormanController>();
+            ctrl.Configure(bobble, anim, point, cap, stoolGo.transform, northDoorCtrl);
+            // Save canonical neutral limb rotations into BorderCorridorScene.unity (runtime Awake() applies seated pose once!)
+            ctrl.ResetToNeutralStandingForSceneSave();
         }
 
         // =========================================================================
@@ -4962,14 +5132,44 @@ namespace MyVirtualCommunity.Editor
                                    dNCtrl.CurrentLightingOpenFactor > 0.99f;
                 fase3ClosedToggleOk = isClosedNow && isOpenAgain;
             }
-            Check("All mesh assets persisted + solid Sep 2023 LOBBY wall + straight BAÑOS corridor + North portal + 3D Kitchen/Rack/9.5m Barra 2 + Fase 3 entrance/QR/dimming",
+            GameObject estebanGo = GameObject.Find("Chihuas_EstebanDoorman");
+            GameObject estebanStoolGo = GameObject.Find("CH_Esteban_Stool");
+            var estebanPt = estebanGo != null ? estebanGo.GetComponent<InteractionPoint>() : null;
+            var estebanCtrl = estebanGo != null ? estebanGo.GetComponent<EstebanChihuasDoormanController>() : null;
+            bool estebanOk = false;
+            if (estebanGo != null && estebanStoolGo != null && estebanPt != null && estebanCtrl != null)
+            {
+                bool radiusOk = Mathf.Abs(estebanPt.interactionRadius - 2.4f) < 0.01f;
+                estebanCtrl.ApplyAuthoritativeStateForVerification(onDuty: false, immediate: true);
+                bool offDutyOk = estebanCtrl.IsOffDuty && !estebanCtrl.CanAcceptPlayerInteraction() && estebanGo.transform.localPosition.x < -18f;
+
+                // Simulate runtime CacheTransformReferences() (where LeftLegRoot becomes Thigh_L!) and verify NO double hip/thigh rotation!
+                var estebanBobble = estebanGo.GetComponent<MyVirtualCommunity.Character.BobbleheadCharacter>();
+                if (estebanBobble != null) estebanBobble.CacheTransformReferences();
+                estebanCtrl.ApplyAuthoritativeStateForVerification(onDuty: true, immediate: true);
+                Transform hL = estebanBobble != null && estebanBobble.VisualRoot != null ? estebanBobble.VisualRoot.Find("Pelvis/Left_Leg_Root") : null;
+                Transform tL = hL != null ? hL.Find("Thigh_L") : null;
+                Transform cL = tL != null ? tL.Find("Calf_L") : null;
+                float hipAng = hL != null ? Mathf.DeltaAngle(0f, hL.localEulerAngles.x) : -999f;
+                float thighAng = tL != null ? Mathf.DeltaAngle(0f, tL.localEulerAngles.x) : -999f;
+                float calfAng = cL != null ? Mathf.DeltaAngle(0f, cL.localEulerAngles.x) : -999f;
+                bool singleRotOk = Mathf.Abs(hipAng - (-72f)) < 1.0f && Mathf.Abs(thighAng) < 1.0f && Mathf.Abs(calfAng - 68f) < 1.0f;
+                Debug.Log($"  [ESTEBAN RUNTIME POSE CHECK] hip={hipAng:F1} thigh={thighAng:F1} calf={calfAng:F1} singleRotOk={singleRotOk}");
+
+                bool onDutyOk = !estebanCtrl.IsOffDuty && estebanCtrl.CanAcceptPlayerInteraction() && estebanGo.transform.localPosition.x > -12f;
+                estebanCtrl.ResetToNeutralStandingForSceneSave();
+                bool neutralSavedOk = hL == null || (Mathf.Abs(Mathf.DeltaAngle(0f, hL.localEulerAngles.x)) < 0.5f && Mathf.Abs(Mathf.DeltaAngle(0f, tL.localEulerAngles.x)) < 0.5f);
+                estebanOk = radiusOk && offDutyOk && onDutyOk && singleRotOk && neutralSavedOk && GameObject.Find("Esteban_ChestLogo") != null;
+            }
+            Check("All mesh assets persisted + solid Sep 2023 LOBBY wall + straight BAÑOS corridor + North portal + 3D Kitchen/Rack/9.5m Barra 2 + Fase 3 entrance/QR/dimming + Esteban NPC",
                 assetsSaved &&
+                estebanOk &&
                 dNCtrl != null &&
                 dNCtrl.ManagedLightCount > 0 &&
                 dNCtrl.ManagedEmissiveCount > 0 &&
                 dNCtrl.managedIlluminatedSigns != null && dNCtrl.managedIlluminatedSigns.Length > 0 &&
-                GameObject.Find("EsqChihuas_DoorLogo_Out") != null &&
-                GameObject.Find("EsqChihuas_DoorLogo_In") != null &&
+                GameObject.Find("EsqChihuas_DoorLogo_Out") == null &&
+                GameObject.Find("EsqChihuas_DoorLogo_In") == null &&
                 GameObject.Find("EsqChihuas_QRPlaque") != null &&
                 GameObject.Find("EsqChihuas_WallHalo") != null &&
                 fase3ClosedToggleOk &&
@@ -5055,16 +5255,33 @@ namespace MyVirtualCommunity.Editor
 
             var dNPivotGo = GameObject.Find("EsqChihuas_DoorLeaf_N_Pivot");
             var dNCtrl = dNPivotGo != null ? dNPivotGo.GetComponent<StorefrontDoorScheduleController>() : null;
+            var estebanShotGo = GameObject.Find("Chihuas_EstebanDoorman");
+            var estebanShotCtrl = estebanShotGo != null ? estebanShotGo.GetComponent<EstebanChihuasDoormanController>() : null;
 
             try
             {
-                // 1. Exterior Av. Juárez facade OPEN (S closed, N open w/ gold logo, backlit cutout sign, QR plaque!)
+                // 1. Exterior Av. Juárez facade OPEN (Esteban seated on stool, S closed, N open w/ gold logo, backlit cutout sign, QR plaque!)
                 if (dNCtrl != null) dNCtrl.SetClosedImmediate(false);
+                if (estebanShotCtrl != null) estebanShotCtrl.ApplyAuthoritativeStateForVerification(onDuty: true, immediate: true);
                 cam.fieldOfView = 56f;
                 cam.transform.position = new Vector3(-5.80f, 1.72f, -17.30f);
                 cam.transform.LookAt(new Vector3(-12.00f, 1.85f, -17.40f));
                 WarmupCamera(cam);
                 RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "01_juarez_exterior_facade.png"));
+
+                // 1e. Close-up 3/4 view of Esteban seated naturally on tall chrome backless barstool (verify legs, feet, chest logo & zero clipping!)
+                cam.fieldOfView = 50f;
+                cam.transform.position = new Vector3(-9.75f, 1.18f, -17.35f);
+                cam.transform.LookAt(new Vector3(-11.58f, 0.96f, -18.44f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "01e_esteban_doorman_closeup.png"));
+
+                // 1f. Preview Esteban standing up in front of his stool while talking
+                if (estebanShotCtrl != null) estebanShotCtrl.ApplyStandingPreviewForVerification();
+                cam.fieldOfView = 50f;
+                cam.transform.position = new Vector3(-9.55f, 1.24f, -17.35f);
+                cam.transform.LookAt(new Vector3(-11.30f, 1.00f, -18.44f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "01f_esteban_standing_talking.png"));
+                if (estebanShotCtrl != null) estebanShotCtrl.ApplyAuthoritativeStateForVerification(onDuty: true, immediate: true);
 
                 // 1d. Close-up of QR plaque on adjacent cream wall + open North door gold logo!
                 cam.fieldOfView = 48f;
@@ -5210,10 +5427,11 @@ namespace MyVirtualCommunity.Editor
                 cam.transform.LookAt(new Vector3(-59.25f, 1.00f, -28.00f));
                 RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "13_azucenas_mariscal_shifted_exterior.png"));
 
-                // Fase 3 CLOSED-state preview captures (both glass doors closed, exterior sign & interior dimmed!)
+                // Fase 3 CLOSED-state preview captures (both glass doors closed, exterior sign & interior dimmed, Esteban Off-Duty inside Salón 1!)
                 if (dNCtrl != null)
                 {
                     dNCtrl.SetClosedImmediate(true);
+                    if (estebanShotCtrl != null) estebanShotCtrl.ApplyAuthoritativeStateForVerification(onDuty: false, immediate: true);
                     cam.fieldOfView = 56f;
                     cam.transform.position = new Vector3(-5.80f, 1.72f, -17.30f);
                     cam.transform.LookAt(new Vector3(-12.00f, 1.85f, -17.40f));
@@ -5228,6 +5446,7 @@ namespace MyVirtualCommunity.Editor
             finally
             {
                 if (dNCtrl != null) dNCtrl.SetClosedImmediate(false);
+                if (estebanShotCtrl != null) estebanShotCtrl.ResetToNeutralStandingForSceneSave();
                 UnityEngine.Object.DestroyImmediate(camGo);
             }
         }

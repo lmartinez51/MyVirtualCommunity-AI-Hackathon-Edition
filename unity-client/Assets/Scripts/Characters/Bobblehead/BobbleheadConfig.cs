@@ -615,6 +615,40 @@ namespace MyVirtualCommunity.Character
             };
         }
 
+        public static BobbleheadConfig CreateEstebanChihuasConfig()
+        {
+            return new BobbleheadConfig
+            {
+                archetypeId = ArchetypeIdentifier,
+                characterName = "Esteban Hernández",
+                totalHeight = 1.76f,
+                headScale = 0.96f,
+                faceShape = BobbleheadFaceShape.Angular,
+                facialHair = BobbleheadFacialHair.None,
+                bodyPresentation = BobbleheadBodyPresentation.Masculine,
+                skinColor = new Color(0.82f, 0.64f, 0.50f),
+                eyeColor = new Color(0.18f, 0.12f, 0.08f),
+                pupilColor = new Color(0.05f, 0.05f, 0.06f),
+                hairColor = new Color(0.09f, 0.08f, 0.07f),
+                eyebrowColor = new Color(0.09f, 0.08f, 0.07f),
+                lipColor = new Color(0.68f, 0.44f, 0.40f),
+                blushColor = new Color(0.80f, 0.54f, 0.46f, 0.14f),
+                hairStyle = BobbleheadHairType.CasualShort,
+                headwear = BobbleheadHeadwearType.None,
+                outfitType = BobbleheadOutfitType.BorderConcierge,
+                outerwearColor = new Color(0.08f, 0.08f, 0.09f),
+                innerwearColor = new Color(0.12f, 0.12f, 0.13f),
+                pantsColor = new Color(0.07f, 0.07f, 0.08f),
+                shoeBaseColor = new Color(0.06f, 0.06f, 0.07f),
+                shoeAccentColor = new Color(0.11f, 0.11f, 0.12f),
+                hasNameBadge = false,
+                badgeText = "",
+                hasGlasses = false,
+                hasBackpack = false,
+                hasSatchel = false
+            };
+        }
+
         /// <summary>
         /// Creates a deep copy of this BobbleheadConfig instance.
         /// </summary>

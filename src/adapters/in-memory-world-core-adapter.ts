@@ -91,6 +91,11 @@ import {
   buildCecyActivitySnapshot,
   buildCecyInteractionContext,
   buildCecyMovementSnapshot,
+  ESTEBAN_NPC_ID,
+  ESTEBAN_PLACE_ID,
+  buildEstebanActivitySnapshot,
+  buildEstebanInteractionContext,
+  buildEstebanMovementSnapshot,
 } from '../domain/business-attendant.js';
 import {
   EL_SENOR_NPC_ID,
@@ -646,6 +651,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       const status = await this.getBusinessOperationalStatus(createBusinessId(CECY_PLACE_ID), evaluatedAt);
       return status ? buildCecyActivitySnapshot(status) : null;
     }
+    if (npcId === ESTEBAN_NPC_ID) {
+      const status = await this.getBusinessOperationalStatus(createBusinessId(ESTEBAN_PLACE_ID), evaluatedAt);
+      return status ? buildEstebanActivitySnapshot(status) : null;
+    }
     if (npcId === EL_GUERO_MUSTANG_NPC_ID) {
       const state = await this.getElGueroMustangWorldState(evaluatedAt);
       return buildElGueroMustangActivitySnapshot(state);
@@ -1064,6 +1073,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       const status = await this.getBusinessOperationalStatus(createBusinessId(CECY_PLACE_ID), evaluatedAt);
       return status ? buildCecyMovementSnapshot(status) : null;
     }
+    if (npcId === ESTEBAN_NPC_ID) {
+      const status = await this.getBusinessOperationalStatus(createBusinessId(ESTEBAN_PLACE_ID), evaluatedAt);
+      return status ? buildEstebanMovementSnapshot(status) : null;
+    }
     const profile = NPC_MOVEMENT_PROFILES[npcId];
     if (!profile) return null;
     const effectiveTime =
@@ -1117,6 +1130,10 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     if (npcId === CECY_NPC_ID) {
       const status = await this.getBusinessOperationalStatus(createBusinessId(CECY_PLACE_ID), evaluatedAt);
       return status ? buildCecyInteractionContext(status) : null;
+    }
+    if (npcId === ESTEBAN_NPC_ID) {
+      const status = await this.getBusinessOperationalStatus(createBusinessId(ESTEBAN_PLACE_ID), evaluatedAt);
+      return status ? buildEstebanInteractionContext(status) : null;
     }
     const effectiveTime =
       evaluatedAt !== undefined

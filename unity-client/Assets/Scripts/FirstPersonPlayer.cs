@@ -3140,12 +3140,15 @@ namespace MyVirtualCommunity.Client.World
         private float GetEffectiveInteractionRadius(InteractionPoint point)
         {
             if (point == null) return maxInteractionDistance;
-            if (point.category == InteractionCategory.PeripheralResident || IsCecyMexicoMagico(point))
+            if (point.category == InteractionCategory.PeripheralResident || IsCecyMexicoMagico(point) || IsEstebanChihuas(point))
             {
                 return point.interactionRadius;
             }
             return Mathf.Max(point.interactionRadius, maxInteractionDistance);
         }
+
+        public string ActiveDialogueCharacterId =>
+            (currentState == PrimaryUIState.Dialogue && activeModalPoint != null) ? activeModalPoint.characterId : null;
 
         private bool CanPlayerInteractWithPointAtPosition(InteractionPoint point, Vector3 playerPos)
         {
@@ -3154,6 +3157,11 @@ namespace MyVirtualCommunity.Client.World
             {
                 return MexicoMagicoBaristaController.IsPointInsideMexicoMagicoInterior(playerPos);
             }
+            if (IsEstebanChihuas(point))
+            {
+                var estebanCtrl = point.GetComponent<EstebanChihuasDoormanController>();
+                return estebanCtrl == null || estebanCtrl.CanAcceptPlayerInteraction();
+            }
             return true;
         }
 
@@ -3161,6 +3169,12 @@ namespace MyVirtualCommunity.Client.World
         {
             return point != null &&
                    string.Equals(point.characterId, MexicoMagicoBaristaController.CharacterId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private bool IsEstebanChihuas(InteractionPoint point)
+        {
+            return point != null &&
+                   string.Equals(point.characterId, EstebanChihuasDoormanController.CharacterId, StringComparison.OrdinalIgnoreCase);
         }
 
         private void DoCecySimulatedPayment(InteractionPoint point, string itemNameEs, string itemNameEn, int priceMxn)
@@ -4484,6 +4498,13 @@ namespace MyVirtualCommunity.Client.World
             if (currentState == PrimaryUIState.Dialogue) return true;
             if (activeModalPoint != null && pt == activeModalPoint) return true;
             if (pt.isWorldBubbleActive) return true;
+            if (IsEstebanChihuas(pt))
+            {
+                var estebanCtrl = pt.GetComponent<EstebanChihuasDoormanController>();
+                if (estebanCtrl != null && estebanCtrl.IsOffDuty) return true;
+                // Strictly prevent nameplate leaking outside the glass storefront when Esteban is indoors
+                if (pt.transform.position.x < -12.00f && transform.position.x > -12.00f) return true;
+            }
             return false;
         }
 

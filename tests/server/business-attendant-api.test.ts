@@ -21,8 +21,8 @@ describe('Storefront Business Attendants API Integration Tests', () => {
       const data = (await res.json()) as any;
 
       assert.strictEqual(data.success, true);
-      assert.strictEqual(data.total, 3);
-      assert.strictEqual(data.attendants.length, 3);
+      assert.strictEqual(data.total, 4);
+      assert.strictEqual(data.attendants.length, 4);
 
       const carlos = data.attendants.find((a: any) => a.id === 'carlos-farmacia-attendant');
       const valeria = data.attendants.find((a: any) => a.id === 'valeria-optica-attendant');
@@ -52,7 +52,7 @@ describe('Storefront Business Attendants API Integration Tests', () => {
       const aliasRes = await fetch(`${url}/api/business-attendants`);
       assert.strictEqual(aliasRes.status, 200);
       const aliasData = (await aliasRes.json()) as any;
-      assert.strictEqual(aliasData.total, 3);
+      assert.strictEqual(aliasData.total, 4);
     } finally {
       await serverInstance.stop();
     }
