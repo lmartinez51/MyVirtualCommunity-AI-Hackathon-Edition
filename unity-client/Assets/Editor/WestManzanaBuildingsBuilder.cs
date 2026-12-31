@@ -203,25 +203,34 @@ namespace MyVirtualCommunity.Editor
             CreateQuad("WM_Azucenas_MedicoSign_W", g, new Vector3(-38.054f, 3.05f, -29.55f), Quaternion.Euler(0f, 90f, 0f), new Vector2(0.36f, 0.92f), signMedicoMat);
             CreateBox("WM_Azucenas_MedicoSign_Bracket", g, new Vector3(-38.00f, 3.05f, -29.29f), new Vector3(0.06f, 0.08f, 0.20f), darkTrimMat, false);
 
-            // Two square barred windows at X=-34.80..-33.40 and X=-29.80..-28.40, Y=1.15..2.05
-            float[] winMinXs = { -34.80f, -29.80f };
+            // Two barred windows on white MÉDICO facade: wide West (1.40x0.90m) & small square East vent (0.72x0.72m) matching 171 Azucenas
+            float[] winMinXs = { -34.80f, -29.40f };
+            float[] winWs = { 1.40f, 0.72f };
+            float[] winBotYs = { 1.15f, 1.28f };
+            float[] winTopYs = { 2.05f, 2.00f };
             for (int w = 0; w < winMinXs.Length; w++)
             {
                 float wx0 = winMinXs[w];
-                float wx1 = wx0 + 1.40f;
+                float wx1 = wx0 + winWs[w];
                 float wxc = 0.5f * (wx0 + wx1);
+                float wy0 = winBotYs[w];
+                float wy1 = winTopYs[w];
+                float wyc = 0.5f * (wy0 + wy1);
+                float wyH = wy1 - wy0;
                 string suf = w == 0 ? "" : $"_{w}";
-                CreateBoxBounds($"WM_Azucenas_Medico_WinFrame{suf}", g, wx0 - 0.08f, wx1 + 0.08f, 1.07f, 2.13f, -29.24f, -29.16f, aluminumMat, false);
-                CreateBoxBounds($"WM_Azucenas_Medico_WinGlass{suf}", g, wx0, wx1, 1.15f, 2.05f, -29.25f, -29.20f, darkGlassMat, false);
-                for (int v = 0; v < 5; v++)
+                CreateBoxBounds($"WM_Azucenas_Medico_WinFrame{suf}", g, wx0 - 0.08f, wx1 + 0.08f, wy0 - 0.08f, wy1 + 0.08f, -29.24f, -29.16f, aluminumMat, false);
+                CreateBoxBounds($"WM_Azucenas_Medico_WinGlass{suf}", g, wx0, wx1, wy0, wy1, -29.25f, -29.20f, darkGlassMat, false);
+                int barsV = w == 0 ? 5 : 3;
+                for (int v = 0; v < barsV; v++)
                 {
-                    float bx = Mathf.Lerp(wx0 + 0.16f, wx1 - 0.16f, v / 4f);
-                    CreateBox($"WM_Azucenas_WinBarV{suf}_{v}", g, new Vector3(bx, 1.60f, -29.265f), new Vector3(0.025f, 0.90f, 0.025f), whiteFrameMat, false);
+                    float bx = Mathf.Lerp(wx0 + 0.14f, wx1 - 0.14f, v / (float)(barsV - 1));
+                    CreateBox($"WM_Azucenas_WinBarV{suf}_{v}", g, new Vector3(bx, wyc, -29.265f), new Vector3(0.025f, wyH, 0.025f), whiteFrameMat, false);
                 }
-                for (int h = 0; h < 3; h++)
+                int barsH = w == 0 ? 3 : 2;
+                for (int h = 0; h < barsH; h++)
                 {
-                    float by = Mathf.Lerp(1.32f, 1.88f, h / 2f);
-                    CreateBox($"WM_Azucenas_WinBarH{suf}_{h}", g, new Vector3(wxc, by, -29.265f), new Vector3(1.40f, 0.025f, 0.025f), whiteFrameMat, false);
+                    float by = Mathf.Lerp(wy0 + 0.16f, wy1 - 0.16f, h / (float)(barsH - 1));
+                    CreateBox($"WM_Azucenas_WinBarH{suf}_{h}", g, new Vector3(wxc, by, -29.265f), new Vector3(winWs[w], 0.025f, 0.025f), whiteFrameMat, false);
                 }
             }
 

@@ -841,26 +841,47 @@ namespace MyVirtualCommunity.Editor
             CreateBox("NWAnnex_Zocalo_South", bldgRoot.transform,
                 new Vector3(-19.00f, 0.34f, -29.24f), new Vector3(14.02f, 0.28f, 0.08f), darkZocaloMat, addCollider: false);
 
-            // --- South Facade Facing Calle Azucenas (Z = -29.20m, symmetric with East corner!) ---
+            // --- South Facade Facing Calle Azucenas (Z = -29.20m) — Óptica MGR. (matches 161/171 Azucenas photos!) ---
+            // West bay: matching "Óptica MGR." sign (same size, colors & design as Av. Juárez facade),
+            // beige sloped awning, closed wall recess & two low concrete block piers.
+            GameObject opticaSouthSign = new GameObject("Sign_OpticaMGR_South");
+            opticaSouthSign.transform.SetParent(bldgRoot.transform, false);
+            opticaSouthSign.transform.position = new Vector3(-20.20f, 3.30f, -29.27f);
+            CreateBox("Backing", opticaSouthSign.transform, new Vector3(0f, 0f, 0.04f), new Vector3(2.38f, 0.54f, 0.08f), terracottaMat, addCollider: false);
+            var optSouthQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            optSouthQuad.name = "FaceQuad";
+            optSouthQuad.transform.SetParent(opticaSouthSign.transform, false);
+            optSouthQuad.transform.localPosition = new Vector3(0f, 0f, -0.012f);
+            optSouthQuad.transform.localRotation = Quaternion.identity; // faces -Z (South)
+            optSouthQuad.transform.localScale = new Vector3(2.30f, 0.46f, 1.0f);
+            AssignMat(optSouthQuad, signOpticaMgrMat);
+            UnityEngine.Object.DestroyImmediate(optSouthQuad.GetComponent<Collider>());
+
+            CreateSouthWedgeAwning("NWAnnex_South_OpticaAwning_W", bldgRoot.transform,
+                centerX: -20.20f, wallZ: -29.22f, topY: 2.74f, widthX: 3.30f, projectionZ: 1.15f, dropY: 0.52f,
+                beigeAwningMat, awningValanceMat);
+            // Two low gray concrete block piers flanking the west closed recess
+            CreateBox("NWAnnex_South_WestPier_L", bldgRoot.transform,
+                new Vector3(-21.35f, 0.62f, -29.36f), new Vector3(0.68f, 0.84f, 0.32f), stoneZocaloMat, addCollider: false);
+            CreateBox("NWAnnex_South_WestPier_R", bldgRoot.transform,
+                new Vector3(-19.05f, 0.62f, -29.36f), new Vector3(0.68f, 0.84f, 0.32f), stoneZocaloMat, addCollider: false);
+
+            // East corner bay: second beige sloped awning + display window over dark-grey stone zócalo
+            CreateSouthWedgeAwning("NWAnnex_South_OpticaAwning_E", bldgRoot.transform,
+                centerX: -15.05f, wallZ: -29.22f, topY: 2.74f, widthX: 3.60f, projectionZ: 1.15f, dropY: 0.52f,
+                beigeAwningMat, awningValanceMat);
+            CreateBox("NWAnnex_South_EastWinZocalo", bldgRoot.transform,
+                new Vector3(-14.95f, 0.60f, -29.28f), new Vector3(4.30f, 0.80f, 0.16f), stoneZocaloMat, addCollider: false);
             CreateBox("NWAnnex_South_WindowGlass", bldgRoot.transform,
-                new Vector3(-18.00f, 1.65f, -29.23f), new Vector3(5.20f, 1.05f, 0.08f), darkGlassMat, addCollider: false);
-            float[] winMullionX = { -20.58f, -18.85f, -17.15f, -15.42f };
+                new Vector3(-15.05f, 1.62f, -29.23f), new Vector3(3.40f, 1.24f, 0.06f), darkGlassMat, addCollider: false);
+            CreateBox("NWAnnex_South_WindowSill", bldgRoot.transform,
+                new Vector3(-15.05f, 1.00f, -29.26f), new Vector3(3.52f, 0.08f, 0.12f), aluminumMat, addCollider: false);
+            float[] winMullionX = { -16.72f, -15.05f, -13.38f };
             for (int i = 0; i < winMullionX.Length; i++)
             {
                 CreateBox($"NWAnnex_South_Mullion_{i}", bldgRoot.transform,
-                    new Vector3(winMullionX[i], 1.65f, -29.25f), new Vector3(0.07f, 1.08f, 0.08f), aluminumMat, addCollider: false);
+                    new Vector3(winMullionX[i], 1.62f, -29.25f), new Vector3(0.06f, 1.26f, 0.07f), aluminumMat, addCollider: false);
             }
-            CreateBox("NWAnnex_South_WindowSill", bldgRoot.transform,
-                new Vector3(-18.00f, 1.10f, -29.26f), new Vector3(5.34f, 0.08f, 0.12f), aluminumMat, addCollider: false);
-
-            // Beige Sloped Wedge Awning projecting South (-Z) over Azucenas North sidewalk
-            CreateSouthWedgeAwning("NWAnnex_South_BeigeAwning", bldgRoot.transform,
-                centerX: -18.00f, wallZ: -29.22f, topY: 2.74f, widthX: 5.50f, projectionZ: 1.15f, dropY: 0.52f,
-                beigeAwningMat, awningValanceMat);
-
-            // Corner shutter door near SE corner of South wall
-            CreateBox("NWAnnex_South_CornerShutter", bldgRoot.transform,
-                new Vector3(-13.80f, 1.22f, -29.23f), new Vector3(1.55f, 2.02f, 0.08f), shutterMat, addCollider: false);
 
             // Yellow corner gas pipe / meter riser on SE corner (signature detail in photo)
             CreateBox("NWAnnex_Corner_GasPipe", bldgRoot.transform,

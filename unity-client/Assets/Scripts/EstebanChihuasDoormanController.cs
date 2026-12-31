@@ -334,7 +334,7 @@ namespace MyVirtualCommunity.Client.World
                     sitBlend = 1.0f;
                     carryBlend = 0.0f;
                     PlaceStoolOnFloor(exteriorSeatPos, exteriorFacingYaw);
-                    if (interactionPoint != null) interactionPoint.canInteract = true;
+                    if (interactionPoint != null) { interactionPoint.canInteract = true; interactionPoint.activityState = "available"; }
                 }
                 else
                 {
@@ -345,7 +345,7 @@ namespace MyVirtualCommunity.Client.World
                     sitBlend = 0.0f;
                     carryBlend = 0.0f;
                     PlaceStoolOnFloor(offDutyStoolPos, offDutyFacingYaw);
-                    if (interactionPoint != null) interactionPoint.canInteract = false;
+                    if (interactionPoint != null) { interactionPoint.canInteract = false; interactionPoint.activityState = "off_duty"; }
                 }
                 if (bobbleheadAnimator != null) bobbleheadAnimator.UpdateLocomotionState(0f, true);
                 ApplyPoseTransforms(immediate: true);
@@ -358,14 +358,14 @@ namespace MyVirtualCommunity.Client.World
                 CloseActiveEstebanDialogueIfOpen();
                 currentState = DoormanState.WalkingToOffDuty;
                 routeIndex = 1;
-                if (interactionPoint != null) interactionPoint.canInteract = false;
+                if (interactionPoint != null) { interactionPoint.canInteract = false; interactionPoint.activityState = "off_duty"; }
             }
             if (onDuty && currentState == DoormanState.OffDutyInside)
             {
                 currentState = DoormanState.WalkingToExterior;
                 routeIndex = routePoints.Length - 2;
                 doorWaitElapsed = 0f;
-                if (interactionPoint != null) interactionPoint.canInteract = false;
+                if (interactionPoint != null) { interactionPoint.canInteract = false; interactionPoint.activityState = "off_duty"; }
             }
         }
 
@@ -394,7 +394,7 @@ namespace MyVirtualCommunity.Client.World
             switch (currentState)
             {
                 case DoormanState.SeatedOnDuty:
-                    if (interactionPoint != null) interactionPoint.canInteract = true;
+                    if (interactionPoint != null) { interactionPoint.canInteract = true; interactionPoint.activityState = "available"; }
                     if (playerTalkingToEsteban)
                     {
                         currentState = DoormanState.StandingTalking;
@@ -412,7 +412,7 @@ namespace MyVirtualCommunity.Client.World
                     break;
 
                 case DoormanState.StandingTalking:
-                    if (interactionPoint != null) interactionPoint.canInteract = true;
+                    if (interactionPoint != null) { interactionPoint.canInteract = true; interactionPoint.activityState = "available"; }
                     if (!playerTalkingToEsteban)
                     {
                         currentState = DoormanState.SeatedOnDuty;
@@ -439,7 +439,7 @@ namespace MyVirtualCommunity.Client.World
                     break;
 
                 case DoormanState.WalkingToOffDuty:
-                    if (interactionPoint != null) interactionPoint.canInteract = false;
+                    if (interactionPoint != null) { interactionPoint.canInteract = false; interactionPoint.activityState = "off_duty"; }
                     sitBlend = Mathf.MoveTowards(sitBlend, 0.0f, dt * poseBlendSpeed);
                     carryBlend = Mathf.MoveTowards(carryBlend, 1.0f, dt * poseBlendSpeed);
                     StepRouteForward(dt);
@@ -447,7 +447,7 @@ namespace MyVirtualCommunity.Client.World
                     break;
 
                 case DoormanState.OffDutyInside:
-                    if (interactionPoint != null) interactionPoint.canInteract = false;
+                    if (interactionPoint != null) { interactionPoint.canInteract = false; interactionPoint.activityState = "off_duty"; }
                     sitBlend = Mathf.MoveTowards(sitBlend, 0.0f, dt * poseBlendSpeed);
                     carryBlend = Mathf.MoveTowards(carryBlend, 0.0f, dt * poseBlendSpeed);
                     transform.localPosition = offDutyStandPos;
@@ -457,7 +457,7 @@ namespace MyVirtualCommunity.Client.World
                     break;
 
                 case DoormanState.WalkingToExterior:
-                    if (interactionPoint != null) interactionPoint.canInteract = false;
+                    if (interactionPoint != null) { interactionPoint.canInteract = false; interactionPoint.activityState = "off_duty"; }
                     // Wait for the North glass door to swing open before passing through X = -12.00
                     if (routeIndex <= 2 && northDoorController != null && northDoorController.CurrentLocalYaw < 45f && doorWaitElapsed < 2.2f)
                     {
@@ -516,7 +516,7 @@ namespace MyVirtualCommunity.Client.World
                 transform.localPosition = exteriorSeatPos;
                 transform.localRotation = Quaternion.Euler(0f, exteriorFacingYaw, 0f);
                 PlaceStoolOnFloor(exteriorSeatPos, exteriorFacingYaw);
-                if (interactionPoint != null) interactionPoint.canInteract = true;
+                if (interactionPoint != null) { interactionPoint.canInteract = true; interactionPoint.activityState = "available"; }
                 if (bobbleheadAnimator != null) bobbleheadAnimator.UpdateLocomotionState(0f, true);
                 return;
             }
@@ -535,7 +535,7 @@ namespace MyVirtualCommunity.Client.World
                     transform.localPosition = exteriorSeatPos;
                     transform.localRotation = Quaternion.Euler(0f, exteriorFacingYaw, 0f);
                     PlaceStoolOnFloor(exteriorSeatPos, exteriorFacingYaw);
-                    if (interactionPoint != null) interactionPoint.canInteract = true;
+                    if (interactionPoint != null) { interactionPoint.canInteract = true; interactionPoint.activityState = "available"; }
                     if (bobbleheadAnimator != null) bobbleheadAnimator.UpdateLocomotionState(0f, true);
                 }
                 return;
@@ -559,8 +559,8 @@ namespace MyVirtualCommunity.Client.World
         {
             if (stoolTransform == null) return;
             Vector3 forward = transform.localRotation * Vector3.forward;
-            stoolTransform.localPosition = transform.localPosition + forward * 0.44f + Vector3.up * 0.34f;
-            stoolTransform.localRotation = transform.localRotation * Quaternion.Euler(14f, 0f, 0f);
+            stoolTransform.localPosition = transform.localPosition + forward * 0.28f + Vector3.up * 0.18f;
+            stoolTransform.localRotation = transform.localRotation * Quaternion.Euler(8f, 0f, 0f);
         }
 
         private void LateUpdate()
@@ -627,9 +627,9 @@ namespace MyVirtualCommunity.Client.World
             // 2. Carrying stool upper-body pose when transitioning between entrance and Salón 1
             if (carryBlend > 0.01f)
             {
-                Quaternion armCarryL = Quaternion.Euler(-38f, 0f, -8f);
-                Quaternion armCarryR = Quaternion.Euler(-38f, 0f, 8f);
-                Quaternion forearmCarry = Quaternion.Euler(-52f, 0f, 0f);
+                Quaternion armCarryL = Quaternion.Euler(-46f, 0f, 16f);
+                Quaternion armCarryR = Quaternion.Euler(-46f, 0f, -16f);
+                Quaternion forearmCarry = Quaternion.Euler(-34f, 0f, 0f);
 
                 if (bobbleheadCharacter.LeftArmRoot != null)
                     bobbleheadCharacter.LeftArmRoot.localRotation = Quaternion.Slerp(

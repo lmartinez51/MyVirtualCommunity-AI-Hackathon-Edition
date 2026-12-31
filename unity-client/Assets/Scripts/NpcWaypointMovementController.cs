@@ -704,7 +704,11 @@ namespace MyVirtualCommunity.Client.World
                 if (pt == null ||
                     string.IsNullOrEmpty(pt.characterId) ||
                     pt.category == InteractionCategory.Informational ||
-                    pt.category == InteractionCategory.PeripheralResident)
+                    pt.category == InteractionCategory.PeripheralResident ||
+                    pt.GetComponent<EstebanChihuasDoormanController>() != null ||
+                    pt.GetComponentInParent<EstebanChihuasDoormanController>() != null ||
+                    pt.GetComponent<MexicoMagicoBaristaController>() != null ||
+                    pt.GetComponentInParent<MexicoMagicoBaristaController>() != null)
                 {
                     continue;
                 }
