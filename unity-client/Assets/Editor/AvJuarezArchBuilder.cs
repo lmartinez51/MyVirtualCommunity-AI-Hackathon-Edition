@@ -36,14 +36,29 @@ namespace MyVirtualCommunity.Editor
         // First block corner facades & streetlights: Z = -21.50m / -20.50m
         public const float ArchCenterX = 2.10f;
         public const float ArchZ = -23.50f;
+        public const float SouthArchZ = -24.10f; // Ornamental gateway arch (brick-red concrete bases + tapered bronze lattice)
+        public const float NorthArchZ = -22.90f; // Digital billboard portal arch (heavy black steel cylinders, 1.20m north)
         public const float WestColumnX = -3.15f;
         public const float EastColumnX = 7.35f;
+        public const float NorthWestColumnX = -3.28f;
+        public const float NorthEastColumnX = 7.48f;
         public const float SidewalkBaseY = 0.20f;
         public const float ColumnTopY = 5.75f;
         public const float ColumnWidth = 0.62f;
 
+        private const float BasePedestalHeight = 1.48f;
+        private const string VerifyShotsDir = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\renders_juarez_arch";
+
         private const string TexDir = "Assets/Textures/Environment";
         private const string MatDir = "Assets/Settings";
+
+        [MenuItem("MyVirtualCommunity/Build & Capture Av. Juárez Digital Arch")]
+        public static void BuildAndCaptureArchVerification()
+        {
+            BuildArchInScene();
+            CaptureArchVerificationRenders();
+            if (Application.isBatchMode) EditorApplication.Exit(0);
+        }
 
         [MenuItem("MyVirtualCommunity/Build Av. Juárez Digital Arch")]
         public static void BuildArchInScene()
@@ -60,18 +75,23 @@ namespace MyVirtualCommunity.Editor
             GenerateSidePanelTexture($"{TexDir}/T_JuarezArch_SidePanel.png");
             GeneratePlaqueTexture($"{TexDir}/T_JuarezArch_CiudadJuarez.png", "CIUDAD JUÁREZ", 1024, 192, isTrapezoid: false);
             GeneratePlaqueTexture($"{TexDir}/T_JuarezArch_Bienvenidos.png", "BIENVENIDOS", 1024, 224, isTrapezoid: true);
+            GeneratePlaqueTexture($"{TexDir}/T_JuarezArch_Welcome.png", "WELCOME", 1024, 224, isTrapezoid: true);
             GenerateSpeedLimitTexture($"{TexDir}/T_JuarezArch_Speed15.png");
             GeneratePromoChihuahuaTexture($"{TexDir}/T_JuarezArch_Promo_Chihuahua.png");
             GeneratePromoCentroHistoricoTexture($"{TexDir}/T_JuarezArch_Promo_CentroHistorico.png");
             AssetDatabase.Refresh();
 
             Material steelBlackMat = CreateOrGetColorMat($"{MatDir}/JuarezArch_SteelBlack.mat", new UColor(0.11f, 0.12f, 0.135f), 0.35f, 0.55f);
+            Material cylinderBlackMat = CreateOrGetColorMat($"{MatDir}/JuarezArch_CylinderBlack.mat", new UColor(0.09f, 0.095f, 0.105f), 0.30f, 0.45f);
+            Material baseRedMat = CreateOrGetColorMat($"{MatDir}/JuarezArch_BaseRedMatte.mat", new UColor(0.64f, 0.14f, 0.14f), 0.08f, 0.0f);
+            Material latticeBronzeMat = CreateOrGetColorMat($"{MatDir}/JuarezArch_LatticeBronze.mat", new UColor(0.62f, 0.49f, 0.26f), 0.28f, 0.55f);
             Material cabinetMat = CreateOrGetColorMat($"{MatDir}/JuarezArch_CabinetDark.mat", new UColor(0.06f, 0.065f, 0.075f), 0.20f, 0.35f);
             Material bulbMat = CreateOrGetColorMat($"{MatDir}/JuarezArch_BulbWarm.mat", new UColor(0.95f, 0.88f, 0.68f), 0.6f, 0.05f);
 
             Material sidePanelMat = CreateOrGetTextureMat($"{MatDir}/JuarezArch_SidePanel.mat", $"{TexDir}/T_JuarezArch_SidePanel.png", emissiveStrength: 0.28f);
             Material juarezSignMat = CreateOrGetTextureMat($"{MatDir}/JuarezArch_CiudadJuarez.mat", $"{TexDir}/T_JuarezArch_CiudadJuarez.png", emissiveStrength: 0.12f);
             Material bienvenidosMat = CreateOrGetTextureMat($"{MatDir}/JuarezArch_Bienvenidos.mat", $"{TexDir}/T_JuarezArch_Bienvenidos.png", emissiveStrength: 0.12f);
+            Material welcomeMat = CreateOrGetTextureMat($"{MatDir}/JuarezArch_Welcome.mat", $"{TexDir}/T_JuarezArch_Welcome.png", emissiveStrength: 0.12f);
             Material speedSignMat = CreateOrGetTextureMat($"{MatDir}/JuarezArch_Speed15.mat", $"{TexDir}/T_JuarezArch_Speed15.png", emissiveStrength: 0.0f);
 
             // 2. Remove existing instance cleanly (idempotent)
@@ -86,24 +106,27 @@ namespace MyVirtualCommunity.Editor
             root.transform.position = Vector3.zero;
             root.transform.rotation = Quaternion.identity;
 
-            // 3. Build West & East Lattice Tower Columns
-            BuildLatticeColumn("Column_West_Lattice", root.transform, WestColumnX, steelBlackMat);
-            BuildLatticeColumn("Column_East_Lattice", root.transform, EastColumnX, steelBlackMat);
+            // 3. SOUTH ARCH (Z = -24.10m): Matte brick-red concrete bases + tapered obelisk bronze-lattice towers
+            BuildLatticeColumn("Column_West_Lattice", root.transform, WestColumnX, steelBlackMat, baseRedMat, latticeBronzeMat);
+            BuildLatticeColumn("Column_East_Lattice", root.transform, EastColumnX, steelBlackMat, baseRedMat, latticeBronzeMat);
 
-            // 4. Build Lower Arched Bridge Truss & LED Garland Bulbs
+            // 4. SOUTH ARCH: Lower Arched Bridge Truss & LED Garland Bulbs
             BuildArchedBridgeTruss(root.transform, steelBlackMat, bulbMat);
 
-            // 5. Build Upper Curved Crown Truss & Tripartite Billboard Backing
+            // 5. NORTH ARCH (Z = -22.90m): Heavy black cylindrical columns & cross-beam lintel supporting billboard
+            BuildBillboardPortalArch(root.transform, cylinderBlackMat);
+
+            // 6. NORTH ARCH: Upper Curved Crown Truss & Tripartite Billboard Backing
             BuildUpperBillboardCrown(root.transform, steelBlackMat, cabinetMat);
 
-            // 6. Build Curved Turquoise Side Panels (Left West & Right East)
+            // 7. NORTH ARCH: Curved Turquoise Side Panels (Left West & Right East)
             BuildCurvedSidePanel("SidePanel_West_Announce", root.transform, xLeft: -3.10f, xRight: -0.56f, isLeftWing: true, cabinetMat, sidePanelMat);
             BuildCurvedSidePanel("SidePanel_East_Announce", root.transform, xLeft: 4.76f, xRight: 7.30f, isLeftWing: false, cabinetMat, sidePanelMat);
 
-            // 7. Build Mounted Plaques ("CIUDAD JUÁREZ", "BIENVENIDOS") & "15 km/h MÁXIMO" Traffic Sign
-            BuildMountedSignQuads(root.transform, steelBlackMat, juarezSignMat, bienvenidosMat, speedSignMat);
+            // 8. SOUTH ARCH: Double-sided Plaques ("CIUDAD JUÁREZ", "BIENVENIDOS" / "WELCOME") & "15 km/h MÁXIMO"
+            BuildMountedSignQuads(root.transform, steelBlackMat, juarezSignMat, bienvenidosMat, welcomeMat, speedSignMat);
 
-            // 8. Build Central Dynamic 5.00m x 3.20m LED Display & Wire JuarezArchDisplayController
+            // 9. NORTH ARCH: Central Dynamic 5.00m x 3.20m LED Display & Wire JuarezArchDisplayController
             BuildCentralDynamicDisplay(root.transform, cabinetMat);
 
             // 9. Re-index TimeOfDayEnvironmentController so the Arch LED garland bulbs glow at night automatically
@@ -139,69 +162,175 @@ namespace MyVirtualCommunity.Editor
             }
         }
 
-        private static void BuildLatticeColumn(string name, Transform parent, float centerX, Material steelMat)
+        private static void BuildLatticeColumn(string name, Transform parent, float centerX,
+            Material steelMat, Material baseRedMat, Material bronzeMat)
         {
             GameObject colRoot = new GameObject(name);
             colRoot.transform.SetParent(parent);
-            colRoot.transform.position = new Vector3(centerX, SidewalkBaseY, ArchZ);
+            colRoot.transform.position = new Vector3(centerX, SidewalkBaseY, SouthArchZ);
 
-            float half = ColumnWidth * 0.5f - 0.035f; // 0.275m chord center offset
-            float height = ColumnTopY - SidewalkBaseY; // 5.55m
+            float totalHeight = ColumnTopY - SidewalkBaseY; // 5.55m
+            float steelStartY = BasePedestalHeight;         // 1.48m above sidewalk
+            float steelEndY = totalHeight - 0.12f;          // 5.43m (just under capital)
 
-            // Steel base pedestal + solid pedestrian collider
-            GameObject basePed = CreateBox("Base_Pedestal", colRoot.transform,
-                new Vector3(0f, 0.07f, 0f), new Vector3(ColumnWidth + 0.16f, 0.14f, ColumnWidth + 0.16f), steelMat, keepCollider: true);
+            // 1. Matte brick-red concrete pedestal (0.94m X x 1.48m Y x 0.86m Z) + subtle top bevel cap + anchor plate
+            CreateBox("ConcreteBase_RedMatte", colRoot.transform,
+                new Vector3(0f, BasePedestalHeight * 0.5f, 0f),
+                new Vector3(0.94f, BasePedestalHeight, 0.86f), baseRedMat, keepCollider: true);
+            CreateBox("ConcreteBase_BevelCap", colRoot.transform,
+                new Vector3(0f, BasePedestalHeight - 0.03f, 0f),
+                new Vector3(0.98f, 0.06f, 0.90f), baseRedMat, keepCollider: false);
+            CreateBox("Base_AnchorPlate", colRoot.transform,
+                new Vector3(0f, steelStartY + 0.02f, 0f),
+                new Vector3(0.88f, 0.04f, 0.80f), steelMat, keepCollider: false);
 
-            GameObject topCap = CreateBox("Column_Capital", colRoot.transform,
-                new Vector3(0f, height - 0.06f, 0f), new Vector3(ColumnWidth + 0.12f, 0.12f, ColumnWidth + 0.12f), steelMat, keepCollider: false);
+            // 2. Tapered obelisk-style lattice tower (bottom 0.86 x 0.78m -> top 0.48 x 0.48m, ~44% taper)
+            const float botHalfX = 0.43f;
+            const float botHalfZ = 0.39f;
+            const float topHalfX = 0.24f;
+            const float topHalfZ = 0.24f;
 
-            // Physics blocker trigger-free invisible column core for clean capsule collision
+            Vector2 HalfAt(float u) => new Vector2(Mathf.Lerp(botHalfX, topHalfX, u), Mathf.Lerp(botHalfZ, topHalfZ, u));
+
+            // Capital cap receiving the South arch bridge truss
+            CreateBox("Column_Capital", colRoot.transform,
+                new Vector3(0f, totalHeight - 0.06f, 0f),
+                new Vector3(0.58f, 0.12f, 0.58f), steelMat, keepCollider: false);
+
+            // Clean invisible collider core covering the tapered tower
             GameObject colCollider = new GameObject("Column_ColliderCore");
             colCollider.transform.SetParent(colRoot.transform);
-            colCollider.transform.localPosition = new Vector3(0f, height * 0.5f, 0f);
+            colCollider.transform.localPosition = new Vector3(0f, 0.5f * (steelStartY + steelEndY), 0f);
             BoxCollider bc = colCollider.AddComponent<BoxCollider>();
-            bc.size = new Vector3(ColumnWidth, height, ColumnWidth);
+            bc.size = new Vector3(0.68f, steelEndY - steelStartY, 0.64f);
 
-            // 4 vertical corner chords
-            Vector2[] corners = new Vector2[]
+            // 4 inclined black-steel corner chords
+            Vector2 bH = HalfAt(0f);
+            Vector2 tH = HalfAt(1f);
+            Vector2[] sx = { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) };
+            for (int i = 0; i < 4; i++)
             {
-                new Vector2(-half, -half),
-                new Vector2( half, -half),
-                new Vector2(-half,  half),
-                new Vector2( half,  half),
-            };
-            for (int i = 0; i < corners.Length; i++)
-            {
-                CreateBox($"Chord_{i}", colRoot.transform,
-                    new Vector3(corners[i].x, height * 0.5f, corners[i].y),
-                    new Vector3(0.068f, height, 0.068f), steelMat, keepCollider: false);
+                Vector3 p0 = new Vector3(sx[i].x * bH.x, steelStartY, sx[i].y * bH.y);
+                Vector3 p1 = new Vector3(sx[i].x * tH.x, steelEndY, sx[i].y * tH.y);
+                CreateStrutBetween($"Chord_{i}", colRoot.transform, p0, p1, 0.065f, steelMat);
             }
 
-            // Horizontal rings & zig-zag lattice diagonals along 8 bays
-            int bays = 8;
-            float usableH = height - 0.24f;
-            float bayH = usableH / bays;
+            // 6 stacked tapered bays: black horizontal rings + subtle aged bronze X-and-diamond lattice
+            const int bays = 6;
             for (int b = 0; b <= bays; b++)
             {
-                float y = 0.14f + b * bayH;
-                CreateBox($"Ring_S_{b}", colRoot.transform, new Vector3(0f, y, -half), new Vector3(ColumnWidth - 0.06f, 0.048f, 0.048f), steelMat);
-                CreateBox($"Ring_N_{b}", colRoot.transform, new Vector3(0f, y,  half), new Vector3(ColumnWidth - 0.06f, 0.048f, 0.048f), steelMat);
-                CreateBox($"Ring_W_{b}", colRoot.transform, new Vector3(-half, y, 0f), new Vector3(0.048f, 0.048f, ColumnWidth - 0.06f), steelMat);
-                CreateBox($"Ring_E_{b}", colRoot.transform, new Vector3( half, y, 0f), new Vector3(0.048f, 0.048f, ColumnWidth - 0.06f), steelMat);
+                float u0 = (float)b / bays;
+                float y0 = Mathf.Lerp(steelStartY + 0.04f, steelEndY, u0);
+                Vector2 h0 = HalfAt(u0);
+
+                // Black steel perimeter ring
+                CreateStrutBetween($"Ring_S_{b}", colRoot.transform, new Vector3(-h0.x, y0, -h0.y), new Vector3(h0.x, y0, -h0.y), 0.044f, steelMat);
+                CreateStrutBetween($"Ring_N_{b}", colRoot.transform, new Vector3(-h0.x, y0, h0.y), new Vector3(h0.x, y0, h0.y), 0.044f, steelMat);
+                CreateStrutBetween($"Ring_W_{b}", colRoot.transform, new Vector3(-h0.x, y0, -h0.y), new Vector3(-h0.x, y0, h0.y), 0.044f, steelMat);
+                CreateStrutBetween($"Ring_E_{b}", colRoot.transform, new Vector3(h0.x, y0, -h0.y), new Vector3(h0.x, y0, h0.y), 0.044f, steelMat);
 
                 if (b < bays)
                 {
-                    float y0 = y;
-                    float y1 = y + bayH;
-                    bool flip = (b % 2 == 1);
-                    float xA = flip ? half : -half;
-                    float xB = flip ? -half : half;
-                    CreateStrutBetween($"Diag_S_{b}", colRoot.transform, new Vector3(xA, y0, -half), new Vector3(xB, y1, -half), 0.036f, steelMat);
-                    CreateStrutBetween($"Diag_N_{b}", colRoot.transform, new Vector3(xB, y0,  half), new Vector3(xA, y1,  half), 0.036f, steelMat);
-                    CreateStrutBetween($"Diag_W_{b}", colRoot.transform, new Vector3(-half, y0, xA), new Vector3(-half, y1, xB), 0.036f, steelMat);
-                    CreateStrutBetween($"Diag_E_{b}", colRoot.transform, new Vector3( half, y0, xB), new Vector3( half, y1, xA), 0.036f, steelMat);
+                    float u1 = (float)(b + 1) / bays;
+                    float y1 = Mathf.Lerp(steelStartY + 0.04f, steelEndY, u1);
+                    float yM = 0.5f * (y0 + y1);
+                    Vector2 h1 = HalfAt(u1);
+                    Vector2 hM = 0.5f * (h0 + h1);
+
+                    // Helper: ornamental X + inner diamond in aged bronze on one trapezoidal face
+                    void AddOrnamentalFace(string tag, Vector3 bl, Vector3 br, Vector3 tl, Vector3 tr, Vector3 mL, Vector3 mR, Vector3 mB, Vector3 mT)
+                    {
+                        CreateStrutBetween($"BrzXA_{tag}_{b}", colRoot.transform, bl, tr, 0.024f, bronzeMat);
+                        CreateStrutBetween($"BrzXB_{tag}_{b}", colRoot.transform, br, tl, 0.024f, bronzeMat);
+                        CreateStrutBetween($"BrzD1_{tag}_{b}", colRoot.transform, mB, mR, 0.020f, bronzeMat);
+                        CreateStrutBetween($"BrzD2_{tag}_{b}", colRoot.transform, mR, mT, 0.020f, bronzeMat);
+                        CreateStrutBetween($"BrzD3_{tag}_{b}", colRoot.transform, mT, mL, 0.020f, bronzeMat);
+                        CreateStrutBetween($"BrzD4_{tag}_{b}", colRoot.transform, mL, mB, 0.020f, bronzeMat);
+                    }
+
+                    // South face (-Z)
+                    AddOrnamentalFace("S",
+                        new Vector3(-h0.x, y0, -h0.y), new Vector3(h0.x, y0, -h0.y),
+                        new Vector3(-h1.x, y1, -h1.y), new Vector3(h1.x, y1, -h1.y),
+                        new Vector3(-hM.x, yM, -hM.y), new Vector3(hM.x, yM, -hM.y),
+                        new Vector3(0f, y0, -h0.y), new Vector3(0f, y1, -h1.y));
+                    // North face (+Z)
+                    AddOrnamentalFace("N",
+                        new Vector3(h0.x, y0, h0.y), new Vector3(-h0.x, y0, h0.y),
+                        new Vector3(h1.x, y1, h1.y), new Vector3(-h1.x, y1, h1.y),
+                        new Vector3(hM.x, yM, hM.y), new Vector3(-hM.x, yM, hM.y),
+                        new Vector3(0f, y0, h0.y), new Vector3(0f, y1, h1.y));
+                    // West face (-X)
+                    AddOrnamentalFace("W",
+                        new Vector3(-h0.x, y0, h0.y), new Vector3(-h0.x, y0, -h0.y),
+                        new Vector3(-h1.x, y1, h1.y), new Vector3(-h1.x, y1, -h1.y),
+                        new Vector3(-hM.x, yM, hM.y), new Vector3(-hM.x, yM, -hM.y),
+                        new Vector3(-h0.x, y0, 0f), new Vector3(-h1.x, y1, 0f));
+                    // East face (+X)
+                    AddOrnamentalFace("E",
+                        new Vector3(h0.x, y0, -h0.y), new Vector3(h0.x, y0, h0.y),
+                        new Vector3(h1.x, y1, -h1.y), new Vector3(h1.x, y1, h1.y),
+                        new Vector3(hM.x, yM, -hM.y), new Vector3(hM.x, yM, hM.y),
+                        new Vector3(h0.x, y0, 0f), new Vector3(h1.x, y1, 0f));
                 }
             }
+        }
+
+        private static void BuildBillboardPortalArch(Transform parent, Material cylinderBlackMat)
+        {
+            GameObject portalRoot = new GameObject("North_Billboard_Portal_Arch");
+            portalRoot.transform.SetParent(parent);
+
+            const float cylHeight = 5.82f;
+            const float cylDia = 0.70f;
+            float[] xs = { NorthWestColumnX, NorthEastColumnX };
+            string[] names = { "Cylinder_West_Portal", "Cylinder_East_Portal" };
+
+            for (int i = 0; i < xs.Length; i++)
+            {
+                GameObject col = new GameObject(names[i]);
+                col.transform.SetParent(portalRoot.transform);
+                col.transform.position = new Vector3(xs[i], SidewalkBaseY, NorthArchZ);
+
+                // Heavy steel cylindrical column
+                GameObject shaft = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                shaft.name = "Cylinder_Shaft";
+                shaft.transform.SetParent(col.transform, false);
+                shaft.transform.localPosition = new Vector3(0f, cylHeight * 0.5f, 0f);
+                shaft.transform.localScale = new Vector3(cylDia, cylHeight * 0.5f, cylDia);
+                SetMat(shaft, cylinderBlackMat);
+                UnityEngine.Object.DestroyImmediate(shaft.GetComponent<Collider>());
+
+                // Circular bolted base flange
+                GameObject flange = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                flange.name = "Base_Flange";
+                flange.transform.SetParent(col.transform, false);
+                flange.transform.localPosition = new Vector3(0f, 0.05f, 0f);
+                flange.transform.localScale = new Vector3(0.88f, 0.05f, 0.88f);
+                SetMat(flange, cylinderBlackMat);
+                UnityEngine.Object.DestroyImmediate(flange.GetComponent<Collider>());
+
+                // Top cap
+                GameObject cap = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                cap.name = "Top_Cap";
+                cap.transform.SetParent(col.transform, false);
+                cap.transform.localPosition = new Vector3(0f, cylHeight - 0.04f, 0f);
+                cap.transform.localScale = new Vector3(0.78f, 0.04f, 0.78f);
+                SetMat(cap, cylinderBlackMat);
+                UnityEngine.Object.DestroyImmediate(cap.GetComponent<Collider>());
+
+                // Clean capsule/box collider
+                GameObject colBox = new GameObject("Cylinder_Collider");
+                colBox.transform.SetParent(col.transform, false);
+                colBox.transform.localPosition = new Vector3(0f, cylHeight * 0.5f, 0f);
+                BoxCollider bc = colBox.AddComponent<BoxCollider>();
+                bc.size = new Vector3(cylDia, cylHeight, cylDia);
+            }
+
+            // Heavy horizontal steel lintel cross-beam bridging both cylinders
+            CreateBox("Portal_CrossBeam_Lintel", portalRoot.transform,
+                new Vector3(ArchCenterX, 5.80f, NorthArchZ),
+                new Vector3(11.40f, 0.40f, 0.50f), cylinderBlackMat, keepCollider: true);
         }
 
         private static float EvaluateLowerArchY(float worldX)
@@ -225,11 +354,11 @@ namespace MyVirtualCommunity.Editor
             GameObject trussRoot = new GameObject("Bridge_LowerArch_Truss");
             trussRoot.transform.SetParent(parent);
 
-            float spanStart = WestColumnX + ColumnWidth * 0.40f; // -2.90f
-            float spanEnd = EastColumnX - ColumnWidth * 0.40f;   // +7.10f
-            float spanLen = EastColumnX - WestColumnX + ColumnWidth * 0.90f; // 11.06m
-            float zFront = ArchZ - 0.24f;
-            float zBack = ArchZ + 0.24f;
+            float spanStart = WestColumnX + 0.24f; // meets tapered West tower inner top chord cleanly
+            float spanEnd = EastColumnX - 0.24f;   // meets tapered East tower inner top chord cleanly
+            float spanLen = EastColumnX - WestColumnX + 0.56f;
+            float zFront = SouthArchZ - 0.22f;
+            float zBack = SouthArchZ + 0.22f;
 
             // Upper double horizontal chord supporting billboard assembly (Y = 5.46m .. 5.84m)
             CreateBox("TopChord_Front_Upper", trussRoot.transform, new Vector3(ArchCenterX, 5.76f, zFront), new Vector3(spanLen, 0.12f, 0.10f), steelMat);
@@ -251,8 +380,8 @@ namespace MyVirtualCommunity.Editor
                 // Vertical post & front-to-back tie bar
                 CreateStrutBetween($"WebVert_F_{i}", trussRoot.transform, new Vector3(curX, curY, zFront), new Vector3(curX, 5.48f, zFront), 0.042f, steelMat);
                 CreateStrutBetween($"WebVert_B_{i}", trussRoot.transform, new Vector3(curX, curY, zBack), new Vector3(curX, 5.48f, zBack), 0.042f, steelMat);
-                CreateBox($"CrossTie_Bot_{i}", trussRoot.transform, new Vector3(curX, curY, ArchZ), new Vector3(0.05f, 0.05f, 0.50f), steelMat);
-                CreateBox($"CrossTie_Top_{i}", trussRoot.transform, new Vector3(curX, 5.64f, ArchZ), new Vector3(0.05f, 0.06f, 0.50f), steelMat);
+                CreateBox($"CrossTie_Bot_{i}", trussRoot.transform, new Vector3(curX, curY, SouthArchZ), new Vector3(0.05f, 0.05f, 0.46f), steelMat);
+                CreateBox($"CrossTie_Top_{i}", trussRoot.transform, new Vector3(curX, 5.64f, SouthArchZ), new Vector3(0.05f, 0.06f, 0.46f), steelMat);
 
                 if (i > 0)
                 {
@@ -271,9 +400,9 @@ namespace MyVirtualCommunity.Editor
                 prevY = curY;
             }
 
-            // Column knee braces for visual strength
-            CreateStrutBetween("KneeBrace_West_F", trussRoot.transform, new Vector3(WestColumnX + 0.25f, 3.65f, zFront), new Vector3(WestColumnX + 1.15f, EvaluateLowerArchY(WestColumnX + 1.15f), zFront), 0.065f, steelMat);
-            CreateStrutBetween("KneeBrace_East_F", trussRoot.transform, new Vector3(EastColumnX - 0.25f, 3.65f, zFront), new Vector3(EastColumnX - 1.15f, EvaluateLowerArchY(EastColumnX - 1.15f), zFront), 0.065f, steelMat);
+            // Column knee braces anchored cleanly onto the tapered tower inner faces
+            CreateStrutBetween("KneeBrace_West_F", trussRoot.transform, new Vector3(WestColumnX + 0.31f, 3.85f, zFront), new Vector3(WestColumnX + 1.15f, EvaluateLowerArchY(WestColumnX + 1.15f), zFront), 0.060f, steelMat);
+            CreateStrutBetween("KneeBrace_East_F", trussRoot.transform, new Vector3(EastColumnX - 0.31f, 3.85f, zFront), new Vector3(EastColumnX - 1.15f, EvaluateLowerArchY(EastColumnX - 1.15f), zFront), 0.060f, steelMat);
 
             // Garland of warm LED bulbs along South (-Z) upper horizontal truss bar (like photo 2)
             GameObject bulbsRoot = new GameObject("Arch_Garland_LED_Bulbs");
@@ -299,8 +428,8 @@ namespace MyVirtualCommunity.Editor
 
             float crownStartX = -3.32f;
             float crownEndX = 7.52f;
-            float zFront = ArchZ - 0.24f;
-            float zBack = ArchZ + 0.24f;
+            float zFront = NorthArchZ - 0.24f;
+            float zBack = NorthArchZ + 0.24f;
 
             // Curved outer top arch chord & secondary lower top chord over panels
             int segs = 24;
@@ -323,7 +452,7 @@ namespace MyVirtualCommunity.Editor
                 }
 
                 CreateStrutBetween($"CrownRib_F_{i}", crownRoot.transform, new Vector3(curX, innerY, zFront), new Vector3(curX, curY, zFront), 0.038f, steelMat);
-                CreateBox($"CrownTie_{i}", crownRoot.transform, new Vector3(curX, curY - 0.10f, ArchZ), new Vector3(0.045f, 0.045f, 0.50f), steelMat);
+                CreateBox($"CrownTie_{i}", crownRoot.transform, new Vector3(curX, curY - 0.10f, NorthArchZ), new Vector3(0.045f, 0.045f, 0.50f), steelMat);
 
                 prevX = curX;
                 prevY = curY;
@@ -337,12 +466,12 @@ namespace MyVirtualCommunity.Editor
                 float botY = 5.80f;
                 float midY = 0.5f * (topY + botY);
                 CreateBox($"Crown_Mullion_{mx:F1}", crownRoot.transform,
-                    new Vector3(mx, midY, ArchZ), new Vector3(0.14f, topY - botY, 0.48f), steelMat);
+                    new Vector3(mx, midY, NorthArchZ), new Vector3(0.14f, topY - botY, 0.48f), steelMat);
             }
 
             // Solid dark steel housing behind the central 5.00m x 3.20m LED screen
             CreateBox("CentralLED_RearCabinet", crownRoot.transform,
-                new Vector3(ArchCenterX, 7.55f, ArchZ + 0.02f), new Vector3(5.12f, 3.30f, 0.42f), cabinetMat, keepCollider: true);
+                new Vector3(ArchCenterX, 7.55f, NorthArchZ + 0.02f), new Vector3(5.12f, 3.30f, 0.42f), cabinetMat, keepCollider: true);
         }
 
         private static void BuildCurvedSidePanel(
@@ -359,8 +488,8 @@ namespace MyVirtualCommunity.Editor
 
             const float yBottom = 5.92f;
             const int slices = 20;
-            float zFace = ArchZ - 0.24f;
-            float zBack = ArchZ + 0.12f;
+            float zFace = NorthArchZ - 0.24f;
+            float zBack = NorthArchZ + 0.12f;
 
             // Front curved textured quad mesh facing South (-Z)
             Mesh faceMesh = new Mesh { name = name + "_FaceMesh" };
@@ -451,31 +580,38 @@ namespace MyVirtualCommunity.Editor
             Material steelMat,
             Material juarezSignMat,
             Material bienvenidosMat,
+            Material welcomeMat,
             Material speedSignMat)
         {
             GameObject signsRoot = new GameObject("Arch_Plaques_And_Signs");
             signsRoot.transform.SetParent(parent);
 
-            // 1. Top center plaque: "CIUDAD JUÁREZ" (sitting over the horizontal truss bar, Z = -23.81)
+            // 1. Top center plaque: "CIUDAD JUÁREZ" double-sided on South Arch (Z = -24.10m)
             CreateSignQuadWithBacking("Plaque_CiudadJuarez", signsRoot.transform,
-                new Vector3(ArchCenterX, 5.66f, ArchZ - 0.32f),
+                new Vector3(ArchCenterX, 5.66f, SouthArchZ - 0.29f),
                 width: 1.92f, height: 0.34f, steelMat, juarezSignMat);
+            CreateSignQuadWithBacking("Plaque_CiudadJuarez_North", signsRoot.transform,
+                new Vector3(ArchCenterX, 5.66f, SouthArchZ + 0.29f),
+                width: 1.92f, height: 0.34f, steelMat, juarezSignMat, faceNorth: true);
 
-            // 2. Hanging center lower plaque: "BIENVENIDOS" (just under lower arch crest)
+            // 2. Hanging center lower plaque: "BIENVENIDOS" (South face) & "WELCOME" (North face, matching Photo 6!)
             CreateSignQuadWithBacking("Plaque_Bienvenidos", signsRoot.transform,
-                new Vector3(ArchCenterX, 4.94f, ArchZ - 0.30f),
+                new Vector3(ArchCenterX, 4.94f, SouthArchZ - 0.27f),
                 width: 1.38f, height: 0.28f, steelMat, bienvenidosMat);
+            CreateSignQuadWithBacking("Plaque_Welcome_North", signsRoot.transform,
+                new Vector3(ArchCenterX, 4.94f, SouthArchZ + 0.27f),
+                width: 1.38f, height: 0.28f, steelMat, welcomeMat, faceNorth: true);
 
-            // 3. West Column "15 km/h MÁXIMO" traffic sign facing approaching South traffic
+            // 3. West inclined tower "15 km/h MÁXIMO" traffic sign facing approaching South traffic
             CreateSignQuadWithBacking("Sign_SpeedLimit_15Kmh", signsRoot.transform,
-                new Vector3(WestColumnX + 0.58f, 3.18f, ArchZ - 0.34f),
+                new Vector3(WestColumnX + 0.66f, 3.18f, SouthArchZ - 0.34f),
                 width: 0.62f, height: 0.78f, steelMat, speedSignMat);
 
-            // Bracket connecting speed sign cleanly to West lattice column
+            // Brackets connecting speed sign cleanly to tapered West lattice tower
             CreateBox("Sign_SpeedLimit_BracketTop", signsRoot.transform,
-                new Vector3(WestColumnX + 0.35f, 3.40f, ArchZ - 0.28f), new Vector3(0.42f, 0.045f, 0.05f), steelMat);
+                new Vector3(WestColumnX + 0.42f, 3.40f, SouthArchZ - 0.28f), new Vector3(0.46f, 0.045f, 0.05f), steelMat);
             CreateBox("Sign_SpeedLimit_BracketBot", signsRoot.transform,
-                new Vector3(WestColumnX + 0.35f, 2.95f, ArchZ - 0.28f), new Vector3(0.42f, 0.045f, 0.05f), steelMat);
+                new Vector3(WestColumnX + 0.42f, 2.95f, SouthArchZ - 0.28f), new Vector3(0.46f, 0.045f, 0.05f), steelMat);
         }
 
         private static void CreateSignQuadWithBacking(
@@ -485,19 +621,21 @@ namespace MyVirtualCommunity.Editor
             float width,
             float height,
             Material backMat,
-            Material faceMat)
+            Material faceMat,
+            bool faceNorth = false)
         {
             GameObject holder = new GameObject(name);
             holder.transform.SetParent(parent);
             holder.transform.position = frontPos;
+            holder.transform.rotation = faceNorth ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
 
             CreateBox("Backing", holder.transform, new Vector3(0f, 0f, 0.035f), new Vector3(width + 0.04f, height + 0.04f, 0.05f), backMat);
 
             GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = "FaceQuad";
-            quad.transform.SetParent(holder.transform);
+            quad.transform.SetParent(holder.transform, false);
             quad.transform.localPosition = Vector3.zero;
-            quad.transform.localRotation = Quaternion.identity; // Quad faces -Z (South)
+            quad.transform.localRotation = Quaternion.identity;
             quad.transform.localScale = new Vector3(width, height, 1f);
             UnityEngine.Object.DestroyImmediate(quad.GetComponent<Collider>());
 
@@ -509,12 +647,66 @@ namespace MyVirtualCommunity.Editor
             }
         }
 
+        private static void CaptureArchVerificationRenders()
+        {
+            Directory.CreateDirectory(VerifyShotsDir);
+            GameObject camGo = new GameObject("Temp_JuarezArchVerifyCam");
+            Camera cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.2f;
+            cam.farClipPlane = 300f;
+            cam.allowHDR = false;
+
+            void RenderTo(string filename)
+            {
+                string path = Path.Combine(VerifyShotsDir, filename);
+                RenderTexture rt = RenderTexture.GetTemporary(1600, 900, 24, RenderTextureFormat.ARGB32);
+                RenderTexture prev = cam.targetTexture;
+                cam.targetTexture = rt;
+                cam.Render();
+                cam.Render();
+                RenderTexture.active = rt;
+                Texture2D tex = new Texture2D(1600, 900, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 1600, 900), 0, 0);
+                tex.Apply();
+                File.WriteAllBytes(path, tex.EncodeToPNG());
+                RenderTexture.active = null;
+                cam.targetTexture = prev;
+                RenderTexture.ReleaseTemporary(rt);
+                UnityEngine.Object.DestroyImmediate(tex);
+            }
+
+            try
+            {
+                // 1. Approaching from South (Azucenas) showing red concrete bases + tapered bronze lattice + BIENVENIDOS + North billboard behind
+                cam.fieldOfView = 52f;
+                cam.transform.position = new Vector3(2.10f, 3.20f, -38.50f);
+                cam.transform.LookAt(new Vector3(2.10f, 4.90f, -23.50f));
+                RenderTo("01_arch_from_south.png");
+
+                // 2. From North looking South (matching Photo 6: black cylinders in front, red bases & CIUDAD JUÁREZ / WELCOME behind)
+                cam.fieldOfView = 54f;
+                cam.transform.position = new Vector3(2.10f, 3.10f, -11.50f);
+                cam.transform.LookAt(new Vector3(2.10f, 4.40f, -24.10f));
+                RenderTo("02_arch_from_north_welcome.png");
+
+                // 3. 3/4 East sidewalk profile showing both arches separated cleanly (red base + black cylinder beside it)
+                cam.fieldOfView = 52f;
+                cam.transform.position = new Vector3(10.10f, 2.20f, -31.00f);
+                cam.transform.LookAt(new Vector3(6.80f, 2.75f, -23.50f));
+                RenderTo("03_arch_side_profile_east.png");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(camGo);
+            }
+        }
+
         private static void BuildCentralDynamicDisplay(Transform parent, Material cabinetMat)
         {
-            // World-Space Canvas centered cleanly on South (-Z) face of the 5.00m x 3.20m LED screen
+            // World-Space Canvas centered cleanly on South (-Z) face of the 5.00m x 3.20m LED screen (on North Arch!)
             GameObject canvasGo = new GameObject("JuarezArch_CentralDisplay");
             canvasGo.transform.SetParent(parent);
-            canvasGo.transform.position = new Vector3(ArchCenterX, 7.55f, ArchZ - 0.22f);
+            canvasGo.transform.position = new Vector3(ArchCenterX, 7.55f, NorthArchZ - 0.22f);
             canvasGo.transform.rotation = Quaternion.identity; // Faces -Z (South toward arriving traffic)
 
             Canvas canvas = canvasGo.AddComponent<Canvas>();

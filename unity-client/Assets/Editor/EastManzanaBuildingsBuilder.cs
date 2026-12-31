@@ -205,7 +205,7 @@ namespace MyVirtualCommunity.Editor
             List<Vector2> p4NorthPoly = BuildBandPolygon(westX, P4EastSplitX, P4MidBaySplitZ, gardEdge, P1SouthSplitZ, isBottomFlat: true, bottomVal: P4MidBaySplitZ);
             if (p4NorthPoly.Count >= 3)
             {
-                const float hP4N = 6.15f;
+                const float hP4N = 7.80f;
                 const float paraH = 0.40f;
                 EmitExtrudedPolygon(bCreamWall, p4NorthPoly, BaseY, BaseY + hP4N, uvScale: 0.20f);
                 EmitRoofWithParapet(bBrownRoof, bCreamWall, bCoping, p4NorthPoly, BaseY + hP4N, paraH, parapetThick: 0.30f, roofUvScale: 0.055f);
@@ -232,15 +232,17 @@ namespace MyVirtualCommunity.Editor
                 new Vector2(P4EastSplitX, SouthZ(P4EastSplitX))
             };
             {
-                const float hP4S = 6.55f;
-                const float paraH = 0.44f;
-                EmitExtrudedPolygon(bWarmWall, p4SouthPoly, BaseY, BaseY + hP4S, uvScale: 0.20f);
-                EmitRoofWithParapet(bBrownRoof, bWarmWall, bCoping, p4SouthPoly, BaseY + hP4S, paraH, parapetThick: 0.30f, roofUvScale: 0.055f);
+                const float hP4S = 9.40f;
+                const float paraH = 0.40f;
+                // Clean white masonry matching recent real photos (taller than Apple Dental Care ~7.50m!)
+                EmitExtrudedPolygon(bWhiteWall, p4SouthPoly, BaseY, BaseY + hP4S, uvScale: 0.20f);
+                EmitRoofWithParapet(bBrownRoof, bWhiteWall, bCoping, p4SouthPoly, BaseY + hP4S, paraH, parapetThick: 0.30f, roofUvScale: 0.055f);
                 AddParcelCollider(colRoot.transform, "Collider_P4_SouthBay", p4SouthPoly, BaseY, BaseY + hP4S + paraH);
 
-                // Authentic Calle Azucenas South commercial frontage (X = 24.0..49.0m, 5 storefronts!)
-                EmitAzucenasSouthFacade(westX, P4EastSplitX, SouthZ(westX), SouthZ(P4EastSplitX), hP4S,
-                    bZocalo, bShutter, bAluminum, bGlass, bAwning, bTerracotta, bayCount: 5);
+                // Authentic tall Calle Azucenas South facade (flush at Z = -29.20m with Building 1!):
+                // Sloped top metal eave + brackets, pilasters/downspouts, high vents, 2 cantilevered AC coolers, discrete East doorway
+                EmitP4IndustrialSouthFacade(westX, P4EastSplitX, SouthZ(westX), hP4S,
+                    bWhiteWall, bZocalo, bCoping, bAluminum, bShutter, bGlass, bJoist);
 
                 // Rooftop HVAC + mechanical duct boxes visible on satellite
                 EmitRooftopCooler(bAluminum, bCoping, new Vector3(30.5f, BaseY + hP4S, -18.5f), 1.60f, 1.10f, 1.60f);
@@ -441,8 +443,8 @@ namespace MyVirtualCommunity.Editor
             var parcelProbes = new (string name, Vector2 xz, float minY, float maxY)[]
             {
                 ("P1-Este (White Wing)",       new Vector2(29.0f, 12.0f), 6.0f, 6.8f),
-                ("P4-North (Brown Core)",      new Vector2(34.0f, -2.0f), 6.0f, 6.8f),
-                ("P4-South (Brown Core)",      new Vector2(36.0f, -19.0f), 6.4f, 7.2f),
+                ("P4-North (Brown Core)",      new Vector2(34.0f, -2.0f), 7.8f, 8.6f),
+                ("P4-South (Brown Core)",      new Vector2(36.0f, -19.0f), 9.4f, 10.2f),
                 ("P5 (Joist Bay Deck/Beams)",  new Vector2(53.0f, -10.5f), 3.0f, 5.8f),
                 ("P6 (SE White Commercial)",   new Vector2(55.0f, -20.5f), 5.5f, 6.3f),
                 ("P7 (Pico Este Wedge)",       new Vector2(64.5f, -24.5f), 4.4f, 5.2f)
@@ -469,9 +471,9 @@ namespace MyVirtualCommunity.Editor
             // 4. Surrounding sidewalks (Azucenas, Gardenias NE, Pico Este P8) remain 100% unobstructed at Y = 0.200m
             Vector2[] walkChecks =
             {
-                new Vector2(35.0f, -28.4f), // Azucenas sidewalk in front of P4
-                new Vector2(55.0f, -28.6f), // Azucenas sidewalk in front of P6
-                new Vector2(66.0f, -28.8f), // Azucenas sidewalk in front of P7
+                new Vector2(35.0f, -30.2f), // Azucenas sidewalk in front of P4
+                new Vector2(55.0f, -30.2f), // Azucenas sidewalk in front of P6
+                new Vector2(66.0f, -30.5f), // Azucenas sidewalk in front of P7
                 new Vector2(77.5f, -27.5f), // Open Pico Este P8 concrete island
                 new Vector2(45.0f, 1.4f),   // Calle Gardenias diagonal sidewalk in front of P4
                 new Vector2(56.0f, -8.5f)   // Calle Gardenias diagonal sidewalk in front of P5
@@ -537,9 +539,9 @@ namespace MyVirtualCommunity.Editor
                 RenderToFile(cam, 1600, 900, Path.Combine(ArtifactDir, "p34_01_topdown_satellite_match.png"));
 
                 // Shot 2: Calle Azucenas South frontage looking East from Av. Juarez corner (showing Dental -> P4 -> P6 -> P7!)
-                cam.fieldOfView = 50f;
-                cam.transform.position = new Vector3(13.0f, 2.8f, -35.8f);
-                cam.transform.LookAt(new Vector3(44.0f, 2.8f, -26.5f));
+                cam.fieldOfView = 52f;
+                cam.transform.position = new Vector3(10.5f, 2.4f, -35.8f);
+                cam.transform.LookAt(new Vector3(30.0f, 4.2f, -29.2f));
                 RenderToFile(cam, 1440, 810, Path.Combine(ArtifactDir, "p34_02_azucenas_south_facade_eastward.png"));
 
                 // Shot 3: Calle Azucenas looking West from Pico Este (showing P7 wedge -> P6 -> P4 -> Dental!)
@@ -735,6 +737,71 @@ namespace MyVirtualCommunity.Editor
         // =========================================================================
         // ARCHITECTURAL FACADE & ROOF GEOMETRY EMITTERS (COMBINED INTO BUCKETS)
         // =========================================================================
+
+        private static void EmitP4IndustrialSouthFacade(
+            float xStart, float xEnd, float zWall, float height,
+            MeshBucket bWhite, MeshBucket bZocalo, MeshBucket bCoping,
+            MeshBucket bAlum, MeshBucket bShutter, MeshBucket bGlass, MeshBucket bSteel)
+        {
+            float span = xEnd - xStart;
+            float xMid = 0.5f * (xStart + xEnd);
+
+            // Subtle dark concrete base band along sidewalk
+            EmitBox(bZocalo, new Vector3(xMid, BaseY + 0.22f, zWall - 0.03f), new Vector3(span, 0.44f, 0.06f));
+
+            // Full-length sloped metal upper eave/canopy + diagonal bracket struts every ~3.5m (Photos 2, 3, 5)
+            EmitBox(bCoping, new Vector3(xMid, BaseY + height - 0.10f, zWall - 0.30f), new Vector3(span + 0.10f, 0.10f, 0.60f));
+            for (float bx = xStart + 1.0f; bx <= xEnd - 1.0f; bx += 3.5f)
+            {
+                EmitBox(bSteel, new Vector3(bx, BaseY + height - 0.36f, zWall - 0.22f), new Vector3(0.06f, 0.42f, 0.06f));
+                EmitBox(bSteel, new Vector3(bx, BaseY + height - 0.24f, zWall - 0.34f), new Vector3(0.05f, 0.06f, 0.44f));
+            }
+
+            // 5 vertical masonry pilasters & 3 vertical white rainwater downspouts
+            float[] pilasters = { xStart + 0.22f, 30.0f, 36.0f, 42.0f, xEnd - 0.22f };
+            foreach (float px in pilasters)
+            {
+                EmitBox(bWhite, new Vector3(px, BaseY + height * 0.5f, zWall - 0.06f), new Vector3(0.42f, height, 0.12f));
+            }
+            float[] pipes = { 26.8f, 32.0f, 40.2f };
+            foreach (float px in pipes)
+            {
+                EmitBox(bAlum, new Vector3(px, BaseY + height * 0.5f - 0.1f, zWall - 0.09f), new Vector3(0.09f, height - 0.2f, 0.09f));
+            }
+
+            // High rectangular ventilation clerestory openings (small recesses near roofline, NOT large office windows!)
+            float[] ventXs = { 26.2f, 28.4f, 31.8f, 34.0f, 38.2f, 40.8f, 44.8f, 46.9f };
+            foreach (float vx in ventXs)
+            {
+                EmitBox(bZocalo, new Vector3(vx, BaseY + 7.65f, zWall - 0.025f), new Vector3(0.56f, 0.58f, 0.05f));
+                EmitBox(bAlum, new Vector3(vx, BaseY + 7.34f, zWall - 0.05f), new Vector3(0.64f, 0.06f, 0.10f));
+            }
+
+            // Two cantilevered evaporative coolers (aires lavados) on steel wall brackets (Photos 2, 3, 5)
+            float[] coolerXs = { 32.5f, 36.8f };
+            foreach (float cx in coolerXs)
+            {
+                float cy = BaseY + 4.15f;
+                // Steel support platform & diagonal brackets
+                EmitBox(bSteel, new Vector3(cx, cy - 0.56f, zWall - 0.65f), new Vector3(1.50f, 0.08f, 1.30f));
+                EmitBox(bSteel, new Vector3(cx - 0.62f, cy - 0.90f, zWall - 0.42f), new Vector3(0.07f, 0.72f, 0.07f));
+                EmitBox(bSteel, new Vector3(cx + 0.62f, cy - 0.90f, zWall - 0.42f), new Vector3(0.07f, 0.72f, 0.07f));
+                // Evaporative cooler housing
+                EmitBox(bAlum, new Vector3(cx, cy, zWall - 0.65f), new Vector3(1.26f, 1.05f, 1.15f));
+                EmitBox(bCoping, new Vector3(cx, cy + 0.56f, zWall - 0.65f), new Vector3(1.32f, 0.07f, 1.21f));
+                // Galvanized duct feeding back into wall
+                EmitBox(bAlum, new Vector3(cx, cy - 0.05f, zWall - 0.12f), new Vector3(0.62f, 0.56f, 0.24f));
+            }
+
+            // Lower electrical / meter boxes
+            EmitBox(bAlum, new Vector3(28.5f, BaseY + 1.55f, zWall - 0.08f), new Vector3(0.65f, 0.78f, 0.16f));
+            EmitBox(bZocalo, new Vector3(29.35f, BaseY + 1.55f, zWall - 0.07f), new Vector3(0.45f, 0.62f, 0.14f));
+
+            // Discrete commercial/service access doorway with small white canopy near East end (X = 43.8..46.8m)
+            EmitBox(bCoping, new Vector3(45.30f, BaseY + 2.85f, zWall - 0.45f), new Vector3(3.40f, 0.24f, 0.90f));
+            EmitBox(bShutter, new Vector3(45.30f, BaseY + 1.38f, zWall - 0.03f), new Vector3(2.85f, 2.36f, 0.06f));
+            EmitBox(bGlass, new Vector3(43.25f, BaseY + 1.35f, zWall - 0.03f), new Vector3(0.90f, 2.10f, 0.06f));
+        }
 
         private static void EmitAzucenasSouthFacade(float xStart, float xEnd, float zStart, float zEnd, float wallH,
             MeshBucket bZocalo, MeshBucket bShutter, MeshBucket bAluminum, MeshBucket bGlass,

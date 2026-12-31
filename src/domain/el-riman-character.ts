@@ -57,7 +57,7 @@ export const EL_RIMAN_PLACE_ID = 'corridor:av-juarez-mexico-magico-wall' as cons
 export const EL_RIMAN_SECRET_DOOR_COMBINATION = DEFAULT_FIXED_BONANZA_CODE;
 
 export const EL_RIMAN_CRUTCH_SPEED_MPS = getNpcModeSpeedMps('el-riman', 'crutch_swing'); // 47.30m / 65s realistic axillary-crutch swing-through pace
-export const EL_RIMAN_TRANSIT_DURATION_SECONDS = 65;
+export const EL_RIMAN_TRANSIT_DURATION_SECONDS = 130;
 
 export const EL_RIMAN_STATION_START_HOUR = 9;
 export const EL_RIMAN_STATION_START_MINUTE = 0;
@@ -127,7 +127,7 @@ export const EL_RIMAN_PROFILE: ElRimanProfile = Object.freeze({
   }),
   stationPosition: Object.freeze({ x: -11.44, y: 0.2, z: -13.04 }),
   stationForwardHeading: Object.freeze({ x: 1, z: 0 }),
-  southOriginPosition: Object.freeze({ x: -8.85, y: 0.2, z: -58.5 }),
+  southOriginPosition: Object.freeze({ x: -8.85, y: 0.2, z: -108.0 }),
   crutchSpeedMps: EL_RIMAN_CRUTCH_SPEED_MPS,
   missingLeg: 'left',
   crutchMaterial: 'weathered_gray_aluminum',
@@ -175,7 +175,7 @@ export const EL_RIMAN_WAYPOINTS: ReadonlyArray<Waypoint> = Object.freeze([
   Object.freeze({
     id: 'wp_riman_south_origin',
     associatedPlaceId: EL_RIMAN_PLACE_ID,
-    position: Object.freeze({ x: -8.85, y: 0.2, z: -58.5 }),
+    position: Object.freeze({ x: -8.85, y: 0.2, z: -108.0 }),
     label: Object.freeze({
       en: 'South Avenida Benito Juárez Peripheral Entry',
       es: 'Acceso Periférico Sur de Avenida Benito Juárez',
@@ -205,7 +205,7 @@ export const EL_RIMAN_WAYPOINTS: ReadonlyArray<Waypoint> = Object.freeze([
   Object.freeze({
     id: 'wp_riman_nw_ramp_top',
     associatedPlaceId: EL_RIMAN_PLACE_ID,
-    position: Object.freeze({ x: -7.7, y: 0.2, z: -26.11 }),
+    position: Object.freeze({ x: -7.7, y: 0.2, z: -28.51 }),
     label: Object.freeze({
       en: 'Calle Azucenas NW Accessible Curb Ramp',
       es: 'Rampa Peatonal Noroeste de Calle Azucenas',
@@ -408,7 +408,7 @@ export function evaluateElRimanWorldState(
   const hasReceivedMoney = Boolean(options.hasReceivedMoney);
 
   const dateStr = `${String(civil.year).padStart(4, '0')}-${String(civil.month).padStart(2, '0')}-${String(civil.day).padStart(2, '0')}`;
-  const inboundStartParsed = parseLocalCivilTimeToUtc(`${dateStr}T08:58:55`, EL_RIMAN_TIME_ZONE);
+  const inboundStartParsed = parseLocalCivilTimeToUtc(`${dateStr}T08:57:50`, EL_RIMAN_TIME_ZONE);
   const stationEndParsed = parseLocalCivilTimeToUtc(`${dateStr}T20:00:00`, EL_RIMAN_TIME_ZONE);
   const inboundStartMs = inboundStartParsed.utcInstant ? inboundStartParsed.utcInstant.getTime() : evalMs;
   const stationEndMs = stationEndParsed.utcInstant ? stationEndParsed.utcInstant.getTime() : evalMs;
@@ -568,14 +568,14 @@ export function evaluateElRimanWorldState(
     });
   }
 
-  // Smooth peripheral boundary factor near Z = -58.50..-55.50 to guarantee zero visual pop-in
+  // Smooth peripheral boundary factor near Z = -108.00..-105.00 to guarantee zero visual pop-in
   let peripheralFadeFactor = 0;
   if (isPresentInScene) {
-    if (position.z <= -58.45) {
+    if (position.z <= -107.95) {
       peripheralFadeFactor = 0.02;
-    } else if (position.z < -55.5) {
+    } else if (position.z < -105.0) {
       peripheralFadeFactor = Number(
-        Math.max(0.02, Math.min(1, (position.z - -58.5) / 3.0)).toFixed(4)
+        Math.max(0.02, Math.min(1, (position.z - -108.0) / 3.0)).toFixed(4)
       );
     } else {
       peripheralFadeFactor = 1;

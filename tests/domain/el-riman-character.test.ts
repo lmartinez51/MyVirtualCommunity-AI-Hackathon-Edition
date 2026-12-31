@@ -28,8 +28,8 @@ function juarezIso(localDateTime: string): string {
 
 describe('El Riman Peripheral Character Domain, Schedule, and AI Persona Guardrails', () => {
   it('follows exact daily 9:00 AM – 8:00 PM schedule with southern crutch transit and off_stage night presence', () => {
-    // 1. Early morning before 08:58:55 -> off_stage
-    const earlyMorning = evaluateElRimanWorldState(juarezIso('2026-11-04T08:58:50'));
+    // 1. Early morning before 08:57:50 -> off_stage
+    const earlyMorning = evaluateElRimanWorldState(juarezIso('2026-11-04T08:57:45'));
     assert.strictEqual(earlyMorning.presencePhase, 'off_stage');
     assert.strictEqual(earlyMorning.isPresentInScene, false);
     assert.strictEqual(earlyMorning.canInteract, false);
@@ -42,7 +42,7 @@ describe('El Riman Peripheral Character Domain, Schedule, and AI Persona Guardra
     assert.strictEqual(inboundMid.canInteract, true);
     assert.strictEqual(inboundMid.movementState, 'moving');
     assert.ok(inboundMid.currentSpeedMps > 0.65 && inboundMid.currentSpeedMps < 0.80);
-    assert.ok(inboundMid.position.z > -58.5 && inboundMid.position.z < -13.05);
+    assert.ok(inboundMid.position.z > -108.0 && inboundMid.position.z < -13.05);
     assert.strictEqual(inboundMid.silentBeggingGestureEligible, false);
 
     // 3. Arrived at exact wall bay between México Mágico & gray keypad door at 09:00:00
@@ -62,16 +62,16 @@ describe('El Riman Peripheral Character Domain, Schedule, and AI Persona Guardra
     assert.strictEqual(beforeEight.presencePhase, 'at_wall_station');
     assert.strictEqual(beforeEight.isPresentInScene, true);
 
-    // 5. Outbound crutch walk returning south (20:00:00 – 20:01:05)
-    const outboundMid = evaluateElRimanWorldState(juarezIso('2026-11-04T20:00:32'));
+    // 5. Outbound crutch walk returning south (20:00:00 – 20:02:10)
+    const outboundMid = evaluateElRimanWorldState(juarezIso('2026-11-04T20:01:05'));
     assert.strictEqual(outboundMid.presencePhase, 'outbound_walk');
     assert.strictEqual(outboundMid.isPresentInScene, true);
     assert.strictEqual(outboundMid.movementState, 'moving');
     assert.strictEqual(outboundMid.currentSpeedMps, EL_RIMAN_CRUTCH_SPEED_MPS);
     assert.ok(outboundMid.forwardHeading.z < 0, 'Must head south (-Z) when departing');
 
-    // 6. Night after 20:01:05 -> off_stage again
-    const night = evaluateElRimanWorldState(juarezIso('2026-11-04T20:01:10'));
+    // 6. Night after 20:02:10 -> off_stage again
+    const night = evaluateElRimanWorldState(juarezIso('2026-11-04T20:02:15'));
     assert.strictEqual(night.presencePhase, 'off_stage');
     assert.strictEqual(night.isPresentInScene, false);
     assert.strictEqual(night.canInteract, false);

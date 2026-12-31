@@ -46,7 +46,7 @@ namespace MyVirtualCommunity.Editor
         private const float SidewalkEastInnerX = 7.00f;
         private const float WestBuildingFrontX = 12.00f;
         private const float WestBuildingBackX = 24.00f;
-        private const float WestBuildingSouthZ = -26.80f;
+        private const float WestBuildingSouthZ = -29.20f;
         private const float WestBuildingNorthZ = 22.00f;
         private const float GardeniasRampEastX = 10.70f;
         private const float GardeniasRampLipZ = 25.40f;
@@ -390,7 +390,7 @@ namespace MyVirtualCommunity.Editor
             gardBuildableEdge = OffsetOpenChainRight(gardFull, GardeniasSidewalkInset + 0.14f);
             azBuildableEdge = OffsetOpenChainRight(azFullW, AzucenasSidewalkInset + 0.14f);
             westBackX = WestBuildingBackX;
-            southWallZ = WestBuildingSouthZ + 0.14f;
+            southWallZ = WestBuildingSouthZ; // Exact -29.20m flush with DentalBlock_MainMass (zero 14cm setback!)
             northWallZ = WestBuildingNorthZ - 0.14f;
             eastCapX = Phase3EastCapX;
         }
@@ -908,10 +908,10 @@ namespace MyVirtualCommunity.Editor
 
             for (float x = 6.20f; x <= 14.50f; x += 0.05f)
             {
-                for (float z = -30.50f; z <= -24.50f; z += 0.05f)
+                for (float z = -32.90f; z <= -26.90f; z += 0.05f)
                 {
-                    // Skip inside DentalBlock_MainMass building footprint (X >= 12.00 && Z >= -26.80)
-                    if (x >= 11.95f && z >= -26.85f) continue;
+                    // Skip inside DentalBlock_MainMass building footprint (X >= 12.00 && Z >= -29.20)
+                    if (x >= 11.95f && z >= -29.25f) continue;
                     // Skip Digital Arch East column pedestal & corner bollards (vertical furniture)
                     cornerSamples++;
 
@@ -949,14 +949,14 @@ namespace MyVirtualCommunity.Editor
             // 5. Verify flat sidewalk elevation uniformity (0.200m exact, zero 4mm step across Sidewalk_East seam)
             Vector2[] flatChecks =
             {
-                new Vector2(8.50f, -25.00f), // Sidewalk_East just north of seam
-                new Vector2(8.50f, -27.20f), // EastManzana_UnifiedSidewalk just south of seam
-                new Vector2(11.00f, -27.10f),// Flat landing behind new accessible ramp
-                new Vector2(15.00f, -27.80f),// Azucenas north sidewalk east of X=12
-                new Vector2(30.00f, -28.00f),// Azucenas north sidewalk mid-block
+                new Vector2(8.50f, -27.40f), // Sidewalk_East just north of seam
+                new Vector2(8.50f, -29.60f), // EastManzana_UnifiedSidewalk just south of seam
+                new Vector2(11.00f, -29.50f),// Flat landing behind new accessible ramp
+                new Vector2(15.00f, -30.20f),// Azucenas north sidewalk east of X=12
+                new Vector2(30.00f, -30.40f),// Azucenas north sidewalk mid-block
                 new Vector2(16.00f, 23.00f), // Gardenias south sidewalk north of Curiosidades Azteca
                 new Vector2(24.50f, 22.40f), // Former V-notch at X=24.5m!
-                new Vector2(78.00f, -27.50f) // Pico Este open concrete island (P8)
+                new Vector2(78.00f, -29.90f) // Pico Este open concrete island (P8)
             };
             int flatPass = 0;
             string flatFailDetail = "";

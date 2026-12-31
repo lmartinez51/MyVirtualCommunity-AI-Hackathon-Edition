@@ -43,7 +43,7 @@ describe('El Güero Mustang domain & street-only route', () => {
     assert.strictEqual(start.isPresentInCorridor, true);
     assert.ok(Math.abs(start.position.x - -1.6) < 0.01);
     assert.strictEqual(start.position.y, 0);
-    assert.ok(Math.abs(start.position.z - -58.5) < 0.01);
+    assert.ok(Math.abs(start.position.z - -108.0) < 0.01);
     assert.strictEqual(start.canInteract, false);
     assert.strictEqual(start.interactionTemporarilyDisabled, true);
   });

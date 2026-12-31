@@ -100,7 +100,7 @@ export const EL_SENOR_ARRIVAL_SECOND = 0;
 export const EL_SENOR_SURFACE_SOUTH_ORIGIN: Vector3D = Object.freeze({
   x: 9.65,
   y: 0.2,
-  z: -58.5,
+  z: -108.0,
 });
 /** Wait point on the circular central island platform at the bottom of the stairs in La Cisterna. */
 export const EL_SENOR_WAIT_POSITION: Vector3D = Object.freeze({ x: 2.15, y: -6.08, z: 28.0 });
@@ -1053,11 +1053,11 @@ export function evaluateElSenorWorldState(
   let activityDescription: BilingualText;
 
   // Smooth peripheral boundary factor for the first-night surface walk,
-  // mirroring El Riman's Z = -58.50..-55.50 fade so there is no visual pop-in
+  // mirroring El Riman's Z = -108.00..-105.00 fade so there is no visual pop-in
   // at the south edge of the corridor.
   const surfaceEdgeFade = (z: number): number => {
-    if (z <= -58.45) return 0.02;
-    if (z < -55.5) return Number(Math.max(0.02, Math.min(1, (z - -58.5) / 3.0)).toFixed(4));
+    if (z <= -107.95) return 0.02;
+    if (z < -105.0) return Number(Math.max(0.02, Math.min(1, (z - -108.0) / 3.0)).toFixed(4));
     return 1;
   };
 

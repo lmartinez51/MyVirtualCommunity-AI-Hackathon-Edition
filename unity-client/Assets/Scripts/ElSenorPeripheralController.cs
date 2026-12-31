@@ -197,7 +197,7 @@ namespace MyVirtualCommunity.Client.World
         // streetlights at X = 7.35, and Carlos at X = 10.50) north to SE Gardenias corner
         // (9.65, 0.20, 23.10), east along Calle Gardenias South Sidewalk to (21.50, 0.20, 22.90)
         // (clear of Arch4_Diagonal_Closure_Barriers), then north to Manhole #4 south rim.
-        public static readonly Vector3 FirstNightSurfaceEntry = new Vector3(9.65f, 0.20f, -58.50f);
+        public static readonly Vector3 FirstNightSurfaceEntry = new Vector3(9.65f, 0.20f, -108.00f);
         public static readonly Vector3 FirstNightSurfaceTurn = new Vector3(9.65f, 0.20f, 23.10f);
         public static readonly Vector3 FirstNightGardeniasWalk = new Vector3(21.50f, 0.20f, 22.90f);
         public static readonly Vector3 FirstNightManholeRim = new Vector3(21.50f, 0.05f, 27.55f);
@@ -1592,12 +1592,12 @@ namespace MyVirtualCommunity.Client.World
         /// <summary>
         /// Smooth peripheral fade at the south edge of the corridor during
         /// the first-night surface walk (mirrors El Riman / the server):
-        /// 0.02 at Z &lt;= -58.45, ramping to 1 at Z = -55.5. No visual pop-in.
+        /// 0.02 at Z &lt;= -107.95, ramping to 1 at Z = -105.0. No visual pop-in.
         /// </summary>
         private static float SurfaceEdgeFade(float z)
         {
-            if (z <= -58.45f) return 0.02f;
-            if (z < -55.5f) return Mathf.Max(0.02f, Mathf.Min(1f, (z + 58.5f) / 3.0f));
+            if (z <= -107.95f) return 0.02f;
+            if (z < -105.0f) return Mathf.Max(0.02f, Mathf.Min(1f, (z + 108.0f) / 3.0f));
             return 1f;
         }
 

@@ -178,12 +178,12 @@ namespace MyVirtualCommunity.Client.World
         public const float WalkSpeedMps = 1.04f;
         public const float MaxCatchUpSpeedMps = 1.30f; // 1.04 * 1.25
 
-        public static readonly Vector3 EastSouthEntryPosition = new Vector3(9.65f, 0.20f, -58.50f);
+        public static readonly Vector3 EastSouthEntryPosition = new Vector3(9.65f, 0.20f, -108.00f);
 
         private static readonly Vector3[] EastNorthWaypoints =
         {
-            new Vector3(9.65f, 0.20f, -58.50f),
-            new Vector3(9.65f, 0.20f, -29.00f),
+            new Vector3(9.65f, 0.20f, -108.00f),
+            new Vector3(9.65f, 0.20f, -31.40f),
             new Vector3(9.10f, 0.20f, -10.00f),
             new Vector3(8.90f, 0.20f, 4.00f),
             new Vector3(8.80f, 0.20f, 22.60f)
@@ -204,16 +204,16 @@ namespace MyVirtualCommunity.Client.World
             new Vector3(-5.80f, 0.20f, 2.00f),
             new Vector3(-5.80f, 0.20f, -15.60f),
             new Vector3(-7.70f, 0.20f, -28.51f),
-            new Vector3(-7.70f, 0.20f, -40.66f),
-            new Vector3(-5.55f, 0.20f, -40.70f),
-            new Vector3(-4.20f, 0.20f, -41.20f)
+            new Vector3(-7.70f, 0.20f, -38.26f),
+            new Vector3(-5.55f, 0.20f, -38.30f),
+            new Vector3(-4.45f, 0.20f, -39.40f)
         };
 
         private static readonly Vector3[] SouthExitWaypoints =
         {
-            new Vector3(-4.20f, 0.20f, -41.20f),
-            new Vector3(-4.05f, 0.20f, -43.40f),
-            new Vector3(-4.20f, 0.20f, -58.50f)
+            new Vector3(-4.45f, 0.20f, -39.40f),
+            new Vector3(-4.20f, 0.20f, -41.50f),
+            new Vector3(-4.20f, 0.20f, -108.00f)
         };
 
         private const float ShoutBubbleDisplaySeconds = 7.5f;

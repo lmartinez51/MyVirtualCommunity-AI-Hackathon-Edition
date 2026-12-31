@@ -153,7 +153,7 @@ namespace MyVirtualCommunity.Client.World
     /// </summary>
     public class ElRimanPeripheralController : MonoBehaviour
     {
-        public static readonly Vector3 SouthOriginPosition = new Vector3(-8.85f, 0.20f, -58.50f);
+        public static readonly Vector3 SouthOriginPosition = new Vector3(-8.85f, 0.20f, -108.00f);
         public static readonly Vector3 WallStationPosition = new Vector3(-11.44f, 0.20f, -13.04f);
         public static readonly Vector3 WallStationForward = Vector3.right; // +X facing Avenida Benito Juárez
         public static readonly Vector3 BonanzaDeadSignWorldPosition = new Vector3(-10.70f, 2.34f, -20.62f);
@@ -161,17 +161,17 @@ namespace MyVirtualCommunity.Client.World
         public const float MorningGlanceEndZ = -20.80f;
 
         public const float CrutchSpeedMps = 0.7277f;
-        public const float TransitDurationSeconds = 65.0f;
+        public const float TransitDurationSeconds = 130.0f;
         private const int StationStartSec = 9 * 3600;                  // 09:00:00
-        private const int InboundStartSec = StationStartSec - 65;      // 08:58:55
+        private const int InboundStartSec = StationStartSec - 130;     // 08:57:50
         private const int StationEndSec = 20 * 3600;                   // 20:00:00
-        private const int OutboundEndSec = StationEndSec + 65;         // 20:01:05
+        private const int OutboundEndSec = StationEndSec + 130;        // 20:02:10
 
         public static readonly Vector3[] InboundWaypoints = new[]
         {
-            new Vector3(-8.85f, 0.20f, -58.50f),
+            new Vector3(-8.85f, 0.20f, -108.00f),
             new Vector3(-8.85f, 0.20f, -46.00f),
-            new Vector3(-7.70f, 0.20f, -40.66f),
+            new Vector3(-7.70f, 0.20f, -38.26f),
             new Vector3(-7.70f, 0.20f, -28.51f),
             new Vector3(-8.50f, 0.20f, -14.80f),
             new Vector3(-11.44f, 0.20f, -13.04f)

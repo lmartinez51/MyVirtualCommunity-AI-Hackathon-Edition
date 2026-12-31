@@ -177,14 +177,14 @@ export const EL_GUERO_MUSTANG_JUAREZ_WAYPOINTS: ReadonlyArray<Waypoint> = Object
   Object.freeze({
     id: 'wp_mustang_juarez_south_entry',
     associatedPlaceId: EL_GUERO_MUSTANG_PLACE_ID,
-    position: Object.freeze({ x: -1.6, y: 0.0, z: -58.5 }),
+    position: Object.freeze({ x: -1.6, y: 0.0, z: -108.0 }),
     label: Object.freeze({ en: 'South Av. Juárez Street Lane Entry', es: 'Entrada Sur Carril Av. Juárez' }),
     outgoingWaypointIds: Object.freeze(['wp_mustang_juarez_azucenas']),
   }),
   Object.freeze({
     id: 'wp_mustang_juarez_azucenas',
     associatedPlaceId: EL_GUERO_MUSTANG_PLACE_ID,
-    position: Object.freeze({ x: -1.6, y: 0.0, z: -32.91 }),
+    position: Object.freeze({ x: -1.6, y: 0.0, z: -34.11 }),
     label: Object.freeze({ en: 'Av. Juárez & Azucenas Street Crossing', es: 'Cruce Calle Azucenas sobre Asfalto' }),
     outgoingWaypointIds: Object.freeze(['wp_mustang_juarez_north_mid']),
   }),
@@ -316,14 +316,14 @@ export const EL_GUERO_MUSTANG_MARISCAL_WAYPOINTS: ReadonlyArray<Waypoint> = Obje
   Object.freeze({
     id: 'wp_mustang_mariscal_azucenas',
     associatedPlaceId: EL_GUERO_MUSTANG_PLACE_ID,
-    position: Object.freeze({ x: -55.5, y: 0.0, z: -32.91 }),
+    position: Object.freeze({ x: -55.5, y: 0.0, z: -34.11 }),
     label: Object.freeze({ en: 'Mariscal & Azucenas Street Crossing', es: 'Cruce Mariscal y Azucenas' }),
     outgoingWaypointIds: Object.freeze(['wp_mustang_mariscal_south_exit']),
   }),
   Object.freeze({
     id: 'wp_mustang_mariscal_south_exit',
     associatedPlaceId: EL_GUERO_MUSTANG_PLACE_ID,
-    position: Object.freeze({ x: -55.5, y: 0.0, z: -53.8 }),
+    position: Object.freeze({ x: -55.5, y: 0.0, z: -108.0 }),
     label: Object.freeze({ en: 'South Mariscal Exit', es: 'Salida Sur Calle Mariscal' }),
     outgoingWaypointIds: Object.freeze([]),
   }),

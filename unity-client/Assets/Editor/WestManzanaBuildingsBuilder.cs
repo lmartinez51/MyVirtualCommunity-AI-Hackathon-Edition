@@ -651,13 +651,13 @@ namespace MyVirtualCommunity.Editor
             }
             Check("Mariscal East sidewalk walkable (X=-53.55, Z=-25..+20, r=0.28m)", mariscalClear);
 
-            // 5. Azucenas North sidewalk walkability (Z=-27.85, X=-50..-20, r=0.28m)
+            // 5. Azucenas North sidewalk walkability (Z=-30.35, X=-50..-20, r=0.28m)
             bool azClear = true;
             for (float x = -50f; x <= -20f; x += 2.0f)
             {
                 Collider[] hits = Physics.OverlapCapsule(
-                    new Vector3(x, SidewalkTopY + r + 0.05f, -27.85f),
-                    new Vector3(x, SidewalkTopY + 1.80f - r - 0.05f, -27.85f),
+                    new Vector3(x, SidewalkTopY + r + 0.05f, -30.35f),
+                    new Vector3(x, SidewalkTopY + 1.80f - r - 0.05f, -30.35f),
                     r, ~0, QueryTriggerInteraction.Ignore);
                 foreach (var h in hits)
                 {

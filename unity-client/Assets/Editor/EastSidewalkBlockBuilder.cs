@@ -350,12 +350,12 @@ namespace MyVirtualCommunity.Editor
 
             // -------------------------------------------------------------------------
             // MODULE 5: SOUTH-EAST 2-STORY COMMERCIAL BLOCK — "Dentistas" + "Cambios Puente" + "APPLE DENTAL CARE"
-            // Spans Z = -26.80m to -9.20m (Length = 17.60m, Center Z = -18.00m, Height = 7.50m)
-            // Leaves ~2.31m free sidewalk to Calle Azucenas North curb (Z = -29.11m) and passes
+            // Spans Z = -29.20m to -9.20m (Length = 20.00m, Center Z = -19.20m, Height = 7.50m)
+            // Leaves ~2.31m free sidewalk to Calle Azucenas North curb (Z = -31.51m) and passes
             // behind the East column of AvJuarez_DigitalArch_Root (Z = -23.50m) matching reality.
             // -------------------------------------------------------------------------
             CreateBox("DentalBlock_MainMass", blockArch.transform,
-                new Vector3(18.0f, 3.75f, -18.00f), new Vector3(12.0f, 7.50f, 17.60f), warmBeigeStuccoMat, keepCollider: true);
+                new Vector3(18.0f, 3.75f, -19.20f), new Vector3(12.0f, 7.50f, 20.00f), warmBeigeStuccoMat, keepCollider: true);
 
             // Prominent Vertical Cream/White Column Pillar at Z = -9.25m (between La Michoacana & Dentistas)
             CreateBox("DentalBlock_LeftColumn", blockArch.transform,
@@ -369,13 +369,13 @@ namespace MyVirtualCommunity.Editor
 
             // Continuous Horizontal Mid-Floor Cornice Band (Y = 3.45m) & Roof Coping (Y = 7.55m) wrapping West & South corner
             CreateBox("DentalBlock_MidStringcourse_West", blockArch.transform,
-                new Vector3(11.91f, 3.46f, -18.25f), new Vector3(0.22f, 0.16f, 17.20f), terracottaPlaqueMat);
+                new Vector3(11.91f, 3.46f, -19.45f), new Vector3(0.22f, 0.16f, 19.60f), terracottaPlaqueMat);
             CreateBox("DentalBlock_MidStringcourse_South", blockArch.transform,
-                new Vector3(18.00f, 3.46f, -26.87f), new Vector3(12.18f, 0.16f, 0.18f), terracottaPlaqueMat);
+                new Vector3(18.00f, 3.46f, -29.27f), new Vector3(12.18f, 0.16f, 0.18f), terracottaPlaqueMat);
             CreateBox("DentalBlock_RoofCoping", blockArch.transform,
-                new Vector3(11.90f, 7.54f, -18.25f), new Vector3(0.26f, 0.18f, 17.25f), terracottaPlaqueMat);
+                new Vector3(11.90f, 7.54f, -19.45f), new Vector3(0.26f, 0.18f, 19.65f), terracottaPlaqueMat);
             CreateBox("DentalBlock_RoofCoping_South", blockArch.transform,
-                new Vector3(18.00f, 7.54f, -26.87f), new Vector3(12.22f, 0.18f, 0.22f), terracottaPlaqueMat);
+                new Vector3(18.00f, 7.54f, -29.27f), new Vector3(12.22f, 0.18f, 0.22f), terracottaPlaqueMat);
 
             // Rooftop Details: Small Satellite Dish & Light Steel Sign Support Frame above Cambios Puente
             GameObject satDish = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -448,13 +448,13 @@ namespace MyVirtualCommunity.Editor
             CreateBox("AppleDental_UpperWindows_Sill", blockArch.transform,
                 new Vector3(11.92f, 3.81f, -22.65f), new Vector3(0.16f, 0.08f, 6.45f), whiteFrameMat);
 
-            // South Azucenas Side Wall Details (Z = -26.80m, facing Calle Azucenas)
-            CreateBox("DentalBlock_SouthWall_UpperWindow", blockArch.transform,
-                new Vector3(15.20f, 4.70f, -26.83f), new Vector3(3.40f, 1.60f, 0.08f), darkGlassMat);
-            CreateBox("DentalBlock_SouthWall_WinMullion", blockArch.transform,
-                new Vector3(15.20f, 4.70f, -26.85f), new Vector3(0.08f, 1.62f, 0.08f), aluminumMat);
-            CreateBox("DentalBlock_SouthWall_Zocalo", blockArch.transform,
-                new Vector3(18.00f, 0.38f, -26.84f), new Vector3(12.04f, 0.36f, 0.08f), darkZocaloMat);
+            // South Azucenas Side Wall Details — Apple Dental Care (X = 12.00..24.00m, Z = -29.20m)
+            // Remodeled to match real photos: curved awning continuation, 0.52m knee-wall with 3 elevated
+            // shutters (NOT reaching the ground!), grated East niche, 4-pane upper window, empty sign frame,
+            // 2 vertical rainwater downspouts, and red-oxide rooftop cage/tower structure.
+            BuildAppleDentalSouthFacade(blockArch.transform,
+                darkZocaloMat, darkGlassMat, aluminumMat, shutterMat,
+                interiorDarkMat, whiteFrameMat, beigeAwningMat, awningValanceMat);
 
             // --- 1ST FLOOR: 4 CONTINUOUS GROUND-FLOOR STOREFRONTS (Z = -26.75 .. -9.75m) ---
             // Local 1 (under Dentistas: Z = -14.10 .. -9.75m) — Blue glazed storefront & door + beige wedge awning
@@ -493,14 +493,14 @@ namespace MyVirtualCommunity.Editor
             CreateWedgeAwning("AppleDental_Awning_North", blockArch.transform,
                 centerZ: -20.68f, topY: 3.16f, widthZ: 3.85f, projectionX: 1.38f, dropY: 0.76f, beigeAwningMat, awningValanceMat);
 
-            // Local 4 (South-East Corner passing behind Digital Arch East column at Z = -23.50m: Z = -26.70 .. -22.75m)
+            // Local 4 (South-East Corner passing behind Digital Arch East column at Z = -23.50m: Z = -29.10 .. -22.75m)
             CreateBox("AppleDental_CornerShutter", blockArch.transform,
-                new Vector3(11.96f, 1.42f, -24.72f), new Vector3(0.08f, 2.38f, 3.45f), shutterMat);
+                new Vector3(11.96f, 1.42f, -25.92f), new Vector3(0.08f, 2.38f, 5.85f), shutterMat);
             CreateBox("AppleDental_CornerPilaster", blockArch.transform,
                 new Vector3(11.93f, 1.65f, -22.72f), new Vector3(0.14f, 3.10f, 0.22f), warmBeigeStuccoMat);
             // Rounded / Curved Beige Corner Awning (signature barrel awning seen at right edge of real photo)
             CreateCurvedCornerAwning("AppleDental_CornerAwning_Curved", blockArch.transform,
-                centerZ: -24.75f, topY: 3.22f, widthZ: 3.95f, projectionX: 1.42f, dropY: 0.84f, beigeAwningMat, awningValanceMat);
+                centerZ: -25.95f, topY: 3.22f, widthZ: 6.35f, projectionX: 1.42f, dropY: 0.84f, beigeAwningMat, awningValanceMat);
 
             // Note: The Av. Benito Juarez x Calle Azucenas corner sidewalk, accessible ramp, and
             // continuous East Manzana perimeter are owned exclusively by EastManzanaPerimeterBuilder
@@ -619,9 +619,9 @@ namespace MyVirtualCommunity.Editor
                 Mathf.Abs(mr.bounds.max.z - (-3.80f)) < 0.10f);
 
             GameObject dental = GameObject.Find("DentalBlock_MainMass");
-            Check("2-story South-East commercial block reaches Z=-26.80m (~2.31m sidewalk to Azucenas)",
+            Check("2-story South-East commercial block reaches Z=-29.20m (~2.31m sidewalk to Azucenas)",
                 dental != null && dental.TryGetComponent<Renderer>(out Renderer dr) &&
-                Mathf.Abs(dr.bounds.min.z - (-26.80f)) < 0.10f &&
+                Mathf.Abs(dr.bounds.min.z - (-29.20f)) < 0.10f &&
                 Mathf.Abs(dr.bounds.max.z - (-9.20f)) < 0.10f);
 
             Check("Cambios Puente sign, hanging LED board, and Apple Dental Care sign exist",
@@ -738,17 +738,38 @@ namespace MyVirtualCommunity.Editor
             SetMaterial(valance, valanceMat);
             UnityEngine.Object.DestroyImmediate(valance.GetComponent<Collider>());
 
-            // Side enclosures (left & right wedge cheeks)
+            // Side enclosures (left & right exact triangular wedge cheeks — zero protrusion above slope!)
             float[] sideZs = new float[] { -widthZ * 0.5f + 0.02f, widthZ * 0.5f - 0.02f };
+            const float cheekHalfThick = 0.02f;
             for (int i = 0; i < sideZs.Length; i++)
             {
-                GameObject sideCheek = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                sideCheek.name = $"Canvas_Side_{i}";
-                sideCheek.transform.SetParent(awningRoot.transform);
-                sideCheek.transform.localPosition = new Vector3(-projectionX * 0.42f, -dropY * 0.62f, sideZs[i]);
-                sideCheek.transform.localScale = new Vector3(projectionX * 0.82f, dropY * 0.72f, 0.04f);
-                SetMaterial(sideCheek, valanceMat);
-                UnityEngine.Object.DestroyImmediate(sideCheek.GetComponent<Collider>());
+                GameObject sideCheek = new GameObject($"Canvas_Side_{i}");
+                sideCheek.transform.SetParent(awningRoot.transform, false);
+                sideCheek.transform.localPosition = new Vector3(0f, 0f, sideZs[i]);
+
+                // Right-triangle wedge in XY extruded ±cheekHalfThick in Z:
+                //   top-back (0, 0), bottom-back (0, -dropY), bottom-front (-projectionX, -dropY)
+                Vector3 a0 = new Vector3(0f, -0.02f, -cheekHalfThick);
+                Vector3 b0 = new Vector3(0f, -dropY, -cheekHalfThick);
+                Vector3 c0 = new Vector3(-projectionX + 0.02f, -dropY, -cheekHalfThick);
+                Vector3 a1 = new Vector3(0f, -0.02f, cheekHalfThick);
+                Vector3 b1 = new Vector3(0f, -dropY, cheekHalfThick);
+                Vector3 c1 = new Vector3(-projectionX + 0.02f, -dropY, cheekHalfThick);
+
+                Mesh wm = new Mesh { name = $"{name}_SideWedge_{i}" };
+                wm.vertices = new[] { a0, b0, c0, a1, b1, c1 };
+                wm.triangles = new[]
+                {
+                    0, 1, 2, // -Z face
+                    3, 5, 4, // +Z face
+                    0, 3, 4, 0, 4, 1, // back (wall) edge
+                    1, 4, 5, 1, 5, 2, // bottom edge
+                    0, 2, 5, 0, 5, 3  // sloped top edge
+                };
+                wm.RecalculateNormals();
+                wm.RecalculateBounds();
+                sideCheek.AddComponent<MeshFilter>().sharedMesh = wm;
+                sideCheek.AddComponent<MeshRenderer>().sharedMaterial = valanceMat;
             }
         }
 
@@ -908,17 +929,63 @@ namespace MyVirtualCommunity.Editor
                 UnityEngine.Object.DestroyImmediate(slat.GetComponent<Collider>());
             }
 
-            // Rounded end caps at North & South edges of barrel awning
+            // Exact quarter-ellipse end caps at North & South edges of barrel awning (zero protrusion above curve!)
             float[] sideZs = new float[] { -widthZ * 0.5f + 0.025f, widthZ * 0.5f - 0.025f };
+            const float endHalfThick = 0.02f;
             for (int i = 0; i < sideZs.Length; i++)
             {
-                var side = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                side.name = $"BarrelEnd_{i}";
-                side.transform.SetParent(root.transform);
-                side.transform.localPosition = new Vector3(-projectionX * 0.45f, -dropY * 0.58f, sideZs[i]);
-                side.transform.localScale = new Vector3(projectionX * 0.88f, dropY * 0.80f, 0.04f);
-                SetMaterial(side, valanceMat);
-                UnityEngine.Object.DestroyImmediate(side.GetComponent<Collider>());
+                var side = new GameObject($"BarrelEnd_{i}");
+                side.transform.SetParent(root.transform, false);
+                side.transform.localPosition = new Vector3(0f, 0f, sideZs[i]);
+
+                // Corner origin (0, -dropY) fanned out along the exact quarter-ellipse curve
+                var verts = new System.Collections.Generic.List<Vector3>();
+                var tris = new System.Collections.Generic.List<int>();
+
+                // Front (-Z) and back (+Z) fan centers at bottom-wall corner (0, -dropY)
+                verts.Add(new Vector3(0f, -dropY, -endHalfThick)); // 0
+                verts.Add(new Vector3(0f, -dropY, endHalfThick));  // 1
+
+                for (int s = 0; s <= segs; s++)
+                {
+                    float a = (Mathf.PI * 0.5f) * s / segs;
+                    float x = -projectionX * Mathf.Sin(a);
+                    float y = -dropY * (1f - Mathf.Cos(a));
+                    verts.Add(new Vector3(x, y, -endHalfThick)); // 2 + s*2
+                    verts.Add(new Vector3(x, y, endHalfThick));  // 3 + s*2
+                }
+
+                for (int s = 0; s < segs; s++)
+                {
+                    int f0 = 2 + s * 2;
+                    int b0 = 3 + s * 2;
+                    int f1 = 2 + (s + 1) * 2;
+                    int b1 = 3 + (s + 1) * 2;
+
+                    // -Z cap face
+                    tris.Add(0); tris.Add(f0); tris.Add(f1);
+                    // +Z cap face
+                    tris.Add(1); tris.Add(b1); tris.Add(b0);
+                    // Curved rim quad
+                    tris.Add(f0); tris.Add(b0); tris.Add(b1);
+                    tris.Add(f0); tris.Add(b1); tris.Add(f1);
+                }
+
+                // Wall vertical edge (s=0) & bottom horizontal edge (s=segs)
+                int wf = 2, wb = 3;
+                int ef = 2 + segs * 2, eb = 3 + segs * 2;
+                tris.Add(0); tris.Add(1); tris.Add(wb);
+                tris.Add(0); tris.Add(wb); tris.Add(wf);
+                tris.Add(0); tris.Add(ef); tris.Add(eb);
+                tris.Add(0); tris.Add(eb); tris.Add(1);
+
+                Mesh bm = new Mesh { name = $"{name}_BarrelEndMesh_{i}" };
+                bm.SetVertices(verts);
+                bm.SetTriangles(tris, 0);
+                bm.RecalculateNormals();
+                bm.RecalculateBounds();
+                side.AddComponent<MeshFilter>().sharedMesh = bm;
+                side.AddComponent<MeshRenderer>().sharedMaterial = valanceMat;
             }
 
             // Front valance skirt along bottom edge
@@ -927,6 +994,225 @@ namespace MyVirtualCommunity.Editor
             valance.transform.SetParent(root.transform);
             valance.transform.localPosition = new Vector3(-projectionX + 0.02f, -dropY - 0.08f, 0f);
             valance.transform.localScale = new Vector3(0.04f, 0.16f, widthZ);
+            SetMaterial(valance, valanceMat);
+            UnityEngine.Object.DestroyImmediate(valance.GetComponent<Collider>());
+        }
+
+        private static void BuildAppleDentalSouthFacade(
+            Transform parent,
+            Material darkZocaloMat,
+            Material darkGlassMat,
+            Material aluminumMat,
+            Material shutterMat,
+            Material interiorDarkMat,
+            Material whiteFrameMat,
+            Material beigeAwningMat,
+            Material awningValanceMat)
+        {
+            const float wallZ = -29.20f;
+            const float baseY = 0.20f;
+
+            // 1. Curved beige awning continuation wrapping the SE corner along Calle Azucenas (X = 12.00..16.60m)
+            CreateSouthCurvedAwning("DentalBlock_SouthAwning_Curved", parent,
+                centerX: 14.30f, topY: 3.22f, widthX: 4.60f, wallZ: wallZ,
+                projectionZ: 1.35f, dropY: 0.84f, beigeAwningMat, awningValanceMat);
+
+            // 2. Continuous 0.52m raised dark-concrete knee-wall / zócalo (Y = 0.20..0.72m)
+            CreateBox("DentalBlock_SouthWall_KneeWall", parent,
+                new Vector3(18.00f, baseY + 0.26f, wallZ - 0.045f),
+                new Vector3(12.00f, 0.52f, 0.09f), darkZocaloMat);
+
+            // 4 low concrete pilasters separating the elevated shutter bays
+            float[] pilasterXs = { 12.18f, 16.65f, 20.15f, 22.35f };
+            for (int i = 0; i < pilasterXs.Length; i++)
+            {
+                CreateBox($"DentalBlock_SouthPilaster_{i}", parent,
+                    new Vector3(pilasterXs[i], baseY + 0.44f, wallZ - 0.08f),
+                    new Vector3(0.36f, 0.88f, 0.16f), darkZocaloMat);
+            }
+
+            // 3. Three elevated roll-up metal shutters resting ON TOP of knee-wall (Y = 0.72..2.48m — never reach floor!)
+            (float x0, float x1, string label)[] shutters =
+            {
+                (12.50f, 16.40f, "Wide"),
+                (16.95f, 19.90f, "Mid"),
+                (20.40f, 22.15f, "Narrow")
+            };
+            foreach (var s in shutters)
+            {
+                float xc = 0.5f * (s.x0 + s.x1);
+                float w = s.x1 - s.x0;
+                CreateBox($"DentalBlock_SouthShutter_{s.label}", parent,
+                    new Vector3(xc, baseY + 1.40f, wallZ - 0.04f),
+                    new Vector3(w, 1.76f, 0.06f), shutterMat);
+                CreateBox($"DentalBlock_SouthShutterHood_{s.label}", parent,
+                    new Vector3(xc, baseY + 2.34f, wallZ - 0.09f),
+                    new Vector3(w + 0.06f, 0.18f, 0.16f), aluminumMat);
+            }
+
+            // Small wrought-iron grated niche/door at East end (X = 22.65..23.45m)
+            CreateBox("DentalBlock_SouthGrateBacking", parent,
+                new Vector3(23.05f, baseY + 1.38f, wallZ - 0.025f),
+                new Vector3(0.80f, 1.70f, 0.04f), interiorDarkMat);
+            for (int b = 0; b < 5; b++)
+            {
+                float bx = Mathf.Lerp(22.73f, 23.37f, b / 4f);
+                CreateBox($"DentalBlock_SouthGrateBar_{b}", parent,
+                    new Vector3(bx, baseY + 1.38f, wallZ - 0.055f),
+                    new Vector3(0.03f, 1.70f, 0.03f), darkZocaloMat);
+            }
+            CreateBox("DentalBlock_SouthGrateCrossH", parent,
+                new Vector3(23.05f, baseY + 1.38f, wallZ - 0.055f),
+                new Vector3(0.80f, 0.03f, 0.03f), darkZocaloMat);
+
+            // 4. 4-pane upper dark glass window (X = 12.80..17.60m, Y = 3.95..5.55m) + sill + empty sign frame
+            CreateBox("DentalBlock_SouthWall_UpperWindow", parent,
+                new Vector3(15.20f, 4.75f, wallZ - 0.03f),
+                new Vector3(4.80f, 1.60f, 0.06f), darkGlassMat);
+            CreateBox("DentalBlock_SouthWall_WinSill", parent,
+                new Vector3(15.20f, 3.91f, wallZ - 0.08f),
+                new Vector3(4.96f, 0.09f, 0.16f), whiteFrameMat);
+            CreateBox("DentalBlock_SouthWall_WinHeader", parent,
+                new Vector3(15.20f, 5.59f, wallZ - 0.06f),
+                new Vector3(4.96f, 0.08f, 0.12f), aluminumMat);
+            for (int m = 0; m < 5; m++)
+            {
+                float mx = Mathf.Lerp(12.80f, 17.60f, m / 4f);
+                CreateBox($"DentalBlock_SouthWall_WinMullion_{m}", parent,
+                    new Vector3(mx, 4.75f, wallZ - 0.055f),
+                    new Vector3(0.065f, 1.62f, 0.07f), aluminumMat);
+            }
+            // Empty dark-metal sign frame above 4-pane window (Photos 3 & 5)
+            CreateBox("DentalBlock_SouthSignFrame_Top", parent, new Vector3(15.20f, 6.52f, wallZ - 0.06f), new Vector3(3.10f, 0.05f, 0.05f), darkZocaloMat);
+            CreateBox("DentalBlock_SouthSignFrame_Bot", parent, new Vector3(15.20f, 5.82f, wallZ - 0.06f), new Vector3(3.10f, 0.05f, 0.05f), darkZocaloMat);
+            CreateBox("DentalBlock_SouthSignFrame_L", parent, new Vector3(13.68f, 6.17f, wallZ - 0.06f), new Vector3(0.05f, 0.72f, 0.05f), darkZocaloMat);
+            CreateBox("DentalBlock_SouthSignFrame_R", parent, new Vector3(16.72f, 6.17f, wallZ - 0.06f), new Vector3(0.05f, 0.72f, 0.05f), darkZocaloMat);
+
+            // 5. Two vertical rainwater downspouts & horizontal conduit
+            CreateBox("DentalBlock_SouthDownspout_0", parent, new Vector3(17.95f, 3.85f, wallZ - 0.07f), new Vector3(0.09f, 7.30f, 0.09f), aluminumMat);
+            CreateBox("DentalBlock_SouthDownspout_1", parent, new Vector3(20.30f, 3.85f, wallZ - 0.07f), new Vector3(0.09f, 7.30f, 0.09f), aluminumMat);
+            CreateBox("DentalBlock_SouthConduit_H", parent, new Vector3(20.75f, 3.46f, wallZ - 0.07f), new Vector3(6.20f, 0.07f, 0.07f), aluminumMat);
+
+            // 6. Red-oxide steel rooftop cage/tower structure near SE roof edge (Photos 2 & 3)
+            const string cageMatPath = "Assets/Settings/East_RooftopCageRed.mat";
+            Material cageMat = AssetDatabase.LoadAssetAtPath<Material>(cageMatPath);
+            if (cageMat == null)
+            {
+                Shader sh = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                cageMat = new Material(sh) { color = new Color(0.56f, 0.16f, 0.14f) };
+                cageMat.SetFloat("_Smoothness", 0.12f);
+                cageMat.SetFloat("_Metallic", 0.25f);
+                AssetDatabase.CreateAsset(cageMat, cageMatPath);
+            }
+            GameObject cage = new GameObject("DentalBlock_RooftopRedCage");
+            cage.transform.SetParent(parent, false);
+            float cx0 = 19.60f, cx1 = 22.80f, cz0 = -28.60f, cz1 = -26.40f;
+            float cy0 = 7.50f, cy1 = 9.05f, cy2 = 10.65f;
+            // Lower perimeter frame posts
+            Vector2[] cPts = { new Vector2(cx0, cz0), new Vector2(cx1, cz0), new Vector2(cx1, cz1), new Vector2(cx0, cz1) };
+            for (int i = 0; i < 4; i++)
+            {
+                CreateBox($"CagePost_{i}", cage.transform, new Vector3(cPts[i].x, 0.5f * (cy0 + cy1), cPts[i].y), new Vector3(0.08f, cy1 - cy0, 0.08f), cageMat);
+            }
+            // Lower perimeter rails
+            CreateBox("CageRail_S", cage.transform, new Vector3(0.5f * (cx0 + cx1), cy1, cz0), new Vector3(cx1 - cx0, 0.08f, 0.08f), cageMat);
+            CreateBox("CageRail_N", cage.transform, new Vector3(0.5f * (cx0 + cx1), cy1, cz1), new Vector3(cx1 - cx0, 0.08f, 0.08f), cageMat);
+            CreateBox("CageRail_W", cage.transform, new Vector3(cx0, cy1, 0.5f * (cz0 + cz1)), new Vector3(0.08f, 0.08f, cz1 - cz0), cageMat);
+            CreateBox("CageRail_E", cage.transform, new Vector3(cx1, cy1, 0.5f * (cz0 + cz1)), new Vector3(0.08f, 0.08f, cz1 - cz0), cageMat);
+            // Upper narrow red tower mast
+            float tx0 = 20.55f, tx1 = 21.85f, tz0 = -28.10f, tz1 = -27.10f;
+            Vector2[] tPts = { new Vector2(tx0, tz0), new Vector2(tx1, tz0), new Vector2(tx1, tz1), new Vector2(tx0, tz1) };
+            for (int i = 0; i < 4; i++)
+            {
+                CreateBox($"TowerPost_{i}", cage.transform, new Vector3(tPts[i].x, 0.5f * (cy0 + cy2), tPts[i].y), new Vector3(0.075f, cy2 - cy0, 0.075f), cageMat);
+            }
+            CreateBox("TowerTop_S", cage.transform, new Vector3(0.5f * (tx0 + tx1), cy2, tz0), new Vector3(tx1 - tx0, 0.075f, 0.075f), cageMat);
+            CreateBox("TowerTop_N", cage.transform, new Vector3(0.5f * (tx0 + tx1), cy2, tz1), new Vector3(tx1 - tx0, 0.075f, 0.075f), cageMat);
+            CreateBox("TowerTop_W", cage.transform, new Vector3(tx0, cy2, 0.5f * (tz0 + tz1)), new Vector3(0.075f, 0.075f, tz1 - tz0), cageMat);
+            CreateBox("TowerTop_E", cage.transform, new Vector3(tx1, cy2, 0.5f * (tz0 + tz1)), new Vector3(0.075f, 0.075f, tz1 - tz0), cageMat);
+            CreateBox("TowerMid_S", cage.transform, new Vector3(0.5f * (tx0 + tx1), 0.5f * (cy1 + cy2), tz0), new Vector3(tx1 - tx0, 0.06f, 0.06f), cageMat);
+            CreateBox("TowerMid_N", cage.transform, new Vector3(0.5f * (tx0 + tx1), 0.5f * (cy1 + cy2), tz1), new Vector3(tx1 - tx0, 0.06f, 0.06f), cageMat);
+        }
+
+        private static void CreateSouthCurvedAwning(
+            string name, Transform parent, float centerX, float topY, float widthX,
+            float wallZ, float projectionZ, float dropY, Material canvasMat, Material valanceMat)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = new Vector3(centerX, topY, wallZ);
+
+            const int segs = 6;
+            for (int i = 0; i < segs; i++)
+            {
+                float a0 = (Mathf.PI * 0.5f) * i / segs;
+                float a1 = (Mathf.PI * 0.5f) * (i + 1) / segs;
+                float z0 = -projectionZ * Mathf.Sin(a0);
+                float y0 = -dropY * (1f - Mathf.Cos(a0));
+                float z1 = -projectionZ * Mathf.Sin(a1);
+                float y1 = -dropY * (1f - Mathf.Cos(a1));
+
+                Vector2 mid = new Vector2(0.5f * (z0 + z1), 0.5f * (y0 + y1));
+                Vector2 delta = new Vector2(z1 - z0, y1 - y0);
+                float segLen = delta.magnitude + 0.02f;
+                float deg = Mathf.Atan2(delta.y, -delta.x) * Mathf.Rad2Deg;
+
+                var slat = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                slat.name = $"SouthBarrelSlat_{i}";
+                slat.transform.SetParent(root.transform, false);
+                slat.transform.localPosition = new Vector3(0f, mid.y, mid.x);
+                slat.transform.localRotation = Quaternion.Euler(deg, 0f, 0f);
+                slat.transform.localScale = new Vector3(widthX, 0.05f, segLen);
+                SetMaterial(slat, canvasMat);
+                UnityEngine.Object.DestroyImmediate(slat.GetComponent<Collider>());
+            }
+
+            // Exact quarter-ellipse end caps (East & West sides, zero protrusion above slope!)
+            float[] sideXs = { -widthX * 0.5f + 0.025f, widthX * 0.5f - 0.025f };
+            const float endHalfThick = 0.02f;
+            for (int i = 0; i < sideXs.Length; i++)
+            {
+                var side = new GameObject($"SouthBarrelEnd_{i}");
+                side.transform.SetParent(root.transform, false);
+                side.transform.localPosition = new Vector3(sideXs[i], 0f, 0f);
+
+                var verts = new System.Collections.Generic.List<Vector3>();
+                var tris = new System.Collections.Generic.List<int>();
+                verts.Add(new Vector3(-endHalfThick, -dropY, 0f)); // 0
+                verts.Add(new Vector3(endHalfThick, -dropY, 0f));  // 1
+
+                for (int s = 0; s <= segs; s++)
+                {
+                    float a = (Mathf.PI * 0.5f) * s / segs;
+                    float z = -projectionZ * Mathf.Sin(a);
+                    float y = -dropY * (1f - Mathf.Cos(a));
+                    verts.Add(new Vector3(-endHalfThick, y, z)); // 2 + s*2
+                    verts.Add(new Vector3(endHalfThick, y, z));  // 3 + s*2
+                }
+                for (int s = 0; s < segs; s++)
+                {
+                    int w0 = 2 + s * 2, e0 = 3 + s * 2;
+                    int w1 = 2 + (s + 1) * 2, e1 = 3 + (s + 1) * 2;
+                    tris.Add(0); tris.Add(w1); tris.Add(w0);
+                    tris.Add(1); tris.Add(e0); tris.Add(e1);
+                    tris.Add(w0); tris.Add(w1); tris.Add(e1);
+                    tris.Add(w0); tris.Add(e1); tris.Add(e0);
+                }
+                Mesh bm = new Mesh { name = $"{name}_EndCap_{i}" };
+                bm.SetVertices(verts);
+                bm.SetTriangles(tris, 0);
+                bm.RecalculateNormals();
+                bm.RecalculateBounds();
+                side.AddComponent<MeshFilter>().sharedMesh = bm;
+                side.AddComponent<MeshRenderer>().sharedMaterial = valanceMat;
+            }
+
+            // Front valance skirt along bottom South edge
+            var valance = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            valance.name = "SouthBarrelValance";
+            valance.transform.SetParent(root.transform, false);
+            valance.transform.localPosition = new Vector3(0f, -dropY - 0.08f, -projectionZ + 0.02f);
+            valance.transform.localScale = new Vector3(widthX, 0.16f, 0.04f);
             SetMaterial(valance, valanceMat);
             UnityEngine.Object.DestroyImmediate(valance.GetComponent<Collider>());
         }

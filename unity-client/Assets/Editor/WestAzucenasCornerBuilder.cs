@@ -27,9 +27,9 @@ namespace MyVirtualCommunity.Editor
         private const float SidewalkTopY = 0.20f;
         private const float MarkingsY = 0.012f;
 
-        // Shared Av. Juárez x Calle Azucenas coordinates (symmetric with East Azucenas)
+        // Shared Av. Juárez x Calle Azucenas coordinates (straight 1-lane 5.20m symmetric with East Azucenas)
         public const float AzNorthAtJuarez = -31.51f;
-        public const float AzSouthAtJuarez = -39.11f;
+        public const float AzSouthAtJuarez = -36.71f;
         public const float JuarezWestCurbFaceX = -2.60f;
         public const float CurbWidth = 0.20f;
         public const float NwFilletRadius = 3.00f;
@@ -38,7 +38,7 @@ namespace MyVirtualCommunity.Editor
         public const float SwSouthCutZ = AzSouthAtJuarez - SwFilletRadius;  // -42.61f
 
         private const float WestExtentX = -42.00f;
-        private const float SouthExtentZ = -60.00f;
+        private const float SouthExtentZ = -97.30f;
         private const float RampWestX = -8.80f;
         private const float RampEastX = -6.60f;
         private const float RampWingWidth = 0.30f;
@@ -714,37 +714,19 @@ namespace MyVirtualCommunity.Editor
 
             float midZ = 0.5f * (AzNorthAtJuarez + AzSouthAtJuarez);
 
-            // 8 symmetric pedestrian crosswalk bars centered between SW & NW ramps (X = -8.70..-6.70)
-            for (int i = 0; i < 8; i++)
+            // Symmetric pedestrian crosswalk bars centered between SW & NW ramps (X = -8.70..-6.70, 5.20m single lane)
+            for (int i = 0; i < 6; i++)
             {
-                float z = midZ + (i - 3.5f) * 0.86f;
+                float z = midZ + (i - 2.5f) * 0.80f;
                 AddQuadXZ(verts, tris, uvs,
-                    new Vector2(-8.70f, z - 0.21f),
-                    new Vector2(-6.70f, z - 0.21f),
-                    new Vector2(-6.70f, z + 0.21f),
-                    new Vector2(-8.70f, z + 0.21f),
+                    new Vector2(-8.70f, z - 0.20f),
+                    new Vector2(-6.70f, z - 0.20f),
+                    new Vector2(-6.70f, z + 0.20f),
+                    new Vector2(-8.70f, z + 0.20f),
                     paintedY);
             }
 
-            // Stop line for Eastbound Calle Azucenas traffic aligned before crosswalk
-            AddQuadXZ(verts, tris, uvs,
-                new Vector2(-10.05f, AzSouthAtJuarez + 0.25f),
-                new Vector2(-9.65f, AzSouthAtJuarez + 0.25f),
-                new Vector2(-9.65f, midZ - 0.12f),
-                new Vector2(-10.05f, midZ - 0.12f),
-                paintedY);
-
-            // Center dashed divider west of crosswalk (2.40m dashes every 4.80m)
-            for (float x = -10.80f; x > WestExtentX + 2.0f; x -= 4.80f)
-            {
-                float xStart = Mathf.Max(x - 2.40f, WestExtentX + 1.0f);
-                AddQuadXZ(verts, tris, uvs,
-                    new Vector2(xStart, midZ - 0.06f),
-                    new Vector2(x, midZ - 0.06f),
-                    new Vector2(x, midZ + 0.06f),
-                    new Vector2(xStart, midZ + 0.06f),
-                    paintedY);
-            }
+            // Single-lane Azucenas West: no dashed centerline (crosswalk bars only per Street View)
 
             GameObject markingsGo = CreateMeshObject("Roadway_Calle_Azucenas_West_Markings", root, verts, tris, uvs, whiteStripeMat);
             if (markingsGo != null && markingsGo.TryGetComponent<MeshRenderer>(out var markMr))

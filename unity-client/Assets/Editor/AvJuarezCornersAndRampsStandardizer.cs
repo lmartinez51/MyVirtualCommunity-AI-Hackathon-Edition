@@ -113,7 +113,7 @@ namespace MyVirtualCommunity.Editor
             //    outward-facing FlushLip, and 5 tactile relief ribs
             count += RebuildWestAzucenasRecessedRamp("Azucenas_West_SW_Ramp", westRoot,
                 xWingW: -9.10f, xRampW: -8.80f, xRampE: -6.60f, xWingE: -6.30f,
-                apronEdgeZ: -39.11f, slopeDirZ: -1f, adaBlueMat, yellowMat);
+                apronEdgeZ: -36.71f, slopeDirZ: -1f, adaBlueMat, yellowMat);
 
             count += RebuildWestAzucenasRecessedRamp("Azucenas_West_NW_Ramp", westRoot,
                 xWingW: -9.10f, xRampW: -8.80f, xRampE: -6.60f, xWingE: -6.30f,
@@ -126,8 +126,7 @@ namespace MyVirtualCommunity.Editor
             // 5. Rebuild Calle Azucenas West markings: 8 symmetric crosswalk bars, aligned stop bar & dashed centerline
             count += RebuildWestAzucenasMarkings();
 
-            // 6. Add crisp SW lot perimeter border for clear separation between sidewalk & south manzana
-            count += BuildWestSwLotBorder(westRoot);
+            // 6. Legacy SW lot border removed (replaced cleanly by SouthAzucenasManzanasBuilder.Manzana_SW_LotBorder_*)
 
             return count;
         }
@@ -179,8 +178,8 @@ namespace MyVirtualCommunity.Editor
 
             const float paintedY = 0.004f;
             const float azNorth = -31.51f;
-            const float azSouth = -39.11f;
-            const float midZ = 0.5f * (azNorth + azSouth); // -35.31f
+            const float azSouth = -36.71f;
+            const float midZ = 0.5f * (azNorth + azSouth); // -34.11f
             const float westExtentX = -42.00f;
 
             var verts = new List<Vector3>();
@@ -208,34 +207,18 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            // 8 symmetric crosswalk bars centered on ramp mouths (X = -8.70..-6.70)
-            for (int i = 0; i < 8; i++)
+            // 6 symmetric crosswalk bars centered on single-lane 5.20m ramp mouths (X = -8.70..-6.70)
+            for (int i = 0; i < 6; i++)
             {
-                float z = midZ + (i - 3.5f) * 0.86f;
+                float z = midZ + (i - 2.5f) * 0.80f;
                 AddMarkQuad(
-                    new Vector2(-8.70f, z - 0.21f),
-                    new Vector2(-6.70f, z - 0.21f),
-                    new Vector2(-6.70f, z + 0.21f),
-                    new Vector2(-8.70f, z + 0.21f));
+                    new Vector2(-8.70f, z - 0.20f),
+                    new Vector2(-6.70f, z - 0.20f),
+                    new Vector2(-6.70f, z + 0.20f),
+                    new Vector2(-8.70f, z + 0.20f));
             }
 
-            // Eastbound stop bar aligned before crosswalk
-            AddMarkQuad(
-                new Vector2(-10.05f, azSouth + 0.25f),
-                new Vector2(-9.65f, azSouth + 0.25f),
-                new Vector2(-9.65f, midZ - 0.12f),
-                new Vector2(-10.05f, midZ - 0.12f));
-
-            // Center dashed divider west of crosswalk (2.40m dashes every 4.80m to -41.0m)
-            for (float x = -10.80f; x > westExtentX + 2.0f; x -= 4.80f)
-            {
-                float xStart = Mathf.Max(x - 2.40f, westExtentX + 1.0f);
-                AddMarkQuad(
-                    new Vector2(xStart, midZ - 0.06f),
-                    new Vector2(x, midZ - 0.06f),
-                    new Vector2(x, midZ + 0.06f),
-                    new Vector2(xStart, midZ + 0.06f));
-            }
+            // Single-lane Azucenas West: no dashed centerline or divided stop bar per Street View
 
             var mesh = new Mesh { name = "Roadway_Calle_Azucenas_West_Markings_Clean" };
             mesh.vertices = verts.ToArray();

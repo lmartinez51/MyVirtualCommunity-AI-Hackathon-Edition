@@ -44,7 +44,7 @@ namespace MyVirtualCommunity.Editor
 
         // Shared East/South/North anchors from existing scene builders
         public const float AzucenasNorthCurbZ = -31.51f;
-        public const float AzucenasSouthCurbZ = -39.11f;
+        public const float AzucenasSouthCurbZ = -36.71f;
         public const float AzucenasSidewalkCutX = -38.00f;   // Exact west end of WestAzucenasCornerBuilder sidewalks
         public const float AzucenasRoadCutX = -42.00f;       // Exact west end of Roadway_Calle_Azucenas_West
         public const float GardeniasSouthCurbZ = 24.30f;     // Exact south curb of Calle Gardenias West
@@ -57,7 +57,7 @@ namespace MyVirtualCommunity.Editor
         public const float MariscalEastCurbX = -54.50f;      // 2.50m Mariscal East sidewalk
         public const float MariscalRoadWidth = 9.50f;        // Authentic 2-lane + parallel parking width
         public const float MariscalWestCurbX = -64.00f;      // Plaza Peatonal East curb (-54.50 - 9.50)
-        public const float MariscalSouthStubZ = -54.00f;     // Realistic south stub below Calle Azucenas
+        public const float MariscalSouthStubZ = -112.00f;    // Extended south past Calle Tlaxcala
         public const float FarWestExtentX = -92.00f;         // Plaza Peatonal & Azucenas far-west extent
         public const float GardeniasFarWestX = -150.00f;     // Matches WestTriangleAndAbasoloBuilder
 
@@ -319,10 +319,10 @@ namespace MyVirtualCommunity.Editor
                     MarkingsY);
             }
 
-            // Dashed centerline along Mariscal South Stub (Z = -52.0 .. -42.9m)
-            for (float z = -52.0f; z <= -43.9f; z += 5.0f)
+            // Dashed centerline along Mariscal South Stub (Z = -95.0 .. -40.5m, stops before crosswalks)
+            for (float z = -95.0f; z <= -41.5f; z += 5.0f)
             {
-                float zEnd = Mathf.Min(z + 2.4f, -42.9f);
+                float zEnd = Mathf.Min(z + 2.4f, -40.5f);
                 AddQuadXZ(verts, tris, uvs,
                     new Vector2(mariscalMidX - 0.07f, z),
                     new Vector2(mariscalMidX + 0.07f, z),
@@ -331,29 +331,7 @@ namespace MyVirtualCommunity.Editor
                     MarkingsY);
             }
 
-            // Dashed centerline along Calle Azucenas East-of-Mariscal continuation (-41.5 .. -48.5m)
-            for (float x = -42.2f; x >= -48.5f; x -= 4.8f)
-            {
-                float xStart = Mathf.Max(x - 2.3f, -49.5f);
-                AddQuadXZ(verts, tris, uvs,
-                    new Vector2(xStart, azucenasMidZ - 0.06f),
-                    new Vector2(x, azucenasMidZ - 0.06f),
-                    new Vector2(x, azucenasMidZ + 0.06f),
-                    new Vector2(xStart, azucenasMidZ + 0.06f),
-                    MarkingsY);
-            }
-
-            // Dashed centerline along Calle Azucenas West-of-Mariscal (-68.5 .. -90.0m)
-            for (float x = -69.5f; x >= -89.0f; x -= 5.0f)
-            {
-                float xStart = Mathf.Max(x - 2.4f, -90.5f);
-                AddQuadXZ(verts, tris, uvs,
-                    new Vector2(xStart, azucenasMidZ - 0.06f),
-                    new Vector2(x, azucenasMidZ - 0.06f),
-                    new Vector2(x, azucenasMidZ + 0.06f),
-                    new Vector2(xStart, azucenasMidZ + 0.06f),
-                    MarkingsY);
-            }
+            // Single-lane Calle Azucenas (5.20m): clean zebra crosswalks only, no dashed centerline
 
             // Continental Zebra Crosswalk: North mouth of Ignacio Mariscal at Calle Gardenias (Z = +20.8..+23.0m)
             for (float x = MariscalWestCurbX + 0.85f; x <= MariscalEastCurbX - 0.85f; x += 0.95f)

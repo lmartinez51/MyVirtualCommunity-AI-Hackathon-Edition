@@ -66,8 +66,8 @@ describe('El Yuri (el-yuri) Domain & Use Case', () => {
     assert.strictEqual(azuShout.presencePhase, 'azucenas_corner_shout');
     assert.strictEqual(azuShout.isShouting, true);
     assert.strictEqual(azuShout.activeShoutText, EL_YURI_SHOUT_TEXT);
-    assert.strictEqual(azuShout.position.x, -4.2);
-    assert.strictEqual(azuShout.position.z, -38.8);
+    assert.strictEqual(azuShout.position.x, -4.45);
+    assert.strictEqual(azuShout.position.z, -39.4);
 
     const southExitStartSec =
       d.northboundEastSec + d.gardeniasShoutSec + d.crossGardeniasSec + d.southboundWestSec + d.azucenasShoutSec;

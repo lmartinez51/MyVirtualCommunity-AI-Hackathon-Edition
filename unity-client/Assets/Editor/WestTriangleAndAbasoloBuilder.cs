@@ -1802,14 +1802,14 @@ namespace MyVirtualCommunity.Editor
                 new Vector2(79.50f, 118.00f), new Vector2(89.28f, 100.22f), new Vector2(91.77f, 91.92f),
                 new Vector2(93.74f, 74.88f),  new Vector2(93.15f, 42.00f),  new Vector2(92.61f, 8.72f),
                 new Vector2(93.42f, -10.40f), new Vector2(94.11f, -28.77f), new Vector2(94.22f, -34.69f),
-                new Vector2(93.90f, -65.00f)
+                new Vector2(93.90f, -65.00f), new Vector2(93.40f, -112.00f)
             }, 10);
 
             net.busSpine = SampleCentripetalCR(new Vector2[]
             {
                 new Vector2(107.13f, 72.73f), new Vector2(106.67f, 65.41f), new Vector2(105.33f, -5.13f),
                 new Vector2(105.35f,-18.16f), new Vector2(104.92f,-32.10f), new Vector2(105.20f,-42.51f),
-                new Vector2(105.00f,-65.00f)
+                new Vector2(105.00f,-65.00f), new Vector2(104.80f,-112.00f)
             }, 8);
 
             float ang8 = 8.0f * Mathf.Deg2Rad;
@@ -1841,14 +1841,15 @@ namespace MyVirtualCommunity.Editor
 
             net.azSpine = SampleCentripetalCR(new Vector2[]
             {
-                new Vector2(6.90f, -32.92f),  new Vector2(28.00f, -33.36f), new Vector2(50.42f, -33.81f),
-                new Vector2(72.00f, -34.35f), new Vector2(89.12f, -34.81f), new Vector2(94.22f, -34.69f),
-                new Vector2(99.20f, -33.81f), new Vector2(104.92f, -32.10f)
+                new Vector2(6.90f, -34.11f),  new Vector2(28.00f, -34.55f), new Vector2(50.42f, -35.00f),
+                new Vector2(72.00f, -35.54f), new Vector2(89.12f, -36.00f), new Vector2(94.22f, -35.88f),
+                new Vector2(99.20f, -35.00f), new Vector2(104.92f, -33.30f)
             }, 8);
 
             net.dobladSpine = SampleCentripetalCR(new Vector2[]
             {
-                new Vector2(50.42f, -33.81f), new Vector2(49.70f, -49.00f), new Vector2(49.00f, -65.00f)
+                new Vector2(50.42f, -35.00f), new Vector2(49.70f, -49.00f), new Vector2(48.80f, -78.00f),
+                new Vector2(47.60f, -112.00f)
             }, 6);
 
             net.srvSpine = SampleCentripetalCR(new Vector2[]
@@ -1871,8 +1872,8 @@ namespace MyVirtualCommunity.Editor
             net.busEastEdge = OffsetSpinePts(net.busSpine, _ => BuswayHalfWidth);
             net.gardNorthEdge = OffsetSpinePts(net.gardSpine, EvalGardHalfWidth);
             net.gardSouthEdge = OffsetSpinePts(net.gardSpine, x => -EvalGardHalfWidth(x));
-            net.azNorthEdge = OffsetSpinePts(net.azSpine, _ => 3.80f);
-            net.azSouthEdge = OffsetSpinePts(net.azSpine, _ => -3.80f);
+            net.azNorthEdge = OffsetSpinePts(net.azSpine, _ => 2.60f);
+            net.azSouthEdge = OffsetSpinePts(net.azSpine, _ => -2.60f);
             net.dobladWestEdge = OffsetSpinePts(net.dobladSpine, _ => -3.80f);
             net.dobladEastEdge = OffsetSpinePts(net.dobladSpine, _ => 3.80f);
             net.srvNorthEdge = OffsetSpinePts(net.srvSpine, _ => 2.40f);
@@ -1897,7 +1898,7 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            net.manzanaOuterPoly = new List<Vector2> { new Vector2(12.00f, -26.80f), new Vector2(24.00f, -26.80f), new Vector2(24.00f, 22.00f) };
+            net.manzanaOuterPoly = new List<Vector2> { new Vector2(12.00f, -29.20f), new Vector2(24.00f, -29.20f), new Vector2(24.00f, 22.00f) };
             Vector2 gTipPt = net.gardSouthEdge[14];
             Vector2 aTipPt = net.azNorthEdge[aLim];
             int aTipIdx = Mathf.Max(0, aLim - 1);
@@ -3062,12 +3063,12 @@ namespace MyVirtualCommunity.Editor
             CreateBox("Azucenas_Corridor_BaseGround_Ext", envRoot,
                 new Vector3(-47.975f, -0.225f, -82.45f), new Vector3(144.05f, 0.28f, 115.10f), sandMat, keepCollider: false);
 
-            // Extend Road_AvenidaJuarez south to Z = -60.00m (keeps north trim at +51.40m under Bridge)
+            // Extend Road_AvenidaJuarez south to Z = -112.00m (keeps north trim at +51.40m under Bridge)
             GameObject roadJuarez = GameObject.Find("Road_AvenidaJuarez");
             if (roadJuarez != null)
             {
-                roadJuarez.transform.position = new Vector3(0f, -0.05f, -4.30f);
-                roadJuarez.transform.localScale = new Vector3(14.0f, 0.10f, 111.40f);
+                roadJuarez.transform.position = new Vector3(0f, -0.05f, -30.30f);
+                roadJuarez.transform.localScale = new Vector3(14.0f, 0.10f, 163.40f);
             }
 
             // Trim Sidewalk_West & Curb_West cleanly at azNorthZAtJuarez + 3.00m (symmetric with Sidewalk_East for Azucenas NW R=3m fillet)
@@ -3104,10 +3105,10 @@ namespace MyVirtualCommunity.Editor
                 curbEast.transform.localScale = new Vector3(0.20f, 0.20f, curbEastLen);
             }
 
-            // Continue Av. Juarez East Sidewalk & Curb South of Calle Azucenas (Z = -60.00..swSouthCutZ)
+            // Continue Av. Juarez East Sidewalk & Curb South of Calle Azucenas down to Calle Tlaxcala (Z = -97.30..swSouthCutZ)
             float swSouthCutZ = azSouthZAtJuarez - 3.50f;
-            float southSegLen = swSouthCutZ - (-60.00f);
-            float southCenterZ = 0.5f * (-60.00f + swSouthCutZ);
+            float southSegLen = swSouthCutZ - (-97.30f);
+            float southCenterZ = 0.5f * (-97.30f + swSouthCutZ);
             CreateBox("Sidewalk_East_SouthOfAzucenas", envRoot,
                 new Vector3(9.50f, 0.10f, southCenterZ), new Vector3(5.00f, 0.20f, southSegLen), concreteMat, keepCollider: true);
             CreateBox("Curb_East_SouthOfAzucenas", envRoot,
@@ -3228,12 +3229,11 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            // 4. Calle Azucenas East (single-lane, no dashed centerline) & Manuel Doblado & Herrera North & Service lanes
-            EmitEdgeStripes(net.azSpine, _ => 3.80f, p => p.x < 13.0f || p.x > 84.0f, wVerts, wTris, wUvs);
-            EmitCrosswalkBars(wVerts, wTris, wUvs, new Vector2(11.10f, -33.00f), Vector2.right, 3.3f, 2.0f, yMark);
+            // 4. Calle Azucenas East (single-lane 5.20m, clean crosswalk only, no dashed centerline) & Manuel Doblado & Herrera North & Service lanes
+            EmitCrosswalkBars(wVerts, wTris, wUvs, new Vector2(11.10f, -34.11f), Vector2.right, 2.15f, 2.0f, yMark);
 
-            EmitDashedCenter(net.dobladSpine, 2.6f, 3.6f, p => p.y > -38.5f, wVerts, wTris, wUvs);
-            EmitEdgeStripes(net.dobladSpine, _ => 3.80f, p => p.y > -38.5f, wVerts, wTris, wUvs);
+            EmitDashedCenter(net.dobladSpine, 2.6f, 3.6f, p => p.y > -38.5f || p.y < -95.0f, wVerts, wTris, wUvs);
+            EmitEdgeStripes(net.dobladSpine, _ => 3.80f, p => p.y > -38.5f || p.y < -95.0f, wVerts, wTris, wUvs);
 
             EmitDashedCenter(net.abaSpine, 2.6f, 3.8f, p => p.x < 98.4f || InFvOrBuswayX(p), wVerts, wTris, wUvs);
             EmitEdgeStripes(net.abaSpine, EvalAbaEastHalfLeft, p => p.x < 98.4f || InFvOrBuswayX(p), wVerts, wTris, wUvs);

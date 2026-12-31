@@ -185,12 +185,12 @@ namespace MyVirtualCommunity.Client.World
         public const float WheelTubeRadius = 0.0175f;
         public const float WheelHornRingRadius = 0.122f;
 
-        public static readonly Vector3 JuarezEntryPosition = new Vector3(-1.60f, 0.00f, -58.50f);
+        public static readonly Vector3 JuarezEntryPosition = new Vector3(-1.60f, 0.00f, -108.00f);
 
         private static readonly Vector3[] JuarezWaypoints =
         {
-            new Vector3(-1.60f, 0.00f, -58.50f),
-            new Vector3(-1.60f, 0.00f, -32.91f),
+            new Vector3(-1.60f, 0.00f, -108.00f),
+            new Vector3(-1.60f, 0.00f, -34.11f),
             new Vector3(-1.60f, 0.00f,   0.00f),
             new Vector3(-1.60f, 0.00f,  20.20f)
         };
@@ -216,8 +216,8 @@ namespace MyVirtualCommunity.Client.World
             new Vector3(-55.280f, 0.00f,  22.191f),
             new Vector3(-55.50f,  0.00f,  20.80f),
             new Vector3(-55.50f,  0.00f,  -5.00f),
-            new Vector3(-55.50f,  0.00f, -32.91f),
-            new Vector3(-55.50f,  0.00f, -53.80f)
+            new Vector3(-55.50f,  0.00f, -34.11f),
+            new Vector3(-55.50f,  0.00f, -108.00f)
         };
 
         private static readonly Vector3 SteeringPivotBaseLocal = new Vector3(0f, -0.020f, 0.345f);
