@@ -633,6 +633,11 @@ export function getDeterministicAttendantResponse(
     }
 
     case 'inventory': {
+      if (profile.id === 'esteban-chihuas-doorman') {
+        return isEs
+          ? `Disculpe, como encargado de entrada de ${businessName} no cuento con inventario en vivo de barra ni cocina. Solo puedo orientarle sobre horarios, ubicación y servicios generales; con gusto puede consultar disponibilidad directamente adentro.`
+          : `Excuse me, as the doorman at ${businessName}, I don't have access to live bar or kitchen inventory. I can only help with hours, location, and general services; please check availability directly inside.`;
+      }
       if (profile.id === 'carlos-farmacia-attendant') {
         return isEs
           ? `Como encargado virtual de ${businessName}, solo tengo acceso al registro verificado de horarios y ubicación; no cuento con acceso al inventario de medicamentos en vivo ni a la lista de precios. Le sugiero visitar la sucursal directamente en ${address} durante nuestro horario de servicio para consultar existencias.`
@@ -650,6 +655,11 @@ export function getDeterministicAttendantResponse(
     }
 
     case 'pricing': {
+      if (profile.id === 'esteban-chihuas-doorman') {
+        return isEs
+          ? `Disculpe, en la entrada de ${businessName} no cuento con la lista verificada de precios ni promociones vigentes. Puede consultar el menú directamente adentro durante nuestro horario de servicio (${hoursDesc}).`
+          : `Excuse me, I don't have verified menu pricing or current promotions at the door of ${businessName}. Please check the menu directly inside during operating hours (${hoursDesc}).`;
+      }
       if (profile.id === 'cecy-mexico-magico-attendant') {
         return isEs
           ? `¡Con gusto! Por ahora los cobros en México Mágico son simulados mientras se integra el sistema de cartera. Puedes probar con nuestros favoritos: Café de Olla ($35 MXN), Frappé ($55 MXN) y Pan de Muerto ($30 MXN).`
@@ -661,6 +671,11 @@ export function getDeterministicAttendantResponse(
     }
 
     case 'appointment': {
+      if (profile.id === 'esteban-chihuas-doorman') {
+        return isEs
+          ? `Disculpe, en ${businessName} no manejamos un sistema de reservaciones en línea desde la entrada. Puede pasar directamente durante nuestro horario de servicio (${hoursDesc}).`
+          : `Excuse me, ${businessName} does not handle online table reservations at the door. You're welcome to walk in directly during operating hours (${hoursDesc}).`;
+      }
       return isEs
         ? `En los registros actuales de ${businessName} no contamos con un sistema de agenda o reserva de citas para exámenes optométricos. Le sugerimos acudir personalmente a ${address} durante nuestro horario (${hoursDesc}) para solicitar atención.`
         : `Our current verified records for ${businessName} do not include an appointment scheduling system for eye examinations. Please visit us in person at ${address} during regular hours (${hoursDesc}) for assistance.`;

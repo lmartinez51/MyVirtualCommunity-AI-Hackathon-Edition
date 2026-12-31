@@ -77,7 +77,6 @@ namespace MyVirtualCommunity.Editor
         private const string TvMusicHdTexPath = TexDir + "/T_CH_TvMusic_HD.png";
         private const string TvPromoHdTexPath = TexDir + "/T_CH_TvPromo_HD.png";
         private const string TableMenuTexPath = TexDir + "/T_CH_TableMenu.png";
-        private const string ChihuasDoorLogoTexPath = TexDir + "/T_CH_DoorLogo_LaEsqDeCh.png";
         private const string ChihuasExtSignCutoutTexPath = TexDir + "/T_CH_ExtSign_Cutout.png";
         private const string ChihuasExtSignHaloTexPath = TexDir + "/T_CH_ExtSign_Halo.png";
         private const string ChihuasQrPlaqueTexPath = TexDir + "/T_CH_QrPlaque_GoogleMaps.png";
@@ -191,7 +190,6 @@ namespace MyVirtualCommunity.Editor
             ConfigureAlphaTextureImporter(WestRestoCutoutTexPath);
             ConfigureAlphaTextureImporter(WestRestoHaloTexPath);
             ConfigureAlphaTextureImporter(ChihuahuaNeonTexPath);
-            ConfigureAlphaTextureImporter(ChihuasDoorLogoTexPath);
             ConfigureAlphaTextureImporter(ChihuasExtSignCutoutTexPath);
             ConfigureAlphaTextureImporter(ChihuasExtSignHaloTexPath);
             ConfigureAlphaTextureImporter(EstebanChestLogoTexPath);
@@ -321,6 +319,7 @@ namespace MyVirtualCommunity.Editor
 
             Material exitSlitMat = CreateOrGetEmissiveMat($"{MatDir}/CH_ExitSlitMat.mat", new UColor(0.90f, 0.96f, 1.00f), new UColor(0.90f, 0.96f, 1.00f) * 0.85f);
             Material exitSignGreenMat = CreateOrGetEmissiveMat($"{MatDir}/CH_ExitSignGreen.mat", new UColor(0.12f, 0.72f, 0.28f), new UColor(0.12f, 0.85f, 0.32f) * 0.65f);
+            Material azDoorMatteMat = CreateOrGetColorMat($"{MatDir}/CH_AzucenasDoorMatte.mat", new UColor(0.10f, 0.11f, 0.12f), 0.12f, 0.0f);
             Material magentaLedMat = LoadOrEmissive($"{MatDir}/CH_MagentaLed.mat", new UColor(0.92f, 0.22f, 0.98f), new UColor(0.88f, 0.14f, 0.98f) * 3.2f);
             Material barRiserGlowMat = LoadOrEmissive($"{MatDir}/CH_BarRiserGlow.mat", new UColor(0.96f, 0.86f, 1.00f), new UColor(0.86f, 0.42f, 0.98f) * 1.9f);
             Material warmBulbMat = LoadOrEmissive($"{MatDir}/CH_WarmBulb.mat", new UColor(1.00f, 0.94f, 0.76f), new UColor(1.00f, 0.82f, 0.46f) * 2.6f);
@@ -396,14 +395,44 @@ namespace MyVirtualCommunity.Editor
             CreateBoxBounds("CH_SouthWall_East", hall, AzucenasDoorMaxX, SwInteriorEastX, FloorTopY, 4.55f, -28.80f, -28.72f, darkNavyMat, keepCollider: true);
             CreateBoxBounds("CH_SouthWall_DoorHeader", hall, AzucenasDoorMinX, AzucenasDoorMaxX, 2.32f, 4.55f, -28.80f, -28.72f, darkNavyMat, keepCollider: true);
 
-            // Aligned 175 Azucenas single emergency exit door (X = -43.20..-42.30) with panic crash bar & green placard
+            // Aligned 175 Azucenas functional outward-swinging emergency exit door (X = -43.20..-42.30, opens from inside ONLY!)
+            Transform oldExtDoorBack = bldgRoot.Find("WestManzana_Buildings/Zone2_SWCorner_ChihuasBlue/WM_Azucenas_ServiceDoor_Back");
+            if (oldExtDoorBack != null) UnityEngine.Object.DestroyImmediate(oldExtDoorBack.gameObject);
+            GameObject strayBack = GameObject.Find("WM_Azucenas_ServiceDoor_Back");
+            if (strayBack != null) UnityEngine.Object.DestroyImmediate(strayBack);
+
             float doorCenterX = 0.5f * (AzucenasDoorMinX + AzucenasDoorMaxX);
-            CreateBoxBounds("CH_Azucenas_EmergencyExitDoor", hall, AzucenasDoorMinX, AzucenasDoorMaxX, FloorTopY, 2.32f, -28.80f, -28.73f, blackMetalMat, keepCollider: true);
-            CreateBoxBounds("CH_Azucenas_DoorFrameW", hall, AzucenasDoorMinX - 0.04f, AzucenasDoorMinX + 0.02f, FloorTopY, 2.35f, -28.74f, -28.70f, blackMetalMat, keepCollider: false);
-            CreateBoxBounds("CH_Azucenas_DoorFrameE", hall, AzucenasDoorMaxX - 0.02f, AzucenasDoorMaxX + 0.04f, FloorTopY, 2.35f, -28.74f, -28.70f, blackMetalMat, keepCollider: false);
-            CreateBoxBounds("CH_Azucenas_DoorFrameTop", hall, AzucenasDoorMinX - 0.04f, AzucenasDoorMaxX + 0.04f, 2.30f, 2.36f, -28.74f, -28.70f, blackMetalMat, keepCollider: false);
-            CreateBox("CH_Azucenas_EmergencyPanicBar", hall, new Vector3(doorCenterX, 1.04f, -28.70f), new Vector3(0.72f, 0.06f, 0.04f), aluminumMat, keepCollider: false);
-            CreateBox("CH_Azucenas_EmergencyPlacard", hall, new Vector3(doorCenterX, 2.02f, -28.71f), new Vector3(0.30f, 0.14f, 0.02f), exitSignGreenMat, keepCollider: false);
+            var azDoorPivot = new GameObject("CH_Azucenas_EmergencyDoor_Pivot");
+            azDoorPivot.transform.SetParent(hall, false);
+            // Aligned precisely inside WM_Azucenas_ServiceDoor_RevealL/R/Top (X=-43.15..-42.35, Y=0.20..2.26!)
+            azDoorPivot.transform.localPosition = new Vector3(-43.15f, FloorTopY, -28.90f);
+            azDoorPivot.transform.localRotation = Quaternion.identity;
+
+            // Matte non-metallic door leaf & trim (eliminates white dashed grazing specular lines!)
+            var azDoorLeaf = CreateBox("CH_Azucenas_EmergencyExitDoor", azDoorPivot.transform,
+                new Vector3(0.40f, 1.0275f, 0f), new Vector3(0.80f, 2.055f, 0.07f), azDoorMatteMat, keepCollider: true);
+            Material panicBarMatteMat = CreateOrGetColorMat($"{MatDir}/CH_PanicBarMatte.mat", new UColor(0.68f, 0.70f, 0.73f), 0.22f, 0.0f);
+            CreateBox("CH_Azucenas_EmergencyPanicBar", azDoorPivot.transform,
+                new Vector3(0.40f, 0.84f, 0.06f), new Vector3(0.64f, 0.055f, 0.035f), panicBarMatteMat, keepCollider: false);
+
+            // Crisp dark-framed illuminated "EXIT" placard (replaces blank green cube!)
+            CreateBox("CH_Azucenas_EmergencyPlacard", azDoorPivot.transform,
+                new Vector3(0.40f, 1.76f, 0.044f), new Vector3(0.34f, 0.155f, 0.018f), azDoorMatteMat, keepCollider: false);
+            CreateQuad("CH_Azucenas_EmergencyExitFace", azDoorPivot.transform,
+                new Vector3(0.40f, 1.76f, 0.055f), Quaternion.Euler(0f, 180f, 0f), new Vector2(0.31f, 0.132f), exit413SignMat);
+
+            var azDoorCtrl = azDoorPivot.AddComponent<ChihuasEmergencyExitDoorController>();
+            azDoorCtrl.doorLeafCollider = azDoorLeaf.GetComponent<Collider>();
+            azDoorCtrl.closedLocalYaw = 0f;
+            azDoorCtrl.openLocalYaw = 88f;
+            azDoorCtrl.doorCenterWorld = new Vector3(doorCenterX, 1.20f, -28.85f);
+            azDoorCtrl.thresholdBoxCenter = new Vector3(doorCenterX, 1.20f, -28.85f);
+            azDoorCtrl.SetOpenImmediateForVerification(false);
+
+            // Interior matte frame aligned cleanly with exterior reveal (top Y=2.26..2.32, zero overhang!)
+            CreateBoxBounds("CH_Azucenas_DoorFrameW", hall, -43.20f, -43.14f, FloorTopY, 2.32f, -28.74f, -28.70f, azDoorMatteMat, keepCollider: false);
+            CreateBoxBounds("CH_Azucenas_DoorFrameE", hall, -42.36f, -42.30f, FloorTopY, 2.32f, -28.74f, -28.70f, azDoorMatteMat, keepCollider: false);
+            CreateBoxBounds("CH_Azucenas_DoorFrameTop", hall, -43.20f, -42.30f, 2.26f, 2.32f, -28.74f, -28.70f, azDoorMatteMat, keepCollider: false);
 
             // Warm yellow-cream SE corner pillar with vertical air-vent grille (matches Sep 2023 & Mar 2022!)
             CreateBoxBounds("CH_SouthWall_SECornerPillar", hall, -42.18f, SwInteriorEastX, FloorTopY, 4.55f, -28.72f, -28.54f, yellowUpperMat, keepCollider: true);
@@ -643,6 +672,9 @@ namespace MyVirtualCommunity.Editor
 
             // Esteban Hernández (Doorman NPC seated on chrome backless barstool in front of closed South door)
             BuildEstebanDoormanNpc(bldgRoot, aluminumMat, smoothBlackLeatherMat);
+
+            // Spatialized Ambient Rock Latino Audio + Room Tone (fades automatically with schedule!)
+            BuildChihuasAmbientAudio(bldgRoot, root.transform);
 
             Debug.Log("[ChihuasShellBuilder] Built 10.10m real-scale SW shell + yellow bar-end logo + smooth curved canopy, AC bulkhead, hidden cove & ceiling lobes + Fase 3 entrance.");
         }
@@ -4407,79 +4439,7 @@ namespace MyVirtualCommunity.Editor
 
         private static void GenerateChihuasExteriorFase3Textures()
         {
-            // 1. Door vinyl logo: T_CH_DoorLogo_LaEsqDeCh.png (512x800 transparent gold/cream matching Sep 2025 photo)
-            {
-                const int W = 512;
-                const int H = 800;
-                using (var bmp = new Bitmap(W, H, PixelFormat.Format32bppArgb))
-                using (var g = System.Drawing.Graphics.FromImage(bmp))
-                {
-                    g.Clear(GColor.FromArgb(0, 0, 0, 0));
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-
-                    var gold = GColor.FromArgb(242, 228, 198, 142);
-                    var darkCut = GColor.FromArgb(255, 30, 18, 10);
-                    using (var goldBrush = new SolidBrush(gold))
-                    using (var goldPen = new Pen(gold, 4f) { LineJoin = LineJoin.Round })
-                    using (var thinGoldPen = new Pen(gold, 3f))
-                    using (var fImpactSm = new GFont("Impact", 52f, GFontStyle.Bold, GraphicsUnit.Pixel))
-                    using (var fImpactMed = new GFont("Impact", 128f, GFontStyle.Bold, GraphicsUnit.Pixel))
-                    using (var fImpactC = new GFont("Impact", 410f, GFontStyle.Bold, GraphicsUnit.Pixel))
-                    using (var fImpactH = new GFont("Impact", 295f, GFontStyle.Bold, GraphicsUnit.Pixel))
-                    using (var fEst = new GFont("Arial", 32f, GFontStyle.Bold | GFontStyle.Italic, GraphicsUnit.Pixel))
-                    {
-                        var sfC = new StringFormat(StringFormatFlags.NoWrap | StringFormatFlags.NoClip)
-                        { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-
-                        // Top & bottom diamond divider bars
-                        DrawDiamondBar(g, goldBrush, null, 38f, 44f, W - 76f, 8f, 20f);
-                        DrawDiamondBar(g, goldBrush, null, 38f, H - 56f, W - 76f, 8f, 20f);
-
-                        // Top row: underlined "LA" | giant "ESQ" | underlined "DE"
-                        g.DrawString("LA", fImpactSm, goldBrush, new RectangleF(28f, 76f, 106f, 64f), sfC);
-                        g.FillRectangle(goldBrush, 42f, 144f, 78f, 6f);
-                        g.DrawString("ESQ", fImpactMed, goldBrush, new RectangleF(118f, 68f, 276f, 146f), sfC);
-                        g.DrawString("DE", fImpactSm, goldBrush, new RectangleF(378f, 76f, 106f, 64f), sfC);
-                        g.FillRectangle(goldBrush, 392f, 144f, 78f, 6f);
-
-                        // Left giant "C" built with crisp custom blocky vector outline so "EST. 2017" sits cleanly in negative space!
-                        var prevComp = g.CompositingMode;
-                        g.DrawString("C", fImpactC, goldBrush, new RectangleF(10f, 206f, 260f, 514f), sfC);
-                        // Carve wide clean horizontal mouth inside "C" (matching real Sep 2025 photo where EST. 2017 floats freely!)
-                        using (var erase = new SolidBrush(GColor.FromArgb(0, 0, 0, 0)))
-                        {
-                            g.CompositingMode = CompositingMode.SourceCopy;
-                            g.FillRectangle(erase, 118f, 368f, 152f, 178f);
-                            g.CompositingMode = prevComp;
-                        }
-                        var state = g.Save();
-                        g.TranslateTransform(182f, 456f);
-                        g.RotateTransform(-12f);
-                        g.DrawString("EST.", fEst, goldBrush, new RectangleF(-58f, -38f, 116f, 38f), sfC);
-                        g.DrawString("2017", fEst, goldBrush, new RectangleF(-58f, -2f, 116f, 38f), sfC);
-                        g.Restore(state);
-
-                        // Right upper icons: fork over beer bottle (outline-styled cleanly)
-                        DrawForkSilhouette(g, goldBrush, null, 290f, 232f, 180f, 36f, pointingRight: true);
-                        DrawBeerBottleSilhouette(g, goldBrush, goldPen, 290f, 282f, 180f, 52f, neckLeft: true);
-                        // Subtle inner bottle label notch cutout so it echoes the real outlined logo
-                        using (var erase = new SolidBrush(GColor.FromArgb(0, 0, 0, 0)))
-                        {
-                            g.CompositingMode = CompositingMode.SourceCopy;
-                            g.FillRectangle(erase, 376f, 294f, 56f, 28f);
-                            g.CompositingMode = prevComp;
-                        }
-                        g.DrawRectangle(thinGoldPen, 376f, 294f, 56f, 28f);
-
-                        // Right lower giant "H"
-                        g.DrawString("H", fImpactH, goldBrush, new RectangleF(248f, 344f, 240f, 370f), sfC);
-                    }
-                    bmp.Save(ChihuasDoorLogoTexPath, ImageFormat.Png);
-                }
-            }
-
-            // 2. Upgraded Exterior Sign: T_CH_ExtSign_Cutout.png & T_CH_ExtSign_Halo.png (1536x520 alpha PNGs — Apr 2022 photo!)
+            // 1. Upgraded Exterior Sign: T_CH_ExtSign_Cutout.png & T_CH_ExtSign_Halo.png (1536x520 alpha PNGs — Apr 2022 photo!)
             {
                 const int W = 1536;
                 const int H = 520;
@@ -4693,7 +4653,6 @@ namespace MyVirtualCommunity.Editor
             Material aluminumMat,
             Material darkWoodMatteMat)
         {
-            Material doorLogoMat = CreateOrGetAlphaClipMat($"{MatDir}/CH_DoorLogo_LaEsqDeCh.mat", ChihuasDoorLogoTexPath, 0.35f, 0.42f);
             Material extCutoutMat = CreateOrGetAlphaClipMat($"{MatDir}/CH_ExtSign_Cutout.mat", ChihuasExtSignCutoutTexPath, 0.42f, 0.32f);
             Material extHaloMat = CreateOrGetAdditiveGlowMat($"{MatDir}/CH_ExtSign_Halo.mat", ChihuasExtSignHaloTexPath, new UColor(1.00f, 0.80f, 0.24f), 1.45f);
             Material qrPlaqueMat = CreateOrGetTexMat($"{MatDir}/CH_QrPlaque_GoogleMaps.mat", ChihuasQrPlaqueTexPath, 0.20f, Vector2.one, UColor.white);
@@ -4805,10 +4764,19 @@ namespace MyVirtualCommunity.Editor
             CreateBox("EsqChihuas_QRBacking", qrRoot, new Vector3(-0.001f, 0f, 0f), new Vector3(0.010f, 0.41f, 0.34f), darkWoodMatteMat, keepCollider: false);
             CreateQuad("EsqChihuas_QRFace", qrRoot, new Vector3(0.006f, 0f, 0f), Quaternion.Euler(0f, -90f, 0f), new Vector2(0.32f, 0.388f), qrPlaqueMat);
 
-            // 5. Wire Chihuas interior lighting, emissives, surfaces & exterior sign glow to the scheduled door controller!
+            // 5. Wire Chihuas interior lighting, emissives, surfaces & BOTH exterior signs (wall + rooftop marquee) to the scheduled door controller!
             if (doorCtrl != null)
             {
-                doorCtrl.managedIlluminatedSigns = new IlluminatedSignGlowController[] { signGlow };
+                Transform marqueeTr = bldgRoot.Find("Sign_EsqChihuas_RooftopMarquee");
+                var marqueeGlow = marqueeTr != null ? marqueeTr.GetComponent<IlluminatedSignGlowController>() : null;
+                if (marqueeGlow != null)
+                {
+                    doorCtrl.managedIlluminatedSigns = new IlluminatedSignGlowController[] { signGlow, marqueeGlow };
+                }
+                else
+                {
+                    doorCtrl.managedIlluminatedSigns = new IlluminatedSignGlowController[] { signGlow };
+                }
                 doorCtrl.BindInteriorLightingFromRoot(chihuasShellRoot);
                 doorCtrl.SetClosedImmediate(false);
             }
@@ -4956,6 +4924,40 @@ namespace MyVirtualCommunity.Editor
             ctrl.Configure(bobble, anim, point, cap, stoolGo.transform, northDoorCtrl);
             // Save canonical neutral limb rotations into BorderCorridorScene.unity (runtime Awake() applies seated pose once!)
             ctrl.ResetToNeutralStandingForSceneSave();
+        }
+
+        private static void BuildChihuasAmbientAudio(Transform bldgRoot, Transform chihuasShellRoot)
+        {
+            AudioClip t1 = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Chihuas/chihuas_rock_latino_01.wav");
+            AudioClip t2 = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Chihuas/chihuas_rock_latino_02.wav");
+            AudioClip rt = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Chihuas/chihuas_room_tone.wav");
+
+            Transform audioGrp = CreateGroup("CH_AmbientAudio", chihuasShellRoot);
+
+            GameObject MakeSpeaker(string name, Vector3 pos, out AudioSource src, out AudioLowPassFilter lpf)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(audioGrp, false);
+                go.transform.localPosition = pos;
+                src = go.AddComponent<AudioSource>();
+                lpf = go.AddComponent<AudioLowPassFilter>();
+                lpf.cutoffFrequency = 22000f;
+                return go;
+            }
+
+            MakeSpeaker("CH_Speaker_Salon1", new Vector3(-25.5f, 3.6f, -19.5f), out var s1, out var f1);
+            MakeSpeaker("CH_Speaker_Salon2", new Vector3(-46.5f, 3.6f, -25.4f), out var s2, out var f2);
+            var rtGo = new GameObject("CH_RoomTone_Source");
+            rtGo.transform.SetParent(audioGrp, false);
+            rtGo.transform.localPosition = new Vector3(-30.0f, 2.2f, -19.5f);
+            var rtSrc = rtGo.AddComponent<AudioSource>();
+
+            Transform dN = bldgRoot.Find("EsqChihuas_DoorLeaf_N_Pivot");
+            var doorCtrl = dN != null ? dN.GetComponent<StorefrontDoorScheduleController>() : null;
+
+            var audioCtrl = chihuasShellRoot.gameObject.AddComponent<ChihuasAmbientAudioController>();
+            var tracks = (t1 != null && t2 != null) ? new[] { t1, t2 } : (t1 != null ? new[] { t1 } : System.Array.Empty<AudioClip>());
+            audioCtrl.Configure(tracks, rt, s1, f1, s2, f2, rtSrc, doorCtrl);
         }
 
         // =========================================================================
@@ -5161,13 +5163,35 @@ namespace MyVirtualCommunity.Editor
                 bool neutralSavedOk = hL == null || (Mathf.Abs(Mathf.DeltaAngle(0f, hL.localEulerAngles.x)) < 0.5f && Mathf.Abs(Mathf.DeltaAngle(0f, tL.localEulerAngles.x)) < 0.5f);
                 estebanOk = radiusOk && offDutyOk && onDutyOk && singleRotOk && neutralSavedOk && GameObject.Find("Esteban_ChestLogo") != null;
             }
-            Check("All mesh assets persisted + solid Sep 2023 LOBBY wall + straight BAÑOS corridor + North portal + 3D Kitchen/Rack/9.5m Barra 2 + Fase 3 entrance/QR/dimming + Esteban NPC",
+            // Also verify 175 Azucenas one-way emergency door + Rock Latino ambient audio controller
+            var azDoorGo = GameObject.Find("CH_Azucenas_EmergencyDoor_Pivot");
+            var azDoorCtrl = azDoorGo != null ? azDoorGo.GetComponent<ChihuasEmergencyExitDoorController>() : null;
+            bool azDoorOk = false;
+            if (azDoorCtrl != null)
+            {
+                bool outsideRejected = !azDoorCtrl.IsPlayerInInsideRange(new Vector3(-42.75f, 0.2f, -29.60f));
+                bool insideAccepted = azDoorCtrl.IsPlayerInInsideRange(new Vector3(-42.75f, 0.2f, -28.00f));
+                azDoorCtrl.SetOpenImmediateForVerification(true);
+                bool openPassClear = !Physics.CheckCapsule(
+                    new Vector3(-42.75f, FloorTopY + 0.36f, -28.90f),
+                    new Vector3(-42.75f, FloorTopY + 1.40f, -28.90f), 0.28f);
+                azDoorCtrl.SetOpenImmediateForVerification(false);
+                azDoorOk = outsideRejected && insideAccepted && openPassClear;
+                Debug.Log($"  [AZUCENAS DOOR] outsideRejected={outsideRejected} insideAccepted={insideAccepted} openPassClear={openPassClear}");
+            }
+            var audioCtrlChk = GameObject.Find(ShellRootName)?.GetComponent<ChihuasAmbientAudioController>();
+            bool audioOk = audioCtrlChk != null && audioCtrlChk.musicTracks != null && audioCtrlChk.musicTracks.Length >= 2 && audioCtrlChk.roomToneClip != null;
+            Debug.Log($"  [CHIHUAS AUDIO] ok={audioOk} tracks={(audioCtrlChk?.musicTracks?.Length ?? 0)}");
+
+            Check("All mesh assets persisted + solid Sep 2023 LOBBY wall + straight BAÑOS corridor + North portal + 3D Kitchen/Rack/9.5m Barra 2 + Fase 3 entrance/QR/dimming + Esteban NPC + audio + Azucenas exit",
                 assetsSaved &&
                 estebanOk &&
+                azDoorOk &&
+                audioOk &&
                 dNCtrl != null &&
                 dNCtrl.ManagedLightCount > 0 &&
                 dNCtrl.ManagedEmissiveCount > 0 &&
-                dNCtrl.managedIlluminatedSigns != null && dNCtrl.managedIlluminatedSigns.Length > 0 &&
+                dNCtrl.managedIlluminatedSigns != null && dNCtrl.managedIlluminatedSigns.Length >= 2 &&
                 GameObject.Find("EsqChihuas_DoorLogo_Out") == null &&
                 GameObject.Find("EsqChihuas_DoorLogo_In") == null &&
                 GameObject.Find("EsqChihuas_QRPlaque") != null &&
@@ -5408,6 +5432,15 @@ namespace MyVirtualCommunity.Editor
                 cam.transform.position = new Vector3(-65.50f, 2.00f, -18.80f);
                 cam.transform.LookAt(new Vector3(-52.00f, 2.20f, -18.80f));
                 RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "10_mariscal_413_closed_exterior.png"));
+
+                // 10b. 175 Azucenas functional emergency exit door swung outward onto sidewalk!
+                var azShotCtrl = GameObject.Find("CH_Azucenas_EmergencyDoor_Pivot")?.GetComponent<ChihuasEmergencyExitDoorController>();
+                if (azShotCtrl != null) azShotCtrl.SetOpenImmediateForVerification(true);
+                cam.fieldOfView = 58f;
+                cam.transform.position = new Vector3(-41.20f, 1.55f, -32.20f);
+                cam.transform.LookAt(new Vector3(-42.95f, 1.25f, -28.80f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "10b_azucenas_emergency_door_open.png"));
+                if (azShotCtrl != null) azShotCtrl.SetOpenImmediateForVerification(false);
 
                 // 11. High drone overview confirming watertight sobretecho roofs & zero gaps
                 cam.fieldOfView = 54f;

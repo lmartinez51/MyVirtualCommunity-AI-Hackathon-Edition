@@ -124,6 +124,8 @@ namespace MyVirtualCommunity.Client.World
         private bool currentManholeGoingDown = true;
         private SewerOutflowGateController cachedOutflowGate = null;
         private SewerOutflowGateController currentNearbyOutflowGate = null;
+        private ChihuasEmergencyExitDoorController cachedChihuasEmergencyDoor = null;
+        private ChihuasEmergencyExitDoorController currentNearbyChihuasEmergencyDoor = null;
         private SewerTunnelDoorController cachedTunnelDoor = null;
         private SewerTunnelDoorController currentNearbyTunnelDoor = null;
         private SewerTunnelGeneratorController cachedTunnelGenerator = null;
@@ -1431,6 +1433,10 @@ namespace MyVirtualCommunity.Client.World
                         else if (!inBackroomsNow && currentNearbyOutflowGate != null)
                         {
                             currentNearbyOutflowGate.ToggleGate();
+                        }
+                        else if (!inBackroomsNow && currentNearbyChihuasEmergencyDoor != null)
+                        {
+                            currentNearbyChihuasEmergencyDoor.TryOpenFromInside(transform.position);
                         }
                         else if (!inBackroomsNow && currentNearbyTunnelDoor != null)
                         {
@@ -4186,6 +4192,10 @@ namespace MyVirtualCommunity.Client.World
                         {
                             DrawSewerInteractPrompt(currentNearbyOutflowGate.GetPromptText(currentLanguage == "es"));
                         }
+                        else if (!inBackroomsHud && currentNearbyChihuasEmergencyDoor != null && isCursorLocked)
+                        {
+                            DrawSewerInteractPrompt(currentNearbyChihuasEmergencyDoor.GetPromptText(currentLanguage == "es"));
+                        }
                         else if (!inBackroomsHud && currentNearbyTunnelDoor != null && isCursorLocked)
                         {
                             DrawSewerInteractPrompt(currentNearbyTunnelDoor.GetPromptText(currentLanguage == "es"));
@@ -4500,10 +4510,11 @@ namespace MyVirtualCommunity.Client.World
             if (pt.isWorldBubbleActive) return true;
             if (IsEstebanChihuas(pt))
             {
-                var estebanCtrl = pt.GetComponent<EstebanChihuasDoormanController>();
-                if (estebanCtrl != null && estebanCtrl.IsOffDuty) return true;
                 // Strictly prevent nameplate leaking outside the glass storefront when Esteban is indoors
                 if (pt.transform.position.x < -12.00f && transform.position.x > -12.00f) return true;
+                var estebanCtrl = pt.GetComponent<EstebanChihuasDoormanController>();
+                // When Off Duty, only allow his [Off Duty] nameplate once the player is physically inside La Esquina de Chihuas
+                if (estebanCtrl != null && estebanCtrl.IsOffDuty && transform.position.x > -12.05f) return true;
             }
             return false;
         }
@@ -11281,6 +11292,7 @@ namespace MyVirtualCommunity.Client.World
 
             currentNearbyManhole = null;
             currentNearbyOutflowGate = null;
+            currentNearbyChihuasEmergencyDoor = null;
             currentNearbyTunnelDoor = null;
             currentNearbyTunnelGenerator = null;
             currentNearbyTunnelFuelCan = null;
@@ -11320,6 +11332,15 @@ namespace MyVirtualCommunity.Client.World
             if (cachedOutflowGate != null && cachedOutflowGate.IsPlayerInRange(transform.position))
             {
                 currentNearbyOutflowGate = cachedOutflowGate;
+            }
+
+            if (cachedChihuasEmergencyDoor == null)
+            {
+                cachedChihuasEmergencyDoor = FindFirstObjectByType<ChihuasEmergencyExitDoorController>();
+            }
+            if (cachedChihuasEmergencyDoor != null && cachedChihuasEmergencyDoor.IsPlayerInInsideRange(transform.position))
+            {
+                currentNearbyChihuasEmergencyDoor = cachedChihuasEmergencyDoor;
             }
 
             if (cachedTunnelDoor == null)

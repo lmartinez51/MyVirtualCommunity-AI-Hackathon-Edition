@@ -338,6 +338,7 @@ namespace MyVirtualCommunity.Client.World
                 }
                 else
                 {
+                    CloseActiveEstebanDialogueIfOpen();
                     currentState = DoormanState.OffDutyInside;
                     transform.localPosition = offDutyStandPos;
                     transform.localRotation = Quaternion.Euler(0f, offDutyFacingYaw, 0f);
@@ -354,16 +355,30 @@ namespace MyVirtualCommunity.Client.World
 
             if (!onDuty && (currentState == DoormanState.SeatedOnDuty || currentState == DoormanState.StandingTalking))
             {
+                CloseActiveEstebanDialogueIfOpen();
                 currentState = DoormanState.WalkingToOffDuty;
                 routeIndex = 1;
                 if (interactionPoint != null) interactionPoint.canInteract = false;
             }
-            else if (onDuty && currentState == DoormanState.OffDutyInside)
+            if (onDuty && currentState == DoormanState.OffDutyInside)
             {
                 currentState = DoormanState.WalkingToExterior;
                 routeIndex = routePoints.Length - 2;
                 doorWaitElapsed = 0f;
                 if (interactionPoint != null) interactionPoint.canInteract = false;
+            }
+        }
+
+        private void CloseActiveEstebanDialogueIfOpen()
+        {
+            if (cachedPlayer == null && Application.isPlaying)
+            {
+                cachedPlayer = FindAnyObjectByType<FirstPersonPlayer>();
+            }
+            if (cachedPlayer != null &&
+                string.Equals(cachedPlayer.ActiveDialogueCharacterId, CharacterId, System.StringComparison.OrdinalIgnoreCase))
+            {
+                cachedPlayer.CloseInteractionModal();
             }
         }
 

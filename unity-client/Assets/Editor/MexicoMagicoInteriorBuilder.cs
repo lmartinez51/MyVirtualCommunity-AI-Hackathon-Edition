@@ -294,7 +294,48 @@ namespace MyVirtualCommunity.Editor
             // 8. AI NPC Barista "Cecy" (Cecilia) behind POS counter with custom México Mágico apron & name badge
             BuildCecyBaristaNpc(root.transform, cecyApronMat, cecyApronSkirtMat, cecyApronStrapMat, cecyApronBlackMat, pinkShelfMat);
 
+            // 9. Calm, low-volume ambient café audio (acoustic/bossa loops + soft room tone synced to door schedule)
+            BuildMexicoMagicoAmbientAudio(bldgRoot, root.transform);
+
             Debug.Log("[MexicoMagicoInteriorBuilder] Built complete walkable interior of México Mágico cleanly.");
+        }
+
+        private static void BuildMexicoMagicoAmbientAudio(Transform bldgRoot, Transform root)
+        {
+            AudioClip t1 = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/MexicoMagico/mm_cafe_acoustic_01.wav");
+            AudioClip t2 = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/MexicoMagico/mm_cafe_acoustic_02.wav");
+            AudioClip rt = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/MexicoMagico/mm_cafe_room_tone.wav");
+
+            GameObject audioGrp = new GameObject("MexicoMagico_AmbientAudio");
+            audioGrp.transform.SetParent(root, false);
+            audioGrp.transform.localPosition = Vector3.zero;
+
+            GameObject speakerGo = new GameObject("MexicoMagico_Speaker_Main");
+            speakerGo.transform.SetParent(audioGrp.transform, false);
+            speakerGo.transform.localPosition = new Vector3(-17.50f, 2.78f, -14.70f);
+            AudioSource mainSpeaker = speakerGo.AddComponent<AudioSource>();
+            AudioLowPassFilter mainFilter = speakerGo.AddComponent<AudioLowPassFilter>();
+            mainFilter.cutoffFrequency = 16500f;
+
+            GameObject rtGo = new GameObject("MexicoMagico_RoomTone");
+            rtGo.transform.SetParent(audioGrp.transform, false);
+            rtGo.transform.localPosition = new Vector3(-14.20f, 2.50f, -14.80f);
+            AudioSource rtSrc = rtGo.AddComponent<AudioSource>();
+
+            Transform doorPivotT = root.Find("StorefrontDoor/MexicoMagico_DoorLeaf_Pivot");
+            if (doorPivotT == null && bldgRoot != null)
+            {
+                doorPivotT = bldgRoot.Find("MexicoMagico_DoorLeaf_Pivot");
+            }
+            StorefrontDoorScheduleController doorCtrl = doorPivotT != null
+                ? doorPivotT.GetComponent<StorefrontDoorScheduleController>()
+                : null;
+
+            var audioCtrl = audioGrp.AddComponent<MexicoMagicoAmbientAudioController>();
+            AudioClip[] tracks = (t1 != null && t2 != null)
+                ? new[] { t1, t2 }
+                : (t1 != null ? new[] { t1 } : Array.Empty<AudioClip>());
+            audioCtrl.Configure(tracks, rt, mainSpeaker, mainFilter, rtSrc, doorCtrl);
         }
 
         // =========================================================================
@@ -2192,6 +2233,23 @@ namespace MyVirtualCommunity.Editor
                 Debug.Log($"  [DIM] boundOk={boundOk} (lights={doorCtrl.ManagedLightCount}, emissives={doorCtrl.ManagedEmissiveCount}, surfaces={doorCtrl.ManagedSurfaceCount}), allOn={allLightsStillOn}, l0Closed={l0Closed:F3}, l5Closed={l5Closed:F3}, restoredOpen={restoredOpen}");
             }
             Check("Interior lighting & emissive fixtures dim visibly when closed (staying faintly lit) and restore cleanly when open", lightingDimOk);
+
+            // 6c. Calm café ambient audio controller wired with 2 acoustic loops + room tone + schedule door
+            GameObject mmAudioGo = GameObject.Find("MexicoMagico_AmbientAudio");
+            MexicoMagicoAmbientAudioController mmAudioCtrl = mmAudioGo != null
+                ? mmAudioGo.GetComponent<MexicoMagicoAmbientAudioController>()
+                : null;
+            bool mmAudioOk = mmAudioCtrl != null &&
+                             mmAudioCtrl.musicTracks != null &&
+                             mmAudioCtrl.musicTracks.Length == 2 &&
+                             mmAudioCtrl.musicTracks[0] != null &&
+                             mmAudioCtrl.musicTracks[1] != null &&
+                             mmAudioCtrl.roomToneClip != null &&
+                             mmAudioCtrl.mainSpeaker != null &&
+                             mmAudioCtrl.mainFilter != null &&
+                             mmAudioCtrl.roomToneSource != null &&
+                             mmAudioCtrl.scheduleDoorController != null;
+            Check("MexicoMagicoAmbientAudioController wired with 2 acoustic café loops, room tone, speaker, low-pass filter & door schedule", mmAudioOk);
 
             // 7. AI NPC Cecy (barista, apron, bounded pocket, one-time welcome bubble, head tracking, schedule visibility)
             GameObject cecyGo = GameObject.Find("Cecy_MexicoMagico_Attendant");

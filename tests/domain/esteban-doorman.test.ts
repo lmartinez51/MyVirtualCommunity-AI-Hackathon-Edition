@@ -98,4 +98,14 @@ describe('Esteban Hernández (La Esquina de Chihuas Doorman)', () => {
     assert.match(svcReply, /alitas/i);
     assert.match(svcReply, /13:00 a 02:00/);
   });
+
+  it('uses resto-bar appropriate responses for inventory, pricing, and appointment (never Óptica text)', () => {
+    const sOpen = evaluateBusinessOperationalStatus(chihuasSchedule, '2026-10-26T22:00:00.000Z');
+    const topics = ['inventory', 'pricing', 'appointment'] as const;
+    for (const t of topics) {
+      const reply = getDeterministicAttendantResponse(esteban, sOpen, chihuasSchedule, t, 'test', 'es');
+      assert.doesNotMatch(reply, /armazones|óptica|optométricos|encargada virtual/i);
+      assert.match(reply, /La Esquina de Chihuas/);
+    }
+  });
 });

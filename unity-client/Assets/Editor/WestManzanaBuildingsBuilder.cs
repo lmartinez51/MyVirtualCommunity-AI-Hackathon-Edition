@@ -177,7 +177,7 @@ namespace MyVirtualCommunity.Editor
             CreateBoxBounds("WM_Azucenas_MedicoWall_East", g, -37.20f, -26.00f, 0.00f, 3.84f, -29.20f, -28.35f, creamMat, true);
             CreateBoxBounds("WM_Azucenas_MedicoWall_West", g, -41.50f, -38.80f, 0.00f, 3.84f, -29.20f, -28.35f, creamMat, true);
             CreateBoxBounds("WM_Azucenas_MedicoWall_Header", g, -38.80f, -37.20f, 2.22f, 3.84f, -29.20f, -28.35f, creamMat, true);
-            CreateBoxBounds("WM_Azucenas_MedicoWall_DoorThreshold", g, -38.80f, -37.20f, 0.00f, 0.20f, -29.20f, -28.35f, darkZocaloMat, true);
+            CreateBoxBounds("WM_Azucenas_MedicoWall_DoorThreshold", g, -38.80f, -37.20f, 0.00f, 0.194f, -29.20f, -28.35f, darkZocaloMat, true);
 
             // Dark parapet coping & zócalo
             CreateBoxBounds("WM_Azucenas_Medico_Coping", g, -41.52f, -26.00f, 3.82f, 3.94f, -29.26f, -29.08f, darkTrimMat, false);
@@ -248,10 +248,10 @@ namespace MyVirtualCommunity.Editor
             CreateBoxBounds("WM_Azucenas_BlueWall", g, -52.00f, -43.20f, 0.00f, 4.75f, -29.20f, -28.80f, blueMat, true);
             CreateBoxBounds("WM_Azucenas_BlueWall_EastSeg", g, -42.30f, -41.50f, 0.00f, 4.75f, -29.20f, -28.80f, blueMat, true);
             CreateBoxBounds("WM_Azucenas_BlueWall_DoorHeader", g, -43.20f, -42.30f, 2.32f, 4.75f, -29.20f, -28.80f, blueMat, true);
-            CreateBoxBounds("WM_Azucenas_BlueWall_DoorThreshold", g, -43.20f, -42.30f, 0.00f, 0.20f, -29.20f, -28.80f, darkTrimMat, true);
+            CreateBoxBounds("WM_Azucenas_BlueWall_DoorThreshold", g, -43.20f, -42.30f, 0.00f, 0.194f, -29.20f, -28.80f, darkTrimMat, true);
 
-            // Recessed single dark service door on 175 Azucenas (center X=-42.75, 0.80m from white MÉDICO)
-            CreateBoxBounds("WM_Azucenas_ServiceDoor_Back", g, -43.20f, -42.30f, 0.20f, 2.32f, -28.92f, -28.80f, darkDoorMat, true);
+            // Recessed single dark service door opening on 175 Azucenas (center X=-42.75, 0.80m from white MÉDICO)
+            // Note: Door leaf is now the functional outward-swinging CH_Azucenas_EmergencyDoor_Pivot built by LaEsquinaDeChihuasShellBuilder!
             CreateBox("WM_Azucenas_ServiceDoor_RevealL", g, new Vector3(-43.18f, 1.26f, -29.06f), new Vector3(0.06f, 2.12f, 0.28f), darkTrimMat, false);
             CreateBox("WM_Azucenas_ServiceDoor_RevealR", g, new Vector3(-42.32f, 1.26f, -29.06f), new Vector3(0.06f, 2.12f, 0.28f), darkTrimMat, false);
             CreateBox("WM_Azucenas_ServiceDoor_RevealTop", g, new Vector3(-42.75f, 2.29f, -29.06f), new Vector3(0.90f, 0.06f, 0.28f), darkTrimMat, false);
