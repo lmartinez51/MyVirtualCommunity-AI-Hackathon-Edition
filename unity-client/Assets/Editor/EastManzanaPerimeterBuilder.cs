@@ -51,11 +51,11 @@ namespace MyVirtualCommunity.Editor
         private const float GardeniasRampEastX = 10.70f;
         private const float GardeniasRampLipZ = 25.40f;
 
-        // SW Corner Fillet & Accessible Ramp (homologated with Calle Gardenias & West Azucenas)
+        // SW Corner Fillet & Accessible Ramp (narrowed & aligned symmetrically with SE ramp & crosswalk center X=10.30m)
         private const float SwFilletRadius = 2.60f;      // X=6.80 -> X=9.40
-        private const float RampClearWestX = 9.90f;      // 2.20m clear ramp width (aligned with crosswalk X=10.1..12.1)
-        private const float RampClearEastX = 12.10f;
-        private const float RampWingWidth = 0.30f;       // Outer mouth X=9.60..12.40
+        private const float RampClearWestX = 9.65f;      // 1.30m clear ramp width (center X=10.30m)
+        private const float RampClearEastX = 10.95f;
+        private const float RampWingWidth = 0.20f;       // Outer mouth X=9.45..11.15
         private const float RampSlopeDepth = 1.35f;      // Leaves ~0.83m flat landing before DentalBlock Z=-26.80m
 
         // Phase 2 Pico Este Island (P8) & Phase 3 Buildable Lot boundary
@@ -951,7 +951,7 @@ namespace MyVirtualCommunity.Editor
             {
                 new Vector2(8.50f, -27.40f), // Sidewalk_East just north of seam
                 new Vector2(8.50f, -29.60f), // EastManzana_UnifiedSidewalk just south of seam
-                new Vector2(11.00f, -29.50f),// Flat landing behind new accessible ramp
+                new Vector2(10.30f, -29.50f),// Flat landing behind new accessible ramp
                 new Vector2(15.00f, -30.20f),// Azucenas north sidewalk east of X=12
                 new Vector2(30.00f, -30.40f),// Azucenas north sidewalk mid-block
                 new Vector2(16.00f, 23.00f), // Gardenias south sidewalk north of Curiosidades Azteca
@@ -979,7 +979,7 @@ namespace MyVirtualCommunity.Editor
 
             // 6. Verify accessible ramp slope progression (monotonically rising from street lip to 0.200m sidewalk)
             WestTriangleAndAbasoloBuilder.GetEastManzanaOsmEdges(out _, out List<Vector2> azN, out _, out _);
-            Vector2 pMid = EvalPolyAtX(azN, 11.00f, out Vector2 tMid);
+            Vector2 pMid = EvalPolyAtX(azN, 10.30f, out Vector2 tMid);
             Vector2 nMid = new Vector2(-tMid.y, tMid.x);
             float[] rampDists = { 0.10f, 0.45f, 0.90f, 1.30f, 1.75f };
             float prevY = -1f;

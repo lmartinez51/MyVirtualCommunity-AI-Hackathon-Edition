@@ -51,6 +51,7 @@ namespace MyVirtualCommunity.Editor
         private const float SwLotMinX = -52.00f;
         private const float SwLotMaxX = -12.00f;
         private const float LotNorthZ = -39.02f;
+        private const float Se1EmptyLotNorthZ = -63.40f;
         private const float LotSouthZ = -95.00f;
 
         [MenuItem("MyVirtualCommunity/South Azucenas/Rebuild Southern Manzanas & Streets")]
@@ -124,7 +125,7 @@ namespace MyVirtualCommunity.Editor
             // Retrieve OSM polylines for SE-1 & SE-2 alignment
             WestTriangleAndAbasoloBuilder.GetEastManzanaOsmEdges(out _, out _, out List<Vector2> azSouthEdge, out _);
             List<Vector2> dobladWestEdge = WestTriangleAndAbasoloBuilder.GetDobladoWestEdge();
-            List<Vector2> dobladEastEdge = OffsetChainEastFallback(dobladWestEdge, 7.60f);
+            List<Vector2> dobladEastEdge = OffsetChainEastFallback(dobladWestEdge, 6.80f);
 
             // 3. Manzana Sur-Oeste (SW): Mariscal -> Juárez, Azucenas -> Tlaxcala (ZERO buildings)
             BuildManzanaSW(root.transform, concreteMat, curbMat, urbanLotMat, lotBorderMat, bollardBlackMat, bollardSilverMat);
@@ -135,7 +136,13 @@ namespace MyVirtualCommunity.Editor
             // 5. Manzana Sur-Este 2 (SE-2): Manuel Doblado -> Av. Francisco Villa, Azucenas -> Tlaxcala (ZERO buildings)
             BuildManzanaSE2(root.transform, azSouthEdge, dobladEastEdge, concreteMat, curbMat, urbanLotMat, lotBorderMat);
 
-            Debug.Log("[SouthAzucenasManzanasBuilder] Built SW, SE-1, SE-2 empty manzanas & Calle Tlaxcala cleanly.");
+            // 6. Two northern buildings of Manzana SE-1 (Juarez Race & Sports + 123 Azucenas Yellow-Ochre Building)
+            SouthEastAzucenasBuildingsBuilder.BuildInOpenScene();
+
+            // 7. Life-size Monumento a Francisco Villarreal Torres on the SE corner bulb-out
+            FranciscoVillarrealMonumentBuilder.BuildInOpenScene();
+
+            Debug.Log("[SouthAzucenasManzanasBuilder] Built SW, SE-1 (reconfigured bulb-out + parking bay + 2 north buildings + monument), SE-2 & Calle Tlaxcala cleanly.");
         }
 
         private static void BuildCalleTlaxcala(Transform root, Material asphaltMat, Material concreteMat, Material curbMat, Material whiteStripeMat)
@@ -192,13 +199,13 @@ namespace MyVirtualCommunity.Editor
             AddCrosswalkNS(MariscalWestCurbX + 0.5f, MariscalEastCurbX - 0.5f, TlaxcalaNorthCurbZ + 1.4f, 2.0f, 8);
 
             // Manuel Doblado x Tlaxcala
-            AddCrosswalkNS(44.2f, 51.0f, TlaxcalaNorthCurbZ + 1.4f, 2.0f, 6);
+            AddCrosswalkNS(46.6f, 52.8f, TlaxcalaNorthCurbZ + 1.4f, 2.0f, 6);
 
             // Subtle dashed white centerline on Calle Tlaxcala
             float tMidZ = 0.5f * (TlaxcalaNorthCurbZ + TlaxcalaSouthCurbZ);
             for (float x = -89.0f; x <= 90.0f; x += 5.0f)
             {
-                if ((x > -66.0f && x < -52.5f) || (x > -4.5f && x < 8.5f) || (x > 42.0f && x < 54.0f)) continue;
+                if ((x > -66.0f && x < -52.5f) || (x > -4.5f && x < 8.5f) || (x > 44.5f && x < 54.5f)) continue;
                 AddQuadXZ(verts, tris, uvs,
                     new Vector2(x, tMidZ - 0.06f),
                     new Vector2(x + 2.4f, tMidZ - 0.06f),
@@ -214,8 +221,8 @@ namespace MyVirtualCommunity.Editor
             {
                 new[] { FarWestX, MariscalWestCurbX },
                 new[] { MariscalEastCurbX, JuarezWestCurbX },
-                new[] { JuarezEastCurbX, 44.0f },
-                new[] { 51.6f, 87.5f }
+                new[] { JuarezEastCurbX, 46.30f },
+                new[] { 53.10f, 87.5f }
             };
             for (int i = 0; i < apronSpans.Length; i++)
             {
@@ -266,50 +273,182 @@ namespace MyVirtualCommunity.Editor
             Material concreteMat, Material curbMat, Material urbanLotMat, Material lotBorderMat,
             Material bollardBlackMat, Material bollardSilverMat)
         {
+            // Remove legacy straight east curb & sidewalk so they do NOT cut across the new recessed parking bay
+            string[] legacyAzEast =
+            {
+                "AzucenasSouth_EastOfRamp_Curb",
+                "AzucenasSouth_EastOfRamp_Sidewalk"
+            };
+            foreach (string legacyName in legacyAzEast)
+            {
+                GameObject leg = GameObject.Find(legacyName);
+                if (leg != null) UnityEngine.Object.DestroyImmediate(leg);
+            }
+
+            Material asphaltMat = LoadOrFallbackMat("Assets/Settings/AsphaltMaterial.mat", new Color(0.16f, 0.16f, 0.18f));
+            Material whiteStripeMat = LoadOrFallbackMat("Assets/Settings/WhiteStripeMaterial.mat", new Color(0.95f, 0.95f, 0.95f));
+            const float AzucenasAsphaltTopY = -0.0015f;
+
             Transform grp = new GameObject("Manzana_SE1_Empty").transform;
             grp.SetParent(root, false);
 
-            float eastEdgeN = EvalCurveXAtZ(dobladWestEdge, AzSouthCurbZ - 1.0f, 46.6f);
-            float eastEdgeS = EvalCurveXAtZ(dobladWestEdge, TlaxcalaNorthCurbZ, 44.3f);
-            float azSouthMidZ = EvalCurveZAtX(azSouthEdge, 28.0f, -37.15f);
+            // Key geometry coordinates for widened corner bulb-out + indented diagonal parking bay
+            // xRampWingE = 11.15m matches narrowed & symmetrically aligned Azucenas_East_SE_Ramp (center X = 10.30m)
+            const float xRampWingE = 11.15f;
+            const float xBulbEnd = 19.20f;
+            const float xBayStart = 20.00f;
+            const float zBayBackW = -41.25f;
+            const float zBayBackE = -41.85f;
 
-            // Sidewalk fill east of Sidewalk_East_SouthOfAzucenas (X = 12.00 .. dobladWestEdge) down to Tlaxcala
-            var swPoly = new List<Vector2>
+            float zBulbW = EvalCurveZAtX(azSouthEdge, xRampWingE, -36.73f);
+            float zBulbE = EvalCurveZAtX(azSouthEdge, xBulbEnd, -36.85f);
+            float eastEdgeN = EvalCurveXAtZ(dobladWestEdge, zBayBackE, 46.50f);
+            float eastEdgeS = EvalCurveXAtZ(dobladWestEdge, TlaxcalaNorthCurbZ, 44.30f);
+            float eastCornerAzX = EvalCurveXAtZ(dobladWestEdge, -37.55f, 46.60f);
+            float zEastCornerAz = EvalCurveZAtX(azSouthEdge, eastCornerAzX, -37.55f);
+
+            // 1. Main SE-1 Sidewalk Body (south of parking bay back curb down to Calle Tlaxcala)
+            var mainBodyPoly = new List<Vector2>
             {
                 new Vector2(12.00f, TlaxcalaNorthCurbZ),
                 new Vector2(eastEdgeS, TlaxcalaNorthCurbZ),
-                new Vector2(eastEdgeN, azSouthMidZ),
-                new Vector2(12.00f, azSouthMidZ)
+                new Vector2(eastEdgeN, zBayBackE),
+                new Vector2(xBayStart, zBayBackW),
+                new Vector2(12.00f, zBayBackW)
             };
-            CreateFlatPrism("ManzanaSE1_Sidewalk_Body", grp, swPoly, SidewalkBotY, SidewalkTopY, concreteMat, addCollider: true);
+            CreateFlatPrism("ManzanaSE1_Sidewalk_MainBody", grp, mainBodyPoly, SidewalkBotY, SidewalkTopY, concreteMat, addCollider: true);
 
-            // Curbs on South (Tlaxcala North) & East (Manuel Doblado West)
+            // 2. Widened Corner Pedestrian Bulb-Out (X = 11.15 .. 19.20/20.00, Z = zBayBackW .. zBulb)
+            //    West edge matches the exact rampInNorm line from pWingE so there is zero triangular crack.
+            Vector2 pWingW = new Vector2(9.45f, EvalCurveZAtX(azSouthEdge, 9.45f, -36.71f));
+            Vector2 pWingE = new Vector2(xRampWingE, zBulbW);
+            Vector2 rampTan = (pWingE - pWingW).normalized;
+            Vector2 rampInNorm = new Vector2(rampTan.y, -rampTan.x); // South (-Z) along ramp wing edge
+            Vector2 inWingE = pWingE + rampInNorm * CurbWidth;
+            Vector2 swBotW = new Vector2(xRampWingE, zBayBackW);
+            if (inWingE.y > zBayBackW + 0.05f)
+            {
+                float tDrop = (zBayBackW - inWingE.y) / Mathf.Min(-0.1f, rampInNorm.y);
+                swBotW = new Vector2(Mathf.Clamp(inWingE.x + rampInNorm.x * tDrop, xRampWingE - 0.15f, 12.00f), zBayBackW);
+            }
+            var bulbPoly = new List<Vector2>
+            {
+                swBotW,
+                new Vector2(xBayStart, zBayBackW),
+                new Vector2(xBulbEnd, zBulbE),
+                new Vector2(xRampWingE, zBulbW)
+            };
+            CreateFlatPrism("ManzanaSE1_Sidewalk_BulbOut", grp, bulbPoly, SidewalkBotY, SidewalkTopY, concreteMat, addCollider: true);
+
+            // Watertight sub-seam backing plate underneath the ramp-to-bulb-out junction (eliminates any hairline crack)
+            CreateBoxBounds("ManzanaSE1_Sidewalk_SeamBacking", grp,
+                10.85f, 12.30f, SidewalkBotY, SidewalkTopY - 0.002f, zBayBackW, -37.82f, concreteMat, addCollider: false);
+
+            // Exact gap fill directly south of Sidewalk_East_SE_Azucenas_Infill (only needed if ramp east wing > 12.00)
+            float infillSouthZ = zBulbW - 2.00f;
+            GameObject infillGo = GameObject.Find("Sidewalk_East_SE_Azucenas_Infill");
+            if (infillGo != null && infillGo.TryGetComponent<MeshFilter>(out var infMf) && infMf.sharedMesh != null)
+            {
+                float bestZ = infillSouthZ;
+                foreach (Vector3 v in infMf.sharedMesh.vertices)
+                {
+                    if (v.y > SidewalkTopY - 0.02f && v.x > xRampWingE - 0.15f && v.z < zBulbW - 0.50f && v.z > -41.20f)
+                    {
+                        if (v.z < bestZ || Mathf.Approximately(bestZ, infillSouthZ)) bestZ = v.z;
+                    }
+                }
+                infillSouthZ = bestZ;
+            }
+            if (xRampWingE > 12.02f && infillSouthZ > zBayBackW + 0.05f)
+            {
+                CreateBoxBounds("ManzanaSE1_Sidewalk_RampBridge", grp,
+                    12.00f, xRampWingE, SidewalkBotY, SidewalkTopY, zBayBackW, infillSouthZ, concreteMat, addCollider: true);
+            }
+
+            // 3. Curbs framing the Bulb-Out, step-back, Parking Bay, Manuel Doblado & Tlaxcala
+            BuildThickSegment("ManzanaSE1_Curb_BulbNorth", grp,
+                new Vector2(xRampWingE, zBulbW - CurbWidth * 0.5f),
+                new Vector2(xBulbEnd, zBulbE - CurbWidth * 0.5f),
+                CurbWidth, SidewalkBotY, CurbTopY, curbMat);
+            BuildThickSegment("ManzanaSE1_Curb_BulbStepBack", grp,
+                new Vector2(xBulbEnd - 0.08f, zBulbE),
+                new Vector2(xBayStart - 0.08f, zBayBackW),
+                CurbWidth, SidewalkBotY, CurbTopY, curbMat);
+            BuildThickSegment("ManzanaSE1_Curb_ParkingBayBack", grp,
+                new Vector2(xBayStart, zBayBackW - CurbWidth * 0.5f),
+                new Vector2(eastEdgeN, zBayBackE - CurbWidth * 0.5f),
+                CurbWidth, SidewalkBotY, CurbTopY, curbMat);
             CreateBoxBounds("ManzanaSE1_Curb_South", grp,
                 JuarezEastCurbX, eastEdgeS, SidewalkBotY, CurbTopY, TlaxcalaNorthCurbZ, TlaxcalaNorthCurbZ + CurbWidth, curbMat, addCollider: false);
             BuildThickSegment("ManzanaSE1_Curb_East", grp,
-                new Vector2(eastEdgeS, TlaxcalaNorthCurbZ), new Vector2(eastEdgeN, azSouthMidZ), CurbWidth, SidewalkBotY, CurbTopY, curbMat);
+                new Vector2(eastEdgeS, TlaxcalaNorthCurbZ),
+                new Vector2(eastEdgeN, zBayBackE),
+                CurbWidth, SidewalkBotY, CurbTopY, curbMat);
 
-            // Empty Urban Lot Pad (inset 2.30m behind sidewalk curbs, ZERO buildings)
-            float lotEastN = eastEdgeN - 2.30f;
+            // 4. Recessed Asphalt Parking Bay (indented south of Calle Azucenas, flush at Y = -0.0015f)
+            var bayPoly = new List<Vector2>
+            {
+                new Vector2(xBayStart - 0.12f, zBayBackW - 0.10f),
+                new Vector2(eastEdgeN + 0.55f, zBayBackE - 0.10f),
+                new Vector2(eastCornerAzX + 0.55f, zEastCornerAz + 0.30f),
+                new Vector2(xBulbEnd - 0.15f, zBulbE + 0.30f)
+            };
+            CreateFlatPrism("ManzanaSE1_ParkingBay_Asphalt", grp, bayPoly, RoadBotY, AzucenasAsphaltTopY, asphaltMat, addCollider: true);
+
+            // 5. Painted Diagonal Parking Stall Markings (cajones de estacionamiento a 45°)
+            var mVerts = new List<Vector3>();
+            var mTris = new List<int>();
+            var mUvs = new List<Vector2>();
+            const float stallHalfW = 0.055f;
+            int stallCount = 8;
+            for (int i = 0; i < stallCount; i++)
+            {
+                float backX = Mathf.Lerp(21.2f, 41.6f, i / (float)(stallCount - 1));
+                float tBay = Mathf.InverseLerp(xBayStart, eastEdgeN, backX);
+                float backZ = Mathf.Lerp(zBayBackW, zBayBackE, tBay) + 0.32f;
+                // Angled ~45 deg facing NW/SE matching the parked vehicles in Street View Jun 2019
+                Vector2 pBack = new Vector2(backX, backZ);
+                Vector2 dir = new Vector2(-0.55f, 0.835f).normalized;
+                Vector2 pFront = pBack + dir * 4.05f;
+                // Clamp front point inside bay north edge
+                float maxFrontZ = Mathf.Lerp(zBulbE, zEastCornerAz, Mathf.InverseLerp(xBulbEnd, eastCornerAzX, pFront.x)) - 0.28f;
+                if (pFront.y > maxFrontZ)
+                {
+                    float frac = (maxFrontZ - pBack.y) / Mathf.Max(0.1f, pFront.y - pBack.y);
+                    pFront = Vector2.Lerp(pBack, pFront, Mathf.Clamp01(frac));
+                }
+                Vector2 perp = new Vector2(-dir.y, dir.x) * stallHalfW;
+                AddQuadXZ(mVerts, mTris, mUvs,
+                    pBack - perp, pBack + perp, pFront + perp, pFront - perp, MarkingsY);
+            }
+            // Subtle front boundary line along north edge of parking stalls (separating Azucenas lane from parking bay)
+            Vector2 laneEdgeStart = new Vector2(xBulbEnd + 0.35f, zBulbE - 0.08f);
+            Vector2 laneEdgeEnd = new Vector2(eastCornerAzX - 1.25f, zEastCornerAz - 0.08f);
+            Vector2 lDir = (laneEdgeEnd - laneEdgeStart).normalized;
+            Vector2 lPerp = new Vector2(-lDir.y, lDir.x) * 0.06f;
+            AddQuadXZ(mVerts, mTris, mUvs,
+                laneEdgeStart - lPerp, laneEdgeStart + lPerp, laneEdgeEnd + lPerp, laneEdgeEnd - lPerp, MarkingsY);
+
+            CreateMeshObject("ManzanaSE1_ParkingBay_Markings", grp, mVerts, mTris, mUvs, whiteStripeMat);
+
+            // 6. Trimmed Empty Urban Lot Pad (ONLY south of the 2 new northern buildings: Z = -95.00 .. -63.40)
+            float lotEastN = EvalCurveXAtZ(dobladWestEdge, Se1EmptyLotNorthZ, 45.40f) - 2.30f;
             float lotEastS = eastEdgeS - 2.30f;
             var lotPoly = new List<Vector2>
             {
                 new Vector2(12.00f, LotSouthZ),
                 new Vector2(lotEastS, LotSouthZ),
-                new Vector2(lotEastN, LotNorthZ),
-                new Vector2(12.00f, LotNorthZ)
+                new Vector2(lotEastN, Se1EmptyLotNorthZ),
+                new Vector2(12.00f, Se1EmptyLotNorthZ)
             };
             CreateFlatPrism("Manzana_SE1_UrbanLot", grp, lotPoly, SidewalkTopY - 0.01f, LotPadTopY, urbanLotMat, addCollider: false);
             BuildLotBorderPoly("Manzana_SE1_LotBorder", grp, lotPoly, 0.18f, SidewalkTopY, LotBorderTopY, lotBorderMat);
 
-            // 5 steel bollards along the yellow SE corner bulb-out (Juarez Race & Sports, matching Street View Photo 1)
+            // Only the 2 southern steel bollards remain on the SE corner (2 northernmost removed per user request)
             Vector2[] seBollards =
             {
                 new Vector2(7.35f, AzSouthCurbZ - 3.35f),
-                new Vector2(7.80f, AzSouthCurbZ - 2.15f),
-                new Vector2(8.55f, AzSouthCurbZ - 1.25f),
-                new Vector2(9.45f, AzSouthCurbZ - 0.80f),
-                new Vector2(10.15f, AzSouthCurbZ - 0.65f)
+                new Vector2(7.90f, AzSouthCurbZ - 2.05f)
             };
             for (int i = 0; i < seBollards.Length; i++)
             {
@@ -372,19 +511,28 @@ namespace MyVirtualCommunity.Editor
 
             GameObject root = GameObject.Find(RootName);
             Check("Single South_Azucenas_Manzanas_Root exists", root != null);
-            Check("Zero buildings inside southern manzanas (only lot pads, sidewalks, curbs, bollards & streets)",
-                root != null && root.GetComponentsInChildren<Renderer>().Length > 10 &&
+            Check("Manzana_SE1_North_Buildings_Root exists & legacy straight sidewalk removed",
+                GameObject.Find(SouthEastAzucenasBuildingsBuilder.RootName) != null &&
+                GameObject.Find("AzucenasSouth_EastOfRamp_Sidewalk") == null);
+            Check("Both SE-1 north buildings exist with colliders and empty southern lot remains",
+                GameObject.Find("Juarez_Race_And_Sports_Building") != null &&
+                GameObject.Find("Azucenas_123_YellowOchre_Building") != null &&
+                GameObject.Find("JuarezRace_MainMass")?.GetComponent<Collider>() != null &&
+                GameObject.Find("Yellow123_CoreMass")?.GetComponent<Collider>() != null &&
                 GameObject.Find("Manzana_SW_UrbanLot") != null &&
                 GameObject.Find("Manzana_SE1_UrbanLot") != null &&
                 GameObject.Find("Manzana_SE2_UrbanLot") != null &&
                 GameObject.Find("Roadway_Calle_Tlaxcala") != null);
 
-            // Walkable sidewalk grounding checks on SW & SE1 & SE2
+            // Walkable sidewalk grounding checks on SW, SE-1 bulb-out & behind parking bay, and SE-2
             Vector2[] swChecks =
             {
                 new Vector2(-46.0f, -38.0f), // Azucenas South SW sidewalk
                 new Vector2(-53.2f, -66.0f), // Mariscal East SW sidewalk
                 new Vector2(-32.0f, -96.2f), // Tlaxcala North SW sidewalk
+                new Vector2(16.5f, -39.5f),  // SE-1 widened pedestrian bulb-out (open east of monument)
+                new Vector2(26.0f, -42.4f),  // SE-1 sidewalk behind parking bay (Juarez Race & Sports)
+                new Vector2(38.0f, -42.6f),  // SE-1 sidewalk behind parking bay (Yellow 123 Azucenas)
                 new Vector2(28.0f, -96.2f),  // Tlaxcala North SE-1 sidewalk
                 new Vector2(70.0f, -96.2f)   // Tlaxcala North SE-2 sidewalk
             };
@@ -398,11 +546,35 @@ namespace MyVirtualCommunity.Editor
                     swOk = false;
                 }
             }
-            Check("All SW/SE-1/SE-2 perimeter sidewalks grounded at Y=0.200m", swOk);
+            Check("All SW/SE-1 (bulb-out + parking bay sidewalk)/SE-2 sidewalks grounded at Y=0.200m", swOk);
+
+            // Recessed parking bay must be open roadway asphalt (Y < 0.02m)
+            bool bayOk =
+                Physics.Raycast(new Vector3(26.0f, 1.5f, -39.5f), Vector3.down, out var hBay1, 2.5f) && hBay1.point.y < 0.02f &&
+                Physics.Raycast(new Vector3(38.0f, 1.5f, -39.8f), Vector3.down, out var hBay2, 2.5f) && hBay2.point.y < 0.02f;
+            Check("Recessed SE-1 parking bay is open asphalt at (26,-39.5) and (38,-39.8)", bayOk);
+
+            // SE-1 trimmed empty lot must NOT overlap beneath the new northern buildings
+            GameObject se1Lot = GameObject.Find("Manzana_SE1_UrbanLot");
+            bool lotClear = se1Lot != null && se1Lot.TryGetComponent<Renderer>(out var lr) && lr.bounds.max.z < -63.1f;
+            Check("Manzana_SE1_UrbanLot north edge sits south of new buildings (Z < -63.1m)", lotClear);
 
             // Azucenas single-lane 5.20m clear roadway check at Juárez mouth
             bool azWidthOk = Physics.Raycast(new Vector3(-15.0f, 1.0f, -34.11f), Vector3.down, out var hAz, 2.0f) && hAz.point.y < 0.02f;
             Check("Calle Azucenas centerline Z=-34.11m is open roadway asphalt", azWidthOk);
+
+            // Francisco Villarreal Torres Monument presence, grounding, West-facing alignment & ramp clearance
+            GameObject mon = GameObject.Find(FranciscoVillarrealMonumentBuilder.RootName);
+            bool monOk = false;
+            if (mon != null && Mathf.Abs(mon.transform.position.y - SidewalkTopY) < 0.01f &&
+                mon.GetComponentsInChildren<Collider>().Length >= 4 &&
+                Vector3.Dot(mon.transform.forward, Vector3.left) > 0.99f)
+            {
+                Bounds mb = new Bounds(mon.transform.position, Vector3.zero);
+                foreach (var r in mon.GetComponentsInChildren<Renderer>()) mb.Encapsulate(r.bounds);
+                monOk = mb.max.z < -37.80f;
+            }
+            Check("Monumento a Francisco Villarreal Torres straight West-facing, grounded & clear of ramp", monOk);
 
             Debug.Log($"[SouthAzucenasVerify] SUMMARY: {passed}/{total} checks passed.");
             return passed == total;
@@ -436,6 +608,75 @@ namespace MyVirtualCommunity.Editor
                 cam.transform.position = new Vector3(2.5f, 2.3f, -34.11f);
                 cam.transform.LookAt(new Vector3(-42.0f, 1.9f, -34.11f));
                 RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "03_streetview_azucenas_west.png"));
+
+                // 4. SE corner Juarez Race & Sports (matching Street View Sep 2018)
+                cam.fieldOfView = 62f;
+                cam.transform.position = new Vector3(-1.5f, 2.6f, -33.5f);
+                cam.transform.LookAt(new Vector3(16.5f, 3.2f, -46.5f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "04_se_corner_juarez_race_sports.png"));
+
+                // 5. 123 Azucenas looking West from Manuel Doblado (matching Street View Jun 2019)
+                cam.fieldOfView = 62f;
+                cam.transform.position = new Vector3(52.0f, 2.5f, -36.5f);
+                cam.transform.LookAt(new Vector3(34.0f, 3.2f, -44.5f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "05_123_azucenas_looking_west.png"));
+
+                // 6. Oblique closeup of bulb-out step-back, parking bay curbs, stall markings & roof steel grid
+                cam.fieldOfView = 58f;
+                cam.transform.position = new Vector3(24.5f, 11.5f, -34.2f);
+                cam.transform.LookAt(new Vector3(28.5f, 0.5f, -42.5f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "06_azucenas_parking_bay_closeup.png"));
+
+                // 7. Calle Manuel Doblado looking straight South (matching user screenshot)
+                cam.fieldOfView = 60f;
+                cam.transform.position = new Vector3(49.7f, 2.2f, -37.5f);
+                cam.transform.LookAt(new Vector3(49.7f, 1.8f, -68.0f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "07_manuel_doblado_looking_south.png"));
+
+                // 8. Monumento a Francisco Villarreal Torres — close-up straight front view (sculpture + legible plaque)
+                GameObject mon = GameObject.Find(FranciscoVillarrealMonumentBuilder.RootName);
+                if (mon != null)
+                {
+                    cam.fieldOfView = 46f;
+                    Vector3 mCenter = mon.transform.position + Vector3.up * 1.18f;
+                    cam.transform.position = mCenter + mon.transform.forward * 4.10f + Vector3.up * 0.25f;
+                    cam.transform.LookAt(mCenter);
+                    RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "08_monument_villarreal_front.png"));
+                }
+
+                // 9. Monumento a Francisco Villarreal Torres in corner context (looking East across 2 bollards)
+                cam.fieldOfView = 55f;
+                cam.transform.position = new Vector3(4.0f, 1.85f, -40.5f);
+                cam.transform.LookAt(new Vector3(13.0f, 1.45f, -39.9f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "09_monument_villarreal_corner_context.png"));
+
+                // 10. Top-down nadir alignment check (matching user drone screenshot)
+                cam.fieldOfView = 56f;
+                cam.transform.position = new Vector3(11.5f, 22.0f, -40.0f);
+                cam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "10_se_corner_topdown_alignment.png"));
+
+                // 11. Portrait close-up of seated statue (SW gaze, raised right arm, pointing index finger & open glasses)
+                if (mon != null)
+                {
+                    cam.fieldOfView = 36f;
+                    Vector3 sPos = mon.transform.TransformPoint(new Vector3(0.64f, 0.88f, 0.40f));
+                    cam.transform.position = mon.transform.TransformPoint(new Vector3(0.32f, 1.05f, 2.25f));
+                    cam.transform.LookAt(sPos);
+                    RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "11_monument_villarreal_statue_closeup.png"));
+                }
+
+                // 12. Side alignment check looking straight South along X=12.00 (matching user screenshot)
+                cam.fieldOfView = 52f;
+                cam.transform.position = new Vector3(12.2f, 1.50f, -35.2f);
+                cam.transform.LookAt(new Vector3(12.0f, 1.45f, -45.0f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "12_monument_side_alignment_check.png"));
+
+                // 13. NE Azucenas accessible ramp close-up (matching user bug report screenshot)
+                cam.fieldOfView = 50f;
+                cam.transform.position = new Vector3(12.2f, 1.50f, -33.2f);
+                cam.transform.LookAt(new Vector3(10.3f, 0.10f, -30.8f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "13_ne_azucenas_ramp_closeup.png"));
             }
             finally
             {

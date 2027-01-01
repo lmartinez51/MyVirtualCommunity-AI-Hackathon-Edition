@@ -1848,8 +1848,8 @@ namespace MyVirtualCommunity.Editor
 
             net.dobladSpine = SampleCentripetalCR(new Vector2[]
             {
-                new Vector2(50.42f, -35.00f), new Vector2(49.70f, -49.00f), new Vector2(48.80f, -78.00f),
-                new Vector2(47.60f, -112.00f)
+                new Vector2(49.70f, -35.00f), new Vector2(49.70f, -49.00f), new Vector2(49.70f, -78.00f),
+                new Vector2(49.70f, -112.00f)
             }, 6);
 
             net.srvSpine = SampleCentripetalCR(new Vector2[]
@@ -1874,8 +1874,8 @@ namespace MyVirtualCommunity.Editor
             net.gardSouthEdge = OffsetSpinePts(net.gardSpine, x => -EvalGardHalfWidth(x));
             net.azNorthEdge = OffsetSpinePts(net.azSpine, _ => 2.60f);
             net.azSouthEdge = OffsetSpinePts(net.azSpine, _ => -2.60f);
-            net.dobladWestEdge = OffsetSpinePts(net.dobladSpine, _ => -3.80f);
-            net.dobladEastEdge = OffsetSpinePts(net.dobladSpine, _ => 3.80f);
+            net.dobladWestEdge = OffsetSpinePts(net.dobladSpine, _ => -3.40f);
+            net.dobladEastEdge = OffsetSpinePts(net.dobladSpine, _ => 3.40f);
             net.srvNorthEdge = OffsetSpinePts(net.srvSpine, _ => 2.40f);
             net.srvSouthEdge = OffsetSpinePts(net.srvSpine, _ => -2.40f);
             net.srvNorthWestEdge = OffsetSpinePts(net.srvNorthSpine, _ => 2.40f);
@@ -3229,11 +3229,9 @@ namespace MyVirtualCommunity.Editor
                 }
             }
 
-            // 4. Calle Azucenas East (single-lane 5.20m, clean crosswalk only, no dashed centerline) & Manuel Doblado & Herrera North & Service lanes
-            EmitCrosswalkBars(wVerts, wTris, wUvs, new Vector2(11.10f, -34.11f), Vector2.right, 2.15f, 2.0f, yMark);
-
-            EmitDashedCenter(net.dobladSpine, 2.6f, 3.6f, p => p.y > -38.5f || p.y < -95.0f, wVerts, wTris, wUvs);
-            EmitEdgeStripes(net.dobladSpine, _ => 3.80f, p => p.y > -38.5f || p.y < -95.0f, wVerts, wTris, wUvs);
+            // 4. Calle Azucenas East (single-lane 5.20m, clean crosswalk only, no dashed centerline) & Herrera North & Service lanes
+            // Calle Manuel Doblado is an unmarked secondary side street (no center or edge lane lines).
+            EmitCrosswalkBars(wVerts, wTris, wUvs, new Vector2(10.30f, -34.11f), Vector2.right, 2.15f, 1.40f, yMark);
 
             EmitDashedCenter(net.abaSpine, 2.6f, 3.8f, p => p.x < 98.4f || InFvOrBuswayX(p), wVerts, wTris, wUvs);
             EmitEdgeStripes(net.abaSpine, EvalAbaEastHalfLeft, p => p.x < 98.4f || InFvOrBuswayX(p), wVerts, wTris, wUvs);

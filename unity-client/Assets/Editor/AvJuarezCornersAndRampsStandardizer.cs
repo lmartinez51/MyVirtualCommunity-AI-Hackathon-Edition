@@ -550,12 +550,14 @@ namespace MyVirtualCommunity.Editor
             int count = 0;
             float azSouthAtJuarez = azSouthEdge[0].y; // -36.71f
 
-            // Ramp geometry evaluated directly ON azSouthEdge
-            const float xWingW = 10.30f;
-            const float xRampW = 10.60f;
-            const float xRampE = 12.80f;
-            const float xWingE = 13.10f;
-            const float slopeDepth = 1.35f;
+            // Ramp geometry evaluated directly ON azSouthEdge — narrowed & symmetrically aligned with
+            // NE ramp & shortened white crosswalk (center X = 10.30m, clear width = 1.30m) so the
+            // Monumento a Francisco Villarreal Torres sits flush at X = 12.00m with unobstructed passage.
+            const float xWingW = 9.45f;
+            const float xRampW = 9.65f;
+            const float xRampE = 10.95f;
+            const float xWingE = 11.15f;
+            const float slopeDepth = 0.85f;
             const float yLip = RoadTopY + 0.015f;
 
             Vector2 pWingW = EvalPolyAtX(azSouthEdge, xWingW, out _);
@@ -1044,9 +1046,9 @@ namespace MyVirtualCommunity.Editor
                 WestTriangleAndAbasoloBuilder.GetEastManzanaOsmEdges(out _, out List<Vector2> azNorthEdge, out _, out _);
                 if (azNorthEdge != null && azNorthEdge.Count >= 2)
                 {
-                    const float neClearW = 9.90f;
-                    const float neClearE = 12.10f;
-                    const float neWingW = 0.30f;
+                    const float neClearW = 9.65f;
+                    const float neClearE = 10.95f;
+                    const float neWingW = 0.20f;
                     const float neSlopeDepth = 1.35f;
                     const float neLip = RoadTopY + 0.015f;
 
