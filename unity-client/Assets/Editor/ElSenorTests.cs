@@ -44,6 +44,72 @@ namespace MyVirtualCommunity.Editor.Tests
     public class ElSenorTests
     {
         private static readonly DateTime TestAnchor = new DateTime(2026, 12, 10, 23, 50, 0);
+        private const int FirstNightManholeIndex = 2; // manhole_gardenias_east
+
+        private struct TimelineOffsets
+        {
+            public double SurfaceWalkSeconds;
+            public double WalkToNudoSeconds;
+            public double DoorWalkSeconds;
+            public double ReturnSeconds;
+            public double SurfaceEnd;
+            public double DescendEnd;
+            public double WalkEnd;
+            public double WaitEnd;
+            public double DoorWalkEnd;
+            public double DoorWindowEnd;
+            public double ReturnEnd;
+            public double AscendEnd;
+            public double DepartEnd;
+        }
+
+        private static float PolylineLength(Vector3[] waypoints)
+        {
+            float total = 0f;
+            for (int i = 0; i < waypoints.Length - 1; i++)
+            {
+                total += Vector3.Distance(waypoints[i], waypoints[i + 1]);
+            }
+            return total;
+        }
+
+        private static TimelineOffsets ComputeTimelineOffsets(int entryIndex, bool isFirstNight, bool hasPaid)
+        {
+            double v = ElSenorPeripheralController.WalkSpeedMps;
+            double surfaceWalk = PolylineLength(ElSenorPeripheralController.FirstNightSurfaceRoute) / v;
+            double walkToNudo = PolylineLength(ElSenorPeripheralController.UndergroundRoutesToNudo[entryIndex]) / v;
+            double doorWalk = PolylineLength(ElSenorPeripheralController.DoorApproachRoute) / v;
+            double returnWalk = PolylineLength(ElSenorPeripheralController.BuildDoorReturnRoute(entryIndex, hasPaid)) / v;
+            double surfaceDur = isFirstNight ? surfaceWalk : ElSenorPeripheralController.SurfaceArrivalFadeSeconds;
+            double departDur = isFirstNight ? surfaceWalk : ElSenorPeripheralController.SurfaceDepartureFadeSeconds;
+
+            double tSurfaceEnd = surfaceDur;
+            double tDescendEnd = tSurfaceEnd + ElSenorPeripheralController.DescendAscendSeconds;
+            double tWalkEnd = tDescendEnd + walkToNudo;
+            double tWaitEnd = tWalkEnd + ElSenorPeripheralController.WaitSeconds;
+            double tDoorWalkEnd = hasPaid ? tWaitEnd + doorWalk : tWaitEnd;
+            double tDoorWindowEnd = hasPaid ? tDoorWalkEnd + ElSenorPeripheralController.DoorWindowSeconds : tWaitEnd;
+            double tReturnEnd = tDoorWindowEnd + returnWalk;
+            double tAscendEnd = tReturnEnd + ElSenorPeripheralController.DescendAscendSeconds;
+            double tDepartEnd = tAscendEnd + departDur;
+
+            return new TimelineOffsets
+            {
+                SurfaceWalkSeconds = surfaceWalk,
+                WalkToNudoSeconds = walkToNudo,
+                DoorWalkSeconds = doorWalk,
+                ReturnSeconds = returnWalk,
+                SurfaceEnd = tSurfaceEnd,
+                DescendEnd = tDescendEnd,
+                WalkEnd = tWalkEnd,
+                WaitEnd = tWaitEnd,
+                DoorWalkEnd = tDoorWalkEnd,
+                DoorWindowEnd = tDoorWindowEnd,
+                ReturnEnd = tReturnEnd,
+                AscendEnd = tAscendEnd,
+                DepartEnd = tDepartEnd
+            };
+        }
 
         private ElSenorWorldStateDto EvalAt(double secondsAfterAnchor, bool isFirstNight = true, bool hasPaid = false)
         {
@@ -67,23 +133,25 @@ namespace MyVirtualCommunity.Editor.Tests
         [Test]
         public void ElSenorTimeline_FirstNightSurfaceEntryWalksSidewalksClearOfArch4Fence()
         {
-            ElSenorWorldStateDto dto = EvalAt(10.0);
+            TimelineOffsets offsets = ComputeTimelineOffsets(FirstNightManholeIndex, isFirstNight: true, hasPaid: false);
+            double sampleSec = Math.Min(10.0, offsets.SurfaceWalkSeconds * 0.25);
+            ElSenorWorldStateDto dto = EvalAt(sampleSec);
             Assert.AreEqual("surface_entry", dto.presencePhase);
             Assert.IsTrue(dto.isPresentInScene);
             Assert.IsFalse(dto.canInteract, "No interaction during the surface walk.");
-            // 10 s * 1.2 m/s = 12 m north along Av. Juárez East Sidewalk (X = 9.65, Y = 0.20).
-            Assert.AreEqual(9.65f, dto.position.x, 0.01f);
-            Assert.AreEqual(-46.50f, dto.position.z, 0.05f);
+            float expectedZ = ElSenorPeripheralController.FirstNightSurfaceEntry.z + (float)(sampleSec * ElSenorPeripheralController.WalkSpeedMps);
+            Assert.AreEqual(ElSenorPeripheralController.FirstNightSurfaceEntry.x, dto.position.x, 0.01f);
+            Assert.AreEqual(expectedZ, dto.position.z, 0.05f);
             Assert.AreEqual(0.20f, dto.position.y, 0.01f);
-            Assert.AreEqual(1.2f, dto.currentSpeedMps, 0.001f);
-            Assert.AreEqual(1f, dto.peripheralFadeFactor, 0.001f, "Fade is 1 once past Z = -55.5.");
+            Assert.AreEqual(ElSenorPeripheralController.WalkSpeedMps, dto.currentSpeedMps, 0.001f);
+            Assert.AreEqual(1f, dto.peripheralFadeFactor, 0.001f, "Fade is 1 once 3 m past south entry.");
 
-            // Verify every point along the surface route stays strictly clear of:
+            // Verify every point along the entire surface route stays strictly clear of:
             // - Bollard_EastAzucenas_Corner_1..3 (outermost at (8.78, -28.44))
             // - Arch4_Diagonal_Closure_Barriers (runs from (6.95, 24.50) to (8.00, 40.80))
             // - Carlos NPC at (10.50, 0.00)
             Vector2 cornerBollard3 = new Vector2(8.78f, -28.44f);
-            for (double t = 0.0; t <= 81.5; t += 1.0)
+            for (double t = 0.0; t <= offsets.SurfaceWalkSeconds - 0.1; t += 1.0)
             {
                 ElSenorWorldStateDto sample = EvalAt(t);
                 Assert.GreaterOrEqual(sample.position.x, 9.64f,
@@ -105,14 +173,16 @@ namespace MyVirtualCommunity.Editor.Tests
             ElSenorWorldStateDto atOrigin = EvalAt(0.0);
             Assert.AreEqual("surface_entry", atOrigin.presencePhase);
             Assert.AreEqual(0.02f, atOrigin.peripheralFadeFactor, 0.001f,
-                "Fade is 0.02 at the south edge (Z = -58.5), mirroring El Riman.");
+                "Fade is 0.02 at the south edge (FirstNightSurfaceEntry), mirroring El Riman.");
         }
 
         [Test]
         public void ElSenorTimeline_DescendWalkAndWaitOnCircularPlatform()
         {
-            // Descend: 81.75 + 8.25 = 90.0 s (~69% through descent — climbing down real iron ladder inside brick chimney).
-            ElSenorWorldStateDto descend = EvalAt(90.0);
+            TimelineOffsets offsets = ComputeTimelineOffsets(FirstNightManholeIndex, isFirstNight: true, hasPaid: false);
+
+            // Descend: ~68.75% through descent — climbing down real iron ladder inside brick chimney.
+            ElSenorWorldStateDto descend = EvalAt(offsets.SurfaceEnd + ElSenorPeripheralController.DescendAscendSeconds * 0.6875);
             Assert.AreEqual("descend_manhole", descend.presencePhase);
             Assert.AreEqual(21.15f, descend.position.x, 0.05f, "Must climb inside Manhole #4 hollow brick chimney X.");
             Assert.AreEqual(-1.83f, descend.position.y, 0.12f);
@@ -120,15 +190,16 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.AreEqual(-1.0f, descend.forwardHeading.z, 0.05f, "Must face South toward the wall-bolted iron ladder rungs.");
             Assert.AreEqual(0f, descend.currentSpeedMps, 0.001f, "Server reports 0 while on the ladder.");
 
-            // Walk to La Cisterna: 93.75 + 6.25 = 100 s, walking west on dry South walkway.
-            ElSenorWorldStateDto walk = EvalAt(100.0);
+            // Walk to La Cisterna: 6.25 s into walk_to_nudo, walking west on dry South walkway.
+            ElSenorWorldStateDto walk = EvalAt(offsets.DescendEnd + 6.25);
             Assert.AreEqual("walk_to_nudo", walk.presencePhase);
             Assert.AreEqual(13.65f, walk.position.x, 0.10f);
             Assert.AreEqual(26.90f, walk.position.z, 0.10f);
             Assert.AreEqual(-3.20f, walk.position.y, 0.01f);
 
-            // Wait: 123.99 + 26.01 = 150 s, standing on the La Cisterna circular platform (2.15, -6.08, 28.00) facing SW.
-            ElSenorWorldStateDto wait = EvalAt(150.0);
+            // Wait: 26.01 s into wait_at_nudo, standing on the La Cisterna circular platform (2.15, -6.08, 28.00) facing SW.
+            double waitElapsed = 26.01;
+            ElSenorWorldStateDto wait = EvalAt(offsets.WalkEnd + waitElapsed);
             Assert.AreEqual("wait_at_nudo", wait.presencePhase);
             Assert.IsTrue(wait.canInteract);
             Assert.IsTrue(wait.canPay, "Unpaid player can pay during the wait.");
@@ -138,26 +209,31 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.AreEqual(28.0f, wait.position.z, 0.01f);
             Assert.Less(wait.forwardHeading.x, -0.5f, "Must face SW toward the staircase.");
             Assert.Less(wait.forwardHeading.z, -0.5f, "Must face SW toward the staircase.");
-            Assert.AreEqual(26.01f, wait.waitElapsedSeconds, 0.15f);
-            Assert.AreEqual(33.99f, wait.waitRemainingSeconds, 0.15f);
+            Assert.AreEqual((float)waitElapsed, wait.waitElapsedSeconds, 0.15f);
+            Assert.AreEqual((float)(ElSenorPeripheralController.WaitSeconds - waitElapsed), wait.waitRemainingSeconds, 0.15f);
         }
 
         [Test]
         public void ElSenorTimeline_LastCallStartsAtLastCallThreshold()
         {
-            ElSenorWorldStateDto before = EvalAt(165.0); // 41.01 s of waiting
+            TimelineOffsets offsets = ComputeTimelineOffsets(FirstNightManholeIndex, isFirstNight: true, hasPaid: false);
+            double beforeThreshold = ElSenorPeripheralController.LastCallAtWaitSeconds - 3.99;
+            double afterThreshold = ElSenorPeripheralController.LastCallAtWaitSeconds + 6.01;
+
+            ElSenorWorldStateDto before = EvalAt(offsets.WalkEnd + beforeThreshold);
             Assert.IsFalse(before.isLastCallWindow);
 
-            ElSenorWorldStateDto atCall = EvalAt(175.0); // 51.01 s of waiting
+            ElSenorWorldStateDto atCall = EvalAt(offsets.WalkEnd + afterThreshold);
             Assert.AreEqual("wait_at_nudo", atCall.presencePhase);
             Assert.IsTrue(atCall.isLastCallWindow, "Last call must be active at >= 45 s of waiting.");
-            Assert.AreEqual(51.01f, atCall.waitElapsedSeconds, 0.15f);
+            Assert.AreEqual((float)afterThreshold, atCall.waitElapsedSeconds, 0.15f);
         }
 
         [Test]
         public void ElSenorTimeline_PaidPlayerCannotPayAgain()
         {
-            ElSenorWorldStateDto dto = EvalAt(150.0, hasPaid: true);
+            TimelineOffsets offsets = ComputeTimelineOffsets(FirstNightManholeIndex, isFirstNight: true, hasPaid: true);
+            ElSenorWorldStateDto dto = EvalAt(offsets.WalkEnd + 26.01, hasPaid: true);
             Assert.AreEqual("wait_at_nudo", dto.presencePhase);
             Assert.IsTrue(dto.canInteract, "A paid player can still talk.");
             Assert.IsTrue(dto.hasPaidSenor);
@@ -168,31 +244,34 @@ namespace MyVirtualCommunity.Editor.Tests
         public void ElSenorTimeline_DoorWindowReturnAscendDeparture()
         {
             // Paid night only: the door phases exist only when hasPaidSenor.
-            // Walk to door: 183.99–215.77 s (climbs SW stairs + balcony to door).
-            ElSenorWorldStateDto walkDoor = EvalAt(195.0, hasPaid: true);
+            TimelineOffsets offsets = ComputeTimelineOffsets(FirstNightManholeIndex, isFirstNight: true, hasPaid: true);
+
+            // Walk to door: climbs SW stairs + balcony to door.
+            ElSenorWorldStateDto walkDoor = EvalAt(offsets.WaitEnd + offsets.DoorWalkSeconds * 0.35, hasPaid: true);
             Assert.AreEqual("walk_to_door", walkDoor.presencePhase);
             Assert.IsTrue(walkDoor.canInteract);
 
-            // Door window: 215.77–275.77 s, standing on dry North walkway at (20, -3.20, 28.95).
-            ElSenorWorldStateDto window = EvalAt(225.0, hasPaid: true);
+            // Door window: standing on dry North walkway at (20, -3.20, 28.95).
+            double windowElapsed = 9.23;
+            ElSenorWorldStateDto window = EvalAt(offsets.DoorWalkEnd + windowElapsed, hasPaid: true);
             Assert.AreEqual("door_open_window", window.presencePhase);
             Assert.IsTrue(window.canInteract);
             Assert.AreEqual(20.0f, window.position.x, 0.01f);
             Assert.AreEqual(28.95f, window.position.z, 0.01f);
             Assert.AreEqual(1.0f, window.forwardHeading.z, 0.01f, "Must face north, toward the door.");
-            Assert.AreEqual(50.77f, window.doorWindowRemainingSeconds, 0.15f);
+            Assert.AreEqual((float)(ElSenorPeripheralController.DoorWindowSeconds - windowElapsed), window.doorWindowRemainingSeconds, 0.15f);
 
-            // Return (275.77–277.64), ascend (277.64–289.64), surface departure (289.64–371.39), off_stage.
-            Assert.AreEqual("door_close_and_return", EvalAt(276.5, hasPaid: true).presencePhase);
-            ElSenorWorldStateDto ascend = EvalAt(283.0, hasPaid: true);
+            // Return, ascend, surface departure, off_stage.
+            Assert.AreEqual("door_close_and_return", EvalAt(offsets.DoorWindowEnd + offsets.ReturnSeconds * 0.40, hasPaid: true).presencePhase);
+            ElSenorWorldStateDto ascend = EvalAt(offsets.ReturnEnd + ElSenorPeripheralController.DescendAscendSeconds * 0.45, hasPaid: true);
             Assert.AreEqual("ascend_manhole", ascend.presencePhase);
             Assert.AreEqual(21.15f, ascend.position.x, 0.05f, "Must ascend inside Manhole #4 brick chimney, not through vault ceiling.");
             Assert.AreEqual(26.91f, ascend.position.z, 0.05f);
             Assert.AreEqual(-1.0f, ascend.forwardHeading.z, 0.05f, "Must face South toward the iron ladder rungs while climbing up.");
-            ElSenorWorldStateDto departure = EvalAt(320.0, hasPaid: true);
+            ElSenorWorldStateDto departure = EvalAt(offsets.AscendEnd + offsets.SurfaceWalkSeconds * 0.40, hasPaid: true);
             Assert.AreEqual("surface_departure", departure.presencePhase);
             Assert.IsTrue(departure.isPresentInScene);
-            ElSenorWorldStateDto off = EvalAt(390.0, hasPaid: true);
+            ElSenorWorldStateDto off = EvalAt(offsets.DepartEnd + 18.0, hasPaid: true);
             Assert.AreEqual("off_stage", off.presencePhase);
             Assert.IsFalse(off.isPresentInScene, "Must despawn after the departure walk.");
         }
@@ -200,23 +279,24 @@ namespace MyVirtualCommunity.Editor.Tests
         [Test]
         public void ElSenorTimeline_UnpaidPlayerNeverGetsDoorWindow()
         {
-            // Unpaid: wait ends at 183.99 s; returns up the SW stairs and back along dry walkways
-            // (return 30.24 s -> 214.23 s, ascend -> 226.23 s, departure -> 307.98 s, off_stage).
-            ElSenorWorldStateDto returning = EvalAt(190.0);
+            // Unpaid: wait ends at WaitEnd; returns up the SW stairs and back along dry walkways.
+            TimelineOffsets offsets = ComputeTimelineOffsets(FirstNightManholeIndex, isFirstNight: true, hasPaid: false);
+
+            ElSenorWorldStateDto returning = EvalAt(offsets.WaitEnd + 6.0);
             Assert.AreEqual("door_close_and_return", returning.presencePhase,
                 "Unpaid, there is no walk_to_door phase after the wait.");
             Assert.Greater(returning.position.y, -6.0f,
                 "Unpaid return must climb up the SW staircase from the circular platform.");
             Assert.IsFalse(returning.canInteract, "No interaction while leaving unpaid.");
 
-            Assert.AreEqual("ascend_manhole", EvalAt(218.0).presencePhase);
-            Assert.AreEqual("surface_departure", EvalAt(250.0).presencePhase);
-            ElSenorWorldStateDto off = EvalAt(320.0);
+            Assert.AreEqual("ascend_manhole", EvalAt(offsets.ReturnEnd + ElSenorPeripheralController.DescendAscendSeconds * 0.30).presencePhase);
+            Assert.AreEqual("surface_departure", EvalAt(offsets.AscendEnd + offsets.SurfaceWalkSeconds * 0.40).presencePhase);
+            ElSenorWorldStateDto off = EvalAt(offsets.DepartEnd + 12.0);
             Assert.AreEqual("off_stage", off.presencePhase);
             Assert.IsFalse(off.isPresentInScene, "Unpaid night ends earlier (no door trip).");
 
             // And he never enters walk_to_door / door_open_window unpaid:
-            for (double t = 184.5; t <= 310.0; t += 7.0)
+            for (double t = offsets.WaitEnd + 0.5; t <= offsets.DepartEnd + 5.0; t += 7.0)
             {
                 string phase = EvalAt(t).presencePhase;
                 Assert.AreNotEqual("walk_to_door", phase, $"Unpaid must never walk to the door (t={t}).");

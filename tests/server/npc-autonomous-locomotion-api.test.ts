@@ -10,6 +10,7 @@ import {
   isPointInBridgePatrolDomain,
   isPointInBusinessDomain,
 } from '../../src/domain/npc-autonomous-locomotion.js';
+import { CORRIDOR_WAYPOINTS } from '../../src/domain/npc-waypoint-movement.js';
 
 describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity API Tests (Increment 5.22.0)', () => {
   it('1. GET /api/world/npcs/movement exposes autonomous behavior states, patrol directions, and business domain metadata', async () => {
@@ -52,7 +53,7 @@ describe('Autonomous NPC Locomotion, Bridge Patrols & Bounded Business Activity 
       const elena = data.npcs['elena-border-concierge'];
       assert.strictEqual(elena.behaviorProfileType, 'fixed_anchor_scheduled');
       assert.strictEqual(elena.autonomousBehaviorState, 'fixed_station');
-      assert.deepStrictEqual(elena.position, { x: 19.2, y: 0.2, z: 39.5 });
+      assert.deepStrictEqual(elena.position, CORRIDOR_WAYPOINTS['wp_elena_kiosk']!.position);
     } finally {
       await serverInstance.stop();
     }

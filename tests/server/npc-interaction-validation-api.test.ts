@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { InMemoryWorldCoreAdapter } from '../../src/adapters/in-memory-world-core-adapter.js';
 import { MockMetaModelAdapter } from '../../src/adapters/mock-meta-model-adapter.js';
 import { createAssistantServer } from '../../src/server/index.js';
-import { Vector3D } from '../../src/domain/npc-waypoint-movement.js';
+import { CORRIDOR_ROUTES, CORRIDOR_WAYPOINTS, Vector3D } from '../../src/domain/npc-waypoint-movement.js';
 
 /**
  * Helper to move the canonical player legitimately through World Core movement integration
@@ -37,7 +37,11 @@ async function walkPlayerToTarget(
 
 describe('Server-Authoritative NPC Interaction Validation API Integration Tests', () => {
   const normalDutyUtc = '2026-11-04T17:00:00.000Z'; // Wed 10:00 CST
-  const inTransitUtc = '2026-11-04T20:30:03.000Z';  // Wed 13:30:03 CST (Elena walking to bridge plaza)
+  // Wed 13:30:00 CST departure + 50% of route_elena_kiosk_to_plaza duration
+  const elenaHandoverRoute = CORRIDOR_ROUTES['route_elena_kiosk_to_plaza']!;
+  const inTransitUtc = new Date(
+    Date.parse('2026-11-04T20:30:00.000Z') + elenaHandoverRoute.totalDurationSeconds * 0.5 * 1000
+  ).toISOString();
   const offDutyUtc = '2026-11-05T06:00:00.000Z';    // Wed 23:00 CST
   const sundayClosedUtc = '2026-11-08T18:00:00.000Z'; // Sun 11:00 CST (Valeria off duty)
 
@@ -182,8 +186,11 @@ describe('Server-Authoritative NPC Interaction Validation API Integration Tests'
       assert.strictEqual(offDutyData.allowed, false);
       assert.strictEqual(offDutyData.reasonCode, 'npc_off_duty');
 
-      // Walk player near Valeria (-10.5, 1.0, 1.5)
-      await walkPlayerToTarget(worldCore, { x: -10.5, y: 1.0, z: 1.5 }, advanceClockMs, seq);
+      // Walk player right up to the exterior side of the closed Óptica Fashion shutter (X=-11.55),
+      // aligned with Valeria's interior off-duty station (within MAX_INTERACTION_DISTANCE_METERS = 5.0 m
+      // and never blocked by the closed-shutter collider regardless of wall-clock time).
+      const valeriaOffDutyPos = CORRIDOR_WAYPOINTS['wp_valeria_off_duty_station']!.position;
+      await walkPlayerToTarget(worldCore, { x: -11.55, y: 1.0, z: valeriaOffDutyPos.z }, advanceClockMs, seq);
 
       const closedRes = await fetch(`${url}/api/world/npcs/valeria-optica-attendant/interact?at=${encodeURIComponent(sundayClosedUtc)}`, {
         method: 'POST',
@@ -194,6 +201,7 @@ describe('Server-Authoritative NPC Interaction Validation API Integration Tests'
       const closedData = (await closedRes.json()) as any;
       assert.strictEqual(closedData.allowed, false);
       assert.strictEqual(closedData.reasonCode, 'npc_off_duty');
+      assert.ok(closedData.distanceMeters <= 5.0);
 
       const barriersAfter = await worldCore.getBorderLaneBarriers();
       assert.deepStrictEqual(barriersAfter.lanes, barriersBefore.lanes);

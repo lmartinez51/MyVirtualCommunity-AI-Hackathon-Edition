@@ -5,6 +5,7 @@ import {
   evaluateNpcInteractionContext,
   evaluateRosterInteractionContext,
 } from '../../src/domain/npc-interaction-context.js';
+import { CORRIDOR_ROUTES } from '../../src/domain/npc-waypoint-movement.js';
 
 describe('Authoritative NPC Interaction Context & Spatial Demeanor Domain Tests', () => {
   it('1. CANONICAL_NPC_IDS contains all 7 corridor characters', () => {
@@ -76,8 +77,11 @@ describe('Authoritative NPC Interaction Context & Spatial Demeanor Domain Tests'
   });
 
   it('4. Precedence 2: In-Transit NPC evaluates to available_in_transit / in_transit', () => {
-    // Elena at 13:30:03 local time on Wednesday (20:30:03 UTC): Walking from Kiosk to Bridge Plaza
-    const movingTime = '2026-11-04T20:30:03.000Z';
+    // Elena departing Kiosk for Bridge Plaza at 13:30:00 local time (20:30:00 UTC);
+    // sample at the route midpoint derived from route length and speed.
+    const elenaRoute = CORRIDOR_ROUTES['route_elena_kiosk_to_plaza']!;
+    const departureMs = Date.parse('2026-11-04T20:30:00.000Z');
+    const movingTime = new Date(departureMs + elenaRoute.totalDurationSeconds * 0.5 * 1000).toISOString();
     const ctx = evaluateNpcInteractionContext('elena-border-concierge', movingTime);
 
     assert.ok(ctx);

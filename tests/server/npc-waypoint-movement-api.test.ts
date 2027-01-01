@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { InMemoryWorldCoreAdapter } from '../../src/adapters/in-memory-world-core-adapter.js';
 import { MockMetaModelAdapter } from '../../src/adapters/mock-meta-model-adapter.js';
 import { createAssistantServer } from '../../src/server/index.js';
+import { CORRIDOR_ROUTES, CORRIDOR_WAYPOINTS } from '../../src/domain/npc-waypoint-movement.js';
 
 describe('Deterministic NPC Waypoint Movement API Integration Tests', () => {
   it('1. GET /api/world/npcs/movement returns 200 with all 7 NPCs and valid schemas', async () => {
@@ -56,8 +57,12 @@ describe('Deterministic NPC Waypoint Movement API Integration Tests', () => {
     const url = `http://127.0.0.1:${addr.port}`;
 
     try {
-      // 13:30:03 CST on Wednesday (20:30:03 UTC): Elena is moving towards Bridge Plaza
-      const movingTime = '2026-11-04T20:30:03.000Z';
+      // 13:30:00 CST on Wednesday (20:30:00 UTC): sample Elena at midpoint of kiosk -> plaza route
+      const elenaRoute = CORRIDOR_ROUTES['route_elena_kiosk_to_plaza']!;
+      const elenaStart = CORRIDOR_WAYPOINTS['wp_elena_kiosk']!.position;
+      const plazaEnd = CORRIDOR_WAYPOINTS['wp_bridge_plaza']!.position;
+      const departureMs = Date.parse('2026-11-04T20:30:00.000Z');
+      const movingTime = new Date(departureMs + elenaRoute.totalDurationSeconds * 0.5 * 1000).toISOString();
       const res = await fetch(`${url}/api/world/npcs/movement?at=${encodeURIComponent(movingTime)}`);
       assert.strictEqual(res.status, 200);
       const data = (await res.json()) as any;
@@ -66,7 +71,12 @@ describe('Deterministic NPC Waypoint Movement API Integration Tests', () => {
       assert.strictEqual(elena.movementState, 'moving');
       assert.strictEqual(elena.destinationWaypointId, 'wp_bridge_plaza');
       assert.ok(elena.progression > 0 && elena.progression < 1);
-      assert.ok(elena.position.z >= 39.5 && elena.position.z <= 42.0);
+      const minX = Math.min(elenaStart.x, plazaEnd.x);
+      const maxX = Math.max(elenaStart.x, plazaEnd.x);
+      const minZ = Math.min(elenaStart.z, plazaEnd.z);
+      const maxZ = Math.max(elenaStart.z, plazaEnd.z);
+      assert.ok(elena.position.x >= minX && elena.position.x <= maxX);
+      assert.ok(elena.position.z >= minZ && elena.position.z <= maxZ);
     } finally {
       await serverInstance.stop();
     }

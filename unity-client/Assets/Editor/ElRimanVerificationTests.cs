@@ -308,21 +308,32 @@ namespace MyVirtualCommunity.Editor.Tests
         }
 
         [Test]
-        public void BackroomsLevel1Scene_AbandonedLeftShoe_RestBeneathRooms107110Sign()
+        public void BackroomsLevel1Scene_AbandonedLeftShoe_RestsInMaleTerritorialStash()
         {
             var scene = EditorSceneManager.OpenScene("Assets/Scenes/BackroomsLevel1Scene.unity", OpenSceneMode.Single);
             Assert.IsTrue(scene.IsValid(), "BackroomsLevel1Scene must load cleanly.");
 
-            GameObject signGo = GameObject.Find("Hotel_NorthCorridor_PublicDirectory");
-            GameObject shoeGo = GameObject.Find("ElRiman_AbandonedLeftShoe");
-            Assert.IsNotNull(signGo, "Hotel_NorthCorridor_PublicDirectory sign must exist.");
-            Assert.IsNotNull(shoeGo, "ElRiman_AbandonedLeftShoe must exist on the floor beneath the 107-110 sign.");
+            GameObject stashGo = GameObject.Find(RemanenciaMaleTerritorialStashBuilder.StashRootName);
+            GameObject shoeGo = GameObject.Find(RemanenciaMaleTerritorialStashBuilder.ShoeName);
+            Assert.IsNotNull(stashGo, "Remanencia_MaleTerritorialStash must exist in BackroomsLevel1Scene.");
+            Assert.IsNotNull(shoeGo, "ElRiman_AbandonedLeftShoe must exist inside the male territorial stash.");
+            Assert.AreSame(stashGo.transform, shoeGo.transform.parent,
+                "ElRiman_AbandonedLeftShoe must be parented directly under Remanencia_MaleTerritorialStash.");
 
-            // Aligned horizontally beneath the sign, slightly forward of the wall/baseboard, grounded on BaseY (-50.0m)
-            Assert.AreEqual(signGo.transform.position.x, shoeGo.transform.position.x, 0.25f);
-            Assert.Less(shoeGo.transform.position.z, signGo.transform.position.z, "Shoe must sit in front of the wall in the corridor.");
-            Assert.Greater(shoeGo.transform.position.z, signGo.transform.position.z - 0.50f, "Shoe must sit directly beneath the 107-110 sign.");
+            // Positioned at canonical 07.53B.1/07.53D stash coordinates and grounded on BaseY (-50.0m)
+            Assert.AreEqual(-26.02f, shoeGo.transform.position.x, 0.02f);
+            Assert.AreEqual(14.52f, shoeGo.transform.position.z, 0.02f);
             Assert.AreEqual(-50.00f, shoeGo.transform.position.y, 0.02f, "Shoe outsole must rest cleanly on the corridor floor.");
+            Assert.LessOrEqual(
+                Vector2.Distance(
+                    new Vector2(shoeGo.transform.position.x, shoeGo.transform.position.z),
+                    new Vector2(RemanenciaMaleTerritorialStashBuilder.StashAnchorWorldPos.x, RemanenciaMaleTerritorialStashBuilder.StashAnchorWorldPos.z)),
+                0.50f,
+                "Shoe must sit within 0.50 m of the male territorial stash anchor.");
+            Assert.Less(
+                Quaternion.Angle(shoeGo.transform.rotation, Quaternion.Euler(0f, -118f, 0f)),
+                1.0f,
+                "Shoe must preserve its canonical stash orientation.");
 
             var renderers = shoeGo.GetComponentsInChildren<MeshRenderer>(true);
             Assert.AreEqual(2, renderers.Length, "Shoe must have body and accent stripe renderers.");

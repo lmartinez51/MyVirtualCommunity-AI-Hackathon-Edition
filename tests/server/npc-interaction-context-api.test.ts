@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { InMemoryWorldCoreAdapter } from '../../src/adapters/in-memory-world-core-adapter.js';
 import { MockMetaModelAdapter } from '../../src/adapters/mock-meta-model-adapter.js';
 import { createAssistantServer } from '../../src/server/index.js';
+import { CORRIDOR_ROUTES } from '../../src/domain/npc-waypoint-movement.js';
 
 describe('Deterministic NPC Interaction Context API Integration Tests', () => {
   it('1. GET /api/world/npcs/interaction-context returns 200 with all 7 NPCs and summary', async () => {
@@ -56,8 +57,10 @@ describe('Deterministic NPC Interaction Context API Integration Tests', () => {
     const url = `http://127.0.0.1:${addr.port}`;
 
     try {
-      // 13:30:03 CST on Wednesday (20:30:03 UTC): Elena walking to Bridge Plaza
-      const movingTime = '2026-11-04T20:30:03.000Z';
+      // 13:30:00 CST on Wednesday (20:30:00 UTC): sample Elena at midpoint of kiosk -> plaza route
+      const elenaRoute = CORRIDOR_ROUTES['route_elena_kiosk_to_plaza']!;
+      const departureMs = Date.parse('2026-11-04T20:30:00.000Z');
+      const movingTime = new Date(departureMs + elenaRoute.totalDurationSeconds * 0.5 * 1000).toISOString();
       const res = await fetch(`${url}/api/world/npcs/interaction-context?at=${encodeURIComponent(movingTime)}`);
       assert.strictEqual(res.status, 200);
       const data = (await res.json()) as any;
