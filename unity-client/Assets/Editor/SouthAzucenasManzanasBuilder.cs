@@ -111,6 +111,8 @@ namespace MyVirtualCommunity.Editor
             Material lotBorderMat = LoadOrFallbackMat("Assets/Settings/West_Azucenas_DarkTrim.mat", new Color(0.20f, 0.20f, 0.22f));
             Material bollardBlackMat = LoadOrFallbackMat("Assets/Settings/West_Azucenas_BollardBlack.mat", new Color(0.14f, 0.15f, 0.17f));
             Material bollardSilverMat = LoadOrFallbackMat("Assets/Settings/West_Azucenas_BollardSilver.mat", new Color(0.76f, 0.78f, 0.80f));
+            ApplyMatteNoGrazingRim(bollardBlackMat);
+            ApplyMatteNoGrazingRim(bollardSilverMat);
 
             GameObject root = new GameObject(RootName);
             root.transform.position = Vector3.zero;
@@ -908,6 +910,18 @@ namespace MyVirtualCommunity.Editor
             Shader s = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             Material nm = new Material(s) { color = fallback };
             return nm;
+        }
+
+        private static void ApplyMatteNoGrazingRim(Material m)
+        {
+            if (m == null) return;
+            m.SetFloat("_Metallic", 0.0f);
+            m.SetFloat("_Smoothness", 0.04f);
+            if (m.HasProperty("_SpecularHighlights")) m.SetFloat("_SpecularHighlights", 0.0f);
+            if (m.HasProperty("_EnvironmentReflections")) m.SetFloat("_EnvironmentReflections", 0.0f);
+            m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            EditorUtility.SetDirty(m);
         }
     }
 }

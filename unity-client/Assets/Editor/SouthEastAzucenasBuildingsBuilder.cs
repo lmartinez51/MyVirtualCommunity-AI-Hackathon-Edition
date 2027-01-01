@@ -690,18 +690,22 @@ namespace MyVirtualCommunity.Editor
             m.SetTriangles(tris, 0);
             m.SetUVs(0, uvs);
             m.RecalculateNormals();
+            m.RecalculateTangents();
             m.RecalculateBounds();
 
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = m;
-            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.TwoSided;
         }
 
         private static void CreateFlatPrism(string name, Transform parent, List<Vector2> poly, float y0, float y1, Material mat, bool addCollider)
         {
             if (poly == null || poly.Count < 3) return;
             var verts = new List<Vector3>();
+            var norms = new List<Vector3>();
             var uvs = new List<Vector2>();
             var tris = new List<int>();
 
@@ -718,6 +722,7 @@ namespace MyVirtualCommunity.Editor
             for (int i = 0; i < p.Count; i++)
             {
                 verts.Add(new Vector3(p[i].x, y1, p[i].y));
+                norms.Add(Vector3.up);
                 uvs.Add(p[i] * 0.15f);
             }
             // Top face — enforce upward normal (+Y) explicitly
@@ -733,44 +738,72 @@ namespace MyVirtualCommunity.Editor
             for (int i = 0; i < p.Count; i++) centroid += p[i];
             centroid /= p.Count;
 
-            // Side skirts (explicitly oriented OUTWARD away from centroid!)
+            // Subdivide each side wall into a clean 6x3 quad grid with exact analytical outward normals
+            // (prevents huge diagonal triangle interpolation and evening shadow-cascade artifacts)
+            const int hSegs = 6;
+            const int vSegs = 3;
             for (int i = 0; i < p.Count; i++)
             {
                 Vector2 a = p[i];
                 Vector2 b = p[(i + 1) % p.Count];
+                Vector2 dEdge = b - a;
                 Vector2 edgeMid = 0.5f * (a + b);
-                Vector3 outDir = new Vector3(edgeMid.x - centroid.x, 0f, edgeMid.y - centroid.y).normalized;
-                int k = verts.Count;
-                Vector3 v0 = new Vector3(a.x, y0, a.y);
-                Vector3 v1 = new Vector3(b.x, y0, b.y);
-                Vector3 v2 = new Vector3(b.x, y1, b.y);
-                Vector3 v3 = new Vector3(a.x, y1, a.y);
-                verts.Add(v0); verts.Add(v1); verts.Add(v2); verts.Add(v3);
-                uvs.Add(Vector2.zero); uvs.Add(Vector2.right); uvs.Add(Vector2.one); uvs.Add(Vector2.up);
-                Vector3 nSide = Vector3.Cross(v1 - v0, v2 - v0);
-                if (Vector3.Dot(nSide, outDir) >= 0f)
+                Vector3 nEdge = new Vector3(-dEdge.y, 0f, dEdge.x).normalized;
+                Vector3 toOut = new Vector3(edgeMid.x - centroid.x, 0f, edgeMid.y - centroid.y);
+                if (Vector3.Dot(nEdge, toOut) < 0f) nEdge = -nEdge;
+
+                for (int ix = 0; ix < hSegs; ix++)
                 {
-                    tris.Add(k); tris.Add(k + 1); tris.Add(k + 2);
-                    tris.Add(k); tris.Add(k + 2); tris.Add(k + 3);
-                }
-                else
-                {
-                    tris.Add(k); tris.Add(k + 2); tris.Add(k + 1);
-                    tris.Add(k); tris.Add(k + 3); tris.Add(k + 2);
+                    float tx0 = ix / (float)hSegs;
+                    float tx1 = (ix + 1) / (float)hSegs;
+                    Vector2 p0 = Vector2.Lerp(a, b, tx0);
+                    Vector2 p1 = Vector2.Lerp(a, b, tx1);
+                    for (int iy = 0; iy < vSegs; iy++)
+                    {
+                        float ty0 = iy / (float)vSegs;
+                        float ty1 = (iy + 1) / (float)vSegs;
+                        float yy0 = Mathf.Lerp(y0, y1, ty0);
+                        float yy1 = Mathf.Lerp(y0, y1, ty1);
+
+                        int k = verts.Count;
+                        Vector3 v0 = new Vector3(p0.x, yy0, p0.y);
+                        Vector3 v1 = new Vector3(p1.x, yy0, p1.y);
+                        Vector3 v2 = new Vector3(p1.x, yy1, p1.y);
+                        Vector3 v3 = new Vector3(p0.x, yy1, p0.y);
+                        verts.Add(v0); verts.Add(v1); verts.Add(v2); verts.Add(v3);
+                        norms.Add(nEdge); norms.Add(nEdge); norms.Add(nEdge); norms.Add(nEdge);
+                        uvs.Add(new Vector2(tx0, ty0)); uvs.Add(new Vector2(tx1, ty0));
+                        uvs.Add(new Vector2(tx1, ty1)); uvs.Add(new Vector2(tx0, ty1));
+
+                        Vector3 nTri = Vector3.Cross(v1 - v0, v2 - v0);
+                        if (Vector3.Dot(nTri, nEdge) >= 0f)
+                        {
+                            tris.Add(k); tris.Add(k + 1); tris.Add(k + 2);
+                            tris.Add(k); tris.Add(k + 2); tris.Add(k + 3);
+                        }
+                        else
+                        {
+                            tris.Add(k); tris.Add(k + 2); tris.Add(k + 1);
+                            tris.Add(k); tris.Add(k + 3); tris.Add(k + 2);
+                        }
+                    }
                 }
             }
 
             Mesh m = new Mesh { name = $"{name}_Mesh" };
             m.SetVertices(verts);
+            m.SetNormals(norms);
             m.SetTriangles(tris, 0);
             m.SetUVs(0, uvs);
-            m.RecalculateNormals();
+            m.RecalculateTangents();
             m.RecalculateBounds();
 
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = m;
-            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            MeshRenderer mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.TwoSided;
             if (addCollider) go.AddComponent<MeshCollider>().sharedMesh = m;
         }
 
@@ -842,8 +875,12 @@ namespace MyVirtualCommunity.Editor
             }
             m.SetColor("_BaseColor", color);
             m.color = color;
-            m.SetFloat("_Smoothness", smoothness);
-            m.SetFloat("_Metallic", metallic);
+            m.SetFloat("_Smoothness", 0.04f);
+            m.SetFloat("_Metallic", 0.0f);
+            if (m.HasProperty("_SpecularHighlights")) m.SetFloat("_SpecularHighlights", 0.0f);
+            if (m.HasProperty("_EnvironmentReflections")) m.SetFloat("_EnvironmentReflections", 0.0f);
+            m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
             EditorUtility.SetDirty(m);
             return m;
         }

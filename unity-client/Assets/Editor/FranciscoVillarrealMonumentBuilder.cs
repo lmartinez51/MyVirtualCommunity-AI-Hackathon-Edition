@@ -71,22 +71,22 @@ namespace MyVirtualCommunity.Editor
             AssetDatabase.ImportAsset(PlaqueTexPath, ImportAssetOptions.ForceUpdate);
             ConfigurePlaqueTextureImporter(PlaqueTexPath);
 
-            // Dignified satin patinated cast-bronze & architectural materials (NOT glossy chrome balloons)
+            // Dignified matte patinated bronze & architectural materials (zero grazing white Fresnel rim)
             Material taupeWallMat = GetOrCreateMat($"{MatDir}/SE1_Monument_TaupeWall.mat",
-                new UColor(0.50f, 0.49f, 0.42f), smoothness: 0.08f, metallic: 0.0f);
+                new UColor(0.50f, 0.49f, 0.42f), smoothness: 0.04f, metallic: 0.0f);
             Material graniteMat = GetOrCreateMat($"{MatDir}/SE1_Monument_BlackGranite.mat",
-                new UColor(0.08f, 0.085f, 0.09f), smoothness: 0.65f, metallic: 0.12f);
+                new UColor(0.08f, 0.085f, 0.09f), smoothness: 0.08f, metallic: 0.0f);
             Material graniteBarMat = GetOrCreateMat($"{MatDir}/SE1_Monument_GraniteHeaderBar.mat",
-                new UColor(0.14f, 0.145f, 0.15f), smoothness: 0.58f, metallic: 0.14f);
+                new UColor(0.14f, 0.145f, 0.15f), smoothness: 0.08f, metallic: 0.0f);
             Material bronzeMainMat = GetOrCreateMat($"{MatDir}/SE1_Monument_BronzeMain.mat",
-                new UColor(0.35f, 0.30f, 0.23f), smoothness: 0.28f, metallic: 0.58f);
+                new UColor(0.36f, 0.30f, 0.22f), smoothness: 0.05f, metallic: 0.0f);
             Material bronzeHiMat = GetOrCreateMat($"{MatDir}/SE1_Monument_BronzeHighlight.mat",
-                new UColor(0.49f, 0.42f, 0.32f), smoothness: 0.38f, metallic: 0.64f);
+                new UColor(0.52f, 0.44f, 0.32f), smoothness: 0.06f, metallic: 0.0f);
             Material bronzeDarkMat = GetOrCreateMat($"{MatDir}/SE1_Monument_BronzeDark.mat",
-                new UColor(0.20f, 0.17f, 0.13f), smoothness: 0.22f, metallic: 0.52f);
+                new UColor(0.20f, 0.17f, 0.13f), smoothness: 0.04f, metallic: 0.0f);
             Material lensDarkMat = GetOrCreateMat($"{MatDir}/SE1_Monument_LensDark.mat",
-                new UColor(0.10f, 0.11f, 0.12f), smoothness: 0.75f, metallic: 0.25f);
-            Material plaqueFaceMat = GetOrCreateTexMat($"{MatDir}/SE1_Monument_PlaqueFace.mat", PlaqueTexPath, smoothness: 0.34f);
+                new UColor(0.10f, 0.11f, 0.12f), smoothness: 0.06f, metallic: 0.0f);
+            Material plaqueFaceMat = GetOrCreateTexMat($"{MatDir}/SE1_Monument_PlaqueFace.mat", PlaqueTexPath, smoothness: 0.06f);
 
             GameObject root = new GameObject(RootName);
             root.transform.position = MonumentPos;
@@ -100,11 +100,11 @@ namespace MyVirtualCommunity.Editor
 
             // Main north backdrop wall (behind bench & seated bronze statue)
             CreateBoxBounds("Monument_Wall_MainLeft", archGrp.transform,
-                -0.35f, 1.65f, 0.00f, 2.00f, -0.42f, 0.00f, taupeWallMat, addCollider: true);
+                -0.35f, 1.65f, 0.00f, 2.00f, -0.42f, 0.00f, taupeWallMat, addCollider: true, twoSidedShadows: true);
 
             // Right wall wing (south of black granite stele, ending cleanly at local X = -1.90 -> world Z = -41.85)
             CreateBoxBounds("Monument_Wall_RightWing", archGrp.transform,
-                -1.90f, -1.45f, 0.00f, 2.00f, -0.42f, 0.00f, taupeWallMat, addCollider: true);
+                -1.90f, -1.45f, 0.00f, 2.00f, -0.42f, 0.00f, taupeWallMat, addCollider: true, twoSidedShadows: true);
 
             // Integrated low concrete bench (ends cleanly at local X = +2.08 -> world Z = -37.87, 11cm clear of ramp)
             CreateBoxBounds("Monument_Concrete_Bench", archGrp.transform,
@@ -117,7 +117,7 @@ namespace MyVirtualCommunity.Editor
             steleGrp.transform.SetParent(root.transform, false);
 
             CreateBoxBounds("Monument_Stele_Body", steleGrp.transform,
-                -1.45f, -0.35f, 0.00f, 2.38f, -0.42f, 0.16f, graniteMat, addCollider: true);
+                -1.45f, -0.35f, 0.00f, 2.38f, -0.42f, 0.16f, graniteMat, addCollider: true, twoSidedShadows: true);
             CreateBoxBounds("Monument_Stele_BaseTrim", steleGrp.transform,
                 -1.45f, -0.35f, 0.00f, 0.06f, 0.16f, 0.19f, graniteBarMat, addCollider: false);
 
@@ -1027,14 +1027,18 @@ namespace MyVirtualCommunity.Editor
         }
 
         private static void CreateBoxBounds(string name, Transform parent,
-            float x0, float x1, float y0, float y1, float z0, float z1, Material mat, bool addCollider)
+            float x0, float x1, float y0, float y1, float z0, float z1, Material mat, bool addCollider, bool twoSidedShadows = false)
         {
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
             go.name = name;
             go.transform.SetParent(parent, false);
             go.transform.localPosition = new Vector3(0.5f * (x0 + x1), 0.5f * (y0 + y1), 0.5f * (z0 + z1));
             go.transform.localScale = new Vector3(Mathf.Abs(x1 - x0), Mathf.Abs(y1 - y0), Mathf.Abs(z1 - z0));
-            if (go.TryGetComponent<Renderer>(out var r)) r.sharedMaterial = mat;
+            if (go.TryGetComponent<Renderer>(out var r))
+            {
+                r.sharedMaterial = mat;
+                if (twoSidedShadows) r.shadowCastingMode = ShadowCastingMode.TwoSided;
+            }
             if (!addCollider && go.TryGetComponent<Collider>(out var c)) UnityEngine.Object.DestroyImmediate(c);
         }
 
@@ -1065,7 +1069,11 @@ namespace MyVirtualCommunity.Editor
             m.SetColor("_BaseColor", color);
             m.color = color;
             m.SetFloat("_Smoothness", smoothness);
-            m.SetFloat("_Metallic", metallic);
+            m.SetFloat("_Metallic", 0.0f);
+            if (m.HasProperty("_SpecularHighlights")) m.SetFloat("_SpecularHighlights", 0.0f);
+            if (m.HasProperty("_EnvironmentReflections")) m.SetFloat("_EnvironmentReflections", 0.0f);
+            m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
             EditorUtility.SetDirty(m);
             return m;
         }
@@ -1085,7 +1093,11 @@ namespace MyVirtualCommunity.Editor
             m.SetColor("_BaseColor", UColor.white);
             m.color = UColor.white;
             m.SetFloat("_Smoothness", smoothness);
-            m.SetFloat("_Metallic", 0.08f);
+            m.SetFloat("_Metallic", 0.0f);
+            if (m.HasProperty("_SpecularHighlights")) m.SetFloat("_SpecularHighlights", 0.0f);
+            if (m.HasProperty("_EnvironmentReflections")) m.SetFloat("_EnvironmentReflections", 0.0f);
+            m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
             EditorUtility.SetDirty(m);
             return m;
         }
