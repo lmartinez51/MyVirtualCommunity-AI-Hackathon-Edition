@@ -1190,7 +1190,7 @@ namespace MyVirtualCommunity.Editor
 
             var chihuasWallRoot = new GameObject("Sign_EsqChihuas_Wall");
             chihuasWallRoot.transform.SetParent(bldgRoot.transform, false);
-            chihuasWallRoot.transform.localPosition = new Vector3(-11.95f, 2.64f, -17.70f);
+            chihuasWallRoot.transform.localPosition = new Vector3(-11.918f, 2.64f, -17.70f);
             var chihuasWallQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             chihuasWallQuad.name = "EsqChihuas_WallFace";
             chihuasWallQuad.transform.SetParent(chihuasWallRoot.transform, false);
@@ -1494,10 +1494,8 @@ namespace MyVirtualCommunity.Editor
             // Use Sidewalk_West_SouthOfAzucenas on ConcreteMaterial as uniform light-gray walkable promenade
             CreateFlatPrism("Sidewalk_West_SouthOfAzucenas", swParent, swSidewalkPoly, SidewalkBotY, SidewalkTopY, concreteMat, addCollider: true);
 
-            // Foreground SW Corner Bollard (Bollard_SW_Corner_East removed to clear AvJuarez_Cross_SW_Ramp)
-            // & Dark Octagonal Pedestrian Lamppost relocated south to clear ramp landing
+            // Foreground SW Corner Bollard (Bollard_SW_Corner_East removed to clear AvJuarez_Cross_SW_Ramp; Lamppost_SW_Corner removed per user request)
             CreateBollard("Bollard_SW_Corner_Apex", root, new Vector3(-5.65f, SidewalkTopY, -39.95f), bollardBlackMat, bollardReflectiveMat);
-            CreateForegroundLamppost("Lamppost_SW_Corner", root, new Vector3(-3.65f, SidewalkTopY, -43.80f), lampPoleMat, bollardReflectiveMat);
         }
 
         private static void BuildPedestrianRamp(string name, Transform parent, float xWest, float xEast,

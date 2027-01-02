@@ -373,14 +373,7 @@ namespace MyVirtualCommunity.Editor
                     MarkingsY);
             }
 
-            // Stop bar east of Azucenas crosswalk (Westbound Azucenas traffic)
-            AddQuadXZ(verts, tris, uvs,
-                new Vector2(-50.30f, azucenasMidZ + 0.15f),
-                new Vector2(-49.95f, azucenasMidZ + 0.15f),
-                new Vector2(-49.95f, AzucenasNorthCurbZ - 0.25f),
-                new Vector2(-50.30f, AzucenasNorthCurbZ - 0.25f),
-                MarkingsY);
-
+            // Single-lane Calle Azucenas West: no westbound stop-bar east of Mariscal crosswalk
             CreateMeshObject("Roadway_IgnacioMariscal_Markings", roadRoot.transform, verts, tris, uvs, whiteStripeMat);
         }
 
@@ -1186,6 +1179,74 @@ namespace MyVirtualCommunity.Editor
             if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", metallic);
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        [MenuItem("MyVirtualCommunity/Strip Azucenas West Stop-Bar")]
+        public static void StripAzucenasWestStopBarInOpenScene()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/BorderCorridorScene.unity", OpenSceneMode.Single);
+            if (!scene.IsValid())
+            {
+                Debug.LogError("[WestManzanaPerimeterBuilder] Failed to open BorderCorridorScene.");
+                return;
+            }
+
+            GameObject markingsGo = GameObject.Find("Roadway_IgnacioMariscal_Markings");
+            if (markingsGo == null)
+            {
+                Debug.LogWarning("[WestManzanaPerimeterBuilder] Roadway_IgnacioMariscal_Markings not found.");
+                return;
+            }
+
+            var mf = markingsGo.GetComponent<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null)
+            {
+                Debug.LogWarning("[WestManzanaPerimeterBuilder] Roadway_IgnacioMariscal_Markings missing MeshFilter/mesh.");
+                return;
+            }
+
+            Mesh src = mf.sharedMesh;
+            Vector3[] verts = src.vertices;
+            int[] tris = src.triangles;
+            var keptTris = new List<int>(tris.Length);
+            int removedTris = 0;
+
+            for (int i = 0; i < tris.Length; i += 3)
+            {
+                Vector3 a = markingsGo.transform.TransformPoint(verts[tris[i]]);
+                Vector3 b = markingsGo.transform.TransformPoint(verts[tris[i + 1]]);
+                Vector3 c = markingsGo.transform.TransformPoint(verts[tris[i + 2]]);
+
+                bool inStopBar =
+                    a.x >= -50.45f && a.x <= -49.80f && a.z >= -37.0f && a.z <= -31.0f &&
+                    b.x >= -50.45f && b.x <= -49.80f && b.z >= -37.0f && b.z <= -31.0f &&
+                    c.x >= -50.45f && c.x <= -49.80f && c.z >= -37.0f && c.z <= -31.0f;
+
+                if (inStopBar)
+                {
+                    removedTris++;
+                }
+                else
+                {
+                    keptTris.Add(tris[i]);
+                    keptTris.Add(tris[i + 1]);
+                    keptTris.Add(tris[i + 2]);
+                }
+            }
+
+            Debug.Log($"[WestManzanaPerimeterBuilder] Removed {removedTris} triangle(s) for Azucenas West stop-bar from Roadway_IgnacioMariscal_Markings.");
+            if (removedTris > 0)
+            {
+                Mesh updated = UnityEngine.Object.Instantiate(src);
+                updated.name = src.name;
+                updated.triangles = keptTris.ToArray();
+                updated.RecalculateBounds();
+                mf.sharedMesh = updated;
+                EditorUtility.SetDirty(mf);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+                AssetDatabase.SaveAssets();
+            }
         }
     }
 }

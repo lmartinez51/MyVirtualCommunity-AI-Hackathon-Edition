@@ -30,18 +30,28 @@ namespace MyVirtualCommunity.Editor
             }
         }
 
-        // Canonical 6 symmetric streetlights (3 East at X = +7.35f, 3 mirrored West at X = -7.35f)
+        // Canonical 12 symmetric streetlights (6 North block + 6 South block along Av. Benito Juárez)
         public static readonly StreetlightPlacement[] CanonicalPlacements = new StreetlightPlacement[]
         {
-            // East Sidewalk (Sidewalk_East, Y = 0.20f)
+            // North Blocks — East Sidewalk (Sidewalk_East, Y = 0.20f)
             new StreetlightPlacement("Streetlight_East_SouthCorner",     new Vector3( 7.35f, 0.20f, -20.50f)),
             new StreetlightPlacement("Streetlight_East_BenavidesCenter", new Vector3( 7.35f, 0.20f,  -2.50f)),
             new StreetlightPlacement("Streetlight_East_NorthCorner",     new Vector3( 7.35f, 0.20f,  20.50f)),
 
-            // West Sidewalk (Sidewalk_West widened, Y = 0.20f)
+            // North Blocks — West Sidewalk (Sidewalk_West widened, Y = 0.20f)
             new StreetlightPlacement("Streetlight_West_SouthCorner",     new Vector3(-3.00f, 0.20f, -20.50f)),
             new StreetlightPlacement("Streetlight_West_Center",          new Vector3(-3.00f, 0.20f,  -2.50f)),
-            new StreetlightPlacement("Streetlight_West_NorthCorner",     new Vector3(-3.00f, 0.20f,  19.50f))
+            new StreetlightPlacement("Streetlight_West_NorthCorner",     new Vector3(-3.00f, 0.20f,  19.50f)),
+
+            // South Blocks — East Sidewalk (Y = 0.20f, clear of SE ramp, monument & Calle Tlaxcala)
+            new StreetlightPlacement("Streetlight_East_SouthBlock_North",  new Vector3( 7.35f, 0.20f, -45.50f)),
+            new StreetlightPlacement("Streetlight_East_SouthBlock_Center", new Vector3( 7.35f, 0.20f, -68.50f)),
+            new StreetlightPlacement("Streetlight_East_SouthBlock_South",  new Vector3( 7.35f, 0.20f, -91.50f)),
+
+            // South Blocks — West Sidewalk (Y = 0.20f, clear of SW ramp & Calle Tlaxcala)
+            new StreetlightPlacement("Streetlight_West_SouthBlock_North",  new Vector3(-3.00f, 0.20f, -45.50f)),
+            new StreetlightPlacement("Streetlight_West_SouthBlock_Center", new Vector3(-3.00f, 0.20f, -68.50f)),
+            new StreetlightPlacement("Streetlight_West_SouthBlock_South",  new Vector3(-3.00f, 0.20f, -91.50f))
         };
 
         [MenuItem("MyVirtualCommunity/Standardize Corridor Streetlights")]
@@ -101,12 +111,19 @@ namespace MyVirtualCommunity.Editor
                 "Streetlight_E2",
                 "Streetlight_W1",
                 "Streetlight_W2",
+                "Lamppost_SW_Corner",
                 "Streetlight_East_SouthCorner",
                 "Streetlight_East_BenavidesCenter",
                 "Streetlight_East_NorthCorner",
                 "Streetlight_West_SouthCorner",
                 "Streetlight_West_Center",
-                "Streetlight_West_NorthCorner"
+                "Streetlight_West_NorthCorner",
+                "Streetlight_East_SouthBlock_North",
+                "Streetlight_East_SouthBlock_Center",
+                "Streetlight_East_SouthBlock_South",
+                "Streetlight_West_SouthBlock_North",
+                "Streetlight_West_SouthBlock_Center",
+                "Streetlight_West_SouthBlock_South"
             };
 
             foreach (string lampName in legacyAndCanonicalNames)
@@ -149,7 +166,53 @@ namespace MyVirtualCommunity.Editor
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
-            Debug.Log($"[CorridorStreetlightStandardizer] 6 symmetric corridor streetlights saved to '{ScenePath}'!");
+            Debug.Log($"[CorridorStreetlightStandardizer] {CanonicalPlacements.Length} symmetric corridor streetlights saved to '{ScenePath}'!");
+        }
+
+        [MenuItem("MyVirtualCommunity/Render South Streetlights & Azucenas Verify Shots")]
+        public static void RenderSouthStreetlightsAndAzucenasVerifyShots()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid()) return;
+
+            string outDir = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\scratch\south_lights_verify";
+            Directory.CreateDirectory(outDir);
+
+            // Turn on streetlight lights temporarily for night verification capture
+            var tod = UnityEngine.Object.FindAnyObjectByType<TimeOfDayEnvironmentController>();
+            var prevSun = RenderSettings.ambientLight;
+            var camGo = new GameObject("Temp_SouthLightsVerifyCam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.08f;
+            cam.farClipPlane = 260f;
+            cam.fieldOfView = 58f;
+            try
+            {
+                GameObject lightsRoot = GameObject.Find("Street_Lighting");
+                if (lightsRoot != null)
+                {
+                    foreach (var l in lightsRoot.GetComponentsInChildren<Light>(true))
+                    {
+                        l.enabled = true;
+                        l.intensity = Mathf.Max(l.intensity, 3.2f);
+                    }
+                }
+
+                // 1. View looking South down Av. Juárez from Azucenas (Z = -28) showing 6 new South-block lights & Lamppost_SW_Corner gone
+                cam.transform.position = new Vector3(2.10f, 2.20f, -28.0f);
+                cam.transform.LookAt(new Vector3(2.10f, 2.60f, -68.0f));
+                RenderToFile(cam, 1280, 720, Path.Combine(outDir, "south_av_juarez_streetlights.png"));
+
+                // 2. View looking West at Calle Azucenas x Mariscal confirming half-width stop-bar is removed
+                cam.transform.position = new Vector3(-44.0f, 2.40f, -34.11f);
+                cam.transform.LookAt(new Vector3(-56.0f, 0.20f, -34.11f));
+                RenderToFile(cam, 1280, 720, Path.Combine(outDir, "azucenas_west_no_stopbar.png"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(camGo);
+                RenderSettings.ambientLight = prevSun;
+            }
         }
 
         public static GameObject CreateStandardStreetlamp(

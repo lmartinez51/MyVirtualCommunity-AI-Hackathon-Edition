@@ -1355,10 +1355,6 @@ namespace MyVirtualCommunity.Editor
             const float swSouthCutZ = -36.71f - 3.50f; // -40.21f
             const float southExtentZ = -97.30f;
 
-            // Relocate lamppost clear of SW ramp landing & El Yuri's X = -5.25 exit lane
-            GameObject swLamp = FindInScene("Lamppost_SW_Corner");
-            if (swLamp != null) swLamp.transform.position = new Vector3(-3.65f, SidewalkTopY, -43.80f);
-
             // 2A. West SW E↔W ramp (notch & split curbs created cleanly by WestAzucenasCornerBuilder)
             BuildRealRecessedAzucenasRamp("AvJuarez_Cross_SW_Ramp", root.transform,
                 new Vector2(-2.60f, sWingS), new Vector2(-2.60f, sClearS),

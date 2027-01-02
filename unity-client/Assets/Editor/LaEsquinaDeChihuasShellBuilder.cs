@@ -4731,7 +4731,7 @@ namespace MyVirtualCommunity.Editor
 
             var signRoot = new GameObject("Sign_EsqChihuas_Wall");
             signRoot.transform.SetParent(bldgRoot, false);
-            signRoot.transform.localPosition = new Vector3(-11.95f, 2.64f, -17.70f);
+            signRoot.transform.localPosition = new Vector3(-11.918f, 2.64f, -17.70f);
 
             var haloQuad = CreateQuad("EsqChihuas_WallHalo", signRoot.transform,
                 new Vector3(0.005f, 0f, 0f), Quaternion.Euler(0f, -90f, 0f), new Vector2(1.64f, 0.56f), extHaloMat);
@@ -4768,7 +4768,7 @@ namespace MyVirtualCommunity.Editor
             if (oldQr != null) UnityEngine.Object.DestroyImmediate(oldQr.gameObject);
 
             Transform qrRoot = CreateGroup("EsqChihuas_QRPlaque", bldgRoot);
-            qrRoot.localPosition = new Vector3(-11.944f, 1.54f, -16.60f);
+            qrRoot.localPosition = new Vector3(-11.912f, 1.54f, -16.60f);
             CreateBox("EsqChihuas_QRBacking", qrRoot, new Vector3(-0.001f, 0f, 0f), new Vector3(0.010f, 0.41f, 0.34f), darkWoodMatteMat, keepCollider: false);
             CreateQuad("EsqChihuas_QRFace", qrRoot, new Vector3(0.006f, 0f, 0f), Quaternion.Euler(0f, -90f, 0f), new Vector2(0.32f, 0.388f), qrPlaqueMat);
 
@@ -5814,6 +5814,60 @@ namespace MyVirtualCommunity.Editor
                 if (outerCtrl != null) outerCtrl.SetClosedImmediate(prevOuterClosed);
                 if (blackSCtrl != null) blackSCtrl.SetClosedImmediate(false);
                 if (blackNCtrl != null) blackNCtrl.SetClosedImmediate(false);
+                UnityEngine.Object.DestroyImmediate(camGo);
+            }
+        }
+
+        [MenuItem("MyVirtualCommunity/Restore Chihuas QR Plaque & Wall Halo")]
+        public static void FixChihuasFacadeQrAndSignOffsetInOpenScene()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid())
+            {
+                Debug.LogError($"[ChihuasShellBuilder] Failed to open scene: {ScenePath}");
+                return;
+            }
+
+            var signGo = GameObject.Find("Sign_EsqChihuas_Wall");
+            if (signGo != null)
+            {
+                Vector3 p = signGo.transform.localPosition;
+                p.x = -11.918f;
+                signGo.transform.localPosition = p;
+                EditorUtility.SetDirty(signGo.transform);
+            }
+
+            var qrGo = GameObject.Find("EsqChihuas_QRPlaque");
+            if (qrGo != null)
+            {
+                Vector3 p = qrGo.transform.localPosition;
+                p.x = -11.912f;
+                qrGo.transform.localPosition = p;
+                EditorUtility.SetDirty(qrGo.transform);
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[ChihuasShellBuilder] Restored Sign_EsqChihuas_Wall ({signGo != null}, x=-11.918) and EsqChihuas_QRPlaque ({qrGo != null}, x=-11.912).");
+
+            // Render close-up verification shot showing both QR plaque & backlit golden sign halo
+            string outDir = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\scratch\chihuas_secret_verify";
+            Directory.CreateDirectory(outDir);
+            var camGo = new GameObject("Temp_ChihuasQrHaloCam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.08f;
+            cam.farClipPlane = 100f;
+            cam.fieldOfView = 55f;
+            try
+            {
+                cam.transform.position = new Vector3(-7.90f, 1.85f, -17.35f);
+                cam.transform.LookAt(new Vector3(-11.92f, 2.02f, -17.25f));
+                WarmupCamera(cam);
+                RenderToFile(cam, 1280, 720, Path.Combine(outDir, "chihuas_qr_and_halo_restored.png"));
+            }
+            finally
+            {
                 UnityEngine.Object.DestroyImmediate(camGo);
             }
         }
