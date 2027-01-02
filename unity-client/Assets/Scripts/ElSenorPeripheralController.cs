@@ -197,13 +197,15 @@ namespace MyVirtualCommunity.Client.World
         // streetlights at X = 7.35, and Carlos at X = 10.50) north to SE Gardenias corner
         // (9.65, 0.20, 23.10), east along Calle Gardenias South Sidewalk to (21.50, 0.20, 22.90)
         // (clear of Arch4_Diagonal_Closure_Barriers), then north to Manhole #4 south rim.
-        public static readonly Vector3 FirstNightSurfaceEntry = new Vector3(9.65f, 0.20f, -108.00f);
+        public static readonly Vector3 FirstNightSurfaceEntry = new Vector3(10.30f, 0.20f, -108.00f);
+        public static readonly Vector3 FirstNightSurfaceAzucenasExit = new Vector3(10.30f, 0.20f, -28.80f);
         public static readonly Vector3 FirstNightSurfaceTurn = new Vector3(9.65f, 0.20f, 23.10f);
         public static readonly Vector3 FirstNightGardeniasWalk = new Vector3(21.50f, 0.20f, 22.90f);
         public static readonly Vector3 FirstNightManholeRim = new Vector3(21.50f, 0.05f, 27.55f);
         public static readonly Vector3[] FirstNightSurfaceRoute = new[]
         {
             FirstNightSurfaceEntry,
+            FirstNightSurfaceAzucenasExit,
             FirstNightSurfaceTurn,
             FirstNightGardeniasWalk,
             FirstNightManholeRim
@@ -1434,7 +1436,7 @@ namespace MyVirtualCommunity.Client.World
 
             Vector3 rimStand = new Vector3(entrySurface.x, 0.02f, entrySurface.z - 0.45f);
             Vector3 streetOpeningTop = new Vector3(entrySurface.x, -0.25f, entrySurface.z);
-            Vector3 streetOpeningBelow = new Vector3(entrySurface.x, -1.78f, entrySurface.z);
+            Vector3 streetOpeningBelow = new Vector3(entrySurface.x, -2.28f, entrySurface.z);
             Vector3 chimneyTop = new Vector3(entryShaftClimb.x, -0.62f, entryShaftClimb.z);
             Vector3 ladderFoot = new Vector3(entryShaftClimb.x, entryUnderground.y, entryShaftClimb.z);
             Vector3 climbHeading = ladderFaceHeading.sqrMagnitude > 0.001f
@@ -1879,6 +1881,9 @@ namespace MyVirtualCommunity.Client.World
                     new Vector2(transform.position.x, transform.position.z),
                     new Vector2(goal.x, goal.z));
 
+                bool isSurfaceWalkPhase = string.Equals(_presencePhase, "surface_entry", StringComparison.OrdinalIgnoreCase) ||
+                                          string.Equals(_presencePhase, "surface_departure", StringComparison.OrdinalIgnoreCase);
+
                 if (sampledContinuousWalk)
                 {
                     // Smoothly track the continuous polyline position at the authoritative walk pace
@@ -1890,7 +1895,17 @@ namespace MyVirtualCommunity.Client.World
                         walkBase * 0.85f,
                         maxCatchUp);
                     Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
-                    nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
+                    if (isSurfaceWalkPhase)
+                    {
+                        float targetY = NpcGroundingUtility.ResolveStepGroundedY(nextPos, desiredHeading, maxStepUp: 0.55f, maxStepDown: 0.90f);
+                        nextPos.y = targetY > nextPos.y + 0.015f
+                            ? targetY
+                            : Mathf.MoveTowards(transform.position.y, targetY, 2.4f * dt);
+                    }
+                    else
+                    {
+                        nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
+                    }
                     transform.position = nextPos;
                 }
                 else if (distXZ > 0.002f)
@@ -1899,7 +1914,17 @@ namespace MyVirtualCommunity.Client.World
                         ? NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(_authoritativeSpeedMps, distXZ, _authoritativeMaxCatchUpSpeedMps)
                         : NpcLocomotionRecoveryPolicy.ComputeStationarySettleSpeed(WalkSpeedMps, distXZ);
                     Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
-                    nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
+                    if (isSurfaceWalkPhase)
+                    {
+                        float targetY = NpcGroundingUtility.ResolveStepGroundedY(nextPos, desiredHeading, maxStepUp: 0.55f, maxStepDown: 0.90f);
+                        nextPos.y = targetY > nextPos.y + 0.015f
+                            ? targetY
+                            : Mathf.MoveTowards(transform.position.y, targetY, 2.4f * dt);
+                    }
+                    else
+                    {
+                        nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
+                    }
                     transform.position = nextPos;
                 }
                 else

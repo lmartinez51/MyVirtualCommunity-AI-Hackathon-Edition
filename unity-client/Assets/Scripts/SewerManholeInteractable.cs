@@ -52,15 +52,79 @@ namespace MyVirtualCommunity.Client.World
         public bool IsPlayerNearSurface(Vector3 playerPos)
         {
             if (playerPos.y < -1.2f) return false;
-            Vector2 d = new Vector2(playerPos.x - transform.position.x, playerPos.z - transform.position.z);
+            Vector3 center = (lidPivot != null && !isTransitioning) ? lidPivot.position : transform.position;
+            Vector2 d = new Vector2(playerPos.x - center.x, playerPos.z - center.z);
             return d.magnitude <= interactionRadius;
+        }
+
+        /// <summary>
+        /// Camera-aware surface proximity check (Option A): prevents the [E] prompt from firing
+        /// when the manhole is behind the player or off-screen below their feet while staring
+        /// straight ahead at the horizon, while allowing a natural look-down extension up to 1.45 m
+        /// when actively aiming toward the cover.
+        /// </summary>
+        public bool IsPlayerNearSurfaceForPlayer(Vector3 playerPos, Transform cameraTransform)
+        {
+            if (playerPos.y < -1.2f || isTransitioning) return false;
+            Vector3 center = lidPivot != null ? lidPivot.position : transform.position;
+            Vector2 d = new Vector2(playerPos.x - center.x, playerPos.z - center.z);
+            float planarDist = d.magnitude;
+
+            if (cameraTransform == null)
+            {
+                return planarDist <= interactionRadius;
+            }
+
+            float lookDownRadius = Mathf.Max(interactionRadius, 1.45f);
+            if (planarDist > lookDownRadius) return false;
+
+            Vector3 camPos = cameraTransform.position;
+            Vector3 camFwd = cameraTransform.forward;
+            Vector3 delta = center - camPos;
+            if (delta.sqrMagnitude < 1e-6f) return false;
+            Vector3 toCover = delta.normalized;
+            float lookDot = Vector3.Dot(camFwd, toCover);
+
+            if (cameraTransform.TryGetComponent<Camera>(out Camera cam))
+            {
+                Vector3 vp = cam.WorldToViewportPoint(center);
+                bool inViewport = vp.z > 0.05f && vp.x >= 0.05f && vp.x <= 0.95f && vp.y >= -0.04f && vp.y <= 0.95f;
+                if (!inViewport) return false;
+
+                if (planarDist <= interactionRadius)
+                {
+                    return lookDot >= 0.65f;
+                }
+                return lookDot >= 0.88f && camFwd.y <= -0.35f && vp.x >= 0.15f && vp.x <= 0.85f && vp.y >= 0.04f && vp.y <= 0.88f;
+            }
+
+            if (planarDist <= interactionRadius)
+            {
+                return lookDot >= 0.72f;
+            }
+            return lookDot >= 0.88f && camFwd.y <= -0.35f;
         }
 
         public bool IsPlayerNearUndergroundLadder(Vector3 playerPos)
         {
             if (playerPos.y >= -1.2f) return false;
             Vector2 d = new Vector2(playerPos.x - undergroundLandingPosition.x, playerPos.z - undergroundLandingPosition.z);
-            return d.magnitude <= interactionRadius + 0.35f && Mathf.Abs(playerPos.y - undergroundLandingPosition.y) <= 2.4f;
+            float undergroundRadius = Mathf.Max(interactionRadius + 0.35f, 2.20f);
+            return d.magnitude <= undergroundRadius && Mathf.Abs(playerPos.y - undergroundLandingPosition.y) <= 2.4f;
+        }
+
+        public string GetPromptTextForDirection(bool goingDown, bool isSpanish)
+        {
+            if (isTransitioning) return "";
+            if (goingDown)
+            {
+                return isSpanish
+                    ? $"[E] Abrir y bajar por {labelEs}"
+                    : $"[E] Open & descend {labelEn}";
+            }
+            return isSpanish
+                ? $"[E] Subir a la calle ({labelEs})"
+                : $"[E] Climb to street ({labelEn})";
         }
 
         public string GetPromptText(Vector3 playerPos, bool isSpanish)
@@ -68,15 +132,11 @@ namespace MyVirtualCommunity.Client.World
             if (isTransitioning) return "";
             if (IsPlayerNearSurface(playerPos))
             {
-                return isSpanish
-                    ? $"[E] Abrir y bajar por {labelEs}"
-                    : $"[E] Open & descend {labelEn}";
+                return GetPromptTextForDirection(true, isSpanish);
             }
             if (IsPlayerNearUndergroundLadder(playerPos))
             {
-                return isSpanish
-                    ? $"[E] Subir a la calle ({labelEs})"
-                    : $"[E] Climb to street ({labelEn})";
+                return GetPromptTextForDirection(false, isSpanish);
             }
             return "";
         }

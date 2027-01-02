@@ -178,42 +178,43 @@ namespace MyVirtualCommunity.Client.World
         public const float WalkSpeedMps = 1.04f;
         public const float MaxCatchUpSpeedMps = 1.30f; // 1.04 * 1.25
 
-        public static readonly Vector3 EastSouthEntryPosition = new Vector3(9.65f, 0.20f, -108.00f);
+        public static readonly Vector3 EastSouthEntryPosition = new Vector3(10.30f, 0.20f, -108.00f);
 
         private static readonly Vector3[] EastNorthWaypoints =
         {
-            new Vector3(9.65f, 0.20f, -108.00f),
-            new Vector3(9.65f, 0.20f, -31.40f),
-            new Vector3(9.10f, 0.20f, -10.00f),
-            new Vector3(8.90f, 0.20f, 4.00f),
-            new Vector3(8.80f, 0.20f, 22.60f)
+            new Vector3(10.30f, 0.20f, -108.00f),
+            new Vector3(10.30f, 0.20f,  -39.00f),
+            new Vector3(10.30f, 0.20f,  -28.80f),
+            new Vector3(9.10f,  0.20f,  -10.00f),
+            new Vector3(8.90f,  0.20f,    4.00f),
+            new Vector3(9.50f,  0.20f,   22.80f)
         };
 
         private static readonly Vector3[] GardeniasCrossWaypoints =
         {
-            new Vector3(8.80f, 0.20f, 22.60f),
-            new Vector3(6.70f, 0.02f, 22.50f),
-            new Vector3(-2.50f, 0.00f, 22.50f),
-            new Vector3(-5.15f, 0.05f, 23.40f),
+            new Vector3(9.50f,  0.20f, 22.80f),
+            new Vector3(9.50f,  0.00f, 25.80f),
+            new Vector3(-5.15f, 0.00f, 25.80f),
+            new Vector3(-5.15f, 0.20f, 21.80f),
             new Vector3(-5.60f, 0.20f, 21.60f)
         };
 
         private static readonly Vector3[] WestSouthWaypoints =
         {
-            new Vector3(-5.60f, 0.20f, 21.60f),
-            new Vector3(-5.80f, 0.20f, 2.00f),
+            new Vector3(-5.60f, 0.20f,  21.60f),
+            new Vector3(-5.80f, 0.20f,   2.00f),
             new Vector3(-5.80f, 0.20f, -15.60f),
             new Vector3(-7.70f, 0.20f, -28.51f),
-            new Vector3(-7.70f, 0.20f, -38.26f),
-            new Vector3(-5.55f, 0.20f, -38.30f),
-            new Vector3(-4.45f, 0.20f, -39.40f)
+            new Vector3(-7.70f, 0.20f, -38.80f),
+            new Vector3(-5.30f, 0.20f, -39.20f),
+            new Vector3(-5.25f, 0.20f, -39.90f)
         };
 
         private static readonly Vector3[] SouthExitWaypoints =
         {
-            new Vector3(-4.45f, 0.20f, -39.40f),
-            new Vector3(-4.20f, 0.20f, -41.50f),
-            new Vector3(-4.20f, 0.20f, -108.00f)
+            new Vector3(-5.25f, 0.20f,  -39.90f),
+            new Vector3(-5.25f, 0.20f,  -43.50f),
+            new Vector3(-5.25f, 0.20f, -108.00f)
         };
 
         private const float ShoutBubbleDisplaySeconds = 7.5f;
@@ -1120,24 +1121,7 @@ namespace MyVirtualCommunity.Client.World
 
         private static float ResolveStepGroundedY(Vector3 pos, Vector3 moveDirXZ)
         {
-            float yCenter = NpcGroundingUtility.ResolveGroundedSurfaceY(pos);
-            float maxY = yCenter;
-            Vector3 flatDir = new Vector3(moveDirXZ.x, 0f, moveDirXZ.z);
-            if (flatDir.sqrMagnitude > 0.0001f)
-            {
-                flatDir.Normalize();
-                float yFront = NpcGroundingUtility.ResolveGroundedSurfaceY(pos + flatDir * 0.26f);
-                if (yFront > maxY && (yFront - yCenter) <= 0.26f)
-                {
-                    maxY = yFront;
-                }
-                float yBack = NpcGroundingUtility.ResolveGroundedSurfaceY(pos - flatDir * 0.16f);
-                if (yBack > maxY && (yBack - yCenter) <= 0.26f)
-                {
-                    maxY = yBack;
-                }
-            }
-            return maxY;
+            return NpcGroundingUtility.ResolveStepGroundedY(pos, moveDirXZ);
         }
 
         private void TriggerShoutAudio()

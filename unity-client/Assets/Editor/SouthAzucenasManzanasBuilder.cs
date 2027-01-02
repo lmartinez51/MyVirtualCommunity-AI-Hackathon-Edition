@@ -144,7 +144,7 @@ namespace MyVirtualCommunity.Editor
             // 7. Life-size Monumento a Francisco Villarreal Torres on the SE corner bulb-out
             FranciscoVillarrealMonumentBuilder.BuildInOpenScene();
 
-            Debug.Log("[SouthAzucenasManzanasBuilder] Built SW, SE-1 (reconfigured bulb-out + parking bay + 2 north buildings + monument), SE-2 & Calle Tlaxcala cleanly.");
+            Debug.Log("[SouthAzucenasManzanasBuilder] Built SW (reconfigured sidewalk + truncated curb + north building + 3 trees), SE-1, SE-2 & Calle Tlaxcala cleanly.");
         }
 
         private static void BuildCalleTlaxcala(Transform root, Material asphaltMat, Material concreteMat, Material curbMat, Material whiteStripeMat)
@@ -238,26 +238,112 @@ namespace MyVirtualCommunity.Editor
         private static void BuildManzanaSW(Transform root, Material concreteMat, Material curbMat,
             Material urbanLotMat, Material lotBorderMat, Material bollardBlackMat, Material bollardSilverMat)
         {
+            // Build SW North Building (plain white west wall — NO mural!) & 3 promenade trees once;
+            // also generates the procedural charcoal/terracotta paver grid texture & material.
+            SouthWestAzucenasBuildingBuilder.BuildInOpenScene();
+            Material paverMat = LoadOrFallbackMat(SouthWestAzucenasBuildingBuilder.PaverMatPath, new Color(0.45f, 0.44f, 0.43f));
+            ApplyMatteNoGrazingRim(paverMat);
+
             Transform grp = new GameObject("Manzana_SW_Empty").transform;
             grp.SetParent(root, false);
 
-            // West & North & South sidewalk frame (X = -54.50..-38.00 + full South strip along Tlaxcala to X = -2.80)
-            // Note: X = -38.00..-2.80 (Z = -97.30..-36.71) is already covered by Sidewalk_West_SouthOfAzucenas (TopY = 0.200f).
-            CreateBoxBounds("ManzanaSW_Sidewalk_WestWing", grp,
-                MariscalEastCurbX, -38.00f, SidewalkBotY, SidewalkTopY, TlaxcalaNorthCurbZ, AzSouthCurbZ, concreteMat, addCollider: true);
+            const float swNorthBuildingZ = -43.50f;
+            const float swEmptyLotNorthZ = -63.00f;
+            const float swCurbEndX = -25.60f;
+            const float swChamferEndX = -27.20f;
+            const float swFlushY = 0.005f;
+            const float mariscalRampStartZ = -49.50f;
+            const float mariscalRampEndZ = -48.00f;
 
-            // Curbs framing West (Mariscal East), North (Azucenas South -54.50..-38.00), South (Tlaxcala North -54.50..-2.60)
+            // Raised West & South wing sidewalk (Y = 0.200m):
+            //   - South of building face (X=-54.50..-38.00, Z=-97.30..-49.50)
+            //   - East of Mariscal raised sidewalk (X=-52.00..-38.00, Z=-49.50..-43.50)
+            // Leaves NW corner apron (X=-54.50..-52.00, Z=-48.00..-43.50) AND north promenade
+            // (X=-54.50..-25.60, Z=-43.50..-36.71) flush at Y=0.005m with ZERO north curb!
+            CreateBoxBounds("ManzanaSW_Sidewalk_WestWing_South", grp,
+                MariscalEastCurbX, -38.00f, SidewalkBotY, SidewalkTopY, TlaxcalaNorthCurbZ, mariscalRampStartZ, concreteMat, addCollider: true);
+            CreateBoxBounds("ManzanaSW_Sidewalk_WestWing_NorthPad", grp,
+                SwLotMinX, -38.00f, SidewalkBotY, SidewalkTopY, mariscalRampStartZ, swNorthBuildingZ, concreteMat, addCollider: true);
+
+            // Curbs framing West (Mariscal East starting south of NW flush ramp!), South (Tlaxcala North)
+            // NO ManzanaSW_Curb_North: north curb intentionally stops at X = -25.60 right past the big shade tree!
             CreateBoxBounds("ManzanaSW_Curb_West", grp,
-                MariscalEastCurbX, MariscalEastCurbX + CurbWidth, SidewalkBotY, CurbTopY, TlaxcalaNorthCurbZ, AzSouthCurbZ, curbMat, addCollider: false);
-            CreateBoxBounds("ManzanaSW_Curb_North", grp,
-                MariscalEastCurbX, -38.00f, SidewalkBotY, CurbTopY, AzSouthCurbZ - CurbWidth, AzSouthCurbZ, curbMat, addCollider: false);
+                MariscalEastCurbX, MariscalEastCurbX + CurbWidth, SidewalkBotY, CurbTopY, TlaxcalaNorthCurbZ, mariscalRampStartZ, curbMat, addCollider: false);
             CreateBoxBounds("ManzanaSW_Curb_South", grp,
                 MariscalEastCurbX, JuarezWestCurbX, SidewalkBotY, CurbTopY, TlaxcalaNorthCurbZ, TlaxcalaNorthCurbZ + CurbWidth, curbMat, addCollider: false);
 
-            // Delimited Urban Lot Pad (ZERO buildings, 40.00m x 55.98m)
-            BuildUrbanLotWithBorder("Manzana_SW", grp, SwLotMinX, SwLotMaxX, LotSouthZ, LotNorthZ, urbanLotMat, lotBorderMat);
+            // Flush street-level charcoal/terracotta paver promenade (Y = 0.005m, NO north curb!)
+            var flushPromPoly = new List<Vector2>
+            {
+                new Vector2(MariscalEastCurbX, swNorthBuildingZ),
+                new Vector2(swChamferEndX, swNorthBuildingZ),
+                new Vector2(swChamferEndX, -38.60f),
+                new Vector2(swCurbEndX, AzSouthCurbZ),
+                new Vector2(MariscalEastCurbX, AzSouthCurbZ)
+            };
+            CreateFlatPrism("ManzanaSW_FlushPromenade_North", grp, flushPromPoly, RoadBotY, swFlushY, paverMat, addCollider: true);
 
-            // 4 steel bollards along the yellow SW corner curve (Av. Juárez x Azucenas, matching Street View Photo 2)
+            // Flush NW Mariscal corner apron (X = -54.50..-52.00, Z = -48.00..-43.50, Y = 0.005m)
+            CreateBoxBounds("ManzanaSW_FlushPromenade_MariscalApron", grp,
+                MariscalEastCurbX, SwLotMinX, RoadBotY, swFlushY, mariscalRampEndZ, swNorthBuildingZ, paverMat, addCollider: true);
+
+            // Smooth concrete transition ramp along Mariscal (Z = -49.50..-48.00, Y = 0.200 -> 0.005)
+            BuildSlopedQuadRamp("ManzanaSW_Mariscal_CurbTransitionRamp", grp,
+                new Vector2(MariscalEastCurbX, mariscalRampStartZ),
+                new Vector2(SwLotMinX, mariscalRampStartZ),
+                new Vector2(SwLotMinX, mariscalRampEndZ),
+                new Vector2(MariscalEastCurbX, mariscalRampEndZ),
+                SidewalkTopY, swFlushY, RoadBotY, concreteMat);
+
+            // Smooth concrete transition ramp & truncated angled return curb where raised sidewalk drops to flush promenade
+            BuildSlopedQuadRamp("ManzanaSW_NorthCurb_DropRamp_South", grp,
+                new Vector2(swChamferEndX, swNorthBuildingZ),
+                new Vector2(swChamferEndX, -38.60f),
+                new Vector2(swChamferEndX - 1.10f, -38.60f),
+                new Vector2(swChamferEndX - 1.10f, swNorthBuildingZ),
+                SidewalkTopY, swFlushY, RoadBotY, concreteMat);
+            BuildSlopedQuadRamp("ManzanaSW_NorthCurb_DropRamp_Diag", grp,
+                new Vector2(swCurbEndX, -36.91f),
+                new Vector2(swChamferEndX, -38.60f),
+                new Vector2(swChamferEndX - 1.10f, -38.60f),
+                new Vector2(swCurbEndX - 1.05f, -36.71f),
+                SidewalkTopY, swFlushY, RoadBotY, concreteMat);
+            // Crisp angled concrete return curb edge flush with raised chamfer (matching 171 Azucenas)
+            BuildThickSegment("ManzanaSW_Curb_TerminusReturn", grp,
+                new Vector2(swCurbEndX, AzSouthCurbZ - CurbWidth * 0.5f),
+                new Vector2(swChamferEndX, -38.60f),
+                CurbWidth, SidewalkBotY, CurbTopY, curbMat);
+
+            // Matching charcoal/terracotta paver grid overlay on raised East corner promenade (Y = 0.2045m, flush with building East wall X = -12.00)
+            var raisedPaverPoly = new List<Vector2>
+            {
+                new Vector2(swChamferEndX, swNorthBuildingZ),
+                new Vector2(-12.00f, swNorthBuildingZ),
+                new Vector2(-12.00f, AzSouthCurbZ - CurbWidth - 0.08f),
+                new Vector2(swCurbEndX, AzSouthCurbZ - CurbWidth - 0.08f),
+                new Vector2(swChamferEndX, -38.60f)
+            };
+            CreateFlatPrism("ManzanaSW_RaisedPaverOverlay_East", grp, raisedPaverPoly, SidewalkTopY - 0.002f, SidewalkTopY + 0.0045f, paverMat, addCollider: false);
+            Transform raisedOverlayTr = grp.Find("ManzanaSW_RaisedPaverOverlay_East");
+            if (raisedOverlayTr != null && raisedOverlayTr.TryGetComponent<MeshRenderer>(out var raisedOverlayMr))
+                raisedOverlayMr.shadowCastingMode = ShadowCastingMode.Off;
+
+            // Separate convex right-triangle paver extension filling the chamfer entrance pocket flush with the diagonal door wall
+            var chamferTriPoly = new List<Vector2>
+            {
+                new Vector2(-15.70f, swNorthBuildingZ),
+                new Vector2(-12.00f, -47.20f),
+                new Vector2(-12.00f, swNorthBuildingZ)
+            };
+            CreateFlatPrism("ManzanaSW_RaisedPaverOverlay_ChamferTriangle", grp, chamferTriPoly, SidewalkTopY - 0.002f, SidewalkTopY + 0.0045f, paverMat, addCollider: false);
+            Transform triOverlayTr = grp.Find("ManzanaSW_RaisedPaverOverlay_ChamferTriangle");
+            if (triOverlayTr != null && triOverlayTr.TryGetComponent<MeshRenderer>(out var triOverlayMr))
+                triOverlayMr.shadowCastingMode = ShadowCastingMode.Off;
+
+            // Trimmed Empty Urban Lot Pad (ONLY south of the new north building: Z = -95.00 .. -63.00)
+            BuildUrbanLotWithBorder("Manzana_SW", grp, SwLotMinX, SwLotMaxX, LotSouthZ, swEmptyLotNorthZ, urbanLotMat, lotBorderMat);
+
+            // 4 steel bollards along the yellow SW corner curve (Av. Juárez x Azucenas, matching Photo 788 Av. Juárez)
             Vector2[] swBollards =
             {
                 new Vector2(-3.15f, AzSouthCurbZ - 3.30f),
@@ -268,6 +354,13 @@ namespace MyVirtualCommunity.Editor
             for (int i = 0; i < swBollards.Length; i++)
             {
                 CreateBollard($"Bollard_SW_Azucenas_{i}", grp, new Vector3(swBollards[i].x, SidewalkTopY, swBollards[i].y), bollardBlackMat, bollardSilverMat);
+            }
+
+            // 4 matte steel bollards along the raised North curb between the SW ramp and the big shade tree
+            float[] northCurbBollardXs = { -15.50f, -17.60f, -19.70f, -21.80f };
+            for (int i = 0; i < northCurbBollardXs.Length; i++)
+            {
+                CreateBollard($"Bollard_SW_AzucenasCurb_{i}", grp, new Vector3(northCurbBollardXs[i], SidewalkTopY, AzSouthCurbZ - 0.34f), bollardBlackMat, bollardSilverMat);
             }
         }
 
@@ -526,11 +619,11 @@ namespace MyVirtualCommunity.Editor
                 GameObject.Find("Manzana_SE2_UrbanLot") != null &&
                 GameObject.Find("Roadway_Calle_Tlaxcala") != null);
 
-            // Walkable sidewalk grounding checks on SW, SE-1 bulb-out & behind parking bay, and SE-2
+            // Walkable sidewalk grounding checks on raised SW, SE-1 bulb-out & behind parking bay, and SE-2
+            // (Note: (-46.0, -38.0) is now the intentionally flush street-level promenade at Y=0.005m, checked below.)
             Vector2[] swChecks =
             {
-                new Vector2(-46.0f, -38.0f), // Azucenas South SW sidewalk
-                new Vector2(-53.2f, -66.0f), // Mariscal East SW sidewalk
+                new Vector2(-53.2f, -66.0f), // Mariscal East SW raised sidewalk
                 new Vector2(-32.0f, -96.2f), // Tlaxcala North SW sidewalk
                 new Vector2(16.5f, -39.5f),  // SE-1 widened pedestrian bulb-out (open east of monument)
                 new Vector2(26.0f, -42.4f),  // SE-1 sidewalk behind parking bay (Juarez Race & Sports)
@@ -577,6 +670,49 @@ namespace MyVirtualCommunity.Editor
                 monOk = mb.max.z < -37.80f;
             }
             Check("Monumento a Francisco Villarreal Torres straight West-facing, grounded & clear of ramp", monOk);
+
+            // SW North Building, truncated curb, flush west promenade & 3 trees checks
+            Check("Manzana_SW_North_Building_Root exists & ManzanaSW_Curb_North removed",
+                GameObject.Find(SouthWestAzucenasBuildingBuilder.RootName) != null &&
+                GameObject.Find("ManzanaSW_Curb_North") == null);
+            bool swFlushOk =
+                Physics.Raycast(new Vector3(-46.0f, 1.5f, -38.0f), Vector3.down, out var hSwF0, 2.5f) && Mathf.Abs(hSwF0.point.y - 0.005f) < 0.03f &&
+                Physics.Raycast(new Vector3(-34.0f, 1.5f, -40.5f), Vector3.down, out var hSwF1, 2.5f) && Mathf.Abs(hSwF1.point.y - 0.005f) < 0.03f &&
+                Physics.Raycast(new Vector3(-48.0f, 1.5f, -40.5f), Vector3.down, out var hSwF2, 2.5f) && Mathf.Abs(hSwF2.point.y - 0.005f) < 0.03f;
+            bool swRaisedOk =
+                Physics.Raycast(new Vector3(-18.0f, 1.5f, -40.5f), Vector3.down, out var hSwR1, 2.5f) && Mathf.Abs(hSwR1.point.y - SidewalkTopY) < 0.03f;
+            Check("SW promenade raised east (Y=0.20m) & flush west (Y=0.005m) grounded accurately", swFlushOk && swRaisedOk);
+            GameObject swLot = GameObject.Find("Manzana_SW_UrbanLot");
+            bool swLotClear = swLot != null && swLot.TryGetComponent<Renderer>(out var swLr) && swLr.bounds.max.z < -62.7f;
+            Check("Manzana_SW_UrbanLot trimmed south of SW north building (Z < -62.7m)", swLotClear);
+            Check("Exactly 3 SW promenade trees present",
+                GameObject.Find("SW_Tree_01_LargeShade") != null &&
+                GameObject.Find("SW_Tree_02_YoungMid") != null &&
+                GameObject.Find("SW_Tree_03_YoungWest") != null);
+
+            Check("Chamfer right-triangle paver overlay present & beige apron/gray strip removed",
+                GameObject.Find("ManzanaSW_RaisedPaverOverlay_ChamferTriangle") != null &&
+                GameObject.Find("Sidewalk_West_SW_FlagstoneApron") == null &&
+                GameObject.Find("Sidewalk_West_SW_TactileGuideStrip") == null);
+
+            Check("All 4 Av. Juárez E↔W crossing ramps & 2 zebra crosswalks present",
+                GameObject.Find("AvJuarez_Cross_NW_Ramp") != null &&
+                GameObject.Find("AvJuarez_Cross_NE_Ramp") != null &&
+                GameObject.Find("AvJuarez_Cross_SW_Ramp") != null &&
+                GameObject.Find("AvJuarez_Cross_SE_Ramp") != null &&
+                GameObject.Find("AvJuarez_Crosswalk_Azucenas_North") != null &&
+                GameObject.Find("AvJuarez_Crosswalk_Azucenas_South") != null);
+
+            GameObject mh1 = GameObject.Find("Manhole_01_Juarez_Azucenas");
+            MyVirtualCommunity.Client.World.SewerManholeInteractable mh1Comp = mh1 != null
+                ? mh1.GetComponent<MyVirtualCommunity.Client.World.SewerManholeInteractable>()
+                : null;
+            Check("Manhole_01_Juarez_Azucenas centered on lidPivot with interactionRadius == 1.0m",
+                mh1Comp != null &&
+                Mathf.Abs(mh1Comp.interactionRadius - 1.0f) < 0.001f &&
+                mh1Comp.lidPivot != null &&
+                Mathf.Abs(mh1Comp.lidPivot.localPosition.x) < 0.001f &&
+                Mathf.Abs(mh1Comp.lidPivot.localPosition.z) < 0.001f);
 
             Debug.Log($"[SouthAzucenasVerify] SUMMARY: {passed}/{total} checks passed.");
             return passed == total;
@@ -679,6 +815,78 @@ namespace MyVirtualCommunity.Editor
                 cam.transform.position = new Vector3(12.2f, 1.50f, -33.2f);
                 cam.transform.LookAt(new Vector3(10.3f, 0.10f, -30.8f));
                 RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "13_ne_azucenas_ramp_closeup.png"));
+
+                // 14. Chihuas entrance pasillo interior view (matching user screenshot 1)
+                cam.fieldOfView = 62f;
+                cam.transform.position = new Vector3(-14.30f, 1.55f, -17.75f);
+                cam.transform.LookAt(new Vector3(-11.80f, 1.38f, -18.00f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "14_chihuas_pasillo_fix.png"));
+
+                // 15. SW corner 788 Av. Juárez (chamfered arch entrance, bollards, big tree & truncated curb)
+                cam.fieldOfView = 60f;
+                cam.transform.position = new Vector3(0.5f, 2.25f, -33.2f);
+                cam.transform.LookAt(new Vector3(-16.5f, 2.35f, -44.5f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "15_sw_788_juarez_corner.png"));
+
+                // 16. 171 Azucenas curb termination + drop ramp + big tree close-up
+                cam.fieldOfView = 62f;
+                cam.transform.position = new Vector3(-28.8f, 2.15f, -34.2f);
+                cam.transform.LookAt(new Vector3(-23.2f, 1.45f, -39.2f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "16_sw_171_azucenas_curb_end.png"));
+
+                // 17. 175 Azucenas looking East down single-lane street
+                cam.fieldOfView = 60f;
+                cam.transform.position = new Vector3(-42.0f, 2.25f, -34.5f);
+                cam.transform.LookAt(new Vector3(-16.0f, 2.10f, -39.0f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "17_sw_175_azucenas_east.png"));
+
+                // 18. 200 Azucenas bare steel awning skeleton + white double door + young tree
+                cam.fieldOfView = 60f;
+                cam.transform.position = new Vector3(-48.5f, 2.10f, -34.8f);
+                cam.transform.LookAt(new Vector3(-46.8f, 2.00f, -43.5f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "18_sw_200_azucenas_bare_awning.png"));
+
+                // 19. 413 C. Ignacio Mariscal NW corner (plain white West wall, flush plaza & Mariscal curb ramp)
+                cam.fieldOfView = 62f;
+                cam.transform.position = new Vector3(-63.5f, 2.35f, -33.8f);
+                cam.transform.LookAt(new Vector3(-49.5f, 2.25f, -45.5f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "19_sw_413_mariscal_nw.png"));
+
+                // 20. SW aerial drone view showing full Manzana SW north building, flush/raised transition & 3 trees
+                cam.fieldOfView = 55f;
+                cam.transform.position = new Vector3(-32.0f, 44.0f, -26.0f);
+                cam.transform.LookAt(new Vector3(-32.0f, 0.5f, -46.0f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "20_sw_aerial_overview.png"));
+
+                // 21. Top-down shot of uniform light-gray SW East sidewalk, chamfer paver triangle, blue ramps & Av. Juárez crosswalks
+                cam.fieldOfView = 58f;
+                cam.transform.position = new Vector3(-4.0f, 28.0f, -38.5f);
+                cam.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "21_sw_sidewalk_topdown_uniform_and_triangle.png"));
+
+                // 22. Low close-up of Azucenas_West_SW_Ramp cheeks & blue surface (zero flickering check)
+                cam.fieldOfView = 52f;
+                cam.transform.position = new Vector3(-5.0f, 1.55f, -35.0f);
+                cam.transform.LookAt(new Vector3(-7.7f, 0.14f, -37.5f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "22_west_sw_ramp_cheek_closeup.png"));
+
+                // 23. Street-level shot of North Av. Juárez E↔W crossing (NW↔NE ramps + zebra + trimmed lane lines)
+                cam.fieldOfView = 62f;
+                cam.transform.position = new Vector3(2.1f, 3.2f, -33.2f);
+                cam.transform.LookAt(new Vector3(2.1f, 0.15f, -26.8f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "23_avjuarez_north_crossing_ew.png"));
+
+                // 24. Street-level shot of South Av. Juárez E↔W crossing (SW↔SE ramps + zebra + trimmed lane lines)
+                cam.fieldOfView = 62f;
+                cam.transform.position = new Vector3(2.1f, 3.2f, -35.2f);
+                cam.transform.LookAt(new Vector3(2.1f, 0.15f, -41.6f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "24_avjuarez_south_crossing_ew.png"));
+
+                // 25. NW corner South wall close-up matching user screenshot (zero wall/soffit/zocalo flickering check)
+                cam.fieldOfView = 52f;
+                cam.transform.position = new Vector3(-11.4f, 1.85f, -33.2f);
+                cam.transform.LookAt(new Vector3(-12.3f, 1.95f, -29.2f));
+                RenderToFile(cam, 1600, 900, Path.Combine(VerifyShotsDir, "25_nw_corner_wall_no_flicker.png"));
             }
             finally
             {
@@ -764,6 +972,50 @@ namespace MyVirtualCommunity.Editor
             band.transform.localScale = new Vector3(0.116f, 0.06f, 0.116f);
             if (band.TryGetComponent<Renderer>(out var sr)) sr.sharedMaterial = bandMat;
             if (band.TryGetComponent<Collider>(out var bc)) UnityEngine.Object.DestroyImmediate(bc);
+        }
+
+        private static void BuildSlopedQuadRamp(string name, Transform parent,
+            Vector2 highA, Vector2 highB, Vector2 lowB, Vector2 lowA,
+            float highY, float lowY, float botY, Material mat)
+        {
+            var verts = new List<Vector3>
+            {
+                new Vector3(highA.x, highY, highA.y),
+                new Vector3(highB.x, highY, highB.y),
+                new Vector3(lowB.x, lowY, lowB.y),
+                new Vector3(lowA.x, lowY, lowA.y),
+                new Vector3(highA.x, botY, highA.y),
+                new Vector3(highB.x, botY, highB.y),
+                new Vector3(lowB.x, botY, lowB.y),
+                new Vector3(lowA.x, botY, lowA.y)
+            };
+            var uvs = new List<Vector2>();
+            for (int i = 0; i < verts.Count; i++) uvs.Add(new Vector2(verts[i].x * 0.25f, verts[i].z * 0.25f));
+            var tris = new List<int>();
+            Vector3 nTop = Vector3.Cross(verts[1] - verts[0], verts[2] - verts[0]);
+            if (nTop.y >= 0f) { tris.AddRange(new[] { 0, 1, 2, 0, 2, 3 }); }
+            else { tris.AddRange(new[] { 0, 2, 1, 0, 3, 2 }); }
+            // Side skirts (double-sided safe)
+            int[][] edges = { new[] { 0, 1 }, new[] { 1, 2 }, new[] { 2, 3 }, new[] { 3, 0 } };
+            foreach (var e in edges)
+            {
+                int a = e[0], b = e[1];
+                tris.AddRange(new[] { a, b, b + 4, a, b + 4, a + 4 });
+                tris.AddRange(new[] { a, b + 4, b, a, a + 4, b + 4 });
+            }
+            Mesh m = new Mesh { name = $"{name}_Mesh" };
+            m.SetVertices(verts);
+            m.SetUVs(0, uvs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.TwoSided;
+            go.AddComponent<MeshCollider>().sharedMesh = m;
         }
 
         private static void CreateBoxBounds(string name, Transform parent,

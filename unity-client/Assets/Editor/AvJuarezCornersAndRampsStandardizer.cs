@@ -47,9 +47,11 @@ namespace MyVirtualCommunity.Editor
                 return;
             }
 
-            Material adaBlueMat = GetOrCreateMaterial("Assets/Settings/AccessibilityBlue.mat", new Color(0.10f, 0.45f, 0.90f, 1f), 0.18f);
-            Material yellowMat = GetOrCreateMaterial("Assets/Settings/YellowSafetyCurb.mat", new Color(0.95f, 0.78f, 0.10f, 1f), 0.28f);
+            Material adaBlueMat = GetOrCreateMaterial("Assets/Settings/AccessibilityBlue.mat", new Color(0.10f, 0.45f, 0.90f, 1f), 0.06f);
+            Material yellowMat = GetOrCreateMaterial("Assets/Settings/YellowSafetyCurb.mat", new Color(0.95f, 0.78f, 0.10f, 1f), 0.06f);
             Material concreteMat = GetOrCreateMaterial("Assets/Settings/ConcreteMaterial.mat", new Color(0.76f, 0.76f, 0.75f, 1f), 0.12f);
+            ApplyMatteNoGrazingRim(adaBlueMat);
+            ApplyMatteNoGrazingRim(yellowMat);
 
             int changes = 0;
 
@@ -64,6 +66,24 @@ namespace MyVirtualCommunity.Editor
 
             // D. Standardize remaining Av. Juárez corner ramps & curved corner curbs
             changes += StandardizeRemainingAvJuarezCorners(adaBlueMat, yellowMat);
+
+            // E. Build 4 recessed ADA blue East↔West Av. Juárez crossing ramps + 2 zebra crosswalks + trimmed lane lines
+            changes += BuildAvJuarezEastWestCrossings(adaBlueMat, yellowMat, concreteMat);
+
+            // F. Tighten & verify Av. Juárez × Azucenas manhole interaction radius centered on lidPivot
+            GameObject mh1 = FindInScene("Manhole_01_Juarez_Azucenas");
+            if (mh1 != null && mh1.TryGetComponent<MyVirtualCommunity.Client.World.SewerManholeInteractable>(out var mh1Comp))
+            {
+                mh1Comp.interactionRadius = 1.0f;
+                if (mh1Comp.lidPivot != null)
+                {
+                    Vector3 lp = mh1Comp.lidPivot.localPosition;
+                    mh1Comp.lidPivot.localPosition = new Vector3(0f, lp.y, 0f);
+                }
+                EditorUtility.SetDirty(mh1Comp);
+                Debug.Log("[CornersStandardizer] Set Manhole_01_Juarez_Azucenas interactionRadius=1.0m centered on lidPivot.");
+                changes++;
+            }
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
@@ -84,12 +104,19 @@ namespace MyVirtualCommunity.Editor
             int count = 0;
             Transform westRoot = FindInScene("West_Azucenas_Corner_Root")?.transform;
 
-            // 1. Remove stray diagonal gray strip inside SW manzana
+            // 1. Remove stray diagonal gray strip & beige flagstone apron inside SW manzana
             GameObject strayStrip = FindInScene("Sidewalk_West_SW_TactileGuideStrip");
             if (strayStrip != null)
             {
                 Object.DestroyImmediate(strayStrip);
                 Debug.Log("[CornersStandardizer] Destroyed stray strip Sidewalk_West_SW_TactileGuideStrip.");
+                count++;
+            }
+            GameObject strayApron = FindInScene("Sidewalk_West_SW_FlagstoneApron");
+            if (strayApron != null)
+            {
+                Object.DestroyImmediate(strayApron);
+                Debug.Log("[CornersStandardizer] Destroyed beige apron Sidewalk_West_SW_FlagstoneApron.");
                 count++;
             }
 
@@ -841,12 +868,20 @@ namespace MyVirtualCommunity.Editor
             mr.sharedMaterial = mat;
             mr.shadowCastingMode = ShadowCastingMode.Off;
 
-            Vector3 hoT = new Vector3(pHighOut.x, yHigh, pHighOut.y);
-            Vector3 hiT = new Vector3(pHighIn.x, yHigh, pHighIn.y);
+            // Inset the high vertical cap 2mm toward the ramp opening so it is never coplanar with the cut curb face!
+            Vector2 outDir2 = (pLowOut - pHighOut);
+            if (outDir2.sqrMagnitude > 1e-6f) outDir2.Normalize();
+            Vector2 inDir2 = (pLowIn - pHighIn);
+            if (inDir2.sqrMagnitude > 1e-6f) inDir2.Normalize();
+            Vector2 pHighOutSafe = pHighOut + outDir2 * 0.002f;
+            Vector2 pHighInSafe = pHighIn + inDir2 * 0.002f;
+
+            Vector3 hoT = new Vector3(pHighOutSafe.x, yHigh, pHighOutSafe.y);
+            Vector3 hiT = new Vector3(pHighInSafe.x, yHigh, pHighInSafe.y);
             Vector3 loT = new Vector3(pLowOut.x, yLow, pLowOut.y);
             Vector3 liT = new Vector3(pLowIn.x, yLow, pLowIn.y);
-            Vector3 hoB = new Vector3(pHighOut.x, yBot, pHighOut.y);
-            Vector3 hiB = new Vector3(pHighIn.x, yBot, pHighIn.y);
+            Vector3 hoB = new Vector3(pHighOutSafe.x, yBot, pHighOutSafe.y);
+            Vector3 hiB = new Vector3(pHighInSafe.x, yBot, pHighInSafe.y);
             Vector3 loB = new Vector3(pLowOut.x, yBot, pLowOut.y);
             Vector3 liB = new Vector3(pLowIn.x, yBot, pLowIn.y);
 
@@ -1155,7 +1190,298 @@ namespace MyVirtualCommunity.Editor
         }
 
         // -------------------------------------------------------------------
-        // E. VERIFICATION SCREENSHOTS
+        // E. EAST↔WEST AV. BENITO JUÁREZ CROSSING RAMPS + ZEBRA CROSSWALKS
+        // -------------------------------------------------------------------
+
+        private static int BuildAvJuarezEastWestCrossings(Material adaBlueMat, Material yellowMat, Material concreteMat)
+        {
+            const string crossingsRootName = "AvJuarez_Azucenas_EW_Crossings_Root";
+            string[] oldNames =
+            {
+                crossingsRootName,
+                "Sidewalk_West_AvJuarezNorthRamp_Pocket",
+                "Curb_West_SouthOfNorthRamp",
+                "Sidewalk_East_AvJuarezNorthRamp_Pocket",
+                "Curb_East_SouthOfNorthRamp",
+                "Sidewalk_East_AvJuarezSouthRamp_Pocket",
+                "Curb_East_SE_NorthStub",
+                "Bollard_SW_Corner_East"
+            };
+            foreach (string oldName in oldNames)
+            {
+                GameObject old = FindInScene(oldName);
+                if (old != null) Object.DestroyImmediate(old);
+            }
+
+            Material curbMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Settings/CurbMaterial.mat") ?? concreteMat;
+            Material whiteStripeMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Settings/CrosswalkWhiteStripe.mat")
+                                   ?? AssetDatabase.LoadAssetAtPath<Material>("Assets/Settings/WhiteStripeMaterial.mat")
+                                   ?? GetOrCreateMaterial("Assets/Settings/CrosswalkWhiteStripe.mat", new Color(0.95f, 0.95f, 0.95f, 1f), 0.12f);
+
+            Transform envParent = FindInScene("Environment")?.transform;
+            GameObject root = new GameObject(crossingsRootName);
+            if (envParent != null) root.transform.SetParent(envParent);
+            root.transform.position = Vector3.zero;
+
+            int count = 0;
+            const float slopeDepth = 1.35f;
+            const float yLip = RoadTopY + 0.015f;
+
+            // ---------------------------------------------------------------
+            // CROSSING 1: NORTH OF CALLE AZUCENAS (Z_center = -27.00m)
+            // ---------------------------------------------------------------
+            const float nWingS = -27.95f;
+            const float nClearS = -27.75f;
+            const float nClearN = -26.25f;
+            const float nWingN = -26.05f;
+            const float nSwCutZ = -25.80f;
+            const float westSwCutZ = -28.51f;
+
+            // 1A. West NW E↔W ramp (facing +X at X = -2.60)
+            GameObject swWest = FindInScene("Sidewalk_West");
+            if (swWest != null)
+            {
+                float len = 20.20f - nSwCutZ;
+                swWest.transform.position = new Vector3(-7.40f, 0.10f, 0.5f * (20.20f + nSwCutZ));
+                swWest.transform.localScale = new Vector3(9.20f, 0.20f, len);
+            }
+            GameObject curbWest = FindInScene("Curb_West");
+            if (curbWest != null)
+            {
+                float len = 20.20f - nWingN;
+                curbWest.transform.position = new Vector3(-2.70f, 0.10f, 0.5f * (20.20f + nWingN));
+                curbWest.transform.localScale = new Vector3(0.20f, 0.20f, len);
+            }
+            var nwPocketPoly = new List<Vector2>
+            {
+                new Vector2(-12.00f, westSwCutZ),
+                new Vector2(-2.80f, westSwCutZ),
+                new Vector2(-2.80f, nWingS),
+                new Vector2(-2.80f - slopeDepth, nClearS),
+                new Vector2(-2.80f - slopeDepth, nClearN),
+                new Vector2(-2.80f, nWingN),
+                new Vector2(-2.80f, nSwCutZ),
+                new Vector2(-12.00f, nSwCutZ)
+            };
+            CreateConcaveFlatPrism("Sidewalk_West_AvJuarezNorthRamp_Pocket", root.transform,
+                nwPocketPoly, SidewalkBotY, SidewalkTopY, concreteMat, addCollider: true);
+
+            float nwStubLen = nWingS - westSwCutZ;
+            if (nwStubLen > 0.02f)
+            {
+                var stub = CreateFlatBox("Curb_West_SouthOfNorthRamp", root.transform,
+                    -2.80f, -2.60f, westSwCutZ, nWingS, SidewalkBotY, SidewalkTopY, curbMat);
+                stub.AddComponent<BoxCollider>();
+            }
+            BuildRealRecessedAzucenasRamp("AvJuarez_Cross_NW_Ramp", root.transform,
+                new Vector2(-2.60f, nWingS), new Vector2(-2.60f, nClearS),
+                new Vector2(-2.60f, nClearN), new Vector2(-2.60f, nWingN),
+                new Vector2(-2.80f, nWingS), new Vector2(-2.80f, nClearS),
+                new Vector2(-2.80f, nClearN), new Vector2(-2.80f, nWingN),
+                new Vector2(-2.80f - slopeDepth, nClearS), new Vector2(-2.80f - slopeDepth, nClearN),
+                slopeDepth, yLip, adaBlueMat, yellowMat);
+            count++;
+
+            // 1B. East NE E↔W ramp (facing -X at X = +6.80)
+            WestTriangleAndAbasoloBuilder.GetEastManzanaOsmEdges(out _, out List<Vector2> azNorthEdge, out _, out _);
+            float eastArcStartZ = -28.91f;
+            if (azNorthEdge != null && azNorthEdge.Count >= 2)
+            {
+                Vector2 pArcEnd = EvalPolyAtX(azNorthEdge, 9.40f, out _);
+                eastArcStartZ = pArcEnd.y + 2.60f;
+            }
+            Debug.Log($"[CornersStandardizer] East NE corner zArcStart = {eastArcStartZ:F3} (north ramp south wing = {nWingS:F3}, stub len = {nWingS - eastArcStartZ:F3}m).");
+            if (eastArcStartZ > nWingS - 0.02f)
+            {
+                Debug.LogError($"[CornersStandardizer] East NE zArcStart ({eastArcStartZ:F3}) leaves insufficient stub length south of North crossing wing ({nWingS:F3})!");
+            }
+
+            GameObject swEast = FindInScene("Sidewalk_East");
+            if (swEast != null)
+            {
+                float len = 22.00f - nSwCutZ;
+                swEast.transform.position = new Vector3(9.50f, 0.10f, 0.5f * (22.00f + nSwCutZ));
+                swEast.transform.localScale = new Vector3(5.00f, 0.20f, len);
+            }
+            GameObject curbEast = FindInScene("Curb_East");
+            if (curbEast != null)
+            {
+                float len = 24.00f - nWingN;
+                curbEast.transform.position = new Vector3(6.90f, 0.10f, 0.5f * (24.00f + nWingN));
+                curbEast.transform.localScale = new Vector3(0.20f, 0.20f, len);
+            }
+            var nePocketPoly = new List<Vector2>
+            {
+                new Vector2(7.00f, eastArcStartZ),
+                new Vector2(12.00f, eastArcStartZ),
+                new Vector2(12.00f, nSwCutZ),
+                new Vector2(7.00f, nSwCutZ),
+                new Vector2(7.00f, nWingN),
+                new Vector2(7.00f + slopeDepth, nClearN),
+                new Vector2(7.00f + slopeDepth, nClearS),
+                new Vector2(7.00f, nWingS)
+            };
+            CreateConcaveFlatPrism("Sidewalk_East_AvJuarezNorthRamp_Pocket", root.transform,
+                nePocketPoly, SidewalkBotY, SidewalkTopY, concreteMat, addCollider: true);
+
+            float neStubLen = nWingS - eastArcStartZ;
+            if (neStubLen > 0.02f)
+            {
+                var stub = CreateFlatBox("Curb_East_SouthOfNorthRamp", root.transform,
+                    6.80f, 7.00f, eastArcStartZ, nWingS, SidewalkBotY, SidewalkTopY, curbMat);
+                stub.AddComponent<BoxCollider>();
+            }
+            BuildRealRecessedAzucenasRamp("AvJuarez_Cross_NE_Ramp", root.transform,
+                new Vector2(6.80f, nWingS), new Vector2(6.80f, nClearS),
+                new Vector2(6.80f, nClearN), new Vector2(6.80f, nWingN),
+                new Vector2(7.00f, nWingS), new Vector2(7.00f, nClearS),
+                new Vector2(7.00f, nClearN), new Vector2(7.00f, nWingN),
+                new Vector2(7.00f + slopeDepth, nClearS), new Vector2(7.00f + slopeDepth, nClearN),
+                slopeDepth, yLip, adaBlueMat, yellowMat);
+            count++;
+
+            // 1C. North Zebra Crosswalk (9 crisp white bars across X = -2.15..+6.35, Z = -27.80..-26.20)
+            BuildAvJuarezZebraCrosswalk("AvJuarez_Crosswalk_Azucenas_North", root.transform, -27.80f, -26.20f, whiteStripeMat);
+            count++;
+
+            // ---------------------------------------------------------------
+            // CROSSING 2: SOUTH OF CALLE AZUCENAS (Z_center = -41.60m)
+            // ---------------------------------------------------------------
+            const float sWingS = -42.55f;
+            const float sClearS = -42.35f;
+            const float sClearN = -40.85f;
+            const float sWingN = -40.65f;
+            const float sSwNorthCutZ = -42.80f;
+            const float swSouthCutZ = -36.71f - 3.50f; // -40.21f
+            const float southExtentZ = -97.30f;
+
+            // Relocate lamppost clear of SW ramp landing & El Yuri's X = -5.25 exit lane
+            GameObject swLamp = FindInScene("Lamppost_SW_Corner");
+            if (swLamp != null) swLamp.transform.position = new Vector3(-3.65f, SidewalkTopY, -43.80f);
+
+            // 2A. West SW E↔W ramp (notch & split curbs created cleanly by WestAzucenasCornerBuilder)
+            BuildRealRecessedAzucenasRamp("AvJuarez_Cross_SW_Ramp", root.transform,
+                new Vector2(-2.60f, sWingS), new Vector2(-2.60f, sClearS),
+                new Vector2(-2.60f, sClearN), new Vector2(-2.60f, sWingN),
+                new Vector2(-2.80f, sWingS), new Vector2(-2.80f, sClearS),
+                new Vector2(-2.80f, sClearN), new Vector2(-2.80f, sWingN),
+                new Vector2(-2.80f - slopeDepth, sClearS), new Vector2(-2.80f - slopeDepth, sClearN),
+                slopeDepth, yLip, adaBlueMat, yellowMat);
+            count++;
+
+            // 2B. East SE E↔W ramp (facing -X at X = +6.80)
+            GameObject swEastSouth = FindInScene("Sidewalk_East_SouthOfAzucenas");
+            if (swEastSouth != null)
+            {
+                float len = sSwNorthCutZ - southExtentZ;
+                swEastSouth.transform.position = new Vector3(9.50f, 0.10f, 0.5f * (southExtentZ + sSwNorthCutZ));
+                swEastSouth.transform.localScale = new Vector3(5.00f, 0.20f, len);
+            }
+            GameObject curbEastSouth = FindInScene("Curb_East_SouthOfAzucenas");
+            if (curbEastSouth != null)
+            {
+                float len = sWingS - southExtentZ;
+                curbEastSouth.transform.position = new Vector3(6.90f, 0.10f, 0.5f * (southExtentZ + sWingS));
+                curbEastSouth.transform.localScale = new Vector3(0.20f, 0.20f, len);
+            }
+            var sePocketPoly = new List<Vector2>
+            {
+                new Vector2(7.00f, sSwNorthCutZ),
+                new Vector2(12.00f, sSwNorthCutZ),
+                new Vector2(12.00f, swSouthCutZ),
+                new Vector2(7.00f, swSouthCutZ),
+                new Vector2(7.00f, sWingN),
+                new Vector2(7.00f + slopeDepth, sClearN),
+                new Vector2(7.00f + slopeDepth, sClearS),
+                new Vector2(7.00f, sWingS)
+            };
+            CreateConcaveFlatPrism("Sidewalk_East_AvJuarezSouthRamp_Pocket", root.transform,
+                sePocketPoly, SidewalkBotY, SidewalkTopY, concreteMat, addCollider: true);
+
+            float seStubLen = swSouthCutZ - sWingN;
+            if (seStubLen > 0.02f)
+            {
+                var stub = CreateFlatBox("Curb_East_SE_NorthStub", root.transform,
+                    6.80f, 7.00f, sWingN, swSouthCutZ, SidewalkBotY, SidewalkTopY, curbMat);
+                stub.AddComponent<BoxCollider>();
+            }
+            BuildRealRecessedAzucenasRamp("AvJuarez_Cross_SE_Ramp", root.transform,
+                new Vector2(6.80f, sWingS), new Vector2(6.80f, sClearS),
+                new Vector2(6.80f, sClearN), new Vector2(6.80f, sWingN),
+                new Vector2(7.00f, sWingS), new Vector2(7.00f, sClearS),
+                new Vector2(7.00f, sClearN), new Vector2(7.00f, sWingN),
+                new Vector2(7.00f + slopeDepth, sClearS), new Vector2(7.00f + slopeDepth, sClearN),
+                slopeDepth, yLip, adaBlueMat, yellowMat);
+            count++;
+
+            // 2C. South Zebra Crosswalk (9 crisp white bars across X = -2.15..+6.35, Z = -42.40..-40.80)
+            BuildAvJuarezZebraCrosswalk("AvJuarez_Crosswalk_Azucenas_South", root.transform, -42.40f, -40.80f, whiteStripeMat);
+            count++;
+
+            // Re-sync solid white lane lines trimmed around both new zebra crosswalks
+            EastSidewalkBlockBuilder.RebuildAvJuarezContinuousSolidLaneLines();
+            count++;
+
+            Debug.Log("[CornersStandardizer] Built 4 recessed ADA blue Av. Juárez E↔W ramps, 2 zebra crosswalks & trimmed solid lane lines.");
+            return count;
+        }
+
+        private static void BuildAvJuarezZebraCrosswalk(string name, Transform parent, float zMin, float zMax, Material whiteMat)
+        {
+            const int barCount = 9;
+            const float xFirst = -2.15f;
+            const float xLast = 6.35f;
+            const float halfBarW = 0.21f; // 0.42m wide along X
+            const float y = 0.008f;
+
+            var verts = new List<Vector3>();
+            var tris = new List<int>();
+            var uvs = new List<Vector2>();
+
+            for (int i = 0; i < barCount; i++)
+            {
+                float xc = Mathf.Lerp(xFirst, xLast, i / (float)(barCount - 1));
+                int k = verts.Count;
+                verts.Add(new Vector3(xc - halfBarW, y, zMin));
+                verts.Add(new Vector3(xc + halfBarW, y, zMin));
+                verts.Add(new Vector3(xc + halfBarW, y, zMax));
+                verts.Add(new Vector3(xc - halfBarW, y, zMax));
+                uvs.Add(Vector2.zero); uvs.Add(Vector2.right); uvs.Add(Vector2.one); uvs.Add(Vector2.up);
+                Vector3 n = Vector3.Cross(verts[k + 1] - verts[k], verts[k + 2] - verts[k]);
+                if (n.y >= 0f) { tris.Add(k); tris.Add(k + 1); tris.Add(k + 2); tris.Add(k); tris.Add(k + 2); tris.Add(k + 3); }
+                else { tris.Add(k); tris.Add(k + 2); tris.Add(k + 1); tris.Add(k); tris.Add(k + 3); tris.Add(k + 2); }
+            }
+
+            var go = new GameObject(name);
+            go.transform.SetParent(parent);
+            var mf = go.AddComponent<MeshFilter>();
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = whiteMat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            var mesh = new Mesh { name = $"{name}_Mesh" };
+            mesh.SetVertices(verts);
+            mesh.SetTriangles(tris, 0);
+            mesh.SetUVs(0, uvs);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            mf.sharedMesh = mesh;
+        }
+
+        private static void ApplyMatteNoGrazingRim(Material m)
+        {
+            if (m == null) return;
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0f);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", Mathf.Min(0.08f, m.GetFloat("_Smoothness")));
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", Mathf.Min(0.08f, m.GetFloat("_Glossiness")));
+            if (m.HasProperty("_SpecularHighlights")) m.SetFloat("_SpecularHighlights", 0f);
+            if (m.HasProperty("_EnvironmentReflections")) m.SetFloat("_EnvironmentReflections", 0f);
+            m.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            m.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            EditorUtility.SetDirty(m);
+        }
+
+        // -------------------------------------------------------------------
+        // F. VERIFICATION SCREENSHOTS
         // -------------------------------------------------------------------
 
         private static void RenderVerificationShots()

@@ -143,7 +143,11 @@ namespace MyVirtualCommunity.Editor
             BuildAzucenasWestRoadway(root.transform, nwArc, swArc, asphaltMat, whiteStripeMat);
 
             // 2. NW Corner Rounded Curb, Sidewalk Slab, Pedestrian Ramp & Bollards
+            Material yellowCurbMat = LoadOrFallbackMat("Assets/Settings/YellowSafetyCurb.mat", new Color(0.95f, 0.78f, 0.10f), 0.06f);
             BuildNorthWestCornerSidewalk(root.transform, nwArc, curbMat, concreteMat, tactileMat, bollardBlackMat, bollardReflectiveMat);
+            // Enforce YellowSafetyCurb on NW corner arc at the source so rebuilds never regress to gray
+            GameObject nwArcCurb = root.transform.Find("Azucenas_West_NW_Curb_Arc")?.gameObject;
+            if (nwArcCurb != null) AssignMat(nwArcCurb, yellowCurbMat);
 
             // 3. NW Corner 1-Story 6-Shop Commercial Block (Z = -26.80m to -13.55m, symmetric with East corner at -26.80m!)
             BuildNorthWestCornerBuilding(root.transform, creamStuccoMat, weatheredCreamMat, terracottaMat,
@@ -154,8 +158,8 @@ namespace MyVirtualCommunity.Editor
                 cfeMeterFaceMat, farmalivioWallQuoteMat, opticaMgrLentesMat, liveLedBaseMat,
                 signOpticaMgrMat, signCambiosBonanzaMat, signGrupoBillemexMat);
 
-            // 4. SW Counterpart Curb, Sidewalk, Ramp, Tactile Path, Bollards & Lamppost
-            BuildSouthWestCornerCounterpart(root.transform, envParent, swArc, curbMat, concreteMat,
+            // 4. SW Counterpart Curb, Sidewalk, Ramp, Bollards & Lamppost
+            BuildSouthWestCornerCounterpart(root.transform, envParent, swArc, curbMat, yellowCurbMat, concreteMat,
                 flagstoneMat, tactileMat, bollardBlackMat, bollardReflectiveMat, lampPoleMat);
 
             Debug.Log("[WestAzucenasCornerBuilder] Built West Azucenas NW & SW corners cleanly.");
@@ -571,10 +575,9 @@ namespace MyVirtualCommunity.Editor
                 GameObject.Find("NWCorner_AnnexBuilding") != null &&
                 GameObject.Find("NWAnnex_South_BeigeAwning") != null &&
                 GameObject.Find("NWAnnex_Corner_GasPipe") != null);
-            Check("Corner bollards & SW tactile strip exist",
+            Check("Corner bollards exist",
                 GameObject.Find("Bollard_NW_Corner_Apex") != null &&
-                GameObject.Find("Bollard_SW_Corner_Apex") != null &&
-                GameObject.Find("Sidewalk_West_SW_TactileGuideStrip") != null);
+                GameObject.Find("Bollard_SW_Corner_Apex") != null);
             Check("Expanded 1-story 6-shop SW block built cleanly (Óptica MGR, Farmalivio, Cambios Bonanza, Grupo Billemex, La Esquina de Chihuas & México Mágico)",
                 GameObject.Find("Sign_OpticaMGR") != null &&
                 GameObject.Find("Sign_Farmalivio_3DLogo") != null &&
@@ -649,7 +652,10 @@ namespace MyVirtualCommunity.Editor
             {
                 RootName,
                 "Sidewalk_West_SouthOfAzucenas",
-                "Curb_West_SouthOfAzucenas"
+                "Curb_West_SouthOfAzucenas",
+                "Curb_West_SW_NorthStub",
+                "Sidewalk_West_SW_FlagstoneApron",
+                "Sidewalk_West_SW_TactileGuideStrip"
             };
             Transform[] all = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (Transform tr in all)
@@ -817,13 +823,13 @@ namespace MyVirtualCommunity.Editor
             CreateBox("NWAnnex_SouthStraightBacking", bldgRoot.transform,
                 new Vector3(-13.85f, 1.19f, -23.895f), new Vector3(1.50f, 2.38f, 10.61f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_FrontShops_Upper", bldgRoot.transform,
-                new Vector3(-15.055f, 3.11f, -23.895f), new Vector3(6.11f, 1.46f, 10.61f), creamStuccoMat, addCollider: true);
+                new Vector3(-13.30f, 3.11f, -23.895f), new Vector3(2.60f, 1.46f, 10.61f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_Azucenas_SouthBufferWall", bldgRoot.transform,
                 new Vector3(-22.055f, 1.92f, -28.775f), new Vector3(7.89f, 3.84f, 0.85f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_GroundFloorPad", bldgRoot.transform,
-                new Vector3(-12.56f, 0.10f, -23.875f), new Vector3(1.16f, 0.20f, 10.65f), weatheredCreamMat, addCollider: true);
+                new Vector3(-12.56f, 0.10f, -23.85f), new Vector3(1.08f, 0.20f, 10.48f), weatheredCreamMat, addCollider: true);
             CreateBox("NWAnnex_GroundCeilingSoffit", bldgRoot.transform,
-                new Vector3(-12.56f, 2.38f, -23.875f), new Vector3(1.16f, 0.08f, 10.65f), whiteFrameMat, addCollider: false);
+                new Vector3(-12.56f, 2.36f, -23.57f), new Vector3(1.08f, 0.04f, 9.92f), whiteFrameMat, addCollider: false);
 
             // Warm terracotta parapet coping wrapping East straight section (Y = 3.86m, faithful to reference photograph!)
             CreateBox("NWAnnex_Cornice_East", bldgRoot.transform,
@@ -837,9 +843,11 @@ namespace MyVirtualCommunity.Editor
             CreateBox("NWAnnex_East_MoldingBand", bldgRoot.transform,
                 new Vector3(-11.97f, 2.80f, -23.875f), new Vector3(0.05f, 0.045f, 10.67f), weatheredCreamMat, addCollider: false);
 
-            // Lower Dark Zocalo along South wall (Z = -29.20m)
+            // Lower Dark Zocalo along South wall (Z = -29.20m), split around NWAnnex_South_EastWinZocalo so zero coplanar overlap
             CreateBox("NWAnnex_Zocalo_South", bldgRoot.transform,
-                new Vector3(-19.00f, 0.34f, -29.24f), new Vector3(14.02f, 0.28f, 0.08f), darkZocaloMat, addCollider: false);
+                new Vector3(-21.55f, 0.34f, -29.235f), new Vector3(8.90f, 0.28f, 0.07f), darkZocaloMat, addCollider: false);
+            CreateBox("NWAnnex_Zocalo_South_EastCap", bldgRoot.transform,
+                new Vector3(-12.43f, 0.34f, -29.235f), new Vector3(0.74f, 0.28f, 0.07f), darkZocaloMat, addCollider: false);
 
             // --- South Facade Facing Calle Azucenas (Z = -29.20m) — Óptica MGR. (matches 161/171 Azucenas photos!) ---
             // West bay: matching "Óptica MGR." sign (same size, colors & design as Av. Juárez facade),
@@ -896,7 +904,7 @@ namespace MyVirtualCommunity.Editor
 
             // --- SOUTH CORNER PIER (Z = -29.20..-28.55m, 0.65m clean stucco margin + stone zócalo!) ---
             CreateBox("NWAnnex_SouthCorner_PierWall", bldgRoot.transform,
-                new Vector3(-12.56f, 1.29f, -28.875f), new Vector3(1.16f, 2.18f, 0.66f), creamStuccoMat, addCollider: true);
+                new Vector3(-12.55f, 1.29f, -28.875f), new Vector3(1.10f, 2.18f, 0.65f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_SouthCorner_StoneZocalo", bldgRoot.transform,
                 new Vector3(-11.98f, 0.56f, -28.875f), new Vector3(0.14f, 0.76f, 0.66f), stoneZocaloMat, addCollider: false);
 
@@ -1084,11 +1092,11 @@ namespace MyVirtualCommunity.Editor
                 pos: new Vector3(-10.76f, 3.12f, -20.22f), frameMat: aluminumMat, bezelMat: blackFrameMat,
                 armMat: whiteFrameMat, liveLedBaseMat: liveLedBaseMat);
 
-            // Corner Vertex Pier between Grupo Billemex & La Esquina de Chihuas (Z = -18.75..-18.55m, 0.20m)
+            // Corner Vertex Pier between Grupo Billemex & La Esquina de Chihuas (Z = -18.76..-18.59m, retracted behind CH_EntryPasillo_SouthWall)
             CreateBox("NWAnnex_Pier_4_5", bldgRoot.transform,
-                new Vector3(-12.56f, 1.29f, -18.65f), new Vector3(1.18f, 2.18f, 0.22f), creamStuccoMat, addCollider: true);
+                new Vector3(-12.56f, 1.29f, -18.675f), new Vector3(1.18f, 2.18f, 0.17f), creamStuccoMat, addCollider: true);
             CreateBox("NWAnnex_Pier_4_5_Zocalo", bldgRoot.transform,
-                new Vector3(-11.96f, 0.68f, -18.65f), new Vector3(0.10f, 0.96f, 0.24f), bonanzaWarmClayMat, addCollider: false);
+                new Vector3(-11.96f, 0.68f, -18.675f), new Vector3(0.10f, 0.96f, 0.17f), bonanzaWarmClayMat, addCollider: false);
 
             // =========================================================================
             // UPPER ORIGINAL DIAGONAL PARAPET vs. GROUND-FLOOR ALIGNED FRONTS (Shops 5 & 6)
@@ -1140,13 +1148,13 @@ namespace MyVirtualCommunity.Editor
             Material chihuasYellowMat = CreateOrGetMat("Assets/Settings/West_EsqChihuas_MarqueeYellow.mat", new Color(0.96f, 0.72f, 0.12f), 0.35f, 0.10f);
             Material chihuasBulbMat = CreateOrGetSolidEmissiveMat("Assets/Settings/West_EsqChihuas_BulbWarm.mat", new Color(1.0f, 0.94f, 0.78f), new Color(1.0f, 0.78f, 0.32f));
 
-            // Aligned white false-front portal framing (Z = -18.55..-16.25m, clear 1.50m double doorway Z = -18.45..-16.95m!)
+            // Aligned white false-front portal framing (Z = -18.55..-16.25m, X = -12.00..-11.92 so nothing protrudes west into pasillo!)
             CreateBox("EsqChihuas_PortalFrame_S", bldgRoot.transform,
-                new Vector3(-12.02f, 1.50f, -18.50f), new Vector3(0.14f, 2.60f, 0.10f), creamStuccoMat, addCollider: false);
+                new Vector3(-11.96f, 1.58f, -18.50f), new Vector3(0.08f, 2.76f, 0.10f), creamStuccoMat, addCollider: false);
             CreateBox("EsqChihuas_PortalFrame_N", bldgRoot.transform,
-                new Vector3(-12.02f, 1.50f, -16.60f), new Vector3(0.14f, 2.60f, 0.70f), creamStuccoMat, addCollider: false);
+                new Vector3(-11.96f, 1.58f, -16.575f), new Vector3(0.08f, 2.76f, 0.65f), creamStuccoMat, addCollider: false);
             CreateBox("EsqChihuas_UpperFasciaWall", bldgRoot.transform,
-                new Vector3(-12.01f, 2.63f, -17.40f), new Vector3(0.10f, 0.62f, 2.30f), creamStuccoMat, addCollider: false);
+                new Vector3(-11.96f, 2.68f, -17.40f), new Vector3(0.08f, 0.72f, 2.30f), creamStuccoMat, addCollider: false);
             CreateBox("EsqChihuas_DoorHeader", bldgRoot.transform,
                 new Vector3(-11.98f, 2.34f, -17.70f), new Vector3(0.10f, 0.07f, 1.54f), aluminumMat, addCollider: false);
 
@@ -1403,27 +1411,42 @@ namespace MyVirtualCommunity.Editor
         }
 
         private static void BuildSouthWestCornerCounterpart(Transform root, Transform envParent, List<Vector2> swArc,
-            Material curbMat, Material concreteMat, Material flagstoneMat, Material tactileMat,
+            Material curbMat, Material yellowCurbMat, Material concreteMat, Material flagstoneMat, Material tactileMat,
             Material bollardBlackMat, Material bollardReflectiveMat, Material lampPoleMat)
         {
             Transform swParent = envParent ?? root;
 
-            // Straight South-of-Azucenas Curb (X = -2.70, Z = -60.00..-40.21) matching Curb_East_SouthOfAzucenas
-            float straightLen = SwSouthCutZ - SouthExtentZ; // 19.79f
-            float straightCenterZ = 0.5f * (SwSouthCutZ + SouthExtentZ);
+            // Straight South-of-Azucenas Curb split around Av. Juárez SW E↔W crossing ramp (Z = -42.55..-40.65)
+            const float swRampWingS = -42.55f;
+            const float swRampClearS = -42.35f;
+            const float swRampClearN = -40.85f;
+            const float swRampWingN = -40.65f;
+            const float swRampDepth = 1.35f;
+
+            float southCurbLen = swRampWingS - SouthExtentZ; // -42.55 - (-97.30) = 54.75f
+            float southCurbCenterZ = 0.5f * (swRampWingS + SouthExtentZ);
             CreateBox("Curb_West_SouthOfAzucenas", swParent,
-                new Vector3(-2.70f, 0.10f, straightCenterZ), new Vector3(CurbWidth, 0.20f, straightLen), curbMat, addCollider: true);
+                new Vector3(-2.70f, 0.10f, southCurbCenterZ), new Vector3(CurbWidth, 0.20f, southCurbLen), curbMat, addCollider: true);
+
+            float stubLen = SwSouthCutZ - swRampWingN; // -40.21 - (-40.65) = 0.44f
+            if (stubLen > 0.02f)
+            {
+                float stubCenterZ = 0.5f * (SwSouthCutZ + swRampWingN);
+                CreateBox("Curb_West_SW_NorthStub", swParent,
+                    new Vector3(-2.70f, 0.10f, stubCenterZ), new Vector3(CurbWidth, 0.20f, stubLen), curbMat, addCollider: true);
+            }
 
             // SW Corner Curved Curb (from (-2.60, -40.21) around R=3.5m arc to (-6.10, -36.71), plus 20cm straight to ramp East cheek -6.30)
             var swArcPlusShort = new List<Vector2>(swArc);
             swArcPlusShort.Add(new Vector2(RampEastX + RampWingWidth, AzSouthAtJuarez));
-            BuildCurbChain("Azucenas_West_SW_Curb_Arc", root, swArcPlusShort, outwardIsLeft: true, CurbWidth, SidewalkTopY + 0.004f, curbMat);
+            BuildCurbChain("Azucenas_West_SW_Curb_Arc", root, swArcPlusShort, outwardIsLeft: true, CurbWidth, SidewalkTopY + 0.004f, yellowCurbMat);
 
-            // SW Azucenas West Straight Curb from RampWestX - wing (-8.70) to -38.00
+            // SW Azucenas West Straight Curb truncated right past the big shade tree at X = -25.60
+            // (matches real-world curb termination in 171 Azucenas / 788 Av. Juárez; flush promenade continues west!)
             var swWestCurb = new List<Vector2>
             {
                 new Vector2(RampWestX - RampWingWidth, AzSouthAtJuarez),
-                new Vector2(-38.00f, AzSouthAtJuarez)
+                new Vector2(-25.60f, AzSouthAtJuarez)
             };
             BuildCurbChain("Azucenas_West_SW_Curb_Straight", root, swWestCurb, outwardIsLeft: true, CurbWidth, SidewalkTopY + 0.004f, curbMat);
 
@@ -1431,16 +1454,29 @@ namespace MyVirtualCommunity.Editor
             BuildPedestrianRamp("Azucenas_West_SW_Ramp", root, RampWestX, RampEastX,
                 apronEdgeZ: AzSouthAtJuarez, slopeDirectionZ: -1f, concreteMat, curbMat, tactileMat);
 
-            // Smooth Concrete Sidewalk Apron South of Azucenas (matching photo foreground strip + corner + Azucenas S)
+            // Smooth Concrete Sidewalk Apron South of Azucenas:
+            // Raised Y=0.200m east of X=-25.60 (chamfered return from (-25.60,-36.91) -> (-27.20,-38.60) -> (-27.20,-43.50)),
+            // stepping back to building north face Z=-43.50 west of X=-27.20 so the flush street-level promenade occupies
+            // X=-54.50..-25.60, Z=-43.50..-36.71 (replicated in SouthAzucenasManzanasBuilder).
+            // Uniform light gray ConcreteMaterial.mat across the entire SW East sidewalk (no beige flagstone apron, no gray strip).
             List<Vector2> innerSwArc = OffsetChainLeft(swArc, CurbWidth);
-            float innerAzSouthZ = AzSouthAtJuarez - CurbWidth; // -39.31f
-            float rampBackZ = innerAzSouthZ - 1.35f;           // -40.66f
+            float innerAzSouthZ = AzSouthAtJuarez - CurbWidth; // -36.91f
+            float rampBackZ = innerAzSouthZ - 1.35f;           // -38.26f
+            const float swNorthBuildingZ = -43.50f;
+            const float swCurbEndX = -25.60f;
+            const float swChamferEndX = -27.20f;
+            float swEastEdgeX = JuarezWestCurbFaceX - CurbWidth; // -2.80f
 
             var swSidewalkPoly = new List<Vector2>
             {
                 new Vector2(-38.00f, SouthExtentZ),
-                new Vector2(JuarezWestCurbFaceX - CurbWidth, SouthExtentZ),
-                new Vector2(JuarezWestCurbFaceX - CurbWidth, SwSouthCutZ)
+                new Vector2(swEastEdgeX, SouthExtentZ),
+                // Exact trapezoid pocket notch for AvJuarez_Cross_SW_Ramp (facing +X into Av. Juárez)
+                new Vector2(swEastEdgeX, swRampWingS),
+                new Vector2(swEastEdgeX - swRampDepth, swRampClearS),
+                new Vector2(swEastEdgeX - swRampDepth, swRampClearN),
+                new Vector2(swEastEdgeX, swRampWingN),
+                new Vector2(swEastEdgeX, SwSouthCutZ)
             };
             for (int i = 1; i < innerSwArc.Count; i++)
             {
@@ -1450,41 +1486,18 @@ namespace MyVirtualCommunity.Editor
             swSidewalkPoly.Add(new Vector2(RampEastX, rampBackZ));
             swSidewalkPoly.Add(new Vector2(RampWestX, rampBackZ));
             swSidewalkPoly.Add(new Vector2(RampWestX - RampWingWidth, innerAzSouthZ));
-            swSidewalkPoly.Add(new Vector2(-38.00f, innerAzSouthZ));
+            swSidewalkPoly.Add(new Vector2(swCurbEndX, innerAzSouthZ));
+            swSidewalkPoly.Add(new Vector2(swChamferEndX, -38.60f));
+            swSidewalkPoly.Add(new Vector2(swChamferEndX, swNorthBuildingZ));
+            swSidewalkPoly.Add(new Vector2(-38.00f, swNorthBuildingZ));
 
-            // Use Sidewalk_West_SouthOfAzucenas on ConcreteMaterial as base walkable promenade
+            // Use Sidewalk_West_SouthOfAzucenas on ConcreteMaterial as uniform light-gray walkable promenade
             CreateFlatPrism("Sidewalk_West_SouthOfAzucenas", swParent, swSidewalkPoly, SidewalkBotY, SidewalkTopY, concreteMat, addCollider: true);
 
-            // Warm stone flagstone promenade zone West of X = -5.60m on SW block (clean L-line matching photo!)
-            var flagstonePoly = new List<Vector2>
-            {
-                new Vector2(-38.00f, SouthExtentZ + 0.5f),
-                new Vector2(-5.60f, SouthExtentZ + 0.5f),
-                new Vector2(-5.60f, rampBackZ - 0.15f),
-                new Vector2(-9.20f, rampBackZ - 0.15f),
-                new Vector2(-9.20f, innerAzSouthZ - 0.10f),
-                new Vector2(-38.00f, innerAzSouthZ - 0.10f)
-            };
-            CreateFlatPrism("Sidewalk_West_SW_FlagstoneApron", root, flagstonePoly, SidewalkTopY - 0.005f, SidewalkTopY + 0.002f, flagstoneMat, addCollider: false);
-
-            // Diagonal Tactile Pedestrian Strip leading from SW foreground NNE flush up to SW crossing ramp
-            Vector2 tStart = new Vector2(-8.85f, -48.40f);
-            Vector2 tEnd = new Vector2(-7.70f, rampBackZ);
-            Vector2 tDir = (tEnd - tStart).normalized;
-            Vector2 tPerp = new Vector2(-tDir.y, tDir.x) * 0.28f;
-            var tactileStripPoly = new List<Vector2>
-            {
-                tStart - tPerp,
-                tStart + tPerp,
-                tEnd + tPerp,
-                tEnd - tPerp
-            };
-            CreateFlatPrism("Sidewalk_West_SW_TactileGuideStrip", root, tactileStripPoly, SidewalkTopY, SidewalkTopY + 0.006f, tactileMat, addCollider: false);
-
-            // Foreground SW Corner Bollards & Dark Octagonal Pedestrian Lamppost (matching right foreground of photo)
-            CreateBollard("Bollard_SW_Corner_East", root, new Vector3(-3.20f, SidewalkTopY, -42.35f), bollardBlackMat, bollardReflectiveMat);
+            // Foreground SW Corner Bollard (Bollard_SW_Corner_East removed to clear AvJuarez_Cross_SW_Ramp)
+            // & Dark Octagonal Pedestrian Lamppost relocated south to clear ramp landing
             CreateBollard("Bollard_SW_Corner_Apex", root, new Vector3(-5.65f, SidewalkTopY, -39.95f), bollardBlackMat, bollardReflectiveMat);
-            CreateForegroundLamppost("Lamppost_SW_Corner", root, new Vector3(-4.85f, SidewalkTopY, -41.95f), lampPoleMat, bollardReflectiveMat);
+            CreateForegroundLamppost("Lamppost_SW_Corner", root, new Vector3(-3.65f, SidewalkTopY, -43.80f), lampPoleMat, bollardReflectiveMat);
         }
 
         private static void BuildPedestrianRamp(string name, Transform parent, float xWest, float xEast,

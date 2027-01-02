@@ -168,20 +168,28 @@ export const EL_YURI_PROFILE: ElYuriProfile = Object.freeze({
   ]),
 });
 
-// Verified corridor polylines (clearing bollards, streetlights, Totem, Patricia, Valeria, and El Riman)
+// Verified corridor polylines (clearing bollards, streetlights, Totem, Patricia, Valeria, and El Riman;
+// dead-centered on all current narrowed Azucenas & Gardenias accessible curb ramps)
 export const EL_YURI_EAST_NORTH_WAYPOINTS: ReadonlyArray<Waypoint> = Object.freeze([
   Object.freeze({
     id: 'wp_yuri_east_south_entry',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: 9.65, y: 0.2, z: -108.0 }),
+    position: Object.freeze({ x: 10.3, y: 0.2, z: -108.0 }),
     label: Object.freeze({ en: 'South Av. Juárez East Sidewalk Entry', es: 'Entrada Sur Banqueta Este Av. Juárez' }),
+    outgoingWaypointIds: Object.freeze(['wp_yuri_east_azucenas_se']),
+  }),
+  Object.freeze({
+    id: 'wp_yuri_east_azucenas_se',
+    associatedPlaceId: EL_YURI_PLACE_ID,
+    position: Object.freeze({ x: 10.3, y: 0.2, z: -39.0 }),
+    label: Object.freeze({ en: 'East Sidewalk Azucenas SE Ramp', es: 'Rampa SE Azucenas Banqueta Este' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_east_azucenas']),
   }),
   Object.freeze({
     id: 'wp_yuri_east_azucenas',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: 9.65, y: 0.2, z: -29.0 }),
-    label: Object.freeze({ en: 'East Sidewalk Azucenas Crossing', es: 'Cruce Azucenas Banqueta Este' }),
+    position: Object.freeze({ x: 10.3, y: 0.2, z: -28.8 }),
+    label: Object.freeze({ en: 'East Sidewalk Azucenas NE Ramp Exit', es: 'Salida Rampa NE Azucenas Banqueta Este' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_east_mid_south']),
   }),
   Object.freeze({
@@ -201,7 +209,7 @@ export const EL_YURI_EAST_NORTH_WAYPOINTS: ReadonlyArray<Waypoint> = Object.free
   Object.freeze({
     id: 'wp_yuri_gardenias_se',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: 8.8, y: 0.2, z: 22.6 }),
+    position: Object.freeze({ x: 9.5, y: 0.2, z: 22.8 }),
     label: Object.freeze({ en: 'SE Corner Av. Juárez & Calle Gardenias', es: 'Esquina SE Av. Juárez y Calle Gardenias' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_cross_east_lip']),
   }),
@@ -211,29 +219,29 @@ export const EL_YURI_GARDENIAS_CROSS_WAYPOINTS: ReadonlyArray<Waypoint> = Object
   Object.freeze({
     id: 'wp_yuri_gardenias_se_start',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: 8.8, y: 0.2, z: 22.6 }),
+    position: Object.freeze({ x: 9.5, y: 0.2, z: 22.8 }),
     label: Object.freeze({ en: 'SE Corner Av. Juárez & Calle Gardenias', es: 'Esquina SE Av. Juárez y Calle Gardenias' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_cross_east_lip']),
   }),
   Object.freeze({
     id: 'wp_yuri_cross_east_lip',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: 6.7, y: 0.02, z: 22.5 }),
-    label: Object.freeze({ en: 'Gardenias East Curb Lip', es: 'Borde Este Cruce Gardenias' }),
+    position: Object.freeze({ x: 9.5, y: 0.0, z: 25.8 }),
+    label: Object.freeze({ en: 'Gardenias East Ramp Street Base', es: 'Pie de Rampa Este Calle Gardenias' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_cross_west_lip']),
   }),
   Object.freeze({
     id: 'wp_yuri_cross_west_lip',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: -2.5, y: 0.0, z: 22.5 }),
-    label: Object.freeze({ en: 'Gardenias West Curb Lip', es: 'Borde Oeste Cruce Gardenias' }),
+    position: Object.freeze({ x: -5.15, y: 0.0, z: 25.8 }),
+    label: Object.freeze({ en: 'Gardenias West Ramp Street Base', es: 'Pie de Rampa Oeste Calle Gardenias' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_cross_west_ramp']),
   }),
   Object.freeze({
     id: 'wp_yuri_cross_west_ramp',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: -5.15, y: 0.05, z: 23.4 }),
-    label: Object.freeze({ en: 'SW Gardenias Ramp Approach', es: 'Acceso Rampa SO Gardenias' }),
+    position: Object.freeze({ x: -5.15, y: 0.2, z: 21.8 }),
+    label: Object.freeze({ en: 'SW Gardenias Ramp Top', es: 'Cima Rampa SO Gardenias' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_gardenias_sw']),
   }),
   Object.freeze({
@@ -277,21 +285,21 @@ export const EL_YURI_WEST_SOUTH_WAYPOINTS: ReadonlyArray<Waypoint> = Object.free
   Object.freeze({
     id: 'wp_yuri_west_azucenas_sw',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: -7.7, y: 0.2, z: -38.26 }),
+    position: Object.freeze({ x: -7.7, y: 0.2, z: -38.8 }),
     label: Object.freeze({ en: 'Calle Azucenas SW Ramp', es: 'Rampa SO Calle Azucenas' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_azucenas_sw_curve']),
   }),
   Object.freeze({
     id: 'wp_yuri_azucenas_sw_curve',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: -5.55, y: 0.2, z: -38.3 }),
+    position: Object.freeze({ x: -5.3, y: 0.2, z: -39.2 }),
     label: Object.freeze({ en: 'SW Azucenas Sidewalk Curve', es: 'Curva Banqueta SO Calle Azucenas' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_azucenas_sw_shout']),
   }),
   Object.freeze({
     id: 'wp_yuri_azucenas_sw_shout',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: -4.45, y: 0.2, z: -39.4 }),
+    position: Object.freeze({ x: -5.25, y: 0.2, z: -39.9 }),
     label: Object.freeze({ en: 'South Corner Av. Juárez & Calle Azucenas', es: 'Esquina Sur Av. Juárez y Calle Azucenas' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_exit_approach']),
   }),
@@ -301,21 +309,21 @@ export const EL_YURI_SOUTH_EXIT_WAYPOINTS: ReadonlyArray<Waypoint> = Object.free
   Object.freeze({
     id: 'wp_yuri_azucenas_sw_exit_start',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: -4.45, y: 0.2, z: -39.4 }),
+    position: Object.freeze({ x: -5.25, y: 0.2, z: -39.9 }),
     label: Object.freeze({ en: 'South Corner Av. Juárez & Calle Azucenas', es: 'Esquina Sur Av. Juárez y Calle Azucenas' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_exit_approach']),
   }),
   Object.freeze({
     id: 'wp_yuri_exit_approach',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: -4.2, y: 0.2, z: -41.5 }),
+    position: Object.freeze({ x: -5.25, y: 0.2, z: -43.5 }),
     label: Object.freeze({ en: 'South Sidewalk Approach', es: 'Salida Sur Banqueta Oeste Av. Juárez' }),
     outgoingWaypointIds: Object.freeze(['wp_yuri_south_exit']),
   }),
   Object.freeze({
     id: 'wp_yuri_south_exit',
     associatedPlaceId: EL_YURI_PLACE_ID,
-    position: Object.freeze({ x: -4.2, y: 0.2, z: -108.0 }),
+    position: Object.freeze({ x: -5.25, y: 0.2, z: -108.0 }),
     label: Object.freeze({ en: 'South Peripheral Exit', es: 'Salida Periférica Sur' }),
     outgoingWaypointIds: Object.freeze([]),
   }),

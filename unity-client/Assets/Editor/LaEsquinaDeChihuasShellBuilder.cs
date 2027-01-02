@@ -2831,8 +2831,11 @@ namespace MyVirtualCommunity.Editor
             // Runs between Grupo Billemex (Z=-18.55) and México Mágico's front barista chase (Z=-16.90)!
             CreateBoxBounds("CH_EntryPasillo_SouthWall", bay, -15.45f, -12.00f, FloorTopY, 2.95f, -18.59f, -18.55f, creamPlasterMat, keepCollider: true);
             CreateBoxBounds("CH_EntryPasillo_NorthWall", bay, -15.45f, -12.00f, FloorTopY, 2.95f, -16.94f, -16.90f, creamPlasterMat, keepCollider: true);
-            CreateBoxBounds("CH_EntryPasillo_Baseboard_S", bay, -15.45f, -12.82f, FloorTopY, 0.28f, -18.55f, -18.535f, blackMetalMat, keepCollider: false);
+            CreateBoxBounds("CH_EntryPasillo_Baseboard_S", bay, -15.45f, -12.00f, FloorTopY, 0.28f, -18.55f, -18.535f, blackMetalMat, keepCollider: false);
             CreateBoxBounds("CH_EntryPasillo_Baseboard_N", bay, -15.45f, -12.82f, FloorTopY, 0.28f, -16.955f, -16.94f, blackMetalMat, keepCollider: false);
+            // Interior warm-plaster transom backing & south door return jamb sealing the X=-12.00 door frame to ceiling & walls
+            CreateBoxBounds("CH_EntryPasillo_EastHeaderBack", bay, -12.02f, -12.00f, 2.34f, 2.95f, -18.55f, -16.94f, creamPlasterMat, keepCollider: false);
+            CreateBoxBounds("CH_EntryPasillo_SouthJamb", bay, -12.04f, -12.00f, FloorTopY, 2.34f, -18.55f, -18.45f, creamPlasterMat, keepCollider: false);
             CreateCeilingDisc(bay, "CH_EntryPasillo_Spot_0", new Vector3(-12.65f, 2.942f, -17.725f), 0.045f, warmBulbMat);
             CreateCeilingDisc(bay, "CH_EntryPasillo_Spot_1", new Vector3(-13.75f, 2.942f, -17.725f), 0.045f, warmBulbMat);
             CreateCeilingDisc(bay, "CH_EntryPasillo_Spot_2", new Vector3(-14.85f, 2.942f, -17.725f), 0.045f, warmBulbMat);

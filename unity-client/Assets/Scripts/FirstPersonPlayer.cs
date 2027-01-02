@@ -4186,7 +4186,7 @@ namespace MyVirtualCommunity.Client.World
                         }
                         else if (!inBackroomsHud && currentNearbyManhole != null && isCursorLocked)
                         {
-                            DrawSewerInteractPrompt(currentNearbyManhole.GetPromptText(transform.position, currentLanguage == "es"));
+                            DrawSewerInteractPrompt(currentNearbyManhole.GetPromptTextForDirection(currentManholeGoingDown, currentLanguage == "es"));
                         }
                         else if (!inBackroomsHud && currentNearbyOutflowGate != null && isCursorLocked)
                         {
@@ -11310,7 +11310,7 @@ namespace MyVirtualCommunity.Client.World
                 {
                     var m = cachedSewerManholes[i];
                     if (m == null) continue;
-                    if (m.IsPlayerNearSurface(pos))
+                    if (m.IsPlayerNearSurfaceForPlayer(pos, playerCamera))
                     {
                         currentNearbyManhole = m;
                         currentManholeGoingDown = true;
@@ -11428,7 +11428,7 @@ namespace MyVirtualCommunity.Client.World
                 }
                 if (currentNearbyManhole == null && cachedTunnelExitManhole != null)
                 {
-                    if (cachedTunnelExitManhole.IsPlayerNearSurface(pos))
+                    if (cachedTunnelExitManhole.IsPlayerNearSurfaceForPlayer(pos, playerCamera))
                     {
                         currentNearbyManhole = cachedTunnelExitManhole;
                         currentManholeGoingDown = true;

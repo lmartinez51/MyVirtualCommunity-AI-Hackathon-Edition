@@ -385,6 +385,20 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       lastEntryCutoffMinutes: 0,
     });
 
+    const eastBridgeOfficesParking = validateBusinessSchedule({
+      businessId: 'government:bridge-east-offices-parking',
+      name: 'Estacionamiento Oficinas del Puente (Lado Este)',
+      timeZone: 'America/Ciudad_Juarez',
+      operatingDays: [1, 2, 3, 4, 5], // Monday through Friday
+      hours: {
+        openHour: 8,
+        openMinute: 0,
+        closeHour: 17,
+        closeMinute: 0,
+      },
+      lastEntryCutoffMinutes: 0,
+    });
+
     this.schedules.set(wingSpot.businessId, wingSpot);
     this.schedules.set(tiaLupe.businessId, tiaLupe);
     this.schedules.set(farmaciasBenavides.businessId, farmaciasBenavides);
@@ -394,6 +408,7 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     this.schedules.set(casaCambioJuarezSur.businessId, casaCambioJuarezSur);
     this.schedules.set(mexicoMagico.businessId, mexicoMagico);
     this.schedules.set(laEsquinaDeChihuas.businessId, laEsquinaDeChihuas);
+    this.schedules.set(eastBridgeOfficesParking.businessId, eastBridgeOfficesParking);
     this.simulatedWorldTime = null;
     this.simulatedClockStartMs = null;
     this.simulatedClockAnchorRealMs = null;

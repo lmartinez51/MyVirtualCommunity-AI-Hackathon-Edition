@@ -957,7 +957,7 @@ namespace MyVirtualCommunity.Client.World
                         float dzGoal = nextPos.z - continuousGoal.z;
                         nextPos.y = (dxGoal * dxGoal + dzGoal * dzGoal <= 0.000001f)
                             ? continuousGoal.y
-                            : ResolveGroundedSurfaceY(nextPos);
+                            : NpcGroundingUtility.ResolveStepGroundedY(nextPos, stepHeading);
                         t.position = nextPos;
                     }
 

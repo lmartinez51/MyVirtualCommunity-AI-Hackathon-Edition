@@ -2233,7 +2233,7 @@ Mesh:
       format: 0
       dimension: 0
     m_DataSize: 128
-    _typelessdata: 0000c0c0e9482e3e143f0e42edcbbd3c80a97d3f6f0508be000000000000803f3d0af7c0e9482e3ee10b0d42edcbbd3c80a97d3f6f0508be0000803f0000803f3d0af7c0d6e7ea3df1630b42edcbbd3c80a97d3f6f0508be0000803f000000000000c0c0d6e7ea3d24970c42edcbbd3c80a97d3f700508be0000000000000000
+    _typelessdata: 0000c0c037ab3e3e143f0e42edcbbd3c80a97d3f6f0508be000000000000803f3d0af7c037ab3e3ee10b0d42edcbbd3c80a97d3f6f0508be0000803f0000803f3d0af7c039d6053ef1630b42edcbbd3c80a97d3f6f0508be0000803f000000000000c0c039d6053e24970c42edcbbd3c80a97d3f700508be0000000000000000
   m_CompressedMesh:
     m_Vertices:
       m_NumItems: 0
@@ -2287,7 +2287,7 @@ Mesh:
       m_BitSize: 0
     m_UVInfo: 0
   m_LocalAABB:
-    m_Center: {x: -6.8599997, y: 0.14245, z: 35.204597}
+    m_Center: {x: -6.8599997, y: 0.15845, z: 35.204597}
     m_Extent: {x: 0.8599999, y: 0.02775, z: 0.35700035}
   m_MeshUsageFlags: 0
   m_CookingOptions: 30
@@ -3722,7 +3722,7 @@ Mesh:
       format: 0
       dimension: 0
     m_DataSize: 128
-    _typelessdata: 0000c0c0d6f97e3e000012420accbd3c80a97d3f840508be000000000000803f3d0af7c0d6f97e3ecdcc104209ccbd3c7fa97d3f830508be0000803f0000803f3d0af7c06f12833dae470b420accbd3c80a97d3f840508be0000803f000000000000c0c06f12833de17a0c4209ccbd3c80a97d3f840508be0000000000000000
+    _typelessdata: 0000c0c07f95833e000012420eccbd3c80a97d3f860508be000000000000803f3d0af7c07f95833ecdcc10420bccbd3c7fa97d3f840508be0000803f0000803f3d0af7c0bd74933dae470b420eccbd3c80a97d3f860508be0000803f000000000000c0c0bd74933de17a0c420fccbd3c80a97d3f860508be0000000000000000
   m_CompressedMesh:
     m_Vertices:
       m_NumItems: 0
@@ -3776,8 +3776,8 @@ Mesh:
       m_BitSize: 0
     m_UVInfo: 0
   m_LocalAABB:
-    m_Center: {x: -6.8599997, y: 0.15649997, z: 35.66}
-    m_Extent: {x: 0.8599999, y: 0.09249996, z: 0.84000015}
+    m_Center: {x: -6.8599997, y: 0.16449997, z: 35.66}
+    m_Extent: {x: 0.8599999, y: 0.09249997, z: 0.84000015}
   m_MeshUsageFlags: 0
   m_CookingOptions: 30
   m_BakedConvexCollisionMesh: 

@@ -3,6 +3,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using MyVirtualCommunity.Client.World;
 using MyVirtualCommunity.Character;
 
@@ -568,25 +569,29 @@ namespace MyVirtualCommunity.Editor
             const float lineHeight = 0.012f;
             const float lineY = 0.012f;
 
-            // Segment 1: Main Commercial Corridor (north of Calle Azucenas Z = -27.20m to south of Calle Gardenias Z = +20.20m)
-            const float mainStartZ = -27.20f;
+            // Segment 1: Main Commercial Corridor (trimmed 0.60m clear of North Av. Juárez zebra crosswalk Z = -27.80..-26.20)
+            const float mainStartZ = -25.60f;
             const float mainEndZ = 20.20f;
             float mainLen = mainEndZ - mainStartZ;
             float mainCenterZ = 0.5f * (mainStartZ + mainEndZ);
 
-            // Segment 2: Approach South of Calle Azucenas (Z = -59.50m to -38.80m)
+            // Segment 2: Approach South of Calle Azucenas (trimmed 0.60m clear of South Av. Juárez zebra crosswalk Z = -42.40..-40.80)
             const float southStartZ = -59.50f;
-            const float southEndZ = -38.80f;
+            const float southEndZ = -43.00f;
             float southLen = southEndZ - southStartZ;
             float southCenterZ = 0.5f * (southStartZ + southEndZ);
 
             for (int i = 0; i < laneLineXs.Length; i++)
             {
-                CreateBox($"SolidLine_Main_{laneLineLabels[i]}", linesRoot.transform,
+                GameObject mainLine = CreateBox($"SolidLine_Main_{laneLineLabels[i]}", linesRoot.transform,
                     new Vector3(laneLineXs[i], lineY, mainCenterZ), new Vector3(lineWidth, lineHeight, mainLen), whiteStripeMat);
+                if (mainLine.TryGetComponent<MeshRenderer>(out var mainMr))
+                    mainMr.shadowCastingMode = ShadowCastingMode.Off;
 
-                CreateBox($"SolidLine_South_{laneLineLabels[i]}", linesRoot.transform,
+                GameObject southLine = CreateBox($"SolidLine_South_{laneLineLabels[i]}", linesRoot.transform,
                     new Vector3(laneLineXs[i], lineY, southCenterZ), new Vector3(lineWidth, lineHeight, southLen), whiteStripeMat);
+                if (southLine.TryGetComponent<MeshRenderer>(out var southMr))
+                    southMr.shadowCastingMode = ShadowCastingMode.Off;
             }
 
             Debug.Log("[EastSidewalkBlockBuilder] Removed East parking stalls & meters; built 3-lane continuous solid white bridge approach markings.");

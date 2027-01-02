@@ -2069,11 +2069,11 @@ namespace MyVirtualCommunity.Client.World
             float leftKneeBend = 18f + leftHipLift * 46f;
             float rightKneeBend = 18f + rightHipLift * 46f;
 
-            // Subtle torso lean into ladder + alternating shoulder sway
-            Vector3 pelvisOffset = new Vector3(s * 0.014f, Mathf.Abs(c) * 0.012f, 0f);
-            Vector3 pelvisEuler = new Vector3(4f, -s * 5.0f, s * 2.5f);
-            Vector3 torsoEuler = new Vector3(7f, s * 6.0f, -s * 2.5f);
-            Vector3 headEuler = new Vector3(_ladderClimbAscending ? -16f : 14f, -s * 3.0f, 0f);
+            // Subtle torso lean into ladder + alternating shoulder sway (kept near-vertical so Bobblehead clears rim)
+            Vector3 pelvisOffset = new Vector3(s * 0.008f, Mathf.Abs(c) * 0.010f, 0f);
+            Vector3 pelvisEuler = new Vector3(1.5f, -s * 4.0f, s * 1.8f);
+            Vector3 torsoEuler = new Vector3(2.0f, s * 4.5f, -s * 1.8f);
+            Vector3 headEuler = new Vector3(_ladderClimbAscending ? -8f : 4f, -s * 2.5f, 0f);
 
             if (bobbleheadCharacter.VisualRoot != null && bobbleheadCharacter.VisualRoot != transform)
             {

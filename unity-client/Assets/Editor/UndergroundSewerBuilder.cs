@@ -297,7 +297,8 @@ namespace MyVirtualCommunity.Editor
                 undergroundPos: new Vector3(JuarezAxisX + 1.15f, WalkwayY + 0.08f, AzucenasAxisZ - 1.15f),
                 undergroundYaw: 0f,
                 triggerBackroomsTwist: true,
-                manholeCoverMat, darkIronMat, brickArchMat, rustedIronMat, manholeVentGlowMat);
+                manholeCoverMat, darkIronMat, brickArchMat, rustedIronMat, manholeVentGlowMat,
+                interactionRadius: 1.0f);
 
             BuildInteractiveManhole("Manhole_02_Mariscal_Azucenas", manholesRoot,
                 id: "manhole_mariscal_azucenas",
@@ -311,7 +312,8 @@ namespace MyVirtualCommunity.Editor
                 undergroundPos: new Vector3(MariscalAxisX - 1.15f, WalkwayY + 0.08f, AzucenasAxisZ - 1.15f),
                 undergroundYaw: 90f,
                 triggerBackroomsTwist: false,
-                manholeCoverMat, darkIronMat, brickArchMat, rustedIronMat, manholeVentGlowMat);
+                manholeCoverMat, darkIronMat, brickArchMat, rustedIronMat, manholeVentGlowMat,
+                interactionRadius: 1.0f);
 
             BuildInteractiveManhole("Manhole_03_Mariscal_Gardenias", manholesRoot,
                 id: "manhole_mariscal_gardenias",
@@ -325,7 +327,8 @@ namespace MyVirtualCommunity.Editor
                 undergroundPos: new Vector3(MariscalAxisX - 1.15f, WalkwayY + 0.08f, GardeniasAxisZ + 1.15f),
                 undergroundYaw: 90f,
                 triggerBackroomsTwist: false,
-                manholeCoverMat, darkIronMat, brickArchMat, rustedIronMat, manholeVentGlowMat);
+                manholeCoverMat, darkIronMat, brickArchMat, rustedIronMat, manholeVentGlowMat,
+                interactionRadius: 1.0f);
 
             BuildInteractiveManhole("Manhole_04_Gardenias_East", manholesRoot,
                 id: "manhole_gardenias_east",
@@ -339,7 +342,8 @@ namespace MyVirtualCommunity.Editor
                 undergroundPos: new Vector3(21.15f, WalkwayY + 0.08f, GardeniasAxisZ - 0.98f),
                 undergroundYaw: 270f,
                 triggerBackroomsTwist: false,
-                manholeCoverMat, darkIronMat, brickArchMat, rustedIronMat, manholeVentGlowMat);
+                manholeCoverMat, darkIronMat, brickArchMat, rustedIronMat, manholeVentGlowMat,
+                interactionRadius: 1.0f);
 
             BuildInteractiveManhole("Manhole_05_Azucenas_East", manholesRoot,
                 id: "manhole_azucenas_east",
@@ -353,7 +357,8 @@ namespace MyVirtualCommunity.Editor
                 undergroundPos: new Vector3(21.15f, WalkwayY + 0.08f, AzucenasAxisZ + 0.98f),
                 undergroundYaw: 270f,
                 triggerBackroomsTwist: false,
-                manholeCoverMat, darkIronMat, brickArchMat, rustedIronMat, manholeVentGlowMat);
+                manholeCoverMat, darkIronMat, brickArchMat, rustedIronMat, manholeVentGlowMat,
+                interactionRadius: 1.0f);
 
             // 8. 6 Curbside Storm-Drain Intake Slots + Soft Light Shafts + Folded Collector Maintenance Notice
             BuildCurbsideDrainIntakes(root.transform, darkIronMat, concreteWallMat, lightShaftMat, collectorNoticeMat);
@@ -1732,7 +1737,8 @@ namespace MyVirtualCommunity.Editor
             Vector3 surfacePos, Vector3 surfaceExitPos, float surfaceExitYaw,
             Vector2 shaftCenterXZ, float ladderYaw,
             Vector3 undergroundPos, float undergroundYaw, bool triggerBackroomsTwist,
-            Material coverMat, Material darkIronMat, Material brickMat, Material rustedIronMat, Material ventGlowMat)
+            Material coverMat, Material darkIronMat, Material brickMat, Material rustedIronMat, Material ventGlowMat,
+            float interactionRadius = 2.65f)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent);
@@ -1746,12 +1752,16 @@ namespace MyVirtualCommunity.Editor
             rim.GetComponent<MeshRenderer>().sharedMaterial = darkIronMat;
             UnityEngine.Object.DestroyImmediate(rim.GetComponent<Collider>());
 
+            Material pitVoidMat = GetOrCreateManholePitVoidMat();
             var pitDisk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pitDisk.name = "Manhole_DarkPitOpening";
             pitDisk.transform.SetParent(go.transform, false);
-            pitDisk.transform.localPosition = new Vector3(0f, 0.002f, 0f);
-            pitDisk.transform.localScale = new Vector3(0.68f, 0.006f, 0.68f);
-            pitDisk.GetComponent<MeshRenderer>().sharedMaterial = darkIronMat;
+            pitDisk.transform.localPosition = new Vector3(0f, 0.0025f, 0f);
+            pitDisk.transform.localScale = new Vector3(0.71f, 0.006f, 0.71f);
+            var pitRenderer = pitDisk.GetComponent<MeshRenderer>();
+            pitRenderer.sharedMaterial = pitVoidMat;
+            pitRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            pitRenderer.receiveShadows = false;
             UnityEngine.Object.DestroyImmediate(pitDisk.GetComponent<Collider>());
 
             var lidPivot = new GameObject("Manhole_LidPivot");
@@ -1808,6 +1818,7 @@ namespace MyVirtualCommunity.Editor
             interactable.surfaceExitYaw = surfaceExitYaw;
             interactable.undergroundLandingPosition = undergroundPos;
             interactable.undergroundLandingYaw = undergroundYaw;
+            interactable.interactionRadius = interactionRadius;
             interactable.triggerBackroomsNoClipTwist = triggerBackroomsTwist;
         }
 
@@ -3299,6 +3310,174 @@ namespace MyVirtualCommunity.Editor
             if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static Material GetOrCreateManholePitVoidMat()
+        {
+            const string path = "Assets/Settings/Sewer_ManholePitVoid.mat";
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            Shader shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
+            if (mat == null)
+            {
+                mat = new Material(shader) { name = "Sewer_ManholePitVoid" };
+                string dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else if (mat.shader != shader)
+            {
+                mat.shader = shader;
+            }
+            Color voidColor = new Color(0.01f, 0.01f, 0.015f, 1f);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", voidColor);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", voidColor);
+            if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 0f);
+            mat.DisableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = (int)RenderQueue.Geometry;
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        [MenuItem("MyVirtualCommunity/Apply Manhole 1m Radius & Pitch-Black Pit")]
+        public static void ApplyManholeRadiusAndPitchBlackPitInOpenScene()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid())
+            {
+                Debug.LogError($"[UndergroundSewerBuilder] Failed to open scene: {ScenePath}");
+                return;
+            }
+
+            Material pitVoidMat = GetOrCreateManholePitVoidMat();
+            string[] targetNames =
+            {
+                "Manhole_01_Juarez_Azucenas",
+                "Manhole_02_Mariscal_Azucenas",
+                "Manhole_03_Mariscal_Gardenias",
+                "Manhole_04_Gardenias_East",
+                "Manhole_05_Azucenas_East"
+            };
+
+            int updated = 0;
+            SewerManholeInteractable manhole4 = null;
+            foreach (var m in UnityEngine.Object.FindObjectsByType<SewerManholeInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (m == null) continue;
+                bool isSurfaceTarget = Array.IndexOf(targetNames, m.gameObject.name) >= 0;
+                if (!isSurfaceTarget) continue;
+
+                m.interactionRadius = 1.0f;
+                EditorUtility.SetDirty(m);
+
+                Transform pit = m.transform.Find("Manhole_DarkPitOpening");
+                if (pit != null)
+                {
+                    pit.localPosition = new Vector3(0f, 0.0025f, 0f);
+                    pit.localScale = new Vector3(0.71f, 0.006f, 0.71f);
+                    var mr = pit.GetComponent<MeshRenderer>();
+                    if (mr != null)
+                    {
+                        mr.sharedMaterial = pitVoidMat;
+                        mr.shadowCastingMode = ShadowCastingMode.Off;
+                        mr.receiveShadows = false;
+                        EditorUtility.SetDirty(mr);
+                    }
+                    EditorUtility.SetDirty(pit.gameObject);
+                }
+                else
+                {
+                    Debug.LogWarning($"[UndergroundSewerBuilder] Missing Manhole_DarkPitOpening on {m.gameObject.name}");
+                }
+
+                if (m.gameObject.name == "Manhole_04_Gardenias_East")
+                {
+                    manhole4 = m;
+                }
+                updated++;
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[UndergroundSewerBuilder] Updated {updated}/5 surface manholes to radius=1.0m and pitch-black unlit pit void.");
+
+            // Render close-up verification shots of Manhole #4 open pitch-black pit + El Señor descent (p=0.34, p=0.40)
+            if (manhole4 != null && manhole4.lidPivot != null)
+            {
+                string verifyDir = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\scratch\east_parking_verify";
+                Directory.CreateDirectory(verifyDir);
+                Vector3 savedLidLocal = manhole4.lidPivot.localPosition;
+
+                // Open lid to inspect pitch-black void
+                manhole4.lidPivot.localPosition = savedLidLocal + new Vector3(0.55f, 0.03f, 0.15f);
+                Vector3 mPos = manhole4.transform.position;
+                RenderManholeVerifyShot(mPos + new Vector3(-2.6f, 1.55f, -2.1f), mPos + new Vector3(0.0f, 0.0f, 0.0f),
+                    Path.Combine(verifyDir, "manhole04_pitch_black_open.png"), 45f);
+
+                // Spawn temporary preview of El Señor at p=0.34 and p=0.40 to confirm ZERO head clipping through asphalt
+                var tempSenor = new GameObject("TempSenorDescentVerify");
+                try
+                {
+                    var bobble = tempSenor.AddComponent<MyVirtualCommunity.Character.BobbleheadCharacter>();
+                    bobble.Initialize(MyVirtualCommunity.Character.BobbleheadConfig.CreateElSenorDeLosSuelosConfig());
+
+                    var surface = MyVirtualCommunity.Client.World.ElSenorPeripheralController.EntryManholeSurfacePositions[2];
+                    var shaft = MyVirtualCommunity.Client.World.ElSenorPeripheralController.EntryManholeShaftClimbPositions[2];
+                    var heading = MyVirtualCommunity.Client.World.ElSenorPeripheralController.EntryManholeLadderFaceHeadings[2];
+                    var under = MyVirtualCommunity.Client.World.ElSenorPeripheralController.EntryManholeUndergroundPositions[2];
+
+                    MyVirtualCommunity.Client.World.ElSenorPeripheralController.EvaluateManholeTransit(
+                        surface, shaft, heading, under, 0.34f, false,
+                        out Vector3 p34, out Vector3 h34, out float lid34, out _, out _);
+                    tempSenor.transform.position = p34;
+                    tempSenor.transform.rotation = Quaternion.LookRotation(h34, Vector3.up);
+                    manhole4.lidPivot.localPosition = savedLidLocal + new Vector3(0.55f, 0.03f, 0.15f) * lid34;
+                    Debug.Log($"[UndergroundSewerBuilder] El Senor preview p=0.34 pos={p34:F3} lid={lid34:F2}");
+                    RenderManholeVerifyShot(mPos + new Vector3(-2.6f, 1.35f, -2.1f), mPos + new Vector3(0.0f, 0.05f, 0.0f),
+                        Path.Combine(verifyDir, "manhole04_senor_p034.png"), 45f);
+
+                    MyVirtualCommunity.Client.World.ElSenorPeripheralController.EvaluateManholeTransit(
+                        surface, shaft, heading, under, 0.40f, false,
+                        out Vector3 p40, out Vector3 h40, out float lid40, out _, out _);
+                    tempSenor.transform.position = p40;
+                    tempSenor.transform.rotation = Quaternion.LookRotation(h40, Vector3.up);
+                    manhole4.lidPivot.localPosition = savedLidLocal + new Vector3(0.55f, 0.03f, 0.15f) * lid40;
+                    Debug.Log($"[UndergroundSewerBuilder] El Senor preview p=0.40 pos={p40:F3} lid={lid40:F2}");
+                    RenderManholeVerifyShot(mPos + new Vector3(-2.6f, 1.35f, -2.1f), mPos + new Vector3(0.0f, 0.05f, 0.0f),
+                        Path.Combine(verifyDir, "manhole04_senor_p040.png"), 45f);
+                }
+                finally
+                {
+                    manhole4.lidPivot.localPosition = savedLidLocal;
+                    UnityEngine.Object.DestroyImmediate(tempSenor);
+                }
+            }
+        }
+
+        private static void RenderManholeVerifyShot(Vector3 camPos, Vector3 lookAt, string path, float fov)
+        {
+            var go = new GameObject("ManholeVerifyCam");
+            var cam = go.AddComponent<Camera>();
+            cam.fieldOfView = fov;
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 300f;
+            go.transform.position = camPos;
+            go.transform.LookAt(lookAt);
+
+            var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
+            cam.targetTexture = rt;
+            var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+            cam.Render();
+            RenderTexture.active = rt;
+            tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+            tex.Apply();
+            RenderTexture.active = null;
+            cam.targetTexture = null;
+
+            File.WriteAllBytes(path, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+            UnityEngine.Object.DestroyImmediate(rt);
+            UnityEngine.Object.DestroyImmediate(go);
         }
 
         private static void ConfigureURPTransparent(Material mat)

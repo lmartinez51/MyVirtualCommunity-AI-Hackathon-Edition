@@ -225,6 +225,41 @@ namespace MyVirtualCommunity.Client.World
             return result.foundSurface ? result.surfaceY : candidatePos.y;
         }
 
+        /// <summary>
+        /// Foot-footprint grounding helper for walking NPCs crossing sloped curb ramps
+        /// and sidewalk seams. Samples center plus forward/back/lateral foot offsets and
+        /// takes the highest nearby walkable surface (within 0.26m above center) so feet
+        /// never clip through a ramp flank or curb edge. Zero GC allocations.
+        /// </summary>
+        public static float ResolveStepGroundedY(
+            Vector3 pos,
+            Vector3 moveDirXZ,
+            float maxStepUp = DefaultMaxStepUp,
+            float maxStepDown = DefaultMaxStepDown)
+        {
+            float yCenter = ResolveGroundedSurfaceY(pos, maxStepUp, maxStepDown);
+            float maxY = yCenter;
+            Vector3 flatDir = new Vector3(moveDirXZ.x, 0f, moveDirXZ.z);
+            if (flatDir.sqrMagnitude > 0.0001f)
+            {
+                flatDir.Normalize();
+                Vector3 perp = new Vector3(-flatDir.z, 0f, flatDir.x);
+
+                float yFront = ResolveGroundedSurfaceY(pos + flatDir * 0.26f, maxStepUp, maxStepDown);
+                if (yFront > maxY && (yFront - yCenter) <= 0.26f) maxY = yFront;
+
+                float yBack = ResolveGroundedSurfaceY(pos - flatDir * 0.18f, maxStepUp, maxStepDown);
+                if (yBack > maxY && (yBack - yCenter) <= 0.26f) maxY = yBack;
+
+                float yLeft = ResolveGroundedSurfaceY(pos + perp * 0.16f, maxStepUp, maxStepDown);
+                if (yLeft > maxY && (yLeft - yCenter) <= 0.26f) maxY = yLeft;
+
+                float yRight = ResolveGroundedSurfaceY(pos - perp * 0.16f, maxStepUp, maxStepDown);
+                if (yRight > maxY && (yRight - yCenter) <= 0.26f) maxY = yRight;
+            }
+            return maxY;
+        }
+
         private static CharacterController s_cachedPlayerCC;
 
         public static CharacterController ResolveCachedPlayerCC()

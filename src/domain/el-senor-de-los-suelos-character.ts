@@ -96,9 +96,9 @@ export const EL_SENOR_ARRIVAL_HOUR = 23;
 export const EL_SENOR_ARRIVAL_MINUTE = 50;
 export const EL_SENOR_ARRIVAL_SECOND = 0;
 
-/** South end of the East Sidewalk on Av. Benito Juárez: where the first-night walk starts/ends (X=9.65 clears corner bollards). */
+/** South end of the East Sidewalk on Av. Benito Juárez: where the first-night walk starts/ends (X=10.30 aligns dead-center with Azucenas SE & NE ramps). */
 export const EL_SENOR_SURFACE_SOUTH_ORIGIN: Vector3D = Object.freeze({
-  x: 9.65,
+  x: 10.3,
   y: 0.2,
   z: -108.0,
 });
@@ -561,14 +561,21 @@ export const EL_SENOR_SURFACE_ENTRY_WAYPOINTS: ReadonlyArray<Waypoint> = Object.
     EL_SENOR_SURFACE_SOUTH_ORIGIN,
     'South Av. Benito Juárez East Sidewalk',
     'Banqueta Este Sur de Av. Benito Juárez',
-    ['wp_senor_surface_gardenias_corner']
+    ['wp_senor_surface_azucenas_exit']
+  ),
+  wp(
+    'wp_senor_surface_azucenas_exit',
+    Object.freeze({ x: 10.3, y: 0.2, z: -28.8 }),
+    'East Sidewalk Azucenas NE Ramp Exit',
+    'Salida Rampa NE Azucenas Banqueta Este',
+    ['wp_senor_surface_south', 'wp_senor_surface_gardenias_corner']
   ),
   wp(
     'wp_senor_surface_gardenias_corner',
     Object.freeze({ x: 9.65, y: 0.2, z: 23.1 }),
     'SE Corner Av. Juárez x Calle Gardenias',
     'Esquina Sureste Av. Juárez x Calle Gardenias',
-    ['wp_senor_surface_south', 'wp_senor_surface_gardenias_south_walk']
+    ['wp_senor_surface_azucenas_exit', 'wp_senor_surface_gardenias_south_walk']
   ),
   wp(
     'wp_senor_surface_gardenias_south_walk',
@@ -601,8 +608,8 @@ export const FALLBACK_SURFACE_WAYPOINTS: ReadonlyArray<Waypoint> = Object.freeze
     'Reaparición de Reserva (Esquina SE Av. Juárez x Gardenias)',
     ['wp_senor_surface_gardenias_south_walk']
   ),
-  EL_SENOR_SURFACE_ENTRY_WAYPOINTS[2]!,
   EL_SENOR_SURFACE_ENTRY_WAYPOINTS[3]!,
+  EL_SENOR_SURFACE_ENTRY_WAYPOINTS[4]!,
 ]);
 
 /**

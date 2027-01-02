@@ -777,7 +777,10 @@ namespace MyVirtualCommunity.Client.World
                     ? NpcLocomotionRecoveryPolicy.ComputeBoundedStepSpeed(_authoritativeSpeedMps, distXZ, _authoritativeMaxCatchUpSpeedMps)
                     : NpcLocomotionRecoveryPolicy.ComputeStationarySettleSpeed(CrutchSpeedMps, distXZ);
                 Vector3 nextPos = Vector3.MoveTowards(transform.position, goal, stepSpeed * dt);
-                nextPos.y = Mathf.Lerp(transform.position.y, goal.y, Mathf.Clamp01(dt * 14f));
+                float targetY = NpcGroundingUtility.ResolveStepGroundedY(nextPos, _targetHeading);
+                nextPos.y = targetY > nextPos.y + 0.015f
+                    ? targetY
+                    : Mathf.MoveTowards(transform.position.y, targetY, 2.4f * dt);
                 transform.position = nextPos;
             }
             else

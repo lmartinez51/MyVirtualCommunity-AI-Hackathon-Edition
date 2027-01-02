@@ -149,5 +149,28 @@ describe('InMemoryWorldCoreAdapter Fixture', () => {
       })
     );
   });
+
+  it('evaluates East Bridge Offices parking weekday schedule (Mon-Fri 08:00-17:00, closed weekends)', async () => {
+    const adapter = new InMemoryWorldCoreAdapter();
+    const parkingId = createBusinessId('government:bridge-east-offices-parking');
+    const ids = adapter.listBusinessIds();
+
+    assert.ok(ids.includes(parkingId));
+
+    // November 2026 in America/Ciudad_Juarez is MST (UTC-7):
+    // 2026-11-20 Fri, 2026-11-21 Sat, 2026-11-22 Sun, 2026-11-23 Mon.
+    // Monday 07:59 local (14:59Z) -> CLOSED
+    assert.equal((await adapter.getBusinessOperationalStatus(parkingId, '2026-11-23T14:59:00.000Z'))?.isOpen, false);
+    // Monday 08:00 local (15:00Z) -> OPEN
+    assert.equal((await adapter.getBusinessOperationalStatus(parkingId, '2026-11-23T15:00:00.000Z'))?.isOpen, true);
+    // Friday 16:59 local (23:59Z) -> OPEN
+    assert.equal((await adapter.getBusinessOperationalStatus(parkingId, '2026-11-20T23:59:00.000Z'))?.isOpen, true);
+    // Friday 17:00 local (2026-11-21T00:00Z) -> CLOSED
+    assert.equal((await adapter.getBusinessOperationalStatus(parkingId, '2026-11-21T00:00:00.000Z'))?.isOpen, false);
+    // Saturday 11:00 local (2026-11-21T18:00Z) -> CLOSED
+    assert.equal((await adapter.getBusinessOperationalStatus(parkingId, '2026-11-21T18:00:00.000Z'))?.isOpen, false);
+    // Sunday 11:00 local (2026-11-22T18:00Z) -> CLOSED
+    assert.equal((await adapter.getBusinessOperationalStatus(parkingId, '2026-11-22T18:00:00.000Z'))?.isOpen, false);
+  });
 });
 

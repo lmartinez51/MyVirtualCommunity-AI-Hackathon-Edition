@@ -57,7 +57,7 @@ namespace MyVirtualCommunity.Editor
         private const float GardSidewalkWidenEndX = 39.5f;
         private const float GardPeninsulaW = 3.65f;
         private const float GardPeninsulaNoseX = 78.2f;
-        private const float GardBeigeFenceEndX = 72.5f; // extends all along Calle Gardenias to SE parking entrance!
+        private const float GardBeigeFenceEndX = 77.2f; // aligned opposite North Abasolo gate post across East entrance!
         private const float WestPlazaGardOuterZ = 31.33f; // flush with Sidewalk_Gardenias_East_North_Transition
 
         // 3-section beige/sand fence anchors matching real-world convex corner (Photos 1-4)
@@ -108,8 +108,13 @@ namespace MyVirtualCommunity.Editor
             Material lotLightMat = UpdateOrCreateLitMat("Assets/Settings/BridgeParking_ConcreteLight.mat", new Color(0.48f, 0.49f, 0.50f, 1f), 0f, 0.08f);
             Material terracottaPaverMat = UpdateOrCreateLitMat("Assets/Settings/BridgeParking_TerracottaPaver.mat", new Color(0.68f, 0.34f, 0.27f, 1f), 0f, 0.12f);
             Material darkMetalMat = UpdateOrCreateLitMat("Assets/Settings/BridgeParking_DarkMetal.mat", new Color(0.13f, 0.14f, 0.16f, 1f), 0.55f, 0.32f);
-            Material beigeFenceMat = UpdateOrCreateLitMat("Assets/Settings/BridgeParking_BeigeFence.mat", new Color(0.79f, 0.67f, 0.52f, 1f), 0.25f, 0.25f);
-            Material beigeMeshMat = UpdateOrCreateLitMat("Assets/Settings/BridgeParking_BeigeMesh.mat", new Color(0.73f, 0.61f, 0.47f, 1f), 0.04f, 0.12f);
+            Material beigeFenceMat = UpdateOrCreateLitMat("Assets/Settings/BridgeParking_BeigeFence.mat", new Color(0.79f, 0.67f, 0.52f, 1f), 0.0f, 0.06f);
+            Material beigeMeshMat = UpdateOrCreateLitMat("Assets/Settings/BridgeParking_BeigeMesh.mat", new Color(0.73f, 0.61f, 0.47f, 1f), 0.0f, 0.05f);
+            ApplyMatteNoRim(beigeFenceMat);
+            ApplyMatteNoRim(beigeMeshMat);
+            Material noParkingSignMat = GetOrCreateNoEstacionarseSignMat();
+            Material gateIronDarkMat = UpdateOrCreateLitMat("Assets/Settings/BridgeParking_GateIronMatte.mat", new Color(0.32f, 0.25f, 0.20f, 1f), 0.0f, 0.06f);
+            ApplyMatteNoRim(gateIronDarkMat);
             Material canopyWhiteMat = GetOrCreateLitMat("Assets/Settings/BridgeParking_CanopyWhite.mat", new Color(0.95f, 0.95f, 0.94f, 1f), 0.10f, 0.22f);
             Material signBlueMat = GetOrCreateLitMat("Assets/Settings/BridgeParking_BusSignBlue.mat", new Color(0.10f, 0.30f, 0.68f, 1f), 0.1f, 0.35f);
             Material benchWoodMat = GetOrCreateLitMat("Assets/Settings/BridgeParking_BenchWood.mat", new Color(0.55f, 0.36f, 0.22f, 1f), 0f, 0.18f);
@@ -294,15 +299,32 @@ namespace MyVirtualCommunity.Editor
             // Yellow twin-arm streetlamp right on the protruding L-corner between the bay and arched shelter (X ≈ 52.0)
             BuildBusBayLCornerLamp(root.transform, gardBoundTrimmed, yellowCurbMat, darkFrameMat, whiteStuccoMat);
 
-            // 9. Real-world 3-section beige/sand fence along ALL of Calle Gardenias + untouched dark metal on Abasolo & entrance gate
-            List<Vector2> gardBeigePts = TrimPolylineXRange(gardPenInner, FenceCorner2X, GardBeigeFenceEndX);
+            // 9. Aligned beige/sand privacy-mesh fences along BOTH Gardenias (South) and Abasolo (North)
+            // framing the functional East Av. Francisco Villa double gates!
+            // Keep T2_Diagonal_DoubleGate (SW plaza behind Elena Ramos) closed & untouched.
+            ComputeAlignedEastGatePosts(gardPenInner, abaSwInner, GardBeigeFenceEndX,
+                out Vector2 southGatePostXZ, out Vector2 northGatePostXZ);
+            float eastGateSpan = Vector2.Distance(southGatePostXZ, northGatePostXZ);
+            Debug.Log($"[EastOfficialsParking] Aligned East Gate posts: South={southGatePostXZ}, North={northGatePostXZ}, Span={eastGateSpan:F2}m");
+
+            List<Vector2> gardBeigePts = TrimPolylineXRange(gardPenInner, FenceCorner2X, southGatePostXZ.x);
+            if (gardBeigePts.Count == 0 || Vector2.Distance(gardBeigePts[gardBeigePts.Count - 1], southGatePostXZ) > 0.05f)
+                gardBeigePts.Add(southGatePostXZ);
             BuildThreeSectionBeigeGardeniasFence(root.transform, FenceStartPier, FenceCorner1, fenceCorner2, gardBeigePts,
                 beigeFenceMat, beigeMeshMat, darkFrameMat, bollardBlackMat, bollardSilverMat);
 
-            // 9C. Abasolo wide sidewalk inner edge: dark transparent vertical-bar fence + open gate leaf (UNCHANGED!)
-            List<Vector2> abaDarkFencePts = TrimPolylineXRange(abaSwInner, AbaSidewalkStartX, AbaDarkFenceEndX);
-            BuildDarkVerticalBarFence(root.transform, "Fence_Abasolo_DarkMetal", abaDarkFencePts, 2.20f, darkMetalMat, SidewalkTopY);
-            BuildOpenAbasoloGateLeaf(root.transform, abaDarkFencePts, darkMetalMat, SidewalkTopY);
+            // 9C. North Abasolo wide sidewalk inner edge: aligned matching BEIGE privacy-mesh fence
+            // meeting the North gate post cleanly (replaces dark metal fence & removes static open leaf!)
+            List<Vector2> abaBeigePts = TrimPolylineXRange(abaSwInner, AbaSidewalkStartX, northGatePostXZ.x);
+            if (abaBeigePts.Count == 0 || Vector2.Distance(abaBeigePts[abaBeigePts.Count - 1], northGatePostXZ) > 0.05f)
+                abaBeigePts.Add(northGatePostXZ);
+            BuildAlignedAbasoloBeigeFence(root.transform, abaBeigePts, beigeFenceMat, beigeMeshMat, SidewalkTopY);
+
+            // 9C-2. Functional ornamental wrought-iron + beige privacy-mesh double gates (World Core Mon-Fri 08:00-17:00)
+            BuildEastMainDoubleGates(root.transform, southGatePostXZ, northGatePostXZ,
+                beigeFenceMat, beigeMeshMat, gateIronDarkMat, concreteMat, noParkingSignMat,
+                out MyVirtualCommunity.Client.World.StorefrontDoorScheduleController southGateCtrl,
+                out MyVirtualCommunity.Client.World.StorefrontDoorScheduleController northGateCtrl);
 
             // 9D. Mature leafy tree inside enclosed front yard behind Tramo 1 / Tramo 2 (grounded flush on ParkingBlock_InteriorLot Y=0.020!)
             BuildCornerTree(root.transform, new Vector2(22.6f, 39.2f), concreteMat, treeTrunkMat, treeFoliageMat, treeFoliageLightMat);
@@ -331,8 +353,8 @@ namespace MyVirtualCommunity.Editor
 
             Debug.Log("[EastOfficialsParking] Rebuilt East Officials' Parking Lot matching upscaled aerial reference.");
 
-            // 13. Render 5 GPU verification PNGs
-            RenderVerificationShots(neCorner, penNoseOuter, abaDiagonalPoint);
+            // 13. Render verification PNGs (including CLOSED & OPEN INWARD shots of the East double gates!)
+            RenderVerificationShots(neCorner, penNoseOuter, abaDiagonalPoint, southGatePostXZ, northGatePostXZ, southGateCtrl, northGateCtrl);
         }
 
         // -------------------------------------------------------------------
@@ -483,7 +505,7 @@ namespace MyVirtualCommunity.Editor
             mesh.RecalculateBounds();
 
             var go = new GameObject(name);
-            go.transform.SetParent(parent);
+            go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
             if (addCollider) go.AddComponent<MeshCollider>().sharedMesh = mesh;
@@ -1003,7 +1025,7 @@ namespace MyVirtualCommunity.Editor
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             var go = new GameObject(name);
-            go.transform.SetParent(parent);
+            go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
         }
@@ -1194,47 +1216,461 @@ namespace MyVirtualCommunity.Editor
             }
         }
 
-        private static void BuildOpenAbasoloGateLeaf(Transform parent, List<Vector2> abaFencePts, Material darkMat, float baseY)
+            // 9C. Replaced static dark metal fence + open gate leaf helper with aligned beige privacy-mesh fence
+        private static void BuildAlignedAbasoloBeigeFence(
+            Transform parent, List<Vector2> abaPts, Material steelMat, Material meshMat, float baseY)
         {
-            if (abaFencePts.Count < 2) return;
-            Vector2 hinge = abaFencePts[abaFencePts.Count - 1];
-            Vector2 tan = ComputeTangent(abaFencePts, abaFencePts.Count - 1);
-            // Folded ~135 degrees inward (toward SW into the parking lot!)
-            float rad = -135f * Mathf.Deg2Rad;
-            Vector2 leafDir = new Vector2(
-                tan.x * Mathf.Cos(rad) - tan.y * Mathf.Sin(rad),
-                tan.x * Mathf.Sin(rad) + tan.y * Mathf.Cos(rad)).normalized;
+            var grp = new GameObject("Fence_Abasolo_Beige_Root");
+            grp.transform.SetParent(parent);
 
-            const float leafLen = 3.40f;
-            const float h = 2.20f;
-            var verts = new List<Vector3>();
-            var tris = new List<int>();
-            var uvs = new List<Vector2>();
-            Vector2 mid = hinge + leafDir * (leafLen * 0.5f);
+            var fVerts = new List<Vector3>();
+            var fTris = new List<int>();
+            var fUvs = new List<Vector2>();
+            var mVerts = new List<Vector3>();
+            var mTris = new List<int>();
+            var mUvs = new List<Vector2>();
 
-            AppendOrientedBox(verts, tris, uvs, hinge + leafDir * 0.05f, leafDir, 0.08f, 0.08f, baseY, baseY + h);
-            AppendOrientedBox(verts, tris, uvs, hinge + leafDir * (leafLen - 0.05f), leafDir, 0.08f, 0.08f, baseY, baseY + h);
-            AppendOrientedBox(verts, tris, uvs, mid, leafDir, leafLen, 0.05f, baseY + h - 0.05f, baseY + h);
-            AppendOrientedBox(verts, tris, uvs, mid, leafDir, leafLen, 0.045f, baseY + 0.12f, baseY + 0.17f);
-            AppendOrientedBox(verts, tris, uvs, mid, leafDir, leafLen, 0.04f, baseY + h * 0.50f - 0.02f, baseY + h * 0.50f + 0.02f);
-            int pickets = Mathf.FloorToInt(leafLen / 0.22f);
-            for (int k = 1; k < pickets; k++)
+            AppendBeigeSolidRun(fVerts, fTris, fUvs, mVerts, mTris, mUvs, grp.transform,
+                "AbaBeige", abaPts, height: 2.18f, baseY: baseY, addSpears: true, bayLen: 2.65f);
+
+            CreateCombinedMeshChild("AbaBeigeFence_SteelFrame_Combined", grp.transform, fVerts, fTris, fUvs, steelMat);
+            CreateCombinedMeshChild("AbaBeigeFence_PrivacyMesh_Combined", grp.transform, mVerts, mTris, mUvs, meshMat);
+        }
+
+        private static void ComputeAlignedEastGatePosts(
+            List<Vector2> gardPenInner, List<Vector2> abaSwInner, float preferredSouthX,
+            out Vector2 southPostXZ, out Vector2 northPostXZ)
+        {
+            float maxGardX = gardPenInner[gardPenInner.Count - 1].x;
+            float maxAbaX = abaSwInner[abaSwInner.Count - 1].x;
+            float southX = Mathf.Min(preferredSouthX, maxGardX - 0.35f);
+            southPostXZ = new Vector2(southX, EvalPolyZAtX(gardPenInner, southX));
+
+            // Find the perpendicular point across the driveway on abaSwInner
+            int sIdx = FindClosestIndexByX(gardPenInner, southX);
+            Vector2 gardTan = ComputeTangent(gardPenInner, sIdx);
+            Vector2 crossDir = new Vector2(-gardTan.y, gardTan.x).normalized;
+            if (crossDir.y < 0f) crossDir = -crossDir; // point North toward Abasolo
+
+            // Intersect ray (southPostXZ + t * crossDir) with abaSwInner polyline segments
+            bool found = false;
+            Vector2 bestHit = new Vector2(Mathf.Min(southX + 4.0f, maxAbaX - 0.35f), EvalPolyZAtX(abaSwInner, Mathf.Min(southX + 4.0f, maxAbaX - 0.35f)));
+            for (int i = 0; i < abaSwInner.Count - 1; i++)
             {
-                Vector2 pp = hinge + leafDir * (leafLen * k / pickets);
-                AppendOrientedBox(verts, tris, uvs, pp, leafDir, 0.024f, 0.024f, baseY + 0.14f, baseY + h - 0.02f);
+                Vector2 a = abaSwInner[i];
+                Vector2 b = abaSwInner[i + 1];
+                Vector2 seg = b - a;
+                float denom = crossDir.x * seg.y - crossDir.y * seg.x;
+                if (Mathf.Abs(denom) < 1e-5f) continue;
+                Vector2 diff = a - southPostXZ;
+                float tRay = (diff.x * seg.y - diff.y * seg.x) / denom;
+                float uSeg = (diff.x * crossDir.y - diff.y * crossDir.x) / denom;
+                if (tRay > 2.0f && uSeg >= 0f && uSeg <= 1f)
+                {
+                    bestHit = a + seg * uSeg;
+                    found = true;
+                    break;
+                }
             }
 
-            var mesh = new Mesh { name = "Abasolo_OpenGateLeaf_Mesh" };
-            mesh.SetVertices(verts);
-            mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
+            if (!found)
+            {
+                // Clamp cleanly along abaSwInner near its east end and re-verify reasonable span
+                float nx = Mathf.Min(maxAbaX - 0.60f, southX + 5.5f);
+                bestHit = new Vector2(nx, EvalPolyZAtX(abaSwInner, nx));
+            }
+            northPostXZ = bestHit;
+        }
 
-            var go = new GameObject("Fence_Abasolo_OpenGateLeaf");
-            go.transform.SetParent(parent);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = darkMat;
+        private static void BuildEastMainDoubleGates(
+            Transform parent, Vector2 southPostXZ, Vector2 northPostXZ,
+            Material beigeSteelMat, Material beigeMeshMat, Material gateIronMat, Material concreteMat, Material noParkingSignMat,
+            out MyVirtualCommunity.Client.World.StorefrontDoorScheduleController southCtrl,
+            out MyVirtualCommunity.Client.World.StorefrontDoorScheduleController northCtrl)
+        {
+            var root = new GameObject("EastParking_MainGate_Root");
+            root.transform.SetParent(parent);
+
+            const float baseY = LotTopY;       // 0.020f
+            const float gateBotY = 0.09f;      // realistic ~7cm ground clearance matching real photo
+            const float gateTopY = 2.34f;      // 2.25m tall leaves
+            const float postTopY = 2.48f;
+            const float postGap = 0.14f;
+            const float centerSeam = 0.06f;
+
+            Vector2 gateDir = (northPostXZ - southPostXZ).normalized; // South -> North across driveway
+            float totalSpan = Vector2.Distance(southPostXZ, northPostXZ);
+            float leafLen = Mathf.Max(1.5f, (totalSpan - postGap * 2f - centerSeam) * 0.5f);
+
+            // Inward normal pointing WEST into the parking lot
+            Vector2 inwardXZ = new Vector2(-gateDir.y, gateDir.x);
+            if (inwardXZ.x > 0f) inwardXZ = -inwardXZ;
+
+            // Compute exact inward swing sign mathematically:
+            // For a hinge frame whose local +Z = forwardDir, +Y rotation turns +Z toward +X (Vector3.Cross(Up, forwardDir))
+            Vector3 sFwd3 = new Vector3(gateDir.x, 0f, gateDir.y);
+            Vector3 sRight3 = Vector3.Cross(Vector3.up, sFwd3);
+            Vector3 inward3 = new Vector3(inwardXZ.x, 0f, inwardXZ.y);
+            float southSwingSign = Vector3.Dot(sRight3, inward3) >= 0f ? 1f : -1f;
+            float southOpenYaw = 95f * southSwingSign;
+
+            Vector3 nFwd3 = -sFwd3;
+            Vector3 nRight3 = Vector3.Cross(Vector3.up, nFwd3);
+            float northSwingSign = Vector3.Dot(nRight3, inward3) >= 0f ? 1f : -1f;
+            float northOpenYaw = 95f * northSwingSign;
+
+            // Heavy outer hinge posts + concrete footing collars
+            BuildGateHingePost("EastParking_GatePost_South", root.transform, southPostXZ, baseY, postTopY, beigeSteelMat, concreteMat);
+            BuildGateHingePost("EastParking_GatePost_North", root.transform, northPostXZ, baseY, postTopY, beigeSteelMat, concreteMat);
+
+            // Safe interior bounds inside the East parking lot so a player inside isn't trapped at 5:00 PM
+            float gateMinX = Mathf.Min(southPostXZ.x, northPostXZ.x);
+            float safeMinX = 19.2f;
+            float safeMaxX = gateMinX - 0.6f;
+            float safeMinZ = 31.8f;
+            float safeMaxZ = 60.5f;
+            Vector3 safeCenter = new Vector3(0.5f * (safeMinX + safeMaxX), 2.0f, 0.5f * (safeMinZ + safeMaxZ));
+            Vector3 safeSize = new Vector3(Mathf.Max(4f, safeMaxX - safeMinX), 5.0f, Mathf.Max(4f, safeMaxZ - safeMinZ));
+
+            // South hinged leaf (local +Z points South -> North)
+            Vector2 southHingeXZ = southPostXZ + gateDir * postGap;
+            southCtrl = BuildSingleOrnamentalGateLeaf(
+                root.transform, "EastParking_MainGate_SouthHingeFrame", "EastParking_MainGate_SouthPivot",
+                southHingeXZ, sFwd3, baseY, leafLen, gateBotY, gateTopY, southOpenYaw,
+                safeCenter, safeSize, beigeSteelMat, beigeMeshMat, gateIronMat, noParkingSignMat,
+                flipSignFacingOutward: southSwingSign > 0f);
+
+            // North hinged leaf (local +Z points North -> South)
+            Vector2 northHingeXZ = northPostXZ - gateDir * postGap;
+            northCtrl = BuildSingleOrnamentalGateLeaf(
+                root.transform, "EastParking_MainGate_NorthHingeFrame", "EastParking_MainGate_NorthPivot",
+                northHingeXZ, nFwd3, baseY, leafLen, gateBotY, gateTopY, northOpenYaw,
+                safeCenter, safeSize, beigeSteelMat, beigeMeshMat, gateIronMat, noParkingSignMat,
+                flipSignFacingOutward: northSwingSign > 0f);
+
+            // Verify in logs that swinging OPEN moves both leaf tips strictly WEST (INWARD into lot!)
+            southCtrl.SetClosedImmediate(false);
+            Vector3 sOpenTip = southCtrl.transform.TransformPoint(new Vector3(0f, 1.0f, leafLen));
+            southCtrl.SetClosedImmediate(true);
+            northCtrl.SetClosedImmediate(false);
+            Vector3 nOpenTip = northCtrl.transform.TransformPoint(new Vector3(0f, 1.0f, leafLen));
+            northCtrl.SetClosedImmediate(true);
+
+            Debug.Log($"[EastOfficialsParking] Built East Double Gates: span={totalSpan:F2}m, leafLen={leafLen:F2}m, " +
+                      $"southOpenYaw={southOpenYaw:F0}° (tipX {sOpenTip.x:F2} < hingeX {southHingeXZ.x:F2}), " +
+                      $"northOpenYaw={northOpenYaw:F0}° (tipX {nOpenTip.x:F2} < hingeX {northHingeXZ.x:F2}).");
+        }
+
+        private static void BuildGateHingePost(
+            string name, Transform parent, Vector2 posXZ, float baseY, float topY, Material steelMat, Material concreteMat)
+        {
+            var grp = new GameObject(name);
+            grp.transform.SetParent(parent);
+            grp.transform.position = new Vector3(posXZ.x, 0f, posXZ.y);
+
+            float h = topY - baseY;
+            CreateLocalBox($"{name}_Steel", grp.transform, new Vector3(0f, baseY + h * 0.5f, 0f), new Vector3(0.14f, h, 0.14f), steelMat, true);
+            CreateLocalBox($"{name}_Cap", grp.transform, new Vector3(0f, topY + 0.045f, 0f), new Vector3(0.19f, 0.09f, 0.19f), steelMat, false);
+            CreateLocalBox($"{name}_Footing", grp.transform, new Vector3(0f, baseY + 0.07f, 0f), new Vector3(0.24f, 0.14f, 0.24f), concreteMat, true);
+        }
+
+        private static MyVirtualCommunity.Client.World.StorefrontDoorScheduleController BuildSingleOrnamentalGateLeaf(
+            Transform parent, string frameName, string pivotName,
+            Vector2 hingeXZ, Vector3 closedForwardDir, float baseY, float leafLen,
+            float gateBotY, float gateTopY, float openLocalYaw,
+            Vector3 safeCenter, Vector3 safeSize,
+            Material beigeSteelMat, Material beigeMeshMat, Material gateIronMat, Material noParkingSignMat,
+            bool flipSignFacingOutward)
+        {
+            var frame = new GameObject(frameName);
+            frame.transform.SetParent(parent);
+            frame.transform.position = new Vector3(hingeXZ.x, baseY, hingeXZ.y);
+            frame.transform.rotation = Quaternion.LookRotation(closedForwardDir, Vector3.up);
+
+            var pivot = new GameObject(pivotName);
+            pivot.transform.SetParent(frame.transform, false);
+            pivot.transform.localPosition = Vector3.zero;
+            pivot.transform.localRotation = Quaternion.identity;
+
+            // Single clean blocking BoxCollider owned by StorefrontDoorScheduleController
+            var colGo = new GameObject("GateLeaf_MainCollider");
+            colGo.transform.SetParent(pivot.transform, false);
+            float h = gateTopY - gateBotY;
+            colGo.transform.localPosition = new Vector3(0f, gateBotY + h * 0.5f, leafLen * 0.5f);
+            var leafCol = colGo.AddComponent<BoxCollider>();
+            leafCol.size = new Vector3(0.12f, h, leafLen);
+
+            // Frame steel & wrought-iron ornament combined meshes (local space: hinge at Z=0, leaf ends at Z=leafLen)
+            var frameVerts = new List<Vector3>();
+            var frameTris = new List<int>();
+            var frameUvs = new List<Vector2>();
+
+            var ironVerts = new List<Vector3>();
+            var ironTris = new List<int>();
+            var ironUvs = new List<Vector2>();
+
+            var meshVerts = new List<Vector3>();
+            var meshTris = new List<int>();
+            var meshUvs = new List<Vector2>();
+
+            float botRailLo = gateBotY;
+            float botRailHi = gateBotY + 0.06f;
+            float botFriezeTop = gateBotY + 0.24f;
+            float midLoBot = 0.94f;
+            float midLoTop = 0.99f;
+            float midHiBot = 1.30f;
+            float midHiTop = 1.35f;
+            float topFriezeBot = gateTopY - 0.24f;
+            float topRailLo = gateTopY - 0.06f;
+            float topRailHi = gateTopY;
+
+            // Perimeter frame stiles & horizontal rails
+            AppendLocalBox(frameVerts, frameTris, frameUvs, new Vector3(0f, gateBotY + h * 0.5f, 0.035f), new Vector3(0.07f, h, 0.07f));
+            AppendLocalBox(frameVerts, frameTris, frameUvs, new Vector3(0f, gateBotY + h * 0.5f, leafLen - 0.035f), new Vector3(0.07f, h, 0.07f));
+            AppendLocalBox(frameVerts, frameTris, frameUvs, new Vector3(0f, 0.5f * (botRailLo + botRailHi), leafLen * 0.5f), new Vector3(0.065f, 0.06f, leafLen));
+            AppendLocalBox(frameVerts, frameTris, frameUvs, new Vector3(0f, botFriezeTop, leafLen * 0.5f), new Vector3(0.045f, 0.035f, leafLen));
+            AppendLocalBox(frameVerts, frameTris, frameUvs, new Vector3(0f, 0.5f * (midLoBot + midLoTop), leafLen * 0.5f), new Vector3(0.055f, 0.05f, leafLen));
+            AppendLocalBox(frameVerts, frameTris, frameUvs, new Vector3(0f, 0.5f * (midHiBot + midHiTop), leafLen * 0.5f), new Vector3(0.055f, 0.05f, leafLen));
+            AppendLocalBox(frameVerts, frameTris, frameUvs, new Vector3(0f, topFriezeBot, leafLen * 0.5f), new Vector3(0.045f, 0.035f, leafLen));
+            AppendLocalBox(frameVerts, frameTris, frameUvs, new Vector3(0f, 0.5f * (topRailLo + topRailHi), leafLen * 0.5f), new Vector3(0.065f, 0.06f, leafLen));
+
+            // Beige privacy-mesh backing panels leaving open horizontal glimpse band (0.99 .. 1.30m)
+            float loPanelH = midLoBot - botRailHi;
+            AppendLocalBox(meshVerts, meshTris, meshUvs, new Vector3(0f, botRailHi + loPanelH * 0.5f, leafLen * 0.5f), new Vector3(0.022f, loPanelH, leafLen - 0.10f));
+            float hiPanelH = topRailLo - midHiTop;
+            AppendLocalBox(meshVerts, meshTris, meshUvs, new Vector3(0f, midHiTop + hiPanelH * 0.5f, leafLen * 0.5f), new Vector3(0.022f, hiPanelH, leafLen - 0.10f));
+
+            // Vertical wrought-iron pickets every ~0.18m across full leaf width
+            int pickets = Mathf.Max(6, Mathf.FloorToInt((leafLen - 0.12f) / 0.18f));
+            for (int k = 1; k < pickets; k++)
+            {
+                float z = Mathf.Lerp(0.08f, leafLen - 0.08f, (float)k / pickets);
+                AppendLocalBox(ironVerts, ironTris, ironUvs, new Vector3(0f, gateBotY + h * 0.5f, z), new Vector3(0.038f, h - 0.08f, 0.018f));
+            }
+
+            // Ornamental top & bottom circle frieze rings (O O O O) matching real photo
+            const float ringR = 0.072f;
+            int ringCount = Mathf.Max(4, Mathf.FloorToInt((leafLen - 0.16f) / (ringR * 2.30f)));
+            for (int r = 0; r < ringCount; r++)
+            {
+                float rz = Mathf.Lerp(0.16f, leafLen - 0.16f, (float)r / Mathf.Max(1, ringCount - 1));
+                AppendLocalRing(ironVerts, ironTris, ironUvs, 0f, botRailHi + 0.09f, rz, ringR, 0.016f, 0.046f, 10);
+                AppendLocalRing(ironVerts, ironTris, ironUvs, 0f, topRailLo - 0.09f, rz, ringR, 0.016f, 0.046f, 10);
+            }
+
+            // Twin sweeping curved X-arch iron ribs across full leaf height & width (mirrored arches!)
+            const int arcSegs = 22;
+            for (int s = 0; s < arcSegs; s++)
+            {
+                float t0 = (float)s / arcSegs;
+                float t1 = (float)(s + 1) / arcSegs;
+                float z0 = Mathf.Lerp(0.06f, leafLen - 0.06f, t0);
+                float z1 = Mathf.Lerp(0.06f, leafLen - 0.06f, t1);
+                float arch0 = Mathf.Sin(t0 * Mathf.PI);
+                float arch1 = Mathf.Sin(t1 * Mathf.PI);
+
+                // Lower sweeping arch (rises from bottom corners toward mid-top)
+                float yLo0 = Mathf.Lerp(botRailHi + 0.12f, midHiTop + 0.25f, arch0);
+                float yLo1 = Mathf.Lerp(botRailHi + 0.12f, midHiTop + 0.25f, arch1);
+                AppendLocalBeamBetween(ironVerts, ironTris, ironUvs, new Vector3(0f, yLo0, z0), new Vector3(0f, yLo1, z1), 0.048f, 0.022f);
+
+                // Upper inverted sweeping arch (dips from top corners toward mid-bottom)
+                float yHi0 = Mathf.Lerp(topRailLo - 0.12f, midLoBot - 0.25f, arch0);
+                float yHi1 = Mathf.Lerp(topRailLo - 0.12f, midLoBot - 0.25f, arch1);
+                AppendLocalBeamBetween(ironVerts, ironTris, ironUvs, new Vector3(0f, yHi0, z0), new Vector3(0f, yHi1, z1), 0.048f, 0.022f);
+            }
+
+            CreateCombinedMeshChild("Leaf_BeigeFrame_Combined", pivot.transform, frameVerts, frameTris, frameUvs, beigeSteelMat);
+            CreateCombinedMeshChild("Leaf_IronOrnament_Combined", pivot.transform, ironVerts, ironTris, ironUvs, gateIronMat);
+            CreateCombinedMeshChild("Leaf_BeigeMesh_Combined", pivot.transform, meshVerts, meshTris, meshUvs, beigeMeshMat);
+
+            // Crisp double-sided "NO ESTACIONARSE" sign mounted centered on the upper panel
+            const float signSize = 0.56f;
+            float signY = 1.64f;
+            float signZ = leafLen * 0.5f;
+            // Face +X side
+            var signPos = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            signPos.name = "Leaf_NoEstacionarse_SignA";
+            signPos.transform.SetParent(pivot.transform, false);
+            signPos.transform.localPosition = new Vector3(0.044f, signY, signZ);
+            signPos.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+            signPos.transform.localScale = new Vector3(signSize, signSize, 1f);
+            signPos.GetComponent<MeshRenderer>().sharedMaterial = noParkingSignMat;
+            UnityEngine.Object.DestroyImmediate(signPos.GetComponent<Collider>());
+
+            // Face -X side
+            var signNeg = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            signNeg.name = "Leaf_NoEstacionarse_SignB";
+            signNeg.transform.SetParent(pivot.transform, false);
+            signNeg.transform.localPosition = new Vector3(-0.044f, signY, signZ);
+            signNeg.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            signNeg.transform.localScale = new Vector3(signSize, signSize, 1f);
+            signNeg.GetComponent<MeshRenderer>().sharedMaterial = noParkingSignMat;
+            UnityEngine.Object.DestroyImmediate(signNeg.GetComponent<Collider>());
+
+            // Wire authoritative World Core schedule controller (Mon-Fri 08:00-17:00, closed weekends)
+            var ctrl = pivot.AddComponent<MyVirtualCommunity.Client.World.StorefrontDoorScheduleController>();
+            ctrl.linkedBusinessId = "government:bridge-east-offices-parking";
+            ctrl.businessStatusPollIntervalSeconds = 5.0f;
+            ctrl.closedLocalYaw = 0.0f;
+            ctrl.openLocalYaw = openLocalYaw;
+            ctrl.swingSpeedDegreesPerSecond = 55.0f;
+            ctrl.doorLeafCollider = leafCol;
+            ctrl.protectPlayerInteriorExit = true;
+            ctrl.interiorSafeBoundsCenter = safeCenter;
+            ctrl.interiorSafeBoundsSize = safeSize;
+            ctrl.controlInteriorLighting = false;
+            ctrl.SetClosedImmediate(true);
+
+            return ctrl;
+        }
+
+        private static void AppendLocalBox(List<Vector3> verts, List<int> tris, List<Vector2> uvs, Vector3 center, Vector3 size)
+        {
+            Vector3 h = size * 0.5f;
+            Vector3 p000 = center + new Vector3(-h.x, -h.y, -h.z);
+            Vector3 p001 = center + new Vector3(-h.x, -h.y,  h.z);
+            Vector3 p010 = center + new Vector3(-h.x,  h.y, -h.z);
+            Vector3 p011 = center + new Vector3(-h.x,  h.y,  h.z);
+            Vector3 p100 = center + new Vector3( h.x, -h.y, -h.z);
+            Vector3 p101 = center + new Vector3( h.x, -h.y,  h.z);
+            Vector3 p110 = center + new Vector3( h.x,  h.y, -h.z);
+            Vector3 p111 = center + new Vector3( h.x,  h.y,  h.z);
+
+            AddQuad(verts, tris, uvs, p111, p011, p001, p101); // +Z (outward LH CW)
+            AddQuad(verts, tris, uvs, p010, p110, p100, p000); // -Z (outward LH CW)
+            AddQuad(verts, tris, uvs, p110, p111, p101, p100); // +X (outward LH CW)
+            AddQuad(verts, tris, uvs, p011, p010, p000, p001); // -X (outward LH CW)
+            AddQuad(verts, tris, uvs, p010, p011, p111, p110); // +Y (outward LH CW)
+            AddQuad(verts, tris, uvs, p001, p000, p100, p101); // -Y (outward LH CW)
+        }
+
+        private static void AppendLocalBeamBetween(
+            List<Vector3> verts, List<int> tris, List<Vector2> uvs,
+            Vector3 a, Vector3 b, float widthX, float thicknessYZ)
+        {
+            Vector3 dir = b - a;
+            float len = dir.magnitude;
+            if (len < 1e-4f) return;
+            dir /= len;
+            Vector3 perp = new Vector3(0f, dir.z, -dir.y).normalized * (thicknessYZ * 0.5f);
+            Vector3 xOff = new Vector3(widthX * 0.5f, 0f, 0f);
+
+            Vector3 aL0 = a - xOff - perp, aL1 = a - xOff + perp, aR0 = a + xOff - perp, aR1 = a + xOff + perp;
+            Vector3 bL0 = b - xOff - perp, bL1 = b - xOff + perp, bR0 = b + xOff - perp, bR1 = b + xOff + perp;
+
+            AddQuad(verts, tris, uvs, bR0, aR0, aR1, bR1); // +X (outward LH CW)
+            AddQuad(verts, tris, uvs, aL0, bL0, bL1, aL1); // -X (outward LH CW)
+            AddQuad(verts, tris, uvs, aR1, aL1, bL1, bR1); // +perp (outward LH CW)
+            AddQuad(verts, tris, uvs, aL0, aR0, bR0, bL0); // -perp (outward LH CW)
+        }
+
+        private static void AppendLocalRing(
+            List<Vector3> verts, List<int> tris, List<Vector2> uvs,
+            float cx, float cy, float cz, float radius, float thickness, float widthX, int segs)
+        {
+            for (int i = 0; i < segs; i++)
+            {
+                float a0 = (Mathf.PI * 2f * i) / segs;
+                float a1 = (Mathf.PI * 2f * (i + 1)) / segs;
+                Vector3 p0 = new Vector3(cx, cy + Mathf.Sin(a0) * radius, cz + Mathf.Cos(a0) * radius);
+                Vector3 p1 = new Vector3(cx, cy + Mathf.Sin(a1) * radius, cz + Mathf.Cos(a1) * radius);
+                AppendLocalBeamBetween(verts, tris, uvs, p0, p1, widthX, thickness);
+            }
+        }
+
+        private static Material GetOrCreateNoEstacionarseSignMat()
+        {
+            const string texDir = "Assets/GeneratedTextures";
+            const string texPath = "Assets/GeneratedTextures/T_EastParking_NoEstacionarse.png";
+            const string matPath = "Assets/Settings/BridgeParking_NoEstacionarseSign.mat";
+
+            if (!Directory.Exists(texDir)) Directory.CreateDirectory(texDir);
+
+            const int size = 512;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            var pixels = new Color[size * size];
+
+            Color bg = new Color(0.95f, 0.95f, 0.94f, 1f);
+            Color border = new Color(0.14f, 0.14f, 0.15f, 1f);
+            Color red = new Color(0.76f, 0.10f, 0.10f, 1f);
+            Color black = new Color(0.08f, 0.08f, 0.09f, 1f);
+
+            float cx = (size - 1) * 0.5f;
+            float cy = (size - 1) * 0.5f;
+            float outerR = size * 0.40f;
+            float innerR = size * 0.305f;
+            float slashHalfW = size * 0.045f;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    Color c = bg;
+                    // Thin outer dark border frame
+                    int edge = Mathf.Min(Mathf.Min(x, size - 1 - x), Mathf.Min(y, size - 1 - y));
+                    if (edge >= 14 && edge <= 20)
+                    {
+                        c = border;
+                    }
+
+                    // Bold black sans-serif 'E'
+                    float nx = (x - cx) / (size * 0.5f);
+                    float ny = (y - cy) / (size * 0.5f);
+                    bool inE = false;
+                    // Vertical spine
+                    if (nx >= -0.24f && nx <= -0.10f && ny >= -0.34f && ny <= 0.34f) inE = true;
+                    // Top bar
+                    if (nx >= -0.24f && nx <= 0.23f && ny >= 0.21f && ny <= 0.34f) inE = true;
+                    // Middle bar
+                    if (nx >= -0.24f && nx <= 0.19f && ny >= -0.06f && ny <= 0.07f) inE = true;
+                    // Bottom bar
+                    if (nx >= -0.24f && nx <= 0.23f && ny >= -0.34f && ny <= -0.21f) inE = true;
+                    if (inE) c = black;
+
+                    // Bold red prohibition circle & diagonal slash (top-left to bottom-right)
+                    float dx = x - cx;
+                    float dy = y - cy;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    bool onRing = dist >= innerR && dist <= outerR;
+                    // Diagonal slash y = -x => |(dx + dy)| / sqrt(2) <= slashHalfW
+                    bool onSlash = dist <= outerR && (Mathf.Abs(dx + dy) * 0.70710678f <= slashHalfW);
+                    if (onRing || onSlash) c = red;
+
+                    pixels[y * size + x] = c;
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            File.WriteAllBytes(texPath, tex.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(tex);
+
+            AssetDatabase.ImportAsset(texPath, ImportAssetOptions.ForceUpdate);
+            var importedTex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+
+            Material mat = UpdateOrCreateLitMat(matPath, Color.white, 0.0f, 0.05f);
+            ApplyMatteNoRim(mat);
+            if (importedTex != null)
+            {
+                if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", importedTex);
+                mat.mainTexture = importedTex;
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static void ApplyMatteNoRim(Material mat)
+        {
+            if (mat == null) return;
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.05f);
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.05f);
+            if (mat.HasProperty("_SpecularHighlights")) mat.SetFloat("_SpecularHighlights", 0f);
+            if (mat.HasProperty("_EnvironmentReflections")) mat.SetFloat("_EnvironmentReflections", 0f);
+            mat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            mat.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            EditorUtility.SetDirty(mat);
         }
 
         // -------------------------------------------------------------------
@@ -1394,7 +1830,7 @@ namespace MyVirtualCommunity.Editor
             mesh.RecalculateBounds();
 
             var go = new GameObject(name);
-            go.transform.SetParent(parent);
+            go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
         }
@@ -1516,7 +1952,11 @@ namespace MyVirtualCommunity.Editor
         // VERIFICATION SCREENSHOTS
         // -------------------------------------------------------------------
 
-        private static void RenderVerificationShots(Vector2 neCorner, Vector2 penNoseOuter, Vector2 abaDiagPt)
+        private static void RenderVerificationShots(
+            Vector2 neCorner, Vector2 penNoseOuter, Vector2 abaDiagPt,
+            Vector2 southGatePostXZ, Vector2 northGatePostXZ,
+            MyVirtualCommunity.Client.World.StorefrontDoorScheduleController southGateCtrl,
+            MyVirtualCommunity.Client.World.StorefrontDoorScheduleController northGateCtrl)
         {
             Directory.CreateDirectory(OutDir);
 
@@ -1528,27 +1968,39 @@ namespace MyVirtualCommunity.Editor
             RenderShot(new Vector3(49.0f, 78.0f, 16.0f), new Vector3(49.0f, 0.0f, 16.2f),
                 Path.Combine(OutDir, "02_topdown_parking_overview.png"), fov: 54f);
 
-            // 3. Street-level matching user POV (media_1798361867242_9b0b1060.jpg): no blue sign, convex Tramo 1, back-to-fence Elena kiosk, diagonal gate & tree
-            RenderShot(new Vector3(13.2f, 1.85f, 33.2f), new Vector3(21.5f, 1.8f, 37.8f),
-                Path.Combine(OutDir, "03_street_beige_fence_elena.png"), fov: 58f);
-
-            // 4. Street-level dashcam angle matching Cuenta Conmigo video frame (media_1798355337821_229bae51.jpg)
-            RenderShot(new Vector3(64.5f, 1.75f, -13.5f), new Vector3(44.0f, 2.0f, 12.0f),
-                Path.Combine(OutDir, "04_street_video_frame_match.png"), fov: 56f);
-
-            // 5. Av. Francisco Villa view into open asymmetric entrance, wide Abasolo sidewalk + open dark gate leaf & canopies
+            // 5. Av. Francisco Villa view into East entrance & aligned beige fences
             RenderShot(new Vector3(neCorner.x + 16.0f, 7.2f, -22.5f), new Vector3(64.0f, 1.8f, 12.0f),
                 Path.Combine(OutDir, "05_asymmetric_entrance_and_abasolo_sidewalk.png"), fov: 58f);
 
-            // 6. Exact player POV matching media_1798358673759_6838b66b.jpg (NW Gardenias seam, sewer check & continuous yellow curb)
-            RenderShot(new Vector3(19.5f, 1.75f, 30.2f), new Vector3(31.0f, 0.8f, 30.0f),
-                Path.Combine(OutDir, "06_player_nw_seam_check.png"), fov: 58f);
+            // 8. Street-level view from Av. Francisco Villa looking straight at CLOSED double gates (matches real photo!)
+            Vector2 gateMid = 0.5f * (southGatePostXZ + northGatePostXZ);
+            Vector2 gateDir = (northGatePostXZ - southGatePostXZ).normalized;
+            Vector2 outwardXZ = new Vector2(gateDir.y, -gateDir.x);
+            if (outwardXZ.x < 0f) outwardXZ = -outwardXZ; // point East toward Av. Francisco Villa
+            float span = Vector2.Distance(southGatePostXZ, northGatePostXZ);
+            float camDist = Mathf.Max(8.5f, span * 1.15f);
+            Vector3 gateCamPos = new Vector3(gateMid.x + outwardXZ.x * camDist, 1.75f, gateMid.y + outwardXZ.y * camDist);
+            Vector3 gateLookAt = new Vector3(gateMid.x, 1.25f, gateMid.y);
 
-            // 7. Exact player POV matching media_1798407186686_b1ad81fe.jpg (courtyard floor, tree, ribbed terracotta portico & Volume 2/3 facades)
-            RenderShot(new Vector3(33.2f, 1.75f, 30.8f), new Vector3(25.8f, 2.3f, 41.5f),
-                Path.Combine(OutDir, "07_courtyard_facade_match.png"), fov: 58f);
+            southGateCtrl.SetClosedImmediate(true);
+            northGateCtrl.SetClosedImmediate(true);
+            RenderShot(gateCamPos, gateLookAt, Path.Combine(OutDir, "08_east_gate_closed_street.png"), fov: 55f);
 
-            Debug.Log($"[EastOfficialsParking] Rendered 7 verification PNGs to {OutDir}");
+            // 9. Same angle with both leaves swung OPEN INWARD (±95°) to verify zero clipping!
+            southGateCtrl.SetClosedImmediate(false);
+            northGateCtrl.SetClosedImmediate(false);
+            RenderShot(gateCamPos, gateLookAt, Path.Combine(OutDir, "09_east_gate_open_inward_street.png"), fov: 55f);
+
+            // 10. Elevated oblique aerial of East entrance showing both aligned beige side fences meeting gate posts
+            RenderShot(new Vector3(gateMid.x + outwardXZ.x * 16.0f, 13.5f, gateMid.y + outwardXZ.y * 10.0f - 8.0f),
+                new Vector3(gateMid.x - outwardXZ.x * 4.0f, 1.2f, gateMid.y),
+                Path.Combine(OutDir, "10_east_gate_aerial_alignment.png"), fov: 55f);
+
+            // Restore CLOSED rest pose in scene
+            southGateCtrl.SetClosedImmediate(true);
+            northGateCtrl.SetClosedImmediate(true);
+
+            Debug.Log($"[EastOfficialsParking] Rendered verification PNGs (including East double gates closed/open/aerial) to {OutDir}");
         }
 
         private static void RenderShot(Vector3 camPos, Vector3 lookAt, string path, float fov = 55f)
@@ -1803,7 +2255,7 @@ namespace MyVirtualCommunity.Editor
             mesh.RecalculateBounds();
 
             var go = new GameObject(name);
-            go.transform.SetParent(parent);
+            go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterial = mat;
             if (addCollider) go.AddComponent<MeshCollider>().sharedMesh = mesh;

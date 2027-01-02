@@ -47,8 +47,8 @@ describe('El Yuri (el-yuri) Domain & Use Case', () => {
     assert.strictEqual(gardShout.isShouting, true);
     assert.strictEqual(gardShout.activeShoutText, EL_YURI_SHOUT_TEXT);
     assert.strictEqual(gardShout.movementState, 'stationary');
-    assert.strictEqual(gardShout.position.x, 8.8);
-    assert.strictEqual(gardShout.position.z, 22.6);
+    assert.strictEqual(gardShout.position.x, 9.5);
+    assert.strictEqual(gardShout.position.z, 22.8);
 
     const crossing = evaluateElYuriWorldState(noonUtcMs + (d.northboundEastSec + d.gardeniasShoutSec + 4) * 1000);
     assert.strictEqual(crossing.presencePhase, 'cross_gardenias_to_west');
@@ -66,8 +66,8 @@ describe('El Yuri (el-yuri) Domain & Use Case', () => {
     assert.strictEqual(azuShout.presencePhase, 'azucenas_corner_shout');
     assert.strictEqual(azuShout.isShouting, true);
     assert.strictEqual(azuShout.activeShoutText, EL_YURI_SHOUT_TEXT);
-    assert.strictEqual(azuShout.position.x, -4.45);
-    assert.strictEqual(azuShout.position.z, -39.4);
+    assert.strictEqual(azuShout.position.x, -5.25);
+    assert.strictEqual(azuShout.position.z, -39.9);
 
     const southExitStartSec =
       d.northboundEastSec + d.gardeniasShoutSec + d.crossGardeniasSec + d.southboundWestSec + d.azucenasShoutSec;

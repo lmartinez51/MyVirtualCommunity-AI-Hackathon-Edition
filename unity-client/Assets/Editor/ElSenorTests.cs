@@ -778,5 +778,130 @@ namespace MyVirtualCommunity.Editor.Tests
             Assert.IsFalse(liveDto.testMode);
             Assert.AreEqual("surface_arrival", liveDto.presencePhase);
         }
+
+        [Test]
+        public void ElSenorManholeTransit_HeadClearsAsphaltBeforeLidCloses()
+        {
+            Vector3 surface = ElSenorPeripheralController.EntryManholeSurfacePositions[2];
+            Vector3 shaft = ElSenorPeripheralController.EntryManholeShaftClimbPositions[2];
+            Vector3 heading = ElSenorPeripheralController.EntryManholeLadderFaceHeadings[2];
+            Vector3 underground = ElSenorPeripheralController.EntryManholeUndergroundPositions[2];
+
+            ElSenorPeripheralController.EvaluateManholeTransit(
+                surface, shaft, heading, underground, 0.38f, false,
+                out Vector3 pAtCloseStart, out _, out float lidAtCloseStart, out _, out _);
+            Assert.LessOrEqual(pAtCloseStart.y, -2.15f,
+                "El Senor feet must be <= -2.15 m before lid starts closing so his ~1.92 m Bobblehead clears asphalt.");
+            Assert.AreEqual(1f, lidAtCloseStart, 0.01f);
+        }
+
+        [Test]
+        public void ManholeSurfacePrompt_OptionA_RequiresLookingTowardCover()
+        {
+            var manholeGo = new GameObject("TestManhole_OptionA");
+            var lidGo = new GameObject("Manhole_LidPivot");
+            lidGo.transform.SetParent(manholeGo.transform, false);
+            var camGo = new GameObject("TestCam");
+            try
+            {
+                var m = manholeGo.AddComponent<SewerManholeInteractable>();
+                m.lidPivot = lidGo.transform;
+                m.interactionRadius = 1.0f;
+                manholeGo.transform.position = new Vector3(0f, 0.004f, 0f);
+
+                // Player standing 0.5m north looking straight ahead north (back turned to lid!)
+                Vector3 playerPos = new Vector3(0f, 0f, 0.5f);
+                camGo.transform.position = new Vector3(0f, 1.60f, 0.5f);
+                camGo.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+                Assert.IsFalse(m.IsPlayerNearSurfaceForPlayer(playerPos, camGo.transform),
+                    "Prompt must NOT show when lid is behind player looking straight ahead.");
+
+                // Player standing 0.1m away looking straight ahead at horizon (lid invisible under feet!)
+                playerPos = new Vector3(0f, 0f, -0.1f);
+                camGo.transform.position = new Vector3(0f, 1.60f, -0.1f);
+                camGo.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
+                Assert.IsFalse(m.IsPlayerNearSurfaceForPlayer(playerPos, camGo.transform),
+                    "Prompt must NOT show when staring horizontally past lid with lid invisible below feet.");
+
+                // Player standing 1.25m south actively looking down at the cover
+                playerPos = new Vector3(0f, 0f, -1.25f);
+                camGo.transform.position = new Vector3(0f, 1.60f, -1.25f);
+                camGo.transform.LookAt(lidGo.transform.position);
+                Assert.IsTrue(m.IsPlayerNearSurfaceForPlayer(playerPos, camGo.transform),
+                    "Prompt SHOULD show within 1.45 m when actively looking down directly at the manhole cover.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(camGo);
+                UnityEngine.Object.DestroyImmediate(manholeGo);
+            }
+        }
+
+        [Test]
+        public void BorderCorridorScene_ManholesAndEastParkingGates_MatchSpecs()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
+                "Assets/Scenes/BorderCorridorScene.unity", UnityEditor.SceneManagement.OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+
+            string[] manholeNames =
+            {
+                "Manhole_01_Juarez_Azucenas",
+                "Manhole_02_Mariscal_Azucenas",
+                "Manhole_03_Mariscal_Gardenias",
+                "Manhole_04_Gardenias_East",
+                "Manhole_05_Azucenas_East"
+            };
+            var allManholes = UnityEngine.Object.FindObjectsByType<SewerManholeInteractable>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            int verifiedManholes = 0;
+            foreach (var m in allManholes)
+            {
+                if (Array.IndexOf(manholeNames, m.gameObject.name) < 0) continue;
+                Assert.AreEqual(1.0f, m.interactionRadius, 0.001f, $"{m.gameObject.name} radius must be 1.0 m.");
+                Transform pit = m.transform.Find("Manhole_DarkPitOpening");
+                Assert.IsNotNull(pit, $"{m.gameObject.name} must contain Manhole_DarkPitOpening.");
+                var mr = pit.GetComponent<MeshRenderer>();
+                Assert.IsNotNull(mr);
+                Assert.IsNotNull(mr.sharedMaterial);
+                Assert.AreEqual("Sewer_ManholePitVoid", mr.sharedMaterial.name,
+                    $"{m.gameObject.name} pit must use unlit pitch-black Sewer_ManholePitVoid material.");
+                verifiedManholes++;
+            }
+            Assert.AreEqual(5, verifiedManholes, "All 5 BorderCorridorScene surface manholes must be present and verified.");
+
+            // Verify East Bridge Offices parking double gates & World Core weekday schedule binding
+            GameObject southGo = GameObject.Find("EastParking_MainGate_SouthPivot");
+            GameObject northGo = GameObject.Find("EastParking_MainGate_NorthPivot");
+            Assert.IsNotNull(southGo, "EastParking_MainGate_SouthPivot must exist.");
+            Assert.IsNotNull(northGo, "EastParking_MainGate_NorthPivot must exist.");
+
+            var southCtrl = southGo.GetComponent<StorefrontDoorScheduleController>();
+            var northCtrl = northGo.GetComponent<StorefrontDoorScheduleController>();
+            Assert.IsNotNull(southCtrl);
+            Assert.IsNotNull(northCtrl);
+            Assert.AreEqual("government:bridge-east-offices-parking", southCtrl.linkedBusinessId);
+            Assert.AreEqual("government:bridge-east-offices-parking", northCtrl.linkedBusinessId);
+
+            // Confirm both gate leaves swing INWARD (westward, decreasing world X) when OPEN
+            float sHingeX = southGo.transform.position.x;
+            float nHingeX = northGo.transform.position.x;
+            float sPrevYaw = southCtrl.CurrentLocalYaw;
+            float nPrevYaw = northCtrl.CurrentLocalYaw;
+            try
+            {
+                southCtrl.SetClosedImmediate(false);
+                northCtrl.SetClosedImmediate(false);
+                Vector3 sOpenTip = southGo.transform.TransformPoint(new Vector3(0f, 1f, 2f));
+                Vector3 nOpenTip = northGo.transform.TransformPoint(new Vector3(0f, 1f, 2f));
+                Assert.Less(sOpenTip.x, sHingeX - 0.5f, "South parking gate leaf must swing INWARD (westward).");
+                Assert.Less(nOpenTip.x, nHingeX - 0.5f, "North parking gate leaf must swing INWARD (westward).");
+            }
+            finally
+            {
+                southCtrl.SetClosedImmediate(Mathf.Approximately(sPrevYaw, southCtrl.closedLocalYaw));
+                northCtrl.SetClosedImmediate(Mathf.Approximately(nPrevYaw, northCtrl.closedLocalYaw));
+            }
+        }
     }
 }
