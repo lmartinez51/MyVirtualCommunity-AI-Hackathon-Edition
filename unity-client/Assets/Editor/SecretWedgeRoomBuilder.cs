@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -457,7 +458,7 @@ namespace MyVirtualCommunity.Editor
             CreateBox("Keypad_InteriorExitHandle", northPivot.transform,
                 new Vector3(-0.048f, 0.95f, -0.50f), new Vector3(0.026f, 0.14f, 0.022f), aluminumMat, keepCollider: false);
 
-            // 8. Wire SecretKeypadDoorController
+            // 8. Wire SecretKeypadDoorController + interior hydraulic piston door closer
             SecretKeypadDoorController doorCtrl = doorRoot.AddComponent<SecretKeypadDoorController>();
             doorCtrl.doorId = "door:building-a-south-secret-wedge";
             doorCtrl.doorTitleEs = "Puerta misteriosa";
@@ -474,6 +475,10 @@ namespace MyVirtualCommunity.Editor
             doorCtrl.interiorThresholdX = -12.06f;
             doorCtrl.statusLedRenderer = ledRenderer;
             doorCtrl.statusLedLight = ledLight;
+            doorCtrl.enableAutoClose = true;
+            doorCtrl.autoCloseDelaySeconds = 6.0f;
+
+            BuildHydraulicDoorCloserVisuals(doorRoot.transform, northPivot.transform, doorCtrl);
 
             if (keypadBody != null)
             {
@@ -627,6 +632,153 @@ namespace MyVirtualCommunity.Editor
             }
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static void ApplyMatteNoRim(Material mat)
+        {
+            if (mat == null) return;
+            if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.08f);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.10f);
+            if (mat.HasProperty("_Glossiness")) mat.SetFloat("_Glossiness", 0.10f);
+            if (mat.HasProperty("_SpecularHighlights")) mat.SetFloat("_SpecularHighlights", 0f);
+            if (mat.HasProperty("_EnvironmentReflections")) mat.SetFloat("_EnvironmentReflections", 0f);
+            mat.EnableKeyword("_SPECULARHIGHLIGHTS_OFF");
+            mat.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
+            EditorUtility.SetDirty(mat);
+        }
+
+        private static void BuildHydraulicDoorCloserVisuals(
+            Transform doorRoot, Transform northPivot, SecretKeypadDoorController doorCtrl)
+        {
+            // Clean up previous closer if rebuilding idempotently
+            var oldFrameAnchor = doorRoot.Find("Closer_FrameBracket");
+            if (oldFrameAnchor != null) UnityEngine.Object.DestroyImmediate(oldFrameAnchor.gameObject);
+            var oldDoorAnchor = northPivot.Find("Closer_DoorBracket");
+            if (oldDoorAnchor != null) UnityEngine.Object.DestroyImmediate(oldDoorAnchor.gameObject);
+            var oldCyl = doorRoot.Find("Closer_CylinderBody");
+            if (oldCyl != null) UnityEngine.Object.DestroyImmediate(oldCyl.gameObject);
+            var oldRod = doorRoot.Find("Closer_PistonRod");
+            if (oldRod != null) UnityEngine.Object.DestroyImmediate(oldRod.gameObject);
+
+            Material gunmetalMat = CreateOrGetColorMat("Assets/Settings/SecretRoom_CloserGunmetal.mat", new Color(0.14f, 0.15f, 0.17f, 1f), 0.10f, 0.08f);
+            Material rodAlumMat = CreateOrGetColorMat("Assets/Settings/SecretRoom_CloserRodAlum.mat", new Color(0.62f, 0.64f, 0.67f, 1f), 0.12f, 0.10f);
+            ApplyMatteNoRim(gunmetalMat);
+            ApplyMatteNoRim(rodAlumMat);
+
+            // Interior mount bracket on active North door leaf (local -X faces into the room)
+            GameObject doorBracket = CreateBox("Closer_DoorBracket", northPivot,
+                new Vector3(-0.052f, 1.90f, -0.22f), new Vector3(0.038f, 0.055f, 0.075f), gunmetalMat, keepCollider: false);
+            var doorAnchor = new GameObject("Closer_DoorAnchor").transform;
+            doorAnchor.SetParent(doorBracket.transform, false);
+            doorAnchor.localPosition = new Vector3(-0.52f, 0f, 0f);
+
+            // Interior header bracket on doorway frame (just inside the North jamb)
+            GameObject frameBracket = CreateBox("Closer_FrameBracket", doorRoot,
+                new Vector3(-12.06f, 2.15f, -11.42f), new Vector3(0.055f, 0.055f, 0.090f), gunmetalMat, keepCollider: false);
+            var frameAnchor = new GameObject("Closer_FrameAnchor").transform;
+            frameAnchor.SetParent(frameBracket.transform, false);
+            frameAnchor.localPosition = new Vector3(-0.40f, -0.35f, 0f);
+
+            // Articulated cylinder housing + telescoping piston rod (zero colliders, driven by SecretKeypadDoorController)
+            GameObject cylArm = CreateBox("Closer_CylinderBody", doorRoot,
+                new Vector3(-12.05f, 2.12f, -11.50f), new Vector3(0.036f, 0.036f, 0.24f), gunmetalMat, keepCollider: false);
+            GameObject rodArm = CreateBox("Closer_PistonRod", doorRoot,
+                new Vector3(-12.06f, 2.14f, -11.46f), new Vector3(0.016f, 0.016f, 0.20f), rodAlumMat, keepCollider: false);
+
+            doorCtrl.closerDoorAnchor = doorAnchor;
+            doorCtrl.closerFrameAnchor = frameAnchor;
+            doorCtrl.closerPistonCylinderArm = cylArm.transform;
+            doorCtrl.closerPistonRodArm = rodArm.transform;
+            doorCtrl.enableAutoClose = true;
+            doorCtrl.autoCloseDelaySeconds = 6.0f;
+            doorCtrl.StepDoorForVerification(0f);
+            EditorUtility.SetDirty(doorCtrl);
+        }
+
+        [MenuItem("MyVirtualCommunity/Upgrade Secret Door Hydraulic Closer")]
+        public static void UpgradeSecretDoorHydraulicCloserInOpenScene()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/BorderCorridorScene.unity", OpenSceneMode.Single);
+            if (!scene.IsValid())
+            {
+                Debug.LogError("[SecretWedgeRoomBuilder] Failed to open BorderCorridorScene.");
+                return;
+            }
+
+            GameObject doorRoot = GameObject.Find(DoorRootName);
+            if (doorRoot == null)
+            {
+                Debug.LogError($"[SecretWedgeRoomBuilder] Missing {DoorRootName} in BorderCorridorScene.");
+                return;
+            }
+            var doorCtrl = doorRoot.GetComponent<SecretKeypadDoorController>();
+            Transform northPivot = doorRoot.transform.Find("StorageDoor_NorthPivot");
+            if (doorCtrl == null || northPivot == null)
+            {
+                Debug.LogError("[SecretWedgeRoomBuilder] Missing SecretKeypadDoorController or StorageDoor_NorthPivot.");
+                return;
+            }
+
+            BuildHydraulicDoorCloserVisuals(doorRoot.transform, northPivot, doorCtrl);
+            // Force immediate visual snap at closed pose (0°)
+            doorCtrl.CloseAndRelock();
+            for (int i = 0; i < 20; i++) doorCtrl.StepDoorForVerification(0.05f);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[SecretWedgeRoomBuilder] Installed interior hydraulic piston door closer on BuildingA_SouthBay_StorageDoor.");
+
+            // Render 2 interior verification shots (closed 0° and open 88°)
+            string outDir = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\scratch\chihuas_secret_verify";
+            Directory.CreateDirectory(outDir);
+            var camGo = new GameObject("Temp_SecretCloserCam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.05f;
+            cam.farClipPlane = 40f;
+            cam.fieldOfView = 62f;
+            // Temporarily hide ThresholdVeil during closer inspection render
+            GameObject veil = GameObject.Find("SecretRoom_ThresholdVeil");
+            bool veilWasActive = veil != null && veil.activeSelf;
+            try
+            {
+                if (veil != null) veil.SetActive(false);
+
+                cam.transform.position = new Vector3(-13.15f, 1.72f, -12.35f);
+                cam.transform.LookAt(new Vector3(-12.02f, 2.02f, -11.55f));
+
+                RenderCloserShot(cam, Path.Combine(outDir, "secret_door_closer_closed_interior.png"));
+
+                doorCtrl.OpenFromInside();
+                for (int i = 0; i < 30; i++) doorCtrl.StepDoorForVerification(0.05f);
+                RenderCloserShot(cam, Path.Combine(outDir, "secret_door_closer_open_interior.png"));
+            }
+            finally
+            {
+                if (veil != null) veil.SetActive(veilWasActive);
+                doorCtrl.CloseAndRelock();
+                for (int i = 0; i < 30; i++) doorCtrl.StepDoorForVerification(0.05f);
+                UnityEngine.Object.DestroyImmediate(camGo);
+            }
+        }
+
+        private static void RenderCloserShot(Camera cam, string fullPath)
+        {
+            var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32);
+            var prevRt = RenderTexture.active;
+            var prevCam = cam.targetTexture;
+            cam.targetTexture = rt;
+            RenderTexture.active = rt;
+            cam.Render();
+            var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+            tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+            tex.Apply();
+            File.WriteAllBytes(fullPath, tex.EncodeToPNG());
+            cam.targetTexture = prevCam;
+            RenderTexture.active = prevRt;
+            UnityEngine.Object.DestroyImmediate(rt);
+            UnityEngine.Object.DestroyImmediate(tex);
+            Debug.Log($"[SecretWedgeRoomBuilder] Saved closer shot: {fullPath}");
         }
     }
 }

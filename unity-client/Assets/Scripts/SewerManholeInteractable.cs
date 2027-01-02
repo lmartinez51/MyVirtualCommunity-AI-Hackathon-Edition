@@ -44,7 +44,11 @@ namespace MyVirtualCommunity.Client.World
             }
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
-            audioSource.spatialBlend = 0.7f;
+            audioSource.spatialBlend = 1.0f;
+            audioSource.rolloffMode = AudioRolloffMode.Linear;
+            audioSource.minDistance = 1.5f;
+            audioSource.maxDistance = 14.0f;
+            audioSource.dopplerLevel = 0f;
             audioSource.volume = 0.55f;
             ironScrapeClip = CreateIronScrapeClip();
         }
@@ -166,10 +170,19 @@ namespace MyVirtualCommunity.Client.World
 
         /// <summary>
         /// Plays the spatial cast-iron lid scrape sound for NPC manhole opening/closing.
+        /// Only audible when the listener is physically near this manhole (and not inside the tunnel).
         /// </summary>
         public void PlayNpcLidScrape(float volumeScale = 0.55f)
         {
             if (isTransitioning || ironScrapeClip == null || audioSource == null) return;
+            if (SewerTunnelDoorController.IsPlayerInTunnel) return;
+
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                float dist = Vector3.Distance(cam.transform.position, transform.position);
+                if (dist > audioSource.maxDistance) return;
+            }
             audioSource.PlayOneShot(ironScrapeClip, Mathf.Clamp01(volumeScale));
         }
 

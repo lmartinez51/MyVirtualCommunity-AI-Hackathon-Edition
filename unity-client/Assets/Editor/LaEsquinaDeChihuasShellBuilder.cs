@@ -2863,19 +2863,22 @@ namespace MyVirtualCommunity.Editor
             CreateQuad("CH_Entry_ExitSign", bay, new Vector3(-15.496f, 2.50f, -17.73f), Quaternion.Euler(0f, 90f, 0f), new Vector2(0.42f, 0.19f), exit413SignMat);
 
             // Slatted dark-wood Puerta Negra Doble leaves swung cleanly open East into the Pasillo (clear 1.40m walkway!)
+            // Scheduled 1 min offset vs outer glass door (12:59 open / 02:01 close) so Esteban is hidden inside when closed.
             var blackDoorS = new GameObject("CH_Entry_BlackDoorLeaf_S_Pivot");
             blackDoorS.transform.SetParent(bay, false);
             blackDoorS.transform.localPosition = new Vector3(-15.45f, FloorTopY, -18.46f);
             blackDoorS.transform.localRotation = Quaternion.Euler(0f, 88f, 0f); // local +Z swings East (+X) along South pasillo wall
-            CreateBox("CH_Entry_BlackDoorLeaf_S_Panel", blackDoorS.transform, new Vector3(0f, 1.04f, 0.36f), new Vector3(0.045f, 2.08f, 0.72f), darkWoodMatteMat, keepCollider: true);
+            var blackDoorSPanel = CreateBox("CH_Entry_BlackDoorLeaf_S_Panel", blackDoorS.transform, new Vector3(0f, 1.04f, 0.36f), new Vector3(0.045f, 2.08f, 0.72f), darkWoodMatteMat, keepCollider: true);
             CreateBox("CH_Entry_BlackDoorLeaf_S_Handle", blackDoorS.transform, new Vector3(-0.04f, 0.96f, 0.62f), new Vector3(0.035f, 0.18f, 0.035f), aluminumMat, keepCollider: false);
+            AttachChihuasInnerBlackDoorSchedule(blackDoorS, 88.0f, blackDoorSPanel.GetComponent<Collider>());
 
             var blackDoorN = new GameObject("CH_Entry_BlackDoorLeaf_N_Pivot");
             blackDoorN.transform.SetParent(bay, false);
             blackDoorN.transform.localPosition = new Vector3(-15.45f, FloorTopY, -17.00f);
             blackDoorN.transform.localRotation = Quaternion.Euler(0f, -88f, 0f); // local -Z swings East (+X) along North pasillo wall
-            CreateBox("CH_Entry_BlackDoorLeaf_N_Panel", blackDoorN.transform, new Vector3(0f, 1.04f, -0.36f), new Vector3(0.045f, 2.08f, 0.72f), darkWoodMatteMat, keepCollider: true);
+            var blackDoorNPanel = CreateBox("CH_Entry_BlackDoorLeaf_N_Panel", blackDoorN.transform, new Vector3(0f, 1.04f, -0.36f), new Vector3(0.045f, 2.08f, 0.72f), darkWoodMatteMat, keepCollider: true);
             CreateBox("CH_Entry_BlackDoorLeaf_N_Handle", blackDoorN.transform, new Vector3(-0.04f, 0.96f, -0.62f), new Vector3(0.035f, 0.18f, 0.035f), aluminumMat, keepCollider: false);
+            AttachChihuasInnerBlackDoorSchedule(blackDoorN, -88.0f, blackDoorNPanel.GetComponent<Collider>());
 
             // Subtle black welcome mat inside Puerta Negra Doble (X=-16.25..-15.55, Z=-18.36..-17.10)
             CreateBoxBounds("CH_Entry_FloorMat", bay, -16.25f, -15.55f, 0.202f, 0.214f, -18.36f, -17.10f, blackMetalMat, keepCollider: false);
@@ -4707,10 +4710,12 @@ namespace MyVirtualCommunity.Editor
                 doorCtrl = dN.GetComponent<StorefrontDoorScheduleController>();
                 if (doorCtrl == null) doorCtrl = dN.gameObject.AddComponent<StorefrontDoorScheduleController>();
                 doorCtrl.linkedBusinessId = "restaurant:la-esquina-de-chihuas";
+                doorCtrl.businessStatusPollIntervalSeconds = 2.0f;
                 doorCtrl.openLocalYaw = 88.0f;
                 doorCtrl.closedLocalYaw = 0.0f;
                 doorCtrl.doorLeafCollider = nCol;
-                doorCtrl.protectPlayerInteriorExit = true;
+                // After closing at 02:00, main entrance closes even if player is inside — exit is ONLY via Salón 2 emergency door!
+                doorCtrl.protectPlayerInteriorExit = false;
                 doorCtrl.interiorSafeBoundsCenter = new Vector3(-31.80f, 2.20f, -21.10f);
                 doorCtrl.interiorSafeBoundsSize = new Vector3(39.60f, 4.40f, 15.60f);
                 doorCtrl.closedLightIntensityMultiplier = 0.14f;
@@ -5711,6 +5716,106 @@ namespace MyVirtualCommunity.Editor
             UnityEngine.Object.DestroyImmediate(rt);
             UnityEngine.Object.DestroyImmediate(tex);
             Debug.Log($"[ChihuasShellBuilder] Saved screenshot: {fullPath}");
+        }
+
+        private static StorefrontDoorScheduleController AttachChihuasInnerBlackDoorSchedule(
+            GameObject pivotGo, float openYaw, Collider leafCol)
+        {
+            if (pivotGo == null) return null;
+            var ctrl = pivotGo.GetComponent<StorefrontDoorScheduleController>();
+            if (ctrl == null) ctrl = pivotGo.AddComponent<StorefrontDoorScheduleController>();
+            ctrl.linkedBusinessId = "restaurant:la-esquina-de-chihuas-inner-doors";
+            ctrl.businessStatusPollIntervalSeconds = 2.0f;
+            ctrl.openLocalYaw = openYaw;
+            ctrl.closedLocalYaw = 0.0f;
+            ctrl.swingSpeedDegreesPerSecond = 85.0f;
+            ctrl.doorLeafCollider = leafCol;
+            ctrl.protectPlayerInteriorExit = false;
+            ctrl.controlInteriorLighting = false;
+            EditorUtility.SetDirty(ctrl);
+            return ctrl;
+        }
+
+        [MenuItem("MyVirtualCommunity/Upgrade Chihuas Inner Black Doors Schedule")]
+        public static void UpgradeChihuasInnerBlackDoorsInOpenScene()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid())
+            {
+                Debug.LogError($"[ChihuasShellBuilder] Failed to open scene: {ScenePath}");
+                return;
+            }
+
+            // 1. Update outer North glass door: close even if player is inside (exit ONLY via Salón 2 emergency door!)
+            var dNOuter = GameObject.Find("EsqChihuas_DoorLeaf_N_Pivot");
+            StorefrontDoorScheduleController outerCtrl = null;
+            if (dNOuter != null)
+            {
+                outerCtrl = dNOuter.GetComponent<StorefrontDoorScheduleController>();
+                if (outerCtrl != null)
+                {
+                    outerCtrl.protectPlayerInteriorExit = false;
+                    outerCtrl.businessStatusPollIntervalSeconds = 2.0f;
+                    EditorUtility.SetDirty(outerCtrl);
+                }
+            }
+
+            // 2. Wire inner black double hallway doors with 1-min offset schedule (12:59 open / 02:01 close)
+            var blackSGo = GameObject.Find("CH_Entry_BlackDoorLeaf_S_Pivot");
+            var blackNGo = GameObject.Find("CH_Entry_BlackDoorLeaf_N_Pivot");
+            StorefrontDoorScheduleController blackSCtrl = null;
+            StorefrontDoorScheduleController blackNCtrl = null;
+
+            if (blackSGo != null)
+            {
+                var panelS = blackSGo.transform.Find("CH_Entry_BlackDoorLeaf_S_Panel");
+                blackSCtrl = AttachChihuasInnerBlackDoorSchedule(blackSGo, 88.0f, panelS != null ? panelS.GetComponent<Collider>() : null);
+            }
+            if (blackNGo != null)
+            {
+                var panelN = blackNGo.transform.Find("CH_Entry_BlackDoorLeaf_N_Panel");
+                blackNCtrl = AttachChihuasInnerBlackDoorSchedule(blackNGo, -88.0f, panelN != null ? panelN.GetComponent<Collider>() : null);
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[ChihuasShellBuilder] Upgraded outer glass door (protectPlayerInteriorExit=false) and inner black doors (S={blackSCtrl != null}, N={blackNCtrl != null}).");
+
+            // Render 2 verification shots with both doors closed (02:01) to confirm Esteban is hidden from exterior!
+            string outDir = @"C:\Users\leolm\.gemini\antigravity\brain\0749994f-3c2c-49e9-a52e-29d44a23166d\scratch\chihuas_secret_verify";
+            Directory.CreateDirectory(outDir);
+            var camGo = new GameObject("Temp_ChihuasClosedVerifyCam");
+            var cam = camGo.AddComponent<Camera>();
+            cam.nearClipPlane = 0.08f;
+            cam.farClipPlane = 200f;
+            cam.fieldOfView = 55f;
+
+            bool prevOuterClosed = outerCtrl != null && outerCtrl.IsClosed;
+            try
+            {
+                if (outerCtrl != null) outerCtrl.SetClosedImmediate(true);
+                if (blackSCtrl != null) blackSCtrl.SetClosedImmediate(true);
+                if (blackNCtrl != null) blackNCtrl.SetClosedImmediate(true);
+
+                // Exterior looking East->West into glass door & closed black pasillo doors
+                cam.transform.position = new Vector3(-7.60f, 1.65f, -17.72f);
+                cam.transform.LookAt(new Vector3(-15.50f, 1.35f, -17.72f));
+                WarmupCamera(cam);
+                RenderToFile(cam, 1280, 720, Path.Combine(outDir, "chihuas_closed_exterior.png"));
+
+                // Interior entry alcove looking West->East at closed black pasillo doors
+                cam.transform.position = new Vector3(-18.20f, 1.62f, -17.72f);
+                cam.transform.LookAt(new Vector3(-15.40f, 1.25f, -17.72f));
+                RenderToFile(cam, 1280, 720, Path.Combine(outDir, "chihuas_closed_interior_blackdoors.png"));
+            }
+            finally
+            {
+                if (outerCtrl != null) outerCtrl.SetClosedImmediate(prevOuterClosed);
+                if (blackSCtrl != null) blackSCtrl.SetClosedImmediate(false);
+                if (blackNCtrl != null) blackNCtrl.SetClosedImmediate(false);
+                UnityEngine.Object.DestroyImmediate(camGo);
+            }
         }
     }
 }

@@ -214,7 +214,7 @@ namespace MyVirtualCommunity.Client.World
         // La Cisterna circular central island platform at the foot of the SW staircase.
         public static readonly Vector3 WaitPoint = new Vector3(2.15f, -6.08f, 28.00f);
         public static readonly Vector3 WaitHeading = new Vector3(-0.7071f, 0f, -0.7071f); // SW toward bottom of stairs
-        public static readonly Vector3 DoorApproachPoint = new Vector3(21.0f, -3.20f, 28.95f);
+        public static readonly Vector3 DoorApproachPoint = new Vector3(20.0f, -3.20f, 28.95f);
         public static readonly Vector3 DoorWindowStandPoint = new Vector3(20.0f, -3.20f, 28.95f);
         public static readonly Vector3 NorthHeading = Vector3.forward; // +Z, facing the door
 
@@ -2077,6 +2077,74 @@ namespace MyVirtualCommunity.Client.World
             position = reverse ? waypoints[0] : waypoints[count - 1];
             heading = reverse ? Vector3.back : Vector3.right;
             segmentEnd = position;
+        }
+
+        private FirstPersonPlayer _cachedBubblePlayer;
+
+        public static bool ShouldRenderLastCallBubble(
+            bool isLastCallWindow,
+            bool isPresent,
+            bool occludedAcrossVault,
+            bool isDialogueOpen,
+            bool isPlayerInTunnel,
+            float cameraWorldY)
+        {
+            if (!isLastCallWindow || !isPresent || occludedAcrossVault || isDialogueOpen || isPlayerInTunnel)
+                return false;
+            // La Cisterna is underground (Y = -6.08m); never project through solid asphalt to surface viewers.
+            return cameraWorldY < -0.5f;
+        }
+
+        private void OnGUI()
+        {
+            Camera cam = Camera.main;
+            if (cam == null) return;
+
+            if (!ShouldRenderLastCallBubble(
+                    _isLastCallWindow,
+                    _isCurrentlyPresent,
+                    _occludedAcrossVault,
+                    _isDialogueOpen,
+                    SewerTunnelDoorController.IsPlayerInTunnel,
+                    cam.transform.position.y))
+            {
+                return;
+            }
+
+            if (_cachedBubblePlayer == null)
+            {
+                _cachedBubblePlayer = FindFirstObjectByType<FirstPersonPlayer>();
+            }
+            if (_cachedBubblePlayer != null && _cachedBubblePlayer.CurrentUIState != PrimaryUIState.Exploration)
+            {
+                return;
+            }
+
+            Vector3 anchor = transform.position + Vector3.up * 2.05f;
+            if (bobbleheadCharacter != null && bobbleheadCharacter.HeadHinge != null)
+            {
+                anchor = bobbleheadCharacter.HeadHinge.position + Vector3.up * 0.68f;
+            }
+
+            if (Mathf.Abs(cam.transform.position.y - anchor.y) > 8.0f) return;
+            if (Vector3.Distance(cam.transform.position, anchor) > 22f) return;
+
+            Vector3 sp = cam.WorldToScreenPoint(anchor);
+            if (sp.z <= 0.2f) return;
+
+            bool isEs = _cachedBubblePlayer == null || _cachedBubblePlayer.CurrentLanguage != "en";
+            string text = isEs
+                ? "Me voy en treinta segundos.\nSi vienes, paga ahora."
+                : "I'm leaving in thirty seconds.\nIf you're coming, pay now.";
+
+            float bob = Mathf.Sin(Time.unscaledTime * 3.8f) * 2.5f;
+            Vector2 guiAnchor = new Vector2(sp.x, Screen.height - sp.y);
+            NpcComicBubbleRenderer.DrawWorldSpeechBubble(
+                guiAnchor,
+                "El Señor de Los Suelos",
+                text,
+                isNight: true,
+                bob);
         }
 
         private static float ResolveGroundedSurfaceY(Vector3 candidatePos)

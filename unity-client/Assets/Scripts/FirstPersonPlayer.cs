@@ -4674,11 +4674,12 @@ namespace MyVirtualCommunity.Client.World
 
         private void DrawInteractionPrompt(InteractionPoint point)
         {
-            bool elSenorLastCall = IsElSenorLastCall(point);
             float width = 560;
-            float height = elSenorLastCall ? 78f : 54f;
+            float height = 54f;
             float x = (Screen.width - width) * 0.5f;
             float y = Screen.height - 105;
+
+            bool isEs = currentLanguage == "es";
 
             Rect rect = new Rect(x, y, width, height);
             GUI.Box(rect, GUIContent.none, GetOpaquePromptStyle());
@@ -4693,7 +4694,6 @@ namespace MyVirtualCommunity.Client.World
                 normal = { textColor = new Color(1f, 0.9f, 0.2f) }
             };
 
-            bool isEs = currentLanguage == "es";
             string actionVerb = isEs ? "Hablar con" : "Talk to";
             string charName = !string.IsNullOrEmpty(point.characterName) ? point.characterName : point.title;
             string safePromptAv = FormatSafeAvatar(point.avatar, charName);
@@ -4741,22 +4741,6 @@ namespace MyVirtualCommunity.Client.World
                 ? (isEs ? "Validando con el servidor..." : "Validating with server...")
                 : (isEs ? $"{point.subtitle}{statusTag} • Presiona E" : $"{point.subtitle}{statusTag} • Press E");
             GUILayout.Label(subText, subStyle);
-
-            // Last call: in the final 30 s of his wait, the proximity prompt
-            // itself carries the warning (primary hook; the chat greeting
-            // carries it as well — see EnsureInitialGreeting).
-            if (elSenorLastCall)
-            {
-                GUIStyle lastCallStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontSize = 13,
-                    fontStyle = FontStyle.Bold,
-                    normal = { textColor = new Color(1f, 0.55f, 0.25f) }
-                };
-                GUILayout.Label(isEs
-                    ? "Me voy en treinta segundos. Si vienes, paga ahora."
-                    : "I'm leaving in thirty seconds. If you're coming, pay now.", lastCallStyle);
-            }
 
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
@@ -11528,6 +11512,10 @@ namespace MyVirtualCommunity.Client.World
 
             if (door.IsOpen)
             {
+                if (!door.CanManuallyCloseDoor(transform.position))
+                {
+                    return;
+                }
                 door.CloseAndRelock();
                 ShowInteractionFeedback(
                     isEs
@@ -11671,6 +11659,7 @@ namespace MyVirtualCommunity.Client.World
         private void DrawKeypadDoorPrompt(SecretKeypadDoorController door)
         {
             if (door == null) return;
+            if (door.IsOpen && !door.CanManuallyCloseDoor(transform.position)) return;
             bool isEs = currentLanguage == "es";
 
             float width = 540f;

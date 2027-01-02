@@ -231,12 +231,30 @@ namespace MyVirtualCommunity.Client.World
             }
         }
 
+        /// <summary>
+        /// Vertical lift curve (0..1): lifts hips cleanly above the barstool cushion
+        /// BEFORE sliding backward onto the seat, and keeps hips lifted while sliding forward off it.
+        /// </summary>
+        public static float ComputeSeatedLiftFactor(float blend)
+        {
+            return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(blend / 0.55f));
+        }
+
+        /// <summary>
+        /// Horizontal slide curve (0..1): keeps Esteban cleanly in front of the stool
+        /// until his hips are already raised above the cushion height, then slides onto exteriorSeatPos.
+        /// </summary>
+        public static float ComputeSeatSlideBackFactor(float blend)
+        {
+            return Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((blend - 0.35f) / 0.65f));
+        }
+
         private void BuildRoutes()
         {
-            // Shared unobstructed path between exterior entrance and Salón 1 beside Barra 2
+            // Shared unobstructed path starting/ending cleanly IN FRONT of the barstool (never on its center!)
             routePoints = new[]
             {
-                exteriorSeatPos,
+                exteriorSeatPos + talkStandOffset,
                 new Vector3(-11.20f, 0.20f, -17.33f),
                 new Vector3(-12.50f, 0.20f, -17.33f),
                 new Vector3(-14.00f, 0.20f, -17.72f),
@@ -401,11 +419,13 @@ namespace MyVirtualCommunity.Client.World
                     }
                     else
                     {
-                        transform.localPosition = Vector3.MoveTowards(transform.localPosition, exteriorSeatPos, dt * 1.4f);
-                        Quaternion seatRot = Quaternion.Euler(0f, exteriorFacingYaw, 0f);
-                        transform.localRotation = Quaternion.RotateTowards(transform.localRotation, seatRot, dt * 220f);
                         sitBlend = Mathf.MoveTowards(sitBlend, 1.0f, dt * poseBlendSpeed);
                         carryBlend = Mathf.MoveTowards(carryBlend, 0.0f, dt * poseBlendSpeed);
+                        Vector3 frontStandPos = exteriorSeatPos + talkStandOffset;
+                        Vector3 arcTargetPos = Vector3.Lerp(frontStandPos, exteriorSeatPos, ComputeSeatSlideBackFactor(sitBlend));
+                        transform.localPosition = Vector3.MoveTowards(transform.localPosition, arcTargetPos, dt * 1.4f);
+                        Quaternion seatRot = Quaternion.Euler(0f, exteriorFacingYaw, 0f);
+                        transform.localRotation = Quaternion.RotateTowards(transform.localRotation, seatRot, dt * 220f);
                         PlaceStoolOnFloor(exteriorSeatPos, exteriorFacingYaw);
                     }
                     if (bobbleheadAnimator != null) bobbleheadAnimator.UpdateLocomotionState(0f, true);
@@ -419,8 +439,11 @@ namespace MyVirtualCommunity.Client.World
                     }
                     else
                     {
-                        Vector3 talkPos = exteriorSeatPos + talkStandOffset;
-                        transform.localPosition = Vector3.MoveTowards(transform.localPosition, talkPos, dt * 1.25f);
+                        sitBlend = Mathf.MoveTowards(sitBlend, 0.0f, dt * poseBlendSpeed);
+                        carryBlend = Mathf.MoveTowards(carryBlend, 0.0f, dt * poseBlendSpeed);
+                        Vector3 frontStandPos = exteriorSeatPos + talkStandOffset;
+                        Vector3 arcTargetPos = Vector3.Lerp(frontStandPos, exteriorSeatPos, ComputeSeatSlideBackFactor(sitBlend));
+                        transform.localPosition = Vector3.MoveTowards(transform.localPosition, arcTargetPos, dt * 1.25f);
                         if (cachedPlayer != null)
                         {
                             Vector3 toPlayer = cachedPlayer.transform.position - transform.position;
@@ -431,8 +454,6 @@ namespace MyVirtualCommunity.Client.World
                                 transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRot, dt * 240f);
                             }
                         }
-                        sitBlend = Mathf.MoveTowards(sitBlend, 0.0f, dt * poseBlendSpeed);
-                        carryBlend = Mathf.MoveTowards(carryBlend, 0.0f, dt * poseBlendSpeed);
                         PlaceStoolOnFloor(exteriorSeatPos, exteriorFacingYaw);
                     }
                     if (bobbleheadAnimator != null) bobbleheadAnimator.UpdateLocomotionState(0f, true);
@@ -513,8 +534,10 @@ namespace MyVirtualCommunity.Client.World
             if (routePoints == null || routeIndex < 0)
             {
                 currentState = DoormanState.SeatedOnDuty;
-                transform.localPosition = exteriorSeatPos;
+                transform.localPosition = exteriorSeatPos + talkStandOffset;
                 transform.localRotation = Quaternion.Euler(0f, exteriorFacingYaw, 0f);
+                sitBlend = 0.0f;
+                carryBlend = 0.0f;
                 PlaceStoolOnFloor(exteriorSeatPos, exteriorFacingYaw);
                 if (interactionPoint != null) { interactionPoint.canInteract = true; interactionPoint.activityState = "available"; }
                 if (bobbleheadAnimator != null) bobbleheadAnimator.UpdateLocomotionState(0f, true);
@@ -532,8 +555,10 @@ namespace MyVirtualCommunity.Client.World
                 if (routeIndex < 0)
                 {
                     currentState = DoormanState.SeatedOnDuty;
-                    transform.localPosition = exteriorSeatPos;
+                    transform.localPosition = exteriorSeatPos + talkStandOffset;
                     transform.localRotation = Quaternion.Euler(0f, exteriorFacingYaw, 0f);
+                    sitBlend = 0.0f;
+                    carryBlend = 0.0f;
                     PlaceStoolOnFloor(exteriorSeatPos, exteriorFacingYaw);
                     if (interactionPoint != null) { interactionPoint.canInteract = true; interactionPoint.activityState = "available"; }
                     if (bobbleheadAnimator != null) bobbleheadAnimator.UpdateLocomotionState(0f, true);
@@ -574,10 +599,11 @@ namespace MyVirtualCommunity.Client.World
             if (bobbleheadCharacter == null) return;
             ResolveExplicitLegPivots();
 
-            // 1. Lift hips cleanly ON TOP of the tall chrome barstool cushion (never drop into legs!)
+            // 1. Lift hips cleanly ON TOP of the tall chrome barstool cushion BEFORE sliding backward!
             if (bobbleheadCharacter.VisualRoot != null)
             {
-                bobbleheadCharacter.VisualRoot.localPosition = new Vector3(0f, seatedVisualLiftY * sitBlend, seatedVisualForwardZ * sitBlend);
+                float liftFactor = ComputeSeatedLiftFactor(sitBlend);
+                bobbleheadCharacter.VisualRoot.localPosition = new Vector3(0f, seatedVisualLiftY * liftFactor, seatedVisualForwardZ * sitBlend);
             }
 
             if (sitBlend > 0.01f)

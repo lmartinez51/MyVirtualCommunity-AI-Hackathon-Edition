@@ -1097,12 +1097,12 @@ namespace MyVirtualCommunity.Editor
             BuildWheelbarrow(props.transform, "Prop_Wheelbarrow_N00", new Vector3(40.58f, DeepFloorY, 200.0f), 6f, cavern);
             keep.Add("Prop_Wheelbarrow_N00");
 
-            // Ribbed hollow steel mining buckets with wire bail handles tucked cleanly against walls.
-            BuildBucket(props.transform, "Prop_Bucket_N00", new Vector3(41.56f, DeepFloorY, 63.0f), 25f, cavern);
+            // Ribbed hollow steel mining buckets with wire bail handles cleared away from rocky walls.
+            BuildBucket(props.transform, "Prop_Bucket_N00", new Vector3(41.36f, DeepFloorY, 63.0f), 25f, cavern);
             keep.Add("Prop_Bucket_N00");
-            BuildBucket(props.transform, "Prop_Bucket_N01", new Vector3(41.56f, DeepFloorY, 220.0f), -40f, cavern);
+            BuildBucket(props.transform, "Prop_Bucket_N01", new Vector3(41.36f, DeepFloorY, 220.0f), -40f, cavern);
             keep.Add("Prop_Bucket_N01");
-            BuildBucket(props.transform, "Prop_Bucket_N02", new Vector3(40.44f, DeepFloorY, 350.0f), 115f, cavern);
+            BuildBucket(props.transform, "Prop_Bucket_N02", new Vector3(40.64f, DeepFloorY, 350.0f), 115f, cavern);
             keep.Add("Prop_Bucket_N02");
 
             // Sculpted organic burlap dirt sacks tucked along the side walls (walking lane clear).
@@ -1135,8 +1135,8 @@ namespace MyVirtualCommunity.Editor
                 AddPickMark(northLeg, 420.0f, false, 0.95f, "PickMark_07", cavern.DarkEarthBackingMat);
             }
 
-            // Collapsed / twisted shoring frame (deep section) using grain-matched timber meshes.
-            BuildCollapsedFrame(props.transform, "Prop_CollapsedFrame_N00", new Vector3(41.0f, DeepFloorY, 280.0f), cavern);
+            // Independent fallen shoring timbers (deep section) clear of walls and standing frames.
+            BuildCollapsedFrame(props.transform, "Prop_CollapsedFrame_N00", new Vector3(41.0f, DeepFloorY, 277.8f), cavern);
             keep.Add("Prop_CollapsedFrame_N00");
 
             // Wheelbarrow ruts: two long dark strips along the deep-section floor.
@@ -1411,6 +1411,7 @@ namespace MyVirtualCommunity.Editor
             GameObject prop = EnsureChild(props, name);
             prop.transform.position = basePos;
             prop.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+            prop.transform.localScale = new Vector3(1.45f, 1.45f, 1.45f);
             // Strip any legacy primitive MeshFilter/MeshRenderer/Collider from old EnsureCylinder buckets
             var oldMf = prop.GetComponent<MeshFilter>();
             if (oldMf != null) UnityEngine.Object.DestroyImmediate(oldMf);
@@ -1423,6 +1424,8 @@ namespace MyVirtualCommunity.Editor
             EnsureCustomMesh("PailBody", prop.transform, cavern.BucketMesh,
                 Vector3.zero, Vector3.one, Quaternion.identity, cavern.RustIronMat);
             keep.Add("PailBody");
+            EnsureCylinder("PailBottom", prop.transform, new Vector3(0f, 0.015f, 0f), new Vector3(0.24f, 0.012f, 0.24f), Quaternion.identity, cavern.RustIronMat, false);
+            keep.Add("PailBottom");
 
             // Side bail lugs & thin curved wire handle draped cleanly over the side
             EnsureBox("BailEarL", prop.transform, new Vector3(-0.152f, 0.292f, 0f), new Vector3(0.016f, 0.032f, 0.024f), Quaternion.identity, cavern.ToolSteelMat, false);
@@ -1437,6 +1440,95 @@ namespace MyVirtualCommunity.Editor
             keep.Add("BailGrip");
 
             PruneUnvisitedChildren(prop.transform, keep);
+        }
+
+        [MenuItem("MyVirtualCommunity/Resize Clandestine Tunnel Buckets")]
+        public static void ResizeTunnelBucketsInOpenScene()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (!scene.IsValid())
+            {
+                Debug.LogError($"[SewerTunnelBuilder] Failed to open scene: {ScenePath}");
+                return;
+            }
+            (string name, Vector3 pos)[] bucketUpdates =
+            {
+                ("Prop_Bucket_N00", new Vector3(41.36f, DeepFloorY, 63.0f)),
+                ("Prop_Bucket_N01", new Vector3(41.36f, DeepFloorY, 220.0f)),
+                ("Prop_Bucket_N02", new Vector3(40.64f, DeepFloorY, 350.0f))
+            };
+            int updated = 0;
+            foreach (var b in bucketUpdates)
+            {
+                GameObject go = GameObject.Find(b.name);
+                if (go == null) continue;
+                go.transform.position = b.pos;
+                go.transform.localScale = new Vector3(1.45f, 1.45f, 1.45f);
+                // Ensure solid metal bottom disk exists on hollow bucket mesh
+                Transform bottom = go.transform.Find("PailBottom");
+                if (bottom == null)
+                {
+                    GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                    disc.name = "PailBottom";
+                    disc.transform.SetParent(go.transform, false);
+                    disc.transform.localPosition = new Vector3(0f, 0.015f, 0f);
+                    disc.transform.localScale = new Vector3(0.24f, 0.012f, 0.24f);
+                    Transform body = go.transform.Find("PailBody");
+                    if (body != null && body.GetComponent<MeshRenderer>() != null)
+                    {
+                        disc.GetComponent<MeshRenderer>().sharedMaterial = body.GetComponent<MeshRenderer>().sharedMaterial;
+                    }
+                    UnityEngine.Object.DestroyImmediate(disc.GetComponent<Collider>());
+                }
+                EditorUtility.SetDirty(go.transform);
+                updated++;
+            }
+
+            // Reposition & separate the 3 fallen timber beams so they never clip walls, frames, or each other.
+            GameObject collapsed = GameObject.Find("Prop_CollapsedFrame_N00");
+            if (collapsed != null)
+            {
+                collapsed.transform.position = new Vector3(41.0f, DeepFloorY, 277.8f);
+                collapsed.transform.rotation = Quaternion.identity;
+                Transform p1 = collapsed.transform.Find("PostStanding");
+                if (p1 != null)
+                {
+                    p1.localPosition = new Vector3(-0.32f, 0.06f, -0.45f);
+                    p1.localRotation = Quaternion.Euler(90f, 8f, 0f);
+                    EditorUtility.SetDirty(p1);
+                }
+                Transform p2 = collapsed.transform.Find("PostFallen");
+                if (p2 != null)
+                {
+                    p2.localPosition = new Vector3(0.30f, 0.05f, 0.35f);
+                    p2.localScale = new Vector3(PostSize, 0.10f, 1.72f);
+                    p2.localRotation = Quaternion.Euler(0f, -10f, 0f);
+                    EditorUtility.SetDirty(p2);
+                }
+                Transform p3 = collapsed.transform.Find("BeamDown");
+                if (p3 != null)
+                {
+                    p3.localPosition = new Vector3(-0.02f, 0.18f, -0.05f);
+                    p3.localScale = new Vector3(1.10f, BeamSize, BeamSize);
+                    p3.localRotation = Quaternion.Euler(0f, 14f, 0f);
+                    EditorUtility.SetDirty(p3);
+                }
+                EditorUtility.SetDirty(collapsed.transform);
+            }
+
+            // Offset Rest Chamber doorway lintel 5mm above posts & 8mm proud west to stop Z-fighting.
+            GameObject lintel = GameObject.Find("Chamber_DoorLintel");
+            if (lintel != null)
+            {
+                lintel.transform.localPosition = new Vector3(1.992f, 1.930f, 0f);
+                lintel.transform.localScale = new Vector3(0.15f, 0.13f, 1.78f);
+                EditorUtility.SetDirty(lintel.transform);
+            }
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[SewerTunnelBuilder] Updated {updated}/3 buckets (1.45x, clear of walls) and separated 3 fallen timbers.");
         }
 
         // Sculpted slumped burlap dirt sack with organic folds & tied neck collar.
@@ -1511,20 +1603,21 @@ namespace MyVirtualCommunity.Editor
         {
             GameObject prop = EnsureChild(props, name);
             prop.transform.position = basePos;
-            prop.transform.rotation = Quaternion.Euler(0f, 12f, 0f);
-            // One post still standing (tucked near west wall, tilted), one fallen across the floor, beam down.
+            prop.transform.rotation = Quaternion.identity;
+            // Three independent timbers resting cleanly on the floor (one resting cleanly on top),
+            // completely clear of both rocky cavern walls and the standing shoring frame at Z = 280.
             EnsureTimberMesh("PostStanding", prop.transform, cavern.TimberPostMesh,
-                new Vector3(-0.68f, 0.94f, 0f),
+                new Vector3(-0.32f, 0.06f, -0.45f),
                 new Vector3(PostSize, 1.88f, PostSize),
-                Quaternion.Euler(0f, 0f, 10f), cavern.TimberRoughMat, true);
+                Quaternion.Euler(90f, 8f, 0f), cavern.TimberRoughMat, true);
             EnsureTimberMesh("PostFallen", prop.transform, cavern.TimberCapZMesh,
-                new Vector3(0.10f, 0.07f, 0.20f),
-                new Vector3(PostSize, 0.10f, 1.88f),
-                Quaternion.Euler(0f, 28f, 0f), cavern.TimberRoughMat, false);
+                new Vector3(0.30f, 0.05f, 0.35f),
+                new Vector3(PostSize, 0.10f, 1.72f),
+                Quaternion.Euler(0f, -10f, 0f), cavern.TimberRoughMat, false);
             EnsureTimberMesh("BeamDown", prop.transform, cavern.TimberCapXMesh,
-                new Vector3(0.05f, 0.17f, 0f),
-                new Vector3(1.24f, BeamSize, BeamSize),
-                Quaternion.Euler(0f, 0f, -6f), cavern.TimberRoughMat, false);
+                new Vector3(-0.02f, 0.18f, -0.05f),
+                new Vector3(1.10f, BeamSize, BeamSize),
+                Quaternion.Euler(0f, 14f, 0f), cavern.TimberRoughMat, false);
         }
 
         // =========================================================================
@@ -1656,7 +1749,7 @@ namespace MyVirtualCommunity.Editor
             keep.Add("Chamber_DoorPost_S");
             EnsureTimberMesh("Chamber_DoorPost_N", chamber, cavern.TimberPostMesh, new Vector3(2.00f, 0.93f, 0.82f), new Vector3(0.13f, 1.86f, 0.13f), Quaternion.identity, timber, true);
             keep.Add("Chamber_DoorPost_N");
-            EnsureTimberMesh("Chamber_DoorLintel", chamber, cavern.TimberCapZMesh, new Vector3(2.00f, 1.925f, 0f), new Vector3(0.14f, 0.13f, 1.78f), Quaternion.identity, timber, false);
+            EnsureTimberMesh("Chamber_DoorLintel", chamber, cavern.TimberCapZMesh, new Vector3(1.992f, 1.930f, 0f), new Vector3(0.15f, 0.13f, 1.78f), Quaternion.identity, timber, false);
             keep.Add("Chamber_DoorLintel");
 
             // Interior ceiling shoring frames (tucked against North/South perimeter walls, zero walking obstruction).

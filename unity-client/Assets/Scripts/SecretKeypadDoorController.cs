@@ -73,15 +73,35 @@ namespace MyVirtualCommunity.Client.World
         [Tooltip("Optional short-range point light reflecting the keypad lock status at night.")]
         public Light statusLedLight;
 
+        [Header("Auto-Close Hydraulic Closer")]
+        [Tooltip("When true on room entrance doors (allowInteriorSafetyBypass == true), smoothly closes and relocks the door after autoCloseDelaySeconds once the player is completely outside and clear of the doorway threshold.")]
+        public bool enableAutoClose = true;
+
+        [Tooltip("Seconds the open door waits while player is completely outside & clear of the threshold before closing automatically.")]
+        public float autoCloseDelaySeconds = 6.0f;
+
+        [Tooltip("Threshold obstruction bounds (world X/Z) around the closed door plane where the player's body prevents closing.")]
+        public float thresholdObstructionMaxX = -11.55f;
+        public float thresholdObstructionMinZ = -12.82f;
+        public float thresholdObstructionMaxZ = -11.18f;
+
+        [Header("Interior Hydraulic Door-Closer Arm (Optional Visuals)")]
+        public Transform closerDoorAnchor;
+        public Transform closerFrameAnchor;
+        public Transform closerPistonCylinderArm;
+        public Transform closerPistonRodArm;
+
         [Header("Runtime State (Read-Only)")]
         [SerializeField] private bool isUnlocked = false;
         [SerializeField] private bool isOpen = false;
         [SerializeField, Range(0f, 1f)] private float openProgress = 0f;
         [SerializeField] private bool isSessionEntryDisabled = false;
+        [SerializeField] private float autoCloseElapsed = 0f;
 
         private float errorFlashUntilTime = -1f;
         private Material runtimeLedMat;
         private PlayerProgressionService progressionServiceOverride;
+        private FirstPersonPlayer cachedPlayer;
 
         private static readonly Color LockedLedColor = new Color(0.95f, 0.12f, 0.12f);
         private static readonly Color UnlockedLedColor = new Color(0.14f, 0.95f, 0.36f);
@@ -91,6 +111,7 @@ namespace MyVirtualCommunity.Client.World
         public bool IsOpen => isOpen;
         public float OpenProgress => openProgress;
         public bool IsSessionEntryDisabled => isSessionEntryDisabled;
+        public float AutoCloseElapsedSeconds => autoCloseElapsed;
 
         /// <summary>
         /// Session-scoped entry lockout (07.51): disables exterior keypad interaction and code
@@ -198,6 +219,26 @@ namespace MyVirtualCommunity.Client.World
                    playerWorldPos.z <= -11.15f;
         }
 
+        public bool IsPlayerObstructingThreshold(Vector3 playerWorldPos)
+        {
+            if (!allowInteriorSafetyBypass) return false;
+            return playerWorldPos.x >= interiorThresholdX - 0.04f &&
+                   playerWorldPos.x <= thresholdObstructionMaxX &&
+                   playerWorldPos.z >= thresholdObstructionMinZ &&
+                   playerWorldPos.z <= thresholdObstructionMaxZ;
+        }
+
+        public bool IsPlayerInsideOrObstructingDoorway(Vector3 playerWorldPos)
+        {
+            return allowInteriorSafetyBypass &&
+                   (IsPlayerInsideRoom(playerWorldPos) || IsPlayerObstructingThreshold(playerWorldPos));
+        }
+
+        public bool CanManuallyCloseDoor(Vector3 playerWorldPos)
+        {
+            return isOpen && !IsPlayerInsideOrObstructingDoorway(playerWorldPos);
+        }
+
         public bool IsWithinInteractionRange(Vector3 playerWorldPos)
         {
             if (isSessionEntryDisabled && !IsPlayerInsideRoom(playerWorldPos))
@@ -245,6 +286,7 @@ namespace MyVirtualCommunity.Client.World
             {
                 isUnlocked = true;
                 isOpen = true;
+                autoCloseElapsed = 0f;
                 errorFlashUntilTime = -1f;
                 UpdateLedVisuals();
                 GetActiveProgressionService()?.RecordKeypadDoorUnlocked(doorId);
@@ -264,6 +306,7 @@ namespace MyVirtualCommunity.Client.World
         {
             isOpen = false;
             isUnlocked = false;
+            autoCloseElapsed = 0f;
             errorFlashUntilTime = -1f;
             UpdateLedVisuals();
         }
@@ -280,6 +323,7 @@ namespace MyVirtualCommunity.Client.World
             }
             if (isSessionEntryDisabled || !isUnlocked) return;
             isOpen = true;
+            autoCloseElapsed = 0f;
             UpdateLedVisuals();
         }
 
@@ -291,6 +335,7 @@ namespace MyVirtualCommunity.Client.World
         {
             isUnlocked = true;
             isOpen = true;
+            autoCloseElapsed = 0f;
             UpdateLedVisuals();
         }
 
@@ -299,17 +344,71 @@ namespace MyVirtualCommunity.Client.World
         /// </summary>
         public void StepDoorForVerification(float deltaTime)
         {
-            StepDoor(deltaTime);
+            StepDoor(deltaTime, null);
         }
 
-        private void StepDoor(float dt)
+        /// <summary>
+        /// Deterministic stepping method with an explicit player world position for auto-close verification.
+        /// </summary>
+        public void StepDoorForVerification(float deltaTime, Vector3? playerWorldPosOverride)
         {
+            StepDoor(deltaTime, playerWorldPosOverride);
+        }
+
+        private void StepDoor(float dt, Vector3? playerWorldPosOverride = null)
+        {
+            float clampedDt = Mathf.Max(0f, dt);
             float target = isOpen ? 1f : 0f;
             if (!Mathf.Approximately(openProgress, target))
             {
-                openProgress = Mathf.MoveTowards(openProgress, target, Mathf.Max(0.01f, doorSwingSpeed) * Mathf.Max(0f, dt));
+                openProgress = Mathf.MoveTowards(openProgress, target, Mathf.Max(0.01f, doorSwingSpeed) * clampedDt);
                 ApplyDoorVisuals();
             }
+
+            // Automatic hydraulic closer: once fully open on an entrance door, closes and relocks
+            // after autoCloseDelaySeconds ONLY while the player is completely outside & clear of the threshold.
+            if (isOpen && enableAutoClose && allowInteriorSafetyBypass && autoCloseDelaySeconds > 0f)
+            {
+                if (openProgress < 0.98f)
+                {
+                    autoCloseElapsed = 0f;
+                }
+                else
+                {
+                    bool hasPlayerPos = playerWorldPosOverride.HasValue;
+                    Vector3 playerPos = playerWorldPosOverride ?? Vector3.zero;
+                    if (!hasPlayerPos && Application.isPlaying)
+                    {
+                        if (cachedPlayer == null) cachedPlayer = FindFirstObjectByType<FirstPersonPlayer>();
+                        if (cachedPlayer != null)
+                        {
+                            playerPos = cachedPlayer.transform.position;
+                            hasPlayerPos = true;
+                        }
+                    }
+
+                    if (hasPlayerPos)
+                    {
+                        if (IsPlayerInsideOrObstructingDoorway(playerPos))
+                        {
+                            autoCloseElapsed = 0f;
+                        }
+                        else
+                        {
+                            autoCloseElapsed += clampedDt;
+                            if (autoCloseElapsed >= autoCloseDelaySeconds)
+                            {
+                                CloseAndRelock();
+                            }
+                        }
+                    }
+                }
+            }
+            else
+            {
+                autoCloseElapsed = 0f;
+            }
+
             UpdateLedVisuals();
         }
 
@@ -346,6 +445,39 @@ namespace MyVirtualCommunity.Client.World
             // Immediately sync rotated door-leaf & keypad BoxColliders with PhysX so CharacterController.Move()
             // never collides with stale closed-pose leaf colliders on the same frame.
             Physics.SyncTransforms();
+
+            UpdateHydraulicCloserVisuals();
+        }
+
+        private void UpdateHydraulicCloserVisuals()
+        {
+            if (closerDoorAnchor == null || closerFrameAnchor == null ||
+                closerPistonCylinderArm == null || closerPistonRodArm == null)
+            {
+                return;
+            }
+
+            Vector3 a = closerDoorAnchor.position;
+            Vector3 b = closerFrameAnchor.position;
+            Vector3 delta = b - a;
+            float dist = delta.magnitude;
+            if (dist < 0.01f) return;
+
+            Vector3 dir = delta / dist;
+            Quaternion rot = Quaternion.LookRotation(dir, Vector3.up);
+
+            // Fixed-length matte cylinder housing extending from door anchor toward frame anchor
+            float cylLen = Mathf.Min(0.24f, dist * 0.65f);
+            closerPistonCylinderArm.position = a + dir * (cylLen * 0.5f);
+            closerPistonCylinderArm.rotation = rot;
+            closerPistonCylinderArm.localScale = new Vector3(0.036f, 0.036f, cylLen);
+
+            // Telescoping aluminum piston rod spanning from cylinder tip straight to frame anchor
+            float rodLen = Mathf.Max(0.04f, dist - cylLen * 0.5f);
+            Vector3 rodStart = a + dir * (cylLen * 0.5f);
+            closerPistonRodArm.position = rodStart + dir * (rodLen * 0.5f);
+            closerPistonRodArm.rotation = rot;
+            closerPistonRodArm.localScale = new Vector3(0.016f, 0.016f, rodLen);
         }
 
         private void UpdateLedVisuals()

@@ -385,6 +385,21 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
       lastEntryCutoffMinutes: 0,
     });
 
+    const laEsquinaDeChihuasInnerDoors = validateBusinessSchedule({
+      businessId: 'restaurant:la-esquina-de-chihuas-inner-doors',
+      name: 'La Esquina de Chihuas (Puertas Negras Pasillo)',
+      timeZone: 'America/Ciudad_Juarez',
+      operatingDays: [0, 1, 2, 3, 4, 5, 6], // Sunday through Saturday
+      hours: {
+        openHour: 12,
+        openMinute: 59,
+        closeHour: 2,
+        closeMinute: 1,
+      },
+      crossesMidnight: true,
+      lastEntryCutoffMinutes: 0,
+    });
+
     const eastBridgeOfficesParking = validateBusinessSchedule({
       businessId: 'government:bridge-east-offices-parking',
       name: 'Estacionamiento Oficinas del Puente (Lado Este)',
@@ -408,6 +423,7 @@ export class InMemoryWorldCoreAdapter implements WorldCorePort {
     this.schedules.set(casaCambioJuarezSur.businessId, casaCambioJuarezSur);
     this.schedules.set(mexicoMagico.businessId, mexicoMagico);
     this.schedules.set(laEsquinaDeChihuas.businessId, laEsquinaDeChihuas);
+    this.schedules.set(laEsquinaDeChihuasInnerDoors.businessId, laEsquinaDeChihuasInnerDoors);
     this.schedules.set(eastBridgeOfficesParking.businessId, eastBridgeOfficesParking);
     this.simulatedWorldTime = null;
     this.simulatedClockStartMs = null;

@@ -169,8 +169,32 @@ describe('InMemoryWorldCoreAdapter Fixture', () => {
     assert.equal((await adapter.getBusinessOperationalStatus(parkingId, '2026-11-21T00:00:00.000Z'))?.isOpen, false);
     // Saturday 11:00 local (2026-11-21T18:00Z) -> CLOSED
     assert.equal((await adapter.getBusinessOperationalStatus(parkingId, '2026-11-21T18:00:00.000Z'))?.isOpen, false);
-    // Sunday 11:00 local (2026-11-22T18:00Z) -> CLOSED
+    // Sunday 11:00 local (2026-11-22T18:00:00Z) -> CLOSED
     assert.equal((await adapter.getBusinessOperationalStatus(parkingId, '2026-11-22T18:00:00.000Z'))?.isOpen, false);
+  });
+
+  it('evaluates La Esquina de Chihuas inner black doors with 1-minute open/close offset', async () => {
+    const adapter = new InMemoryWorldCoreAdapter();
+    const outerId = createBusinessId('restaurant:la-esquina-de-chihuas');
+    const innerId = createBusinessId('restaurant:la-esquina-de-chihuas-inner-doors');
+    assert.ok(adapter.listBusinessIds().includes(innerId));
+
+    // November 2026 in America/Ciudad_Juarez is MST (UTC-7).
+    // 12:58 local (19:58Z) -> both CLOSED
+    assert.equal((await adapter.getBusinessOperationalStatus(outerId, '2026-11-20T19:58:00.000Z'))?.isOpen, false);
+    assert.equal((await adapter.getBusinessOperationalStatus(innerId, '2026-11-20T19:58:00.000Z'))?.isOpen, false);
+    // 12:59 local (19:59Z) -> inner OPEN (before Esteban exits), outer CLOSED
+    assert.equal((await adapter.getBusinessOperationalStatus(outerId, '2026-11-20T19:59:00.000Z'))?.isOpen, false);
+    assert.equal((await adapter.getBusinessOperationalStatus(innerId, '2026-11-20T19:59:00.000Z'))?.isOpen, true);
+    // 13:00 local (20:00Z) -> both OPEN
+    assert.equal((await adapter.getBusinessOperationalStatus(outerId, '2026-11-20T20:00:00.000Z'))?.isOpen, true);
+    assert.equal((await adapter.getBusinessOperationalStatus(innerId, '2026-11-20T20:00:00.000Z'))?.isOpen, true);
+    // 02:00 local (09:00Z) -> outer CLOSED, inner STILL OPEN
+    assert.equal((await adapter.getBusinessOperationalStatus(outerId, '2026-11-21T09:00:00.000Z'))?.isOpen, false);
+    assert.equal((await adapter.getBusinessOperationalStatus(innerId, '2026-11-21T09:00:00.000Z'))?.isOpen, true);
+    // 02:01 local (09:01Z) -> both CLOSED
+    assert.equal((await adapter.getBusinessOperationalStatus(outerId, '2026-11-21T09:01:00.000Z'))?.isOpen, false);
+    assert.equal((await adapter.getBusinessOperationalStatus(innerId, '2026-11-21T09:01:00.000Z'))?.isOpen, false);
   });
 });
 

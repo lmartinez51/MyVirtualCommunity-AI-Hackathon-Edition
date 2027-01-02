@@ -903,5 +903,132 @@ namespace MyVirtualCommunity.Editor.Tests
                 northCtrl.SetClosedImmediate(Mathf.Approximately(nPrevYaw, northCtrl.closedLocalYaw));
             }
         }
+
+        [Test]
+        public void ElSenorLastCallBubble_HiddenWhenCameraIsOnSurface()
+        {
+            Assert.IsFalse(ElSenorPeripheralController.ShouldRenderLastCallBubble(
+                isLastCallWindow: true, isPresent: true, occludedAcrossVault: false,
+                isDialogueOpen: false, isPlayerInTunnel: false, cameraWorldY: 1.80f),
+                "El Senor's last-call bubble must NEVER render on the surface.");
+            Assert.IsFalse(ElSenorPeripheralController.ShouldRenderLastCallBubble(
+                isLastCallWindow: true, isPresent: true, occludedAcrossVault: false,
+                isDialogueOpen: false, isPlayerInTunnel: true, cameraWorldY: -3.20f),
+                "El Senor's last-call bubble must not render inside the clandestine tunnel.");
+            Assert.IsTrue(ElSenorPeripheralController.ShouldRenderLastCallBubble(
+                isLastCallWindow: true, isPresent: true, occludedAcrossVault: false,
+                isDialogueOpen: false, isPlayerInTunnel: false, cameraWorldY: -3.20f),
+                "El Senor's last-call bubble should render underground during the last-call window.");
+        }
+
+        [Test]
+        public void ChihuasInnerBlackDoors_WiredToOneMinuteOffsetSchedule_AndMainDoorDoesNotHoldOpen()
+        {
+            var scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
+                "Assets/Scenes/BorderCorridorScene.unity", UnityEditor.SceneManagement.OpenSceneMode.Single);
+            Assert.IsTrue(scene.IsValid());
+
+            GameObject outerN = GameObject.Find("EsqChihuas_DoorLeaf_N_Pivot");
+            Assert.IsNotNull(outerN, "EsqChihuas_DoorLeaf_N_Pivot must exist.");
+            var outerCtrl = outerN.GetComponent<StorefrontDoorScheduleController>();
+            Assert.IsNotNull(outerCtrl);
+            Assert.AreEqual("restaurant:la-esquina-de-chihuas", outerCtrl.linkedBusinessId);
+            Assert.IsFalse(outerCtrl.protectPlayerInteriorExit,
+                "Outer glass door must close at 02:00 even if player is inside (exit only via Salon 2 emergency door).");
+
+            GameObject blackS = GameObject.Find("CH_Entry_BlackDoorLeaf_S_Pivot");
+            GameObject blackN = GameObject.Find("CH_Entry_BlackDoorLeaf_N_Pivot");
+            Assert.IsNotNull(blackS, "CH_Entry_BlackDoorLeaf_S_Pivot must exist.");
+            Assert.IsNotNull(blackN, "CH_Entry_BlackDoorLeaf_N_Pivot must exist.");
+
+            var blackSCtrl = blackS.GetComponent<StorefrontDoorScheduleController>();
+            var blackNCtrl = blackN.GetComponent<StorefrontDoorScheduleController>();
+            Assert.IsNotNull(blackSCtrl);
+            Assert.IsNotNull(blackNCtrl);
+            Assert.AreEqual("restaurant:la-esquina-de-chihuas-inner-doors", blackSCtrl.linkedBusinessId);
+            Assert.AreEqual("restaurant:la-esquina-de-chihuas-inner-doors", blackNCtrl.linkedBusinessId);
+            Assert.AreEqual(88.0f, blackSCtrl.openLocalYaw, 0.01f);
+            Assert.AreEqual(-88.0f, blackNCtrl.openLocalYaw, 0.01f);
+            Assert.AreEqual(0.0f, blackSCtrl.closedLocalYaw, 0.01f);
+            Assert.AreEqual(0.0f, blackNCtrl.closedLocalYaw, 0.01f);
+        }
+
+        [Test]
+        public void SecretKeypadDoor_AutoClosesWhenClear_AndRefusesCloseWhenInsideOrObstructing()
+        {
+            var go = new GameObject("TestSecretDoor_AutoClose");
+            try
+            {
+                var ctrl = go.AddComponent<SecretKeypadDoorController>();
+                ctrl.SetProgressionServiceForTesting(service);
+                ctrl.enableAutoClose = true;
+                ctrl.autoCloseDelaySeconds = 6.0f;
+                ctrl.allowInteriorSafetyBypass = true;
+                ctrl.interiorThresholdX = -12.06f;
+
+                Assert.IsTrue(ctrl.TrySubmitCode(ctrl.activeAccessCode));
+                // Fully open door
+                for (int i = 0; i < 30; i++) ctrl.StepDoorForVerification(0.05f, new Vector3(-12.50f, 0.20f, -12.00f));
+                Assert.IsTrue(ctrl.IsOpen);
+                Assert.AreEqual(1.0f, ctrl.OpenProgress, 0.01f);
+
+                // Inside room: manual close refused and auto-close paused even after > 10s
+                Vector3 insidePos = new Vector3(-12.50f, 0.20f, -12.00f);
+                Assert.IsTrue(ctrl.IsPlayerInsideOrObstructingDoorway(insidePos));
+                Assert.IsFalse(ctrl.CanManuallyCloseDoor(insidePos));
+                for (int i = 0; i < 20; i++) ctrl.StepDoorForVerification(0.6f, insidePos);
+                Assert.IsTrue(ctrl.IsOpen, "Door must NEVER auto-close while player is inside room.");
+
+                // Standing in doorway threshold (X = -11.75): manual close refused and auto-close paused
+                Vector3 thresholdPos = new Vector3(-11.75f, 0.20f, -12.00f);
+                Assert.IsTrue(ctrl.IsPlayerInsideOrObstructingDoorway(thresholdPos));
+                Assert.IsFalse(ctrl.CanManuallyCloseDoor(thresholdPos));
+                for (int i = 0; i < 20; i++) ctrl.StepDoorForVerification(0.6f, thresholdPos);
+                Assert.IsTrue(ctrl.IsOpen, "Door must NEVER auto-close while player body obstructs doorway threshold.");
+
+                // Outside and clear (X = -11.10): manual close allowed, and auto-close triggers after 6.0s
+                Vector3 outsidePos = new Vector3(-11.10f, 0.20f, -12.00f);
+                Assert.IsFalse(ctrl.IsPlayerInsideOrObstructingDoorway(outsidePos));
+                Assert.IsTrue(ctrl.CanManuallyCloseDoor(outsidePos));
+                for (int i = 0; i < 10; i++) ctrl.StepDoorForVerification(0.5f, outsidePos); // 5.0s
+                Assert.IsTrue(ctrl.IsOpen, "Door should still be open before 6.0s delay.");
+                ctrl.StepDoorForVerification(1.2f, outsidePos); // 6.2s
+                Assert.IsFalse(ctrl.IsOpen, "Door must auto-close and relock after 6.0s once player is clear.");
+                Assert.IsFalse(ctrl.IsUnlocked, "Door must relock on auto-close.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void EstebanDoorman_MountDismountArc_NeverClipsBarstool()
+        {
+            Vector3 seatPos = new Vector3(-11.58f, 0.20f, -18.44f);
+            Vector3 standOffset = new Vector3(0.42f, 0f, 0f);
+            Vector3 frontStandPos = seatPos + standOffset;
+
+            Assert.AreEqual(0f, EstebanChihuasDoormanController.ComputeSeatedLiftFactor(0f), 0.001f);
+            Assert.AreEqual(0f, EstebanChihuasDoormanController.ComputeSeatSlideBackFactor(0f), 0.001f);
+            Assert.AreEqual(1f, EstebanChihuasDoormanController.ComputeSeatedLiftFactor(1f), 0.001f);
+            Assert.AreEqual(1f, EstebanChihuasDoormanController.ComputeSeatSlideBackFactor(1f), 0.001f);
+
+            for (int i = 0; i <= 100; i++)
+            {
+                float b = i / 100f;
+                float lift = EstebanChihuasDoormanController.ComputeSeatedLiftFactor(b);
+                float slide = EstebanChihuasDoormanController.ComputeSeatSlideBackFactor(b);
+                Vector3 pos = Vector3.Lerp(frontStandPos, seatPos, slide);
+                float distToSeat = Vector2.Distance(new Vector2(pos.x, pos.z), new Vector2(seatPos.x, seatPos.z));
+
+                // Any frame inside the stool footprint (< 0.38 m from center) must ALREADY have hips lifted cleanly above cushion.
+                if (distToSeat < 0.38f)
+                {
+                    Assert.GreaterOrEqual(lift, 0.72f,
+                        $"At sitBlend={b:F2} (dist={distToSeat:F3}m), hips must already be lifted >= 0.72 (got {lift:F2}).");
+                }
+            }
+        }
     }
 }
